@@ -16,7 +16,7 @@ async function clearRoom() {
   const story = settings.anim !== 'short';
   if (story) {
     // 🎬 진실: 내가 왜 갇혔는지 스토리 영상 → 빛 속으로 탈출
-    await playFilm(STORY[ROOMS[G.i].concept].clear, { title: ['EPILOGUE', '나는 왜 갇혔을까', ROOMS[G.i].title] });
+    await playFilm(ROOMS[G.i].story.clear, { title: ['EPILOGUE', '나는 왜 갇혔을까', ROOMS[G.i].title] });
     add(`<div class="light"></div>`); add(`<div class="rays"></div>`);
   } else {
     add(`<div class="light"></div>`); add(`<div class="rays"></div>`);

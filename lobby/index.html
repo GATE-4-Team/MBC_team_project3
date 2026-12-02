@@ -16,6 +16,11 @@
 <link rel="stylesheet" href="css/film.css" />
 <link rel="stylesheet" href="css/chat.css" />
 <link rel="stylesheet" href="css/responsive.css" />
+<!-- 방별 스타일 -->
+<link rel="stylesheet" href="rooms/room1/enter.css" />
+<link rel="stylesheet" href="rooms/room2/enter.css" />
+<link rel="stylesheet" href="rooms/room3/enter.css" />
+<link rel="stylesheet" href="rooms/room4/enter.css" />
 </head>
 <body>
 <canvas id="bgc"></canvas>
@@ -133,7 +138,7 @@
 </div>
 
 <!-- 스크립트: 순서 중요! 설정 → 공통 → 화면 → 영상 → 채팅 → 시작 (js/) -->
-<script src="js/config/rooms.js"></script>
+<script src="js/core/rooms.js"></script>
 <script src="js/core/utils.js"></script>
 <script src="js/core/sound.js"></script>
 <script src="js/core/background.js"></script>
@@ -141,9 +146,21 @@
 <script src="js/screens/select.js"></script>
 <script src="js/effects/enter-fx.js"></script>
 <script src="js/film/engine.js"></script>
-<script src="js/film/sets.js"></script>
-<script src="js/film/story.js"></script>
+<script src="js/film/materials.js"></script>
 <script src="js/film/labyrinth.js"></script>
+<!-- 방별 파일 (팀원 각자 담당) -->
+<script src="rooms/room1/config.js"></script>
+<script src="rooms/room1/story.js"></script>
+<script src="rooms/room1/enter.js"></script>
+<script src="rooms/room2/config.js"></script>
+<script src="rooms/room2/story.js"></script>
+<script src="rooms/room2/enter.js"></script>
+<script src="rooms/room3/config.js"></script>
+<script src="rooms/room3/story.js"></script>
+<script src="rooms/room3/enter.js"></script>
+<script src="rooms/room4/config.js"></script>
+<script src="rooms/room4/story.js"></script>
+<script src="rooms/room4/enter.js"></script>
 <script src="js/screens/game.js"></script>
 <script src="js/screens/result.js"></script>
 <script src="js/screens/ranking.js"></script>
