@@ -1,0 +1,26 @@
+# ── 로컬 백업 폴더 (backup.ps1 이 만든 복사본 — 각자 PC에만 보관) ──
+backup/
+
+# ── Node ──
+node_modules/
+npm-debug.log*
+*.log
+
+# ── 비밀 정보 (API 키, DB 비밀번호 등) ──
+.env
+.env.*
+!.env.example
+
+# ── Claude Code 개인 설정 (launch.json 은 팀 공유) ──
+.claude/settings.local.json
+
+# ── 에디터 ──
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+desktop.ini

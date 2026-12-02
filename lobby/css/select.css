@@ -1,0 +1,36 @@
+/* 2. 방 선택 화면 (카드) */
+
+/* ---------- 2. 방 선택 ---------- */
+#scr-select { flex-direction: column; padding: 28px 40px 30px; }
+.topbar { display: flex; align-items: center; gap: 14px; }
+.topbar .logo { font-size: 26px; letter-spacing: .14em; color: var(--gold-2); margin-right: auto; }
+.chip { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; background: var(--panel);
+  border: 1px solid var(--line); font-size: 15px; white-space: nowrap; }
+.chip-btn:hover { background: rgba(212,175,98,.15); }
+.sel-head { text-align: center; margin: 34px 0 30px; }
+.sel-head h2 { margin: 0; font-size: 40px; color: var(--gold-2); letter-spacing: .06em; }
+.sel-head p { margin: 10px 0 0; color: var(--mute); font-size: 16px; }
+.sel-head kbd, .kbd { display: inline-block; min-width: 26px; padding: 2px 8px; border: 1px solid var(--gold); border-bottom-width: 3px;
+  border-radius: 6px; font: 700 14px/1.4 ui-monospace, monospace; color: var(--gold-2); }
+.cards { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; max-width: 1400px; width: 100%; margin: 0 auto; min-height: 0; }
+.card { position: relative; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,.1);
+  background: #15110d; text-align: left; padding: 0; transition: transform .25s, box-shadow .25s, border-color .25s; min-height: 0;
+  animation: rise .6s backwards; }
+.card:nth-child(2) { animation-delay: .08s; } .card:nth-child(3) { animation-delay: .16s; } .card:nth-child(4) { animation-delay: .24s; }
+@keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+.card:hover, .card:focus-visible { transform: translateY(-8px); border-color: var(--c); box-shadow: 0 20px 50px rgba(0,0,0,.6), 0 0 40px var(--glow); outline: none; }
+.card .art { position: relative; flex: 1; min-height: 160px; display: grid; place-items: center; font-size: 84px; background: var(--art); overflow: hidden; }
+.card .art .deco { position: absolute; font-size: 30px; opacity: .55; }
+.card .num { position: absolute; top: 14px; left: 16px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 14px;
+  background: rgba(0,0,0,.45); border: 2px solid var(--c); color: #fff; font: 800 30px/1 Georgia, serif; backdrop-filter: blur(4px); }
+.card .type { position: absolute; top: 18px; right: 16px; padding: 5px 11px; border-radius: 99px; background: rgba(0,0,0,.5); font-size: 13px; font-weight: 700; }
+.card .info { padding: 18px 20px 20px; }
+.card h3 { margin: 0 0 4px; font-size: 21px; }
+.card .owner { color: var(--mute); font-size: 14px; }
+.card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.tag { padding: 4px 10px; border-radius: 99px; font-size: 12.5px; background: rgba(255,255,255,.07); color: #d7cbb0; }
+.card .best { margin-top: 12px; font-size: 13.5px; color: var(--mute); }
+.card .best b { color: var(--gold-2); }
+.card .go { margin-top: 14px; padding: 12px; text-align: center; border-radius: 11px; background: var(--c); color: #111; font-weight: 800; font-size: 15px; }
+
+.card .tease { margin-top: 8px; font-size: 13.5px; font-style: italic; color: #cbbd9a; }

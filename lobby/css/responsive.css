@@ -1,0 +1,7 @@
+/* 작은 화면 대응 */
+
+@media (max-width: 1000px) {
+  .cards { grid-template-columns: repeat(2, 1fr); overflow-y: auto; }
+  .result { grid-template-columns: 1fr; }
+  #scr-result { align-items: flex-start; }
+}

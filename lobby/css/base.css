@@ -1,0 +1,22 @@
+/* 공통: 색 변수, 리셋, 배경 */
+
+:root {
+  --gold: #d4af62; --gold-2: #f1d79a; --ink: #f4ead2; --mute: #a8997a;
+  --panel: rgba(16, 12, 9, .82); --line: rgba(212, 175, 98, .38);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0806; color: var(--ink);
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+button { font: inherit; cursor: pointer; color: inherit; }
+.hidden { display: none !important; }
+.serif { font-family: Georgia, "Noto Serif KR", "Batang", serif; }
+
+/* ---------- 배경 ---------- */
+#bgc { position: fixed; inset: 0; z-index: 0; }
+#bgGlow { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 120%, rgba(200,90,30,.28), transparent 60%),
+              radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(0,0,0,.75) 100%); }
+
+.screen { position: fixed; inset: 0; z-index: 1; display: none; opacity: 0; transition: opacity .45s; }
+.screen.active { display: flex; }
+.screen.visible { opacity: 1; }

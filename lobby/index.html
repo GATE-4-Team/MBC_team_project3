@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ESCAPE ROOM — 메인 와이어프레임</title>
+
+<!-- 스타일: 화면/기능별로 나눔 (css/) -->
+<link rel="stylesheet" href="css/base.css" />
+<link rel="stylesheet" href="css/auth.css" />
+<link rel="stylesheet" href="css/select.css" />
+<link rel="stylesheet" href="css/enter-fx.css" />
+<link rel="stylesheet" href="css/game.css" />
+<link rel="stylesheet" href="css/result.css" />
+<link rel="stylesheet" href="css/modal.css" />
+<link rel="stylesheet" href="css/film.css" />
+<link rel="stylesheet" href="css/chat.css" />
+<link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div id="bgGlow"></div>
+
+<!-- ===================== 1. 로그인 / 회원가입 / 설정 ===================== -->
+<section id="scr-auth" class="screen">
+  <div class="auth">
+    <div class="brand">
+      <div class="lock">🔐</div>
+      <h1 class="serif">ESCAPE</h1>
+      <p>팀 방탈출 프로젝트 · 4개의 방, 4개의 세계</p>
+    </div>
+    <div class="tabs" id="authTabs">
+      <button data-tab="login" class="on">로그인</button>
+      <button data-tab="signup">회원가입</button>
+      <button data-tab="settings">⚙ 설정</button>
+    </div>
+
+    <form id="fLogin">
+      <div class="field"><label for="lid">아이디</label><input type="text" id="lid" autocomplete="username" placeholder="아이디를 입력하세요" /></div>
+      <div class="field"><label for="lpw">비밀번호</label><input type="password" id="lpw" autocomplete="current-password" placeholder="비밀번호를 입력하세요" /></div>
+      <button class="btn-main" type="submit">로그인</button>
+    </form>
+
+    <form id="fSignup" class="hidden">
+      <div class="field"><label for="sid">아이디</label><input type="text" id="sid" autocomplete="off" placeholder="사용할 아이디" /></div>
+      <div class="field"><label for="snick">닉네임</label><input type="text" id="snick" autocomplete="off" placeholder="랭킹에 표시될 이름" maxlength="10" /></div>
+      <div class="field"><label for="spw">비밀번호</label><input type="password" id="spw" autocomplete="new-password" placeholder="비밀번호" /></div>
+      <div class="field"><label for="spw2">비밀번호 확인</label><input type="password" id="spw2" autocomplete="new-password" placeholder="비밀번호 다시 입력" /></div>
+      <button class="btn-main" type="submit">회원가입</button>
+    </form>
+
+    <div id="pSettings" class="hidden"></div>
+
+    <div id="authFoot">
+      <button class="btn-sub" id="guestBtn">게스트로 시작하기</button>
+      <p class="err" id="authErr"></p>
+      <p class="note">※ 와이어프레임 목업 — 서버 인증 없음 (비밀번호는 저장하지 않음)</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 2. 방 선택 ===================== -->
+<section id="scr-select" class="screen">
+  <div class="topbar">
+    <div class="logo serif">🔐 ESCAPE</div>
+    <button class="chip chip-btn" id="rankBtn">🏆 랭킹</button>
+    <button class="chip chip-btn" id="setBtn">⚙ 설정</button>
+    <div class="chip">👤 <span id="nick"></span></div>
+    <button class="chip chip-btn" id="logoutBtn">로그아웃</button>
+  </div>
+  <div class="sel-head">
+    <h2 class="serif">탈출할 방을 선택하세요</h2>
+    <p>카드를 클릭하거나 키보드 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> 를 눌러 바로 입장</p>
+  </div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<!-- ===================== 3. 게임 (방 안) ===================== -->
+<section id="scr-game" class="screen">
+  <div class="ghud">
+    <div class="title" id="gTitle"></div>
+    <button class="gbtn" id="hintBtn">💡 힌트 <span id="hintCnt">0</span></button>
+    <div class="timer" id="timer">10:00</div>
+    <button class="gbtn" id="cheatBtn" title="와이어프레임 테스트용">⚡ 테스트: 바로 클리어</button>
+    <button class="gbtn" id="giveupBtn">포기</button>
+  </div>
+  <div class="stage" id="stage"></div>
+</section>
+
+<!-- ===================== 4. 결과 / 랭킹 ===================== -->
+<section id="scr-result" class="screen">
+  <canvas id="confetti"></canvas>
+  <div class="result">
+    <div class="rbox hero">
+      <span class="badge" id="rBadge">탈출 성공</span>
+      <h2 class="serif">ESCAPED!</h2>
+      <div class="room" id="rRoom"></div>
+      <div class="stars" id="rStars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+      <div class="kpis">
+        <div class="kpi"><b id="kTime">0:00</b><span>클리어 시간</span></div>
+        <div class="kpi"><b id="kScore">0</b><span>획득 점수</span></div>
+        <div class="kpi"><b id="kRank">-</b><span>주간 순위</span></div>
+      </div>
+      <div class="newrec hidden" id="rNew">🎉 개인 최고 기록 갱신!</div>
+      <div class="ractions">
+        <button class="btn-sub" id="retryBtn">다시 도전</button>
+        <button class="btn-main" id="backBtn">다른 방 선택</button>
+      </div>
+    </div>
+    <div class="rbox" id="rankPanel"></div>
+  </div>
+</section>
+
+<!-- 연출 오버레이 -->
+<div id="fx"><div id="fxLayer"></div><canvas id="fxc"></canvas></div>
+<div id="modal" class="hidden"></div>
+
+<!-- 💬 실시간 채팅 (로비 / 방별) -->
+<div id="chat" class="hidden">
+  <div class="ch-head" id="chHead">
+    <span class="ch-title" id="chTitle">💬 로비 채팅</span>
+    <span class="ch-online" id="chOnline" title=""><span class="dot" id="chDot"></span>연결 중…</span>
+    <span class="badge hidden" id="chBadge">0</span>
+    <button class="ch-tog" id="chTog" aria-label="채팅 접기/펼치기">▾</button>
+  </div>
+  <div class="ch-body" id="chBody"></div>
+  <form class="ch-form" id="chForm" autocomplete="off">
+    <input type="text" id="chInput" maxlength="200" placeholder="메시지를 입력하세요 (Enter)" aria-label="채팅 메시지" />
+    <button type="submit">전송</button>
+  </form>
+</div>
+
+<!-- 스크립트: 순서 중요! 설정 → 공통 → 화면 → 영상 → 채팅 → 시작 (js/) -->
+<script src="js/config/rooms.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/core/sound.js"></script>
+<script src="js/core/background.js"></script>
+<script src="js/screens/auth.js"></script>
+<script src="js/screens/select.js"></script>
+<script src="js/effects/enter-fx.js"></script>
+<script src="js/film/engine.js"></script>
+<script src="js/film/sets.js"></script>
+<script src="js/film/story.js"></script>
+<script src="js/film/labyrinth.js"></script>
+<script src="js/screens/game.js"></script>
+<script src="js/screens/result.js"></script>
+<script src="js/screens/ranking.js"></script>
+<script src="js/chat/chat.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

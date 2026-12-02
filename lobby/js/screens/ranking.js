@@ -1,0 +1,78 @@
+/* 기록 / 랭킹 (목업) + 결과 화면 렌더링 */
+
+/* ---------- 기록 / 랭킹 (목업) ---------- */
+const allRecords = () => JSON.parse(localStorage.getItem('esc_records') || '{}');
+const myRecords = () => allRecords()[user] || [];
+function saveRecord(r) { const a = allRecords(); (a[user] ||= []).push(r); localStorage.setItem('esc_records', JSON.stringify(a)); }
+function myTotal(days) {
+  const since = Date.now() - days * 864e5, best = {};
+  myRecords().filter((r) => r.at >= since).forEach((r) => { best[r.room] = Math.max(best[r.room] || 0, r.score); });
+  return Object.values(best).reduce((a, b) => a + b, 0);
+}
+function board(kind) {
+  const names = ['탈출왕', '밤의기사', '열쇠수집가', '퍼즐마스터', '그림자', '룬술사', '모험가K', '방탈출고수', '수수께끼', '고양이집사', '시간여행자', '도망자'];
+  let seed = kind === 'week' ? 41 : 97; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const max = kind === 'week' ? 3400 : 9800;
+  const rows = names.map((n) => ({ n, s: Math.round(max * (0.25 + rnd() * 0.75)) }));
+  rows.push({ n: user, s: myTotal(kind === 'week' ? 7 : 30), me: true });
+  rows.sort((a, b) => b.s - a.s); rows.forEach((r, i) => (r.rank = i + 1));
+  return rows;
+}
+function renderRank(box, kind) {
+  const tabs = `<div class="rank-tabs">${[['me', '개인 기록'], ['week', '주간 랭킹'], ['month', '월간 랭킹']]
+    .map(([k, l]) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  let body;
+  if (kind === 'me') {
+    const recs = myRecords();
+    body = `<table><thead><tr><th>방</th><th class="r">최고 기록</th><th class="r">최고 점수</th><th class="r">클리어</th></tr></thead><tbody>${
+      ROOMS.map((r, i) => { const rs = recs.filter((x) => x.room === i);
+        const bt = rs.length ? Math.min(...rs.map((x) => x.time)) : null, bs = rs.length ? Math.max(...rs.map((x) => x.score)) : null;
+        return `<tr style="animation-delay:${i * 0.06}s"><td>${i + 1}. ${esc(r.title)}</td><td class="r">${bt == null ? '—' : fmt(bt)}</td><td class="r">${bs ?? '—'}</td><td class="r">${rs.length}회</td></tr>`; }).join('')
+    }</tbody></table><p class="note" style="margin-top:14px">주간 합계 ${myTotal(7).toLocaleString()}점 · 월간 합계 ${myTotal(30).toLocaleString()}점 (방별 최고 점수 합)</p>`;
+  } else {
+    const rows = board(kind), me = rows.find((r) => r.me);
+    const shown = rows.slice(0, 10); if (me.rank > 10) shown.push(me);
+    const medal = (n) => ['🥇', '🥈', '🥉'][n - 1] || n;
+    body = `<table><thead><tr><th>순위</th><th>닉네임</th><th class="r">점수</th></tr></thead><tbody>${
+      shown.map((r, i) => `<tr class="${r.me ? 'me' : ''}" style="animation-delay:${i * 0.04}s"><td><span class="medal">${medal(r.rank)}</span></td><td>${esc(r.n)}${r.me ? ' (나)' : ''}</td><td class="r">${r.s.toLocaleString()}</td></tr>`).join('')
+    }</tbody></table>`;
+  }
+  box.innerHTML = tabs + body;
+  box.querySelectorAll('.rank-tabs button').forEach((b) => b.onclick = () => { SFX.click(); renderRank(box, b.dataset.k); });
+}
+
+function countUp(el, to, dur = 1200, f = (v) => Math.round(v).toLocaleString()) {
+  const t0 = performance.now();
+  (function step(t) { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = f(to * e); if (p < 1) requestAnimationFrame(step); })(t0);
+}
+let lastResult = null;
+function showResult(res) {
+  lastResult = res; const r = ROOMS[res.room];
+  $('rRoom').textContent = `${res.room + 1}번 방 · ${r.title} (${r.owner})`;
+  $('rBadge').textContent = res.hints ? `탈출 성공 · 힌트 ${res.hints}회` : '탈출 성공 · 노힌트!';
+  const stars = res.time < 120 && !res.hints ? 3 : res.time < 300 ? 2 : 1;
+  $('rStars').querySelectorAll('span').forEach((s, i) => { s.classList.remove('on'); if (i < stars) setTimeout(() => { s.classList.add('on'); SFX.found(); }, 500 + i * 350); });
+  countUp($('kTime'), res.time, 1000, (v) => fmt(v));
+  countUp($('kScore'), res.score, 1400);
+  const wk = board('week').find((x) => x.me).rank;
+  $('kRank').textContent = '-'; setTimeout(() => ($('kRank').textContent = `#${wk}`), 1400);
+  $('rNew').classList.toggle('hidden', !res.newBest);
+  renderRank($('rankPanel'), 'week');
+  confetti();
+}
+$('retryBtn').onclick = () => enterRoom(lastResult.room);
+$('backBtn').onclick = () => { SFX.click(); renderCards(); show('scr-select'); };
+
+function confetti() {
+  const c = $('confetti'), g = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cs = ['#fde68a', '#fbbf24', '#f472b6', '#60a5fa', '#4ade80', '#fff'];
+  const ps = Array.from({ length: 160 }, (_, i) => ({ x: Math.random() * c.width, y: -Math.random() * c.height, vy: 2 + Math.random() * 3, vx: Math.random() * 2 - 1, r: 4 + Math.random() * 5, a: Math.random() * 6, va: Math.random() * 0.2, c: cs[i % 6] }));
+  const t0 = performance.now();
+  (function loop(t) {
+    g.clearRect(0, 0, c.width, c.height);
+    const fade = Math.max(0, 1 - (t - t0 - 4000) / 1500); g.globalAlpha = fade;
+    for (const p of ps) { p.y += p.vy; p.x += p.vx + Math.sin(p.a) * 0.5; p.a += p.va; if (p.y > c.height + 10) p.y = -10;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); g.restore(); }
+    if (fade > 0 && $('scr-result').classList.contains('active')) requestAnimationFrame(loop); else g.clearRect(0, 0, c.width, c.height);
+  })(t0);
+}

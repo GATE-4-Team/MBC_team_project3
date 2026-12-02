@@ -1,0 +1,77 @@
+/* 🎬 시네마틱 영상 (CSS 3D) + 세트 소품 */
+
+/* ---------- 🎬 시네마틱 (CSS 3D) ---------- */
+.film { position: absolute; inset: 0; background: #000; overflow: hidden; }
+.film .stage { position: absolute; inset: 0; perspective: 900px; overflow: hidden; }
+.film .world { position: absolute; inset: 0; transform-style: preserve-3d; }
+.lyr { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; white-space: nowrap; }
+.lyr > .in { width: 100%; height: 100%; position: relative; }
+.lyr > .in.face { overflow: hidden; box-shadow: inset 0 0 160px rgba(0,0,0,.55); }
+.film .tint { position: absolute; inset: 0; z-index: 33; pointer-events: none; }
+.film .tint.alert { animation: alert .9s infinite; }
+@keyframes alert { 0%, 100% { background: rgba(255,0,0,.04); } 50% { background: rgba(255,0,0,.42); } }
+.film .vign { position: absolute; inset: 0; z-index: 34; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.8)); }
+.film .grain { position: absolute; inset: -50%; z-index: 35; pointer-events: none; opacity: .08; animation: grain .6s steps(4) infinite; }
+@keyframes grain { 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-1%, 3%); } }
+.film .lid { position: absolute; left: -10%; right: -10%; height: 56%; z-index: 37; background: #000; transition: transform .6s ease-in-out; }
+.film .lid.top { top: 0; border-radius: 0 0 50% 50% / 0 0 40% 40%; transform: translateY(-105%); }
+.film .lid.bot { bottom: 0; border-radius: 50% 50% 0 0 / 40% 40% 0 0; transform: translateY(105%); }
+.film.lids .lid { transform: none; }
+.film.instant .lid { transition: none; }
+.film .curtain { position: absolute; inset: 0; z-index: 38; background: #000; pointer-events: none; }
+.film .curtain.white { background: #fff; }
+.film .lb { position: absolute; left: 0; right: 0; height: 0; z-index: 40; background: #000; transition: height 1.2s ease; }
+.film .lb.t { top: 0; } .film .lb.b { bottom: 0; }
+.film.on .lb { height: 11vh; }
+.film .sub { position: absolute; left: 8%; right: 8%; bottom: calc(11vh + 22px); z-index: 41; text-align: center; font-size: clamp(18px, 2vw, 26px);
+  line-height: 1.55; color: #fff; text-shadow: 0 2px 6px #000, 0 0 2px #000; white-space: pre-line; }
+.film .sub .who { display: block; margin-bottom: 4px; font-size: .62em; font-weight: 700; letter-spacing: .18em; color: var(--gold-2); }
+.film .sub.thought { font-style: italic; color: #e7e5e4; }
+.film .skip { position: absolute; right: 22px; top: calc(11vh + 14px); z-index: 45; padding: 8px 16px; border-radius: 99px;
+  border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.45); color: #ddd; font-size: 13px; }
+.film .skip:hover { background: rgba(255,255,255,.15); }
+.titlecard { position: absolute; inset: 0; z-index: 39; display: grid; place-items: center; text-align: center; background: #000; }
+.titlecard > div { animation: tcard 4.2s both; }
+.titlecard .r { font-size: 14px; letter-spacing: .6em; color: var(--mute); }
+.titlecard h1 { margin: 16px 0 12px; font-size: clamp(36px, 5vw, 64px); letter-spacing: .06em; color: #f4ead2; }
+.titlecard p { margin: 0; color: #9ca3af; font-style: italic; font-size: 17px; }
+@keyframes tcard { 0% { opacity: 0; transform: scale(.96); } 22%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.03); } }
+.stage.flicker { animation: flick 1.4s steps(1); }
+@keyframes flick { 10%, 30%, 55% { opacity: .15; } 20%, 40%, 70% { opacity: 1; } 85% { opacity: .05; } }
+.stage.glitchy { animation: sglitch .22s steps(2) infinite; }
+@keyframes sglitch { 0% { transform: translate(0); filter: hue-rotate(0); } 50% { transform: translate(-12px, 4px) skewX(6deg); filter: hue-rotate(90deg) saturate(3); } 100% { transform: translate(8px, -3px); } }
+/* 세트 소품 */
+.door3 { position: absolute; bottom: 0; width: 240px; height: 480px; display: grid; place-items: center; font-size: 64px; transform-origin: left center;
+  background: repeating-linear-gradient(90deg, #4a2c17 0 56px, #3a2211 56px 60px); border: 12px solid #24150a; border-bottom: 0; }
+.door3.lab { background: linear-gradient(90deg, #8d9ca0, #d2dcdf 50%, #8d9ca0); border-color: #3e4b4f; }
+.door3.stone { background: linear-gradient(#e0d8c8, #b9ae98); border-color: #8a7d64; }
+.doorlight { position: absolute; bottom: 0; width: 240px; height: 480px; background: radial-gradient(#fff, #fff3c4 50%, #ffc35c);
+  box-shadow: 0 0 160px 60px rgba(255,225,150,.85); }
+.win3 { position: absolute; border: 16px solid #2c1c0e; box-shadow: inset 0 0 50px rgba(0,0,0,.35); }
+.frame3 { position: absolute; display: grid; place-items: center; overflow: hidden; background: #2a2018;
+  border: 22px solid #8a6a2f; box-shadow: inset 0 0 0 5px #c9a45c, inset 0 0 60px rgba(0,0,0,.6), 0 14px 40px rgba(0,0,0,.5); }
+.fire3 { position: absolute; bottom: 0; width: 380px; height: 300px; display: grid; place-items: end center; padding-bottom: 20px; font-size: 120px;
+  background: linear-gradient(#77706a, #45403b); border-radius: 14px 14px 0 0; box-shadow: 0 0 140px 40px rgba(255,140,40,.4); }
+.fire3.cold { box-shadow: none; filter: brightness(.6) saturate(.4); }
+.clock { position: absolute; border-radius: 50%; background: #f3ead2; border: 14px solid #6b4a2b; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.clock .h, .clock .m { position: absolute; left: 50%; bottom: 50%; background: #2a1a0c; transform-origin: 50% 100%; border-radius: 4px; }
+.clock .h { width: 12px; height: 26%; margin-left: -6px; } .clock .m { width: 7px; height: 40%; margin-left: -3.5px; }
+.paper { width: 620px; padding: 34px 44px; white-space: normal; background: linear-gradient(#f5ecd6, #e6d6b0); color: #3b2a14;
+  font: 22px/1.75 Georgia, "Noto Serif KR", "Batang", serif; box-shadow: 0 24px 70px rgba(0,0,0,.65); border-radius: 4px; }
+.paper b { font-size: 26px; } .paper small { color: #7a6343; }
+.screen3 { position: absolute; padding: 26px 30px; text-align: center; font: 800 44px/1.25 ui-monospace, monospace; color: #4ade80;
+  background: #021a0e; border: 4px solid #14532d; box-shadow: 0 0 60px rgba(74,222,128,.45); white-space: normal; }
+.screen3 small { display: block; font-size: 24px; opacity: .8; }
+.screen3.red { color: #f87171; border-color: #7f1d1d; background: #1a0303; box-shadow: 0 0 60px rgba(248,113,113,.45); }
+.orb { border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ecfeff, #22d3ee 40%, #0e7490); box-shadow: 0 0 70px 24px rgba(34,211,238,.6); animation: breathe 2.4s ease-in-out infinite; }
+.neon { position: absolute; left: 0; right: 0; top: -70px; text-align: center; font: 900 54px/1 ui-monospace, monospace; color: #86efac; text-shadow: 0 0 20px #22c55e; }
+.breathe { animation: breathe 3s ease-in-out infinite; } @keyframes breathe { 50% { transform: scale(1.07); } }
+.bob { animation: bob 2.2s ease-in-out infinite; } @keyframes bob { 50% { transform: translateY(-14px); } }
+.silh { filter: brightness(0) drop-shadow(0 0 14px rgba(255,170,90,.6)); }
+.ghost { opacity: .7; filter: drop-shadow(0 0 30px #fff) brightness(1.3); }
+.glowbox { animation: glowb 1.6s ease-in-out infinite; } @keyframes glowb { 50% { box-shadow: inset 0 0 0 5px #c9a45c, 0 0 120px 40px rgba(255,230,160,.9); } }
+.maze-end { position: absolute; inset: 0; z-index: 42; display: grid; place-items: center; text-align: center; opacity: 0; transition: opacity 1.8s; pointer-events: none; }
+.maze-end.go { opacity: 1; pointer-events: auto; }
+.maze-end h2 { margin: 0; font-size: clamp(48px, 8vw, 96px); letter-spacing: .1em; color: #e8dcc2; text-shadow: 0 0 40px rgba(220,38,38,.7), 0 4px 0 #450a0a; }
+.maze-end p { margin: 10px 0 30px; color: #a8a29e; font-style: italic; font-size: 18px; letter-spacing: .2em; }
+.maze-end .ractions { width: min(440px, 86vw); margin: 0 auto; }

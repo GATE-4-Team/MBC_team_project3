@@ -1,0 +1,42 @@
+/* 5. 탈출 / 실패 처리 → 결과 화면 */
+
+/* ==========================================================
+   5. 탈출 연출 → 결과/랭킹
+   ========================================================== */
+async function clearRoom() {
+  if (G.done || busy) return; busy = true;
+  G.done = true; clearInterval(G.tick);
+  const time = Math.round((performance.now() - G.t0) / 1000);
+  const score = Math.max(100, 1000 - time * 2 - G.hints * 100 + ROOMS[G.i].level * 50);
+  const prevBest = myRecords().filter((x) => x.room === G.i).sort((a, b) => b.score - a.score)[0];
+  saveRecord({ room: G.i, time, hints: G.hints, score, at: Date.now() });
+  chatEvent('clear', G.i, time);
+
+  fxOpen();
+  const story = settings.anim !== 'short';
+  if (story) {
+    // 🎬 진실: 내가 왜 갇혔는지 스토리 영상 → 빛 속으로 탈출
+    await playFilm(STORY[ROOMS[G.i].concept].clear, { title: ['EPILOGUE', '나는 왜 갇혔을까', ROOMS[G.i].title] });
+    add(`<div class="light"></div>`); add(`<div class="rays"></div>`);
+  } else {
+    add(`<div class="light"></div>`); add(`<div class="rays"></div>`);
+    const dl = add(`<div class="door l"></div>`), dr = add(`<div class="door r"></div>`);
+    const bars = add(`<div class="bars go">${'<div class="bar"></div>'.repeat(11)}</div>`);
+    bars.querySelectorAll('.bar').forEach((b, i) => b.style.transitionDelay = `${(10 - i) * 0.03}s`);
+    add(`<div class="caption" style="z-index:25">🔓 잠금 해제!</div>`);
+    SFX.unlock(); await wait(500);
+    bars.classList.remove('go'); bars.classList.add('lift'); SFX.clang();
+    await wait(900);
+    dl.classList.add('go'); dr.classList.add('go'); SFX.whoosh();
+    await wait(700);
+  }
+  const t = add(`<div class="escaped"><h2 class="serif">ESCAPED!</h2><p>${esc(ROOMS[G.i].title)} 탈출 성공 · ${fmt(time)}</p></div>`);
+  await raf2(); t.classList.add('go'); FX.start(null); FX.burst(); SFX.fanfare();
+  await wait(2000);
+  add(`<div class="caption" style="z-index:25;color:#3b2306;text-shadow:none">원래 세계로 돌아갑니다…</div>`);
+  await wait(700);
+  const fl = add(`<div class="flash"></div>`); await raf2(); fl.classList.add('go');
+  await wait(800);
+  showResult({ room: G.i, time, score, hints: G.hints, newBest: !prevBest || score > prevBest.score });
+  show('scr-result'); await wait(200); fxClose(); busy = false;
+}
