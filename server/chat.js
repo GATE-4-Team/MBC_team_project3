@@ -31,7 +31,7 @@ function limited(key) {
 
 /* ---------- 실시간 수신 (SSE) ---------- */
 function stream(req, res, url) {
-  const ch = url.searchParams.get('ch'); const nick = clean(url.searchParams.get('nick'), 12);
+  const ch = url.searchParams.get('ch'); const nick = clean(url.searchParams.get('nick'), 30);
   if (!CHANNELS.has(ch) || !nick) return json(res, 400, { error: 'bad channel or nick' });
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
   res.write('retry: 3000\n\n');
@@ -52,7 +52,7 @@ function stream(req, res, url) {
 async function send(req, res, ip) {
   try {
     const b = await readJSON(req);
-    const ch = b.ch, nick = clean(b.nick, 12), text = clean(b.text, 200);
+    const ch = b.ch, nick = clean(b.nick, 30), text = clean(b.text, 200);
     if (!CHANNELS.has(ch) || !nick || !text) return json(res, 400, { error: 'invalid' });
     if (limited(`${ip}|${nick}`)) return json(res, 429, { error: '너무 빨라요. 잠시 후 다시 보내 주세요.' });
     post(ch, { type: 'msg', nick, text });
@@ -64,7 +64,7 @@ async function send(req, res, ip) {
 async function event(req, res, ip) {
   try {
     const b = await readJSON(req);
-    const nick = clean(b.nick, 12), title = clean(b.title, 30), room = Number(b.room), time = clean(b.time, 8);
+    const nick = clean(b.nick, 30), title = clean(b.title, 30), room = Number(b.room), time = clean(b.time, 8);
     if (!nick || !(room >= 1 && room <= 4) || limited(`${ip}|${nick}|ev`)) return json(res, 400, { error: 'invalid' });
     const text = b.kind === 'clear'
       ? `🎉 ${nick}님이 ${room}번 방 「${title}」을(를) ${time} 만에 탈출했어요!`
