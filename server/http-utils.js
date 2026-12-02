@@ -9,6 +9,9 @@ function readJSON(req) {
   });
 }
 
-const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+const json = (res, code, obj, headers = {}) => {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
+  res.end(JSON.stringify(obj));
+};
 
 module.exports = { clean, readJSON, json };
