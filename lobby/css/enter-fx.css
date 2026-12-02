@@ -11,55 +11,6 @@
 @keyframes capIn { from { opacity: 0; transform: translateY(16px); } }
 .fill { position: absolute; inset: 0; }
 
-/* 여름 */
-.sum-sky { background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 45%, #fde68a 75%); }
-.sun { position: absolute; left: 50%; top: 60%; width: 180px; height: 180px; margin-left: -90px; border-radius: 50%;
-  background: radial-gradient(circle, #fff7c2, #fbbf24 60%, #f59e0b); box-shadow: 0 0 120px 40px rgba(251,191,36,.6); animation: sunUp 2.2s ease-out forwards; }
-@keyframes sunUp { to { top: 16%; } }
-.sea { position: absolute; left: -10%; right: -10%; height: 42%; bottom: 0; background: linear-gradient(180deg, #0ea5e9, #0369a1); }
-.sea::before { content: ''; position: absolute; left: 0; right: 0; top: -22px; height: 44px;
-  background: radial-gradient(circle at 30px 0, transparent 22px, #0ea5e9 23px) 0 0 / 60px 44px repeat-x; animation: waveX 1.4s linear infinite; }
-@keyframes waveX { to { background-position: 60px 0; } }
-.sand { position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: linear-gradient(180deg, #fcd34d, #d97706); }
-.palm { position: absolute; bottom: 10%; font-size: 140px; }
-.flood { position: absolute; left: -10%; right: -10%; bottom: -120%; height: 120%; background: linear-gradient(180deg, #38bdf8, #0c4a6e 40%, #082f49);
-  border-radius: 50% 50% 0 0 / 60px 60px 0 0; z-index: 7; transition: bottom 1s cubic-bezier(.6,0,.4,1); }
-.flood.go { bottom: 0; }
-
-/* 겨울 */
-.win-sky { background: linear-gradient(180deg, #0b1630 0%, #1e3a5f 60%, #94a3b8 100%); }
-.mount { position: absolute; bottom: 0; left: 0; right: 0; height: 55%; background: #e2e8f0;
-  clip-path: polygon(0 100%, 0 55%, 14% 20%, 26% 50%, 40% 8%, 55% 45%, 68% 18%, 82% 52%, 100% 30%, 100% 100%); }
-.mount.back { height: 65%; background: #64748b; opacity: .7; clip-path: polygon(0 100%, 0 40%, 20% 10%, 34% 40%, 50% 0, 66% 38%, 84% 6%, 100% 35%, 100% 100%); }
-.cabin { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); font-size: 110px; filter: drop-shadow(0 0 30px rgba(255,180,80,.6)); }
-.whiteout { position: absolute; inset: 0; z-index: 7; background: #f1f5f9; opacity: 0; transition: opacity 1s; }
-.whiteout.go { opacity: 1; }
-
-/* 해외 */
-.abr-sky { background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 55%, #fbcfe8 100%); }
-.cloud { position: absolute; width: 240px; height: 70px; border-radius: 99px; background: rgba(255,255,255,.85); filter: blur(2px); animation: cloudX 4s linear infinite; }
-.cloud::before { content: ''; position: absolute; left: 50px; top: -40px; width: 110px; height: 100px; border-radius: 50%; background: inherit; }
-@keyframes cloudX { from { transform: translateX(110vw); } to { transform: translateX(-300px); } }
-.plane { position: absolute; left: -15%; top: 55%; font-size: 120px; animation: fly 2.2s cubic-bezier(.4,0,.6,1) forwards; }
-@keyframes fly { to { left: 110%; top: 18%; } }
-.skyline { position: absolute; bottom: 0; left: 0; right: 0; font-size: 90px; text-align: center; letter-spacing: 40px; filter: brightness(.5); }
-.stamp { position: absolute; left: 50%; top: 42%; z-index: 7; padding: 22px 40px; border: 8px double #dc2626; border-radius: 14px;
-  color: #dc2626; font: 900 54px/1.1 Georgia, serif; letter-spacing: .1em; text-align: center; background: rgba(255,255,255,.88);
-  transform: translate(-50%, -50%) rotate(-14deg) scale(3); opacity: 0; transition: transform .25s cubic-bezier(.5,1.6,.6,1), opacity .15s; }
-.stamp small { display: block; font-size: 18px; letter-spacing: .3em; }
-.stamp.go { transform: translate(-50%, -50%) rotate(-14deg) scale(1); opacity: 1; }
-
-/* 사이버 */
-.cyb-bg { background: radial-gradient(ellipse at center, #062b1a, #000 75%); }
-.scan { position: absolute; inset: 0; z-index: 6; background: repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 2px, transparent 2px 4px); pointer-events: none; }
-.scanbar { position: absolute; left: 0; right: 0; height: 120px; z-index: 6; background: linear-gradient(180deg, transparent, rgba(34,255,140,.18), transparent);
-  animation: scanY 1.6s linear infinite; }
-@keyframes scanY { from { top: -120px; } to { top: 100%; } }
-.glitch { position: absolute; left: 0; right: 0; top: 40%; z-index: 7; text-align: center; font: 900 72px/1 ui-monospace, monospace; color: #4ade80;
-  text-shadow: 3px 0 #f0f, -3px 0 #0ff; letter-spacing: .1em; }
-.glitch.go { animation: glitch .3s steps(2) infinite; color: #f87171; }
-@keyframes glitch { 0% { transform: translate(0); } 25% { transform: translate(-6px, 3px) skewX(8deg); } 50% { transform: translate(5px, -2px); } 75% { transform: translate(-3px, 0) skewX(-6deg); } }
-
 /* 공통: 철창 + 갇힘 */
 .bars { position: absolute; inset: 0; z-index: 20; display: flex; justify-content: space-around; padding: 0 3%; pointer-events: none; }
 .bar { width: 26px; height: 100%; transform: translateY(-105%); border-radius: 0 0 6px 6px;
