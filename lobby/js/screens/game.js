@@ -4,8 +4,8 @@
 async function enterRoom(i) {
   if (busy) return; busy = true; closeModal();
   const r = ROOMS[i]; SFX.select(); fxOpen();
-  if (settings.anim === 'short') await ENTER[r.concept](r);
-  else await playFilm(STORY[r.concept].intro, { title: [`ROOM ${i + 1}`, r.title, '그날, 나는 아무것도 몰랐다.'], keep: true });
+  if (settings.anim === 'short') await r.enter(r);
+  else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, '그날, 나는 아무것도 몰랐다.'], keep: true });
   await lockIn(r);
   startGame(i);
   show('scr-game'); await wait(250); fxClose(); busy = false;
@@ -14,17 +14,11 @@ async function enterRoom(i) {
 /* ==========================================================
    4. 게임 화면 (팀원 게임 자리 + 데모 퍼즐)
    ========================================================== */
-const ROOM_BG = {
-  summer: 'linear-gradient(180deg,#0e7490,#164e63 60%,#a16207)',
-  winter: 'linear-gradient(180deg,#0f172a,#1e3a5f 70%,#cbd5e1)',
-  abroad: 'linear-gradient(180deg,#3b0764,#831843 70%,#78350f)',
-  cyber: 'radial-gradient(ellipse at center,#052e16,#000 80%)',
-};
 let G = null;
 function startGame(i) {
   const r = ROOMS[i];
   G = { i, code: Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)), found: [false, false, false, false], hints: 0, t0: performance.now(), done: false };
-  $('scr-game').style.setProperty('--room-bg', ROOM_BG[r.concept]);
+  $('scr-game').style.setProperty('--room-bg', r.bg);
   $('scr-game').style.setProperty('--rc', r.color);
   $('gTitle').textContent = `${i + 1}. ${r.title}  ·  ${r.owner} (${r.type})`;
   $('hintCnt').textContent = 0;
@@ -81,7 +75,7 @@ async function failRoom(why = 'time') {
   G.done = true; clearInterval(G.tick); busy = true; SFX.boom();
   chatEvent('fail', G.i);
   fxOpen();
-  if (settings.anim !== 'short') await playFilm(STORY[ROOMS[G.i].concept].fail);
+  if (settings.anim !== 'short') await playFilm(ROOMS[G.i].story.fail);
   const choice = await labyrinth(why);
   fxClose(); busy = false;
   if (choice === 'retry') enterRoom(G.i); else { renderCards(); show('scr-select'); }

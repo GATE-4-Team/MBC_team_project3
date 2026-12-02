@@ -1,0 +1,9 @@
+/* 2번 방 입장 연출 스타일 (겨울) */
+.win-sky { background: linear-gradient(180deg, #0b1630 0%, #1e3a5f 60%, #94a3b8 100%); }
+.mount { position: absolute; bottom: 0; left: 0; right: 0; height: 55%; background: #e2e8f0;
+  clip-path: polygon(0 100%, 0 55%, 14% 20%, 26% 50%, 40% 8%, 55% 45%, 68% 18%, 82% 52%, 100% 30%, 100% 100%); }
+.mount.back { height: 65%; background: #64748b; opacity: .7; clip-path: polygon(0 100%, 0 40%, 20% 10%, 34% 40%, 50% 0, 66% 38%, 84% 6%, 100% 35%, 100% 100%); }
+.cabin { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); font-size: 110px; filter: drop-shadow(0 0 30px rgba(255,180,80,.6)); }
+.whiteout { position: absolute; inset: 0; z-index: 7; background: #f1f5f9; opacity: 0; transition: opacity 1s; }
+.whiteout.go { opacity: 1; }
+

@@ -52,45 +52,6 @@ function fxOpen() { $('fx').classList.add('on'); L().innerHTML = ''; }
 function fxClose() { $('fx').classList.remove('on'); FX.stop(); L().innerHTML = ''; }
 function shake() { if (!settings.shake) return; const f = $('fx'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
 
-const ENTER = {
-  async summer(r) {
-    add(`<div class="fill sum-sky"></div>`); add(`<div class="sun"></div>`); add(`<div class="sea"></div>`); add(`<div class="sand"></div>`);
-    add(`<div class="palm" style="left:4%">🌴</div>`); add(`<div class="palm" style="right:6%;font-size:110px">⛱️</div>`);
-    add(`<div class="caption" style="color:#fff">☀️ 뜨거운 여름 해변으로…<small>${esc(r.title)}</small></div>`);
-    FX.start('sparkle'); SFX.whoosh();
-    await wait(2000);
-    const fl = add(`<div class="flood"></div>`); await raf2(); fl.classList.add('go'); SFX.wave();
-    await wait(1100);
-  },
-  async winter(r) {
-    add(`<div class="fill win-sky"></div>`); add(`<div class="mount back"></div>`); add(`<div class="mount"></div>`); add(`<div class="cabin">🛖</div>`);
-    add(`<div class="caption">❄️ 눈보라가 몰아치는 산장…<small>${esc(r.title)}</small></div>`);
-    FX.start('snow', 2); SFX.wind();
-    for (let i = 3; i <= 14; i++) { await wait(140); FX.rate(i); }
-    const wo = add(`<div class="whiteout"></div>`); await raf2(); wo.classList.add('go'); SFX.wind();
-    await wait(1100);
-  },
-  async abroad(r) {
-    add(`<div class="fill abr-sky"></div>`);
-    [[12, 0], [30, 1.3], [58, 2.4], [72, .6]].forEach(([top, d]) => add(`<div class="cloud" style="top:${top}%;animation-delay:-${d}s"></div>`));
-    add(`<div class="skyline">🗼🏛️🎡🕌🗽</div>`); add(`<div class="plane">✈️</div>`);
-    add(`<div class="caption">✈️ 해외로 출국 중…<small>${esc(r.title)}</small></div>`);
-    SFX.plane();
-    await wait(2100);
-    const st = add(`<div class="stamp">ENTRY<small>입국 · LOCKED IN</small></div>`); await raf2(); st.classList.add('go'); SFX.stamp(); shake();
-    await wait(1000);
-  },
-  async cyber(r) {
-    add(`<div class="fill cyb-bg"></div>`); add(`<div class="scanbar"></div>`); add(`<div class="scan"></div>`);
-    const gl = add(`<div class="glitch">CONNECTING…</div>`);
-    add(`<div class="caption" style="color:#86efac;font-family:monospace">&gt; 연구소 메인 시스템 접속 중_<small>${esc(r.title)}</small></div>`);
-    FX.start('code'); SFX.whoosh();
-    await wait(1900);
-    gl.textContent = 'ACCESS DENIED'; gl.classList.add('go'); SFX.glitch(); shake();
-    await wait(1000);
-  },
-};
-
 async function lockIn(r) {
   const bars = add(`<div class="bars">${'<div class="bar"></div>'.repeat(11)}</div>`);
   add(`<div class="crossbar" style="top:18%"></div>`); add(`<div class="crossbar" style="bottom:18%"></div>`);

@@ -1,0 +1,14 @@
+/* 3번 방 입장 연출 스타일 (해외) */
+.abr-sky { background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 55%, #fbcfe8 100%); }
+.cloud { position: absolute; width: 240px; height: 70px; border-radius: 99px; background: rgba(255,255,255,.85); filter: blur(2px); animation: cloudX 4s linear infinite; }
+.cloud::before { content: ''; position: absolute; left: 50px; top: -40px; width: 110px; height: 100px; border-radius: 50%; background: inherit; }
+@keyframes cloudX { from { transform: translateX(110vw); } to { transform: translateX(-300px); } }
+.plane { position: absolute; left: -15%; top: 55%; font-size: 120px; animation: fly 2.2s cubic-bezier(.4,0,.6,1) forwards; }
+@keyframes fly { to { left: 110%; top: 18%; } }
+.skyline { position: absolute; bottom: 0; left: 0; right: 0; font-size: 90px; text-align: center; letter-spacing: 40px; filter: brightness(.5); }
+.stamp { position: absolute; left: 50%; top: 42%; z-index: 7; padding: 22px 40px; border: 8px double #dc2626; border-radius: 14px;
+  color: #dc2626; font: 900 54px/1.1 Georgia, serif; letter-spacing: .1em; text-align: center; background: rgba(255,255,255,.88);
+  transform: translate(-50%, -50%) rotate(-14deg) scale(3); opacity: 0; transition: transform .25s cubic-bezier(.5,1.6,.6,1), opacity .15s; }
+.stamp small { display: block; font-size: 18px; letter-spacing: .3em; }
+.stamp.go { transform: translate(-50%, -50%) rotate(-14deg) scale(1); opacity: 1; }
+
