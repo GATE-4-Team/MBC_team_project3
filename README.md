@@ -64,6 +64,27 @@ backup.ps1                백업 스크립트
 2. `lobby/js/config/rooms.js` 에서 내 방의 `url: 'rooms/roomN/index.html'`
 3. 클리어 시 `window.parent.postMessage({ type: 'escape-clear' }, '*')`
 
+## Git 브랜치 규칙
+저장소: https://github.com/GATE-4-Team/MBC_team_project3
+
+| 브랜치 | 용도 |
+|---|---|
+| `main` | 발표/제출용 완성본. 직접 push 금지 |
+| `develop` | 개발 통합 브랜치. 기능 브랜치를 여기로 합침 |
+| `feature/이름-기능` | 각자 작업 (예: `feature/room1-puzzle`, `feature/chat-emoji`) |
+
+```powershell
+git clone https://github.com/GATE-4-Team/MBC_team_project3.git
+cd MBC_team_project3
+git switch develop
+git switch -c feature/room1-puzzle      # 내 작업 브랜치 만들기
+# ... 작업 ...
+git add .
+git commit -m "room1: 퍼즐 추가"
+git push -u origin feature/room1-puzzle # GitHub에서 develop 으로 Pull Request
+```
+작업 시작 전에는 항상 `git switch develop` → `git pull` 로 최신 코드를 받으세요.
+
 ## 백업
 ```powershell
 .\backup.ps1 메모
