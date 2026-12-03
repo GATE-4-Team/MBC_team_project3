@@ -11,7 +11,7 @@ defineRoom(3, {
     ink.classList.remove('go');   // 이어지는 글자 비와 겹치지 않게 흐려지며 사라짐
   },
 
-  // 공통 "🔒 갇혔다!" 대신: 문구가 세로로 한 글자씩 흘러내리는 동안 뒤가 서서히 까매짐 → 게임 화면이 뜬 뒤에도 내리다가 옅어지며 사라짐
+  // 공통 "🔒 갇혔다!" 대신: 문구가 세로로 한 글자씩 흘러내리는 동안 뒤가 서서히 까매지고, 끝무렵엔 글자도 함께 어두워져 온통 까매짐 → 그 어둠이 걷히며 게임 화면
   async lockIn() {
     // 로비 위(body)에 깔아 둠: fxClose 가 연출층을 지워도 게임 화면 위에서 계속 내림
     const cv = document.body.appendChild(Object.assign(document.createElement('canvas'), { className: 'r3-rain' })), g = cv.getContext('2d');
@@ -48,8 +48,9 @@ defineRoom(3, {
       });
       if (cv.isConnected) requestAnimationFrame(step);   // 지워질 때까지 멈추지 않음
     });
-    await wait(DUR - 900); SFX.heart();
-    await wait(900);   // 이때 뒤는 완전히 까맣고, 곧 게임 화면이 그 아래에 깔림
+    await wait(DUR - 3000); cv.classList.add('dim');   // 뒤가 거의 까매질 즈음 글자비도 같이 어두워짐 (3초)
+    await wait(2100); SFX.heart();
+    await wait(900);   // 이때 화면은 글자까지 완전히 까맣고, 곧 게임 화면이 그 아래에 깔림
     setTimeout(() => { cv.classList.add('out'); setTimeout(() => cv.remove(), 2400); }, 700);
   },
 });

@@ -57,7 +57,10 @@ $('form').onsubmit = (e) => {
 function send(text) {
   bubble(text, 'me');
   const from = S.at, r = reply(S, text);
-  const pre = S.at !== from ? [{ src: `img/place-${S.at}.jpg`, alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳
+  const moved = S.at !== from;
+  const pre = moved && !viewable(S) ? [{ src: `img/place-${S.at}.jpg`, alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳 (함께 간 곳은 큰 그림으로 띄움)
+  if (moved) showPlace();
+  if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'r3-hint' }, location.origin);   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
   refresh();
   say(r.haze || r.chat ? aiLines(r.lines, text, r.chat) : r.lines, () => { if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
 }
@@ -89,6 +92,8 @@ function refresh() {
   $('room').dataset.stage = S.stage;
   document.body.dataset.nm = nameLv(S);
   $('bar').hidden = S.stage !== 'locked';
+  $('peek').hidden = !viewable(S) || !$('place').hidden;   // 장소 그림을 닫았으면 다시 여는 단추
+  $('peek').textContent = `${PLACES[S.at].name} 보기`;
   $('bookDot').classList.toggle('on', S.stage !== 'done' && (S.stage !== bookSeen || bagCount() > bagSeen));   // 책장이 바뀌었거나 새 물건
   $('where').textContent = S.stage === 'done' ? '…'
     : `지금 위치: ${PLACES[S.at].name}${S.haze ? ' · (넋을 놓은 듯하다)' : S.fear ? ' · (떨고 있다)' : ''}`;
@@ -97,6 +102,27 @@ function refresh() {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => send(c);
     $('chips').append(b);
   });
+}
+
+/* ---------- 장소 그림 (애기씨가 간 곳을 보고 짚음) ---------- */
+function showPlace() {
+  const spots = SPOTS[S.at];
+  $('place').hidden = !viewable(S);   // 놋쇠 자물쇠를 열기 전엔 애기씨 혼자 다녀옴
+  if ($('place').hidden) return refresh();
+  $('placeImg').src = `img/place-${S.at}.jpg`; $('placeImg').alt = PLACES[S.at].name;
+  $('spots').innerHTML = spots.map((p, i) => `<button class="spot" data-i="${i}" aria-label="${p.name}" style="left:${p.at[0]}%;top:${p.at[1]}%;width:${p.at[2]}%;height:${p.at[3]}%"></button>`).join('');
+  $('spots').querySelectorAll('.spot').forEach((b) => b.onclick = () => touch(spots[+b.dataset.i]));
+  closePanel(); refresh();
+}
+// 장소 그림마다 비율이 달라서(4:3, 16:9) 불러온 그림 비율에 맞춤 → 누를 자리 % 가 그림과 맞음
+$('placeImg').onload = (e) => $('placeImg').parentNode.style.setProperty('--ar', e.target.naturalWidth / e.target.naturalHeight);
+$('placeBack').onclick = () => { $('place').hidden = true; refresh(); };
+$('peek').onclick = showPlace;
+function touch(p) {
+  const r = inspect(S, p.k);
+  queue = queue.then(() => bubble(`${p.name}${(p.name.charCodeAt(p.name.length - 1) - 0xac00) % 28 ? '을' : '를'} 짚었다`, 'sys'));   // 앞 대사가 끝난 뒤에 끼움
+  if (r.dazed) return queue = queue.then(() => bubble('애기씨는 넋을 놓은 듯 대답이 없다. 말을 걸어 깨워 보자.', 'sys'));
+  say(r.lines, null, { post: r.give || [] });
 }
 
 /* ---------- 별당 (플레이어가 직접 조사) ---------- */
@@ -162,8 +188,9 @@ function openBook() {
 }
 $('book').onclick = openBook;
 function pickLiar(k) {
-  if (k !== LIAR) { shake(); return say(onEvent(S, 'wrongLiar')); }
-  closePanel(); say(onEvent(S, 'truth')); refresh();
+  const r = accuse(S, k);   // 어멈을 처음 짚으면 애기씨가 막아섬
+  if (!r.event) { shake(); return say(r.lines); }
+  closePanel(); say(r.lines); refresh();
 }
 
 // 가진 물건 자세히 보기
@@ -267,7 +294,7 @@ setInterval(() => {
 }, 5000);
 
 function closeBook() {
-  closePanel();
+  closePanel(); $('place').hidden = true;
   $('ghost')?.classList.add('on');   // 문 앞에 서 있던 아씨가 잠깐 비침
   $('closingText').textContent = S.ending === 'true' ? '책이 덮였다. 마지막 한 줄까지.' : '책이 덮였다.';
   setTimeout(() => {

@@ -14,6 +14,7 @@
 .r3-ink.go { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: blur(0); }
 /* 갇히는 연출: 글자 비가 내리는 동안 뒤가 서서히 까매짐(5초) → 게임 화면이 뜬 뒤 비가 내리는 채로 옅어짐 */
 .r3-rain { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; pointer-events: none;
-  background: rgba(6,3,2,0); transition: background 5s cubic-bezier(.45,0,.7,1), opacity 2.2s ease-out; }
+  background: rgba(6,3,2,0); transition: background 5s cubic-bezier(.45,0,.7,1), opacity 2.2s ease-out, filter 3s ease-in; }
 .r3-rain.go { background: rgba(6,3,2,1); }
+.r3-rain.dim { filter: brightness(0); }   /* 글자까지 어둠에 묻힘 */
 .r3-rain.out { opacity: 0; }

@@ -19,6 +19,10 @@
       <button class="obj desk" id="book" aria-label="세책본"><img class="art" src="img/desk-book.png" alt="" onerror="this.remove()"><span class="ico">📖</span><span class="dot" id="bookDot" aria-hidden="true"></span></button>
       <button class="obj lamp" id="lamp" aria-label="등잔"></button>   <!-- 배경 그림 속 등롱 자리를 그대로 누름 -->
     </div>
+    <!-- 애기씨가 간 곳: 그림을 띄우고 그 위 자리를 짚음 (SPOTS 가 있는 장소만) -->
+    <div class="place" id="place" hidden><div class="pic"><img id="placeImg" alt=""><div id="spots"></div></div>
+      <button class="back" id="placeBack">← 별당으로</button></div>
+    <button class="peek" id="peek" hidden></button>
     <div class="panel hidden" id="panel" role="dialog" aria-live="polite">
       <button class="x" id="panelX" aria-label="닫기">✕</button>
       <div id="panelBody"></div>

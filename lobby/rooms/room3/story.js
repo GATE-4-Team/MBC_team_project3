@@ -92,5 +92,10 @@ const R3_FAIL = [
 
 // 게임(iframe)이 클리어 직전에 어느 결말인지 알려 줌 → 탈출 영상이 그 결말로 나옴
 let r3Ending = 'normal';
-addEventListener('message', (e) => { if (e.data && e.data.type === 'r3-ending') r3Ending = e.data.ending; });
+// 게임에서 힌트를 받을 때마다 로비 상단 힌트 횟수 +1 (공통 game.js 의 G·hintCnt 를 그대로 씀 → 점수·기록에도 반영)
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data) return;
+  if (e.data.type === 'r3-ending') r3Ending = e.data.ending;
+  if (e.data.type === 'r3-hint' && G && !G.done) { G.hints++; $('hintCnt').textContent = G.hints; }
+});
 defineRoom(3, { story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });
