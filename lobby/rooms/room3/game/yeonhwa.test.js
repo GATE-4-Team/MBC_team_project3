@@ -24,7 +24,8 @@ assert.match(txt(say('부엌 어멈한테 물어봐 줘')), /잠들어/);
 assert.match(txt(say('행랑채 돌쇠는 뭐래?')), /보따리/);
 assert.match(txt(say('사당에서 물어봐')), /물어볼 사람이 없소/);
 assert.strictEqual(Y.phase(S), 'open-ask');
-assert.match(txt(say('대문간 박 서방한테 물어봐')), /사랑채 쪽으로/); assert.strictEqual(Y.phase(S), 'open-d');
+const park = txt(say('대문간 박 서방한테 물어봐')); assert.strictEqual(Y.phase(S), 'open-d');
+assert.match(park, /해시.*사랑채 쪽으로/); assert.match(park, /자시.*빗장.*기왓장/);   // 시각 카드 4장 중 3장의 단서가 여기서 나옴
 assert.match(txt(say('끝순 어멈이 거짓말한 거야')), /시각을 적는 칸/); assert.strictEqual(S.stage, 'open');   // 시각부터
 assert.ok(!Y.checkTimes({ bottari: 'hae', eommeom: 'ja', latch: 'ja', tile: 'ja' }));
 assert.ok(Y.checkTimes({ bottari: 'hae', eommeom: 'hae', latch: 'ja', tile: 'ja' }));

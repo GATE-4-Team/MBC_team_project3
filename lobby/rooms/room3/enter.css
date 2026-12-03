@@ -12,9 +12,8 @@
   color: #b91c1c; font: 900 56px/1.2 "Noto Serif KR", "Batang", serif; letter-spacing: .12em; text-shadow: 0 0 30px rgba(185,28,28,.8);
   transition: transform .9s ease-out, opacity .9s, filter .9s; white-space: nowrap; }
 .r3-ink.go { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: blur(0); }
-/* 갇히는 연출: 글자 비 (뒤 장면이 점점 어두워짐) → 화면 전체 암전 → 게임 화면 위에서 걷힘 */
-.r3-rain { position: absolute; inset: 0; z-index: 42;   /* 영상의 레터박스(40)·자막(41) 위 */ width: 100%; height: 100%; background: rgba(6,3,2,0); transition: background 4s ease-in; }
-.r3-rain.go { background: rgba(6,3,2,.8); }
-.r3-dark { position: fixed; inset: 0; z-index: 100; background: #000; opacity: 0; pointer-events: none; transition: opacity 1s ease-in; }
-.r3-dark.go { opacity: 1; }
-.r3-dark.out { opacity: 0; transition: opacity 1.6s ease-out; }
+/* 갇히는 연출: 글자 비가 내리는 동안 뒤가 서서히 까매짐(5초) → 게임 화면이 뜬 뒤 비가 내리는 채로 옅어짐 */
+.r3-rain { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; pointer-events: none;
+  background: rgba(6,3,2,0); transition: background 5s cubic-bezier(.45,0,.7,1), opacity 2.2s ease-out; }
+.r3-rain.go { background: rgba(6,3,2,1); }
+.r3-rain.out { opacity: 0; }

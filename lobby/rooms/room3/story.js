@@ -38,9 +38,11 @@ const R3_INTRO = [
   { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 제1장</small><br><br>아씨는 혼례를 열흘 앞두고 별당에 머물렀대요.<br>빗장은 밖에서 걸려 있었고, 비는 사흘째 내렸대요.<br><br><small style="color:#b91c1c">— 마지막 장은 내가 찢었소. 더 읽지 마시오.</small>')],
     cam: [{ z: 0, rz: -1 }, { z: 220, rz: 1 }], cues: [[3800, C.sfx('whisper')], [3800, C.cls('flicker')]],
     subs: [['', '(여백에, 서툰 붉은 글씨.)'], ['???', '…거기, 누구 있소?']] },
-  { dur: 2600, in: 'cut', out: 'cut', layers: [], cues: [[300, C.sfx('swirl')], [1400, C.sfx('heart')]], subs: [['', '(책장이… 저절로 넘어간다…?)']] },
-  { dur: 9000, in: 'blink', out: 'hold', amb: 'wind', tint: 'rgba(10,15,40,.45)', layers: r3Room({ locked: true }),
+  { dur: 2600, in: 'cut', out: 'fade', layers: [], cues: [[300, C.sfx('swirl')], [1400, C.sfx('heart')]], subs: [['', '(책장이… 저절로 넘어간다…?)']] },
+  { dur: 9000, in: 'fade', out: 'hold', amb: 'wind', tint: 'rgba(10,15,40,.45)', layers: r3Room({ locked: true }),
     cam: [{ z: -80, rz: -2 }, { z: 200 }], ease: 'ease-out',
+    // 눈 뜨기 대신: 검은 화면에서 흐릿하게 나타나 점점 선명해짐 (커튼이 걷히기 전에 흐림을 걸어 둠)
+    cues: [[0, C.filter('blur(16px) brightness(.55)', 0)], [250, C.filter('blur(0px) brightness(1)', 4200)], [700, C.sfx('heart')]],
     subs: [['', '(…낯선 방. 한지 문, 흔들리는 등잔불, 끝없는 빗소리.)'], ['', '(문은 밖에서 잠겨 있다.)'], ['문밖의 목소리', '못 보던 이인데… 어찌 내 방에 계시오?']] },
 ];
 
