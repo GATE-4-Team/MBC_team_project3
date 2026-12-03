@@ -20,10 +20,10 @@
       <button class="obj lamp" id="lamp" aria-label="등잔"></button>   <!-- 배경 그림 속 등롱 자리를 그대로 누름 -->
     </div>
     <!-- 애기씨가 간 곳: 그림을 띄우고 그 위 자리를 짚음 (SPOTS 가 있는 장소만) -->
-    <div class="place" id="place" hidden><div class="pic"><img id="placeImg" alt=""><div id="spots"></div></div>
+    <div class="place" id="place" role="region" hidden><div class="pic"><img id="placeImg" alt=""><div id="spots"></div></div>
       <button class="back" id="placeBack">← 별당으로</button></div>
     <button class="peek" id="peek" hidden></button>
-    <div class="panel hidden" id="panel" role="dialog" aria-live="polite">
+    <div class="panel hidden" id="panel" role="dialog" tabindex="-1">
       <button class="x" id="panelX" aria-label="닫기">✕</button>
       <div id="panelBody"></div>
     </div>
@@ -35,7 +35,7 @@
     <div class="log" id="log" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
     <form class="send" id="form">
-      <input id="msg" placeholder="아씨에게 말 걸기…" autocomplete="off" maxlength="120" aria-label="아씨에게 보낼 말" />
+      <input id="msg" placeholder="애기씨에게 말 걸기…" autocomplete="off" maxlength="120" aria-label="애기씨에게 보낼 말" />
       <button>보내기</button>
     </form>
   </aside>

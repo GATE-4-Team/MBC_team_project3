@@ -15,7 +15,8 @@ defineRoom(3, {
   async lockIn() {
     // 로비 위(body)에 깔아 둠: fxClose 가 연출층을 지워도 게임 화면 위에서 계속 내림
     const cv = document.body.appendChild(Object.assign(document.createElement('canvas'), { className: 'r3-rain' })), g = cv.getContext('2d');
-    const W = cv.width = innerWidth, H = cv.height = innerHeight, S = 28, GAP = Math.round(S * 1.25), DUR = 5000;
+    const W = innerWidth, H = innerHeight, S = 28, GAP = Math.round(S * 1.25), DUR = 5000, dpr = devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr);   // 고해상도 화면에서도 글자가 또렷하게 (창 크기를 바꾸면 늘어나기만 함, 5초 연출이라 둠)
     // 0번은 노이즈와 함께 붉게 물드는 문구. 나머지는 게임 속 대사
     const LINES = ['나는 누구지? 당신은 누구야? 왜 여기에 있어?', '어디 계세요 아씨! 아씨!! 어디 계셔요?!', '내가.. 아니야 내가... 내가.. 아니야...!',
       '거기 누구 있소? 내 방에서 인기척이 나는구려.', '어찌 당신이 안에 있고, 내가 밖에 있는 걸까.', '우물가엔… 이상하게 발이 떨어지지 않소.',
@@ -25,7 +26,11 @@ defineRoom(3, {
     g.font = `700 ${S - 6}px "Noto Serif KR", "Batang", serif`; g.textAlign = 'center'; g.textBaseline = 'top';
     const jit = () => (Math.random() - 0.5) * 5;
     await raf2(); cv.classList.add('go'); SFX.whisper();
-    requestAnimationFrame(function step() {
+    // 움직임 줄이기 설정: 글자가 흘러내리지 않고 제자리에 한 번 적힌 채로 어두워짐
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      g.fillStyle = 'rgba(214,196,160,.6)';
+      cols.forEach((c, i) => [...LINES[c.li === NOISE ? 1 : c.li]].forEach((ch, k) => g.fillText(ch, i * GAP + GAP / 2, (k + i % 6) * S)));
+    } else requestAnimationFrame(function step() {
       cols.forEach((c, i) => {
         const x = i * GAP + GAP / 2, noisy = c.li === NOISE;
         c.y += c.v;

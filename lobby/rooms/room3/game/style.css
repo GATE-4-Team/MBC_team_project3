@@ -13,7 +13,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 /* ---------- 별당 ---------- */
 .room { position: relative; flex: 1.5; min-width: 0; display: flex; border-radius: 14px; overflow: hidden; background: #0d0906; container-type: size; }
 /* 별당 그림: bg.jpg(1920×1084) 비율 그대로 방 안에 꽉 차게. 아래 오브젝트 위치는 이 그림 기준 % */
-.stage { position: relative; margin: auto; aspect-ratio: 1920 / 1084; width: min(100cqw, 100cqh * 1920 / 1084);
+.stage { position: relative; margin: auto; aspect-ratio: 1920 / 1084; width: 100%; width: min(100cqw, 100cqh * 1920 / 1084);
   background: url(img/bg.jpg) center / 100% 100%, linear-gradient(180deg, #2b1f15 0 6%, #4a3726 6% 76%, #2a1d12 76.3%, #3a2817); }
 /* 등잔 불빛 + 어둠: 패널(z 5) 아래에만 깔림 */
 .room::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
@@ -26,7 +26,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 
 .obj { position: absolute; z-index: 2; border: 0; padding: 0; background: none; color: #f6efe0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .obj:hover { filter: brightness(1.18); }
-.obj .ico { font-size: clamp(24px, 4cqw, 52px); }
+.obj .ico { font-size: 36px; font-size: clamp(24px, 4cqw, 52px); }
 .obj .art { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0,0,0,.7)); }
 .art + .ico { display: none; }   /* 그림을 못 불러오면 img 가 지워지고 이모지가 보임 */
 
@@ -34,7 +34,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .bolt { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; }
 .bolt.on { animation: bolt 1.6s ease-out; }
 /* 빛 모양은 ::before 가 그리고, 겉의 i 에 blur 를 줘서 가장자리를 퍼지게 함 (clip-path 모양까지 같이 번짐). cqw 라 화면 크기에 맞춰 번짐 */
-.bolt i { position: absolute; mix-blend-mode: color-dodge; filter: blur(1.6cqw); }
+.bolt i { position: absolute; mix-blend-mode: color-dodge; filter: blur(12px); filter: blur(1.6cqw); }   /* 앞 값: cqw 를 모르는 예전 브라우저용 */
 .bolt i::before { content: ''; position: absolute; inset: 0; background: rgb(190,198,215); }
 .bolt .l { left: 2%; top: 27.2%; width: 6.3%; height: 46.6%; }
 .bolt .c { left: 44.2%; top: 40.9%; width: 11.3%; height: 28.9%; }
@@ -62,7 +62,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .door .ghost.on { opacity: .6; }
 .door .bar { position: relative; z-index: 1; width: 17%; aspect-ratio: 111 / 144; display: grid; place-items: center; filter: drop-shadow(0 0 6px #000); }
 .door .bar[hidden] { display: none; }
-.door .bar .ico { font-size: clamp(18px, 2.6cqw, 30px); }
+.door .bar .ico { font-size: 24px; font-size: clamp(18px, 2.6cqw, 30px); }
 /* 바닥에 놓인 것 */
 .mirror { left: 15%; top: 57%; width: 14%; height: 31%; }
 .mirror .art { transform: scaleX(-1); }   /* 경대 그림 좌우 반전 */
@@ -79,19 +79,25 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 /* 장소 그림 (어둠 z 3 위, 패널 z 5 아래). .pic 은 장소 그림 비율(--ar, main.js 가 넣음) 그대로라 누를 자리 % 가 그림과 맞음 */
 .place { position: absolute; inset: 0; z-index: 4; display: flex; background: #0d0906; animation: in .4s; }
 .place[hidden], .peek[hidden] { display: none; }
-.place .pic { --ar: 1.328; position: relative; margin: auto; aspect-ratio: var(--ar); width: min(100cqw, 100cqh * var(--ar)); }
+.place .pic { --ar: 1.328; position: relative; margin: auto; aspect-ratio: var(--ar); width: 100%; width: min(100cqw, 100cqh * var(--ar)); }
 .place img { display: block; width: 100%; height: 100%; filter: brightness(.82) sepia(.15); }
 .spot { position: absolute; border: 0; padding: 0; border-radius: 10px; background: none; cursor: pointer; transition: background .25s, box-shadow .25s; }
+.spot::after { content: ''; position: absolute; inset: -8px; }   /* 누르는 범위만 사방 8px 넓힘 (휴대폰에서 작은 자리) */
+.place img { transition: filter 1.2s; }
+.place.haze img { filter: blur(2px) grayscale(.8) brightness(.55); }   /* 넋을 놓았을 때 */
+.spot.used { cursor: default; }
+.spot.used:hover { background: none; box-shadow: none; }   /* 이미 다 살펴본 자리 */
 .spot:hover, .spot:focus-visible { background: radial-gradient(closest-side, rgba(255,214,150,.28), transparent); box-shadow: 0 0 0 1px rgba(255,214,150,.35); }
 .place .back, .peek { position: absolute; top: 10px; right: 12px; z-index: 4; padding: 5px 12px; border-radius: 99px; font-size: 13px;
   background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.2); color: #f6efe0; }
 .panel { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(94%, 500px); max-height: calc(100% - 24px); overflow-y: auto; z-index: 5;
   padding: 16px 18px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.7); }
+.panel:focus { outline: none; }   /* 창이 뜰 때 스크립트로 포커스만 옮김 */
 .panel h3 { margin: 0 0 8px; color: #fca5a5; font-size: 16px; }
 .panel p { margin: 6px 0; line-height: 1.6; }
 .panel .x { position: absolute; top: 8px; right: 10px; z-index: 1; border: 0; background: none; font-size: 16px; color: var(--mute); }
 .shot { display: block; width: 100%; height: 150px; object-fit: cover; object-position: 50% 62%; border-radius: 8px; margin-bottom: 10px; }
-.page { padding: 14px 16px; border-radius: 6px; background: linear-gradient(#efe5cf, #e0d1ae); color: #2a1d10; font-family: "Noto Serif KR", "Batang", serif; }
+.page { padding: 14px 16px; border-radius: 6px; background: linear-gradient(rgba(239,229,207,.55), rgba(224,209,174,.6)), url(img/hanji.jpg) center/cover, linear-gradient(#efe5cf, #e0d1ae);   /* 한지 결 (그림이 없으면 단색) */ color: #2a1d10; font-family: "Noto Serif KR", "Batang", serif; }
 .page h3 { color: #7f1d1d; }
 .page .text { white-space: pre-line; }
 .page .margin { margin-top: 10px; padding-left: 10px; border-left: 3px solid #b91c1c; color: #7f1d1d; font-style: italic; font-size: 14px; transform: rotate(-.6deg); }
@@ -178,5 +184,16 @@ body[data-nm="3"] .page .nm { color: #991b1b; }
   .room { flex: none; height: 48%; }
   .chat { max-width: none; min-width: 0; flex: 1; min-height: 0; }
   .lattice { border-width: 4px; }
+}
+/* 휴대폰 가로: 높이가 낮아 대화 칸이 좁음 → 머리말·빠른 답변을 한 줄로 줄임 */
+@media (max-height: 480px) and (orientation: landscape) {
+  .chat header { padding: 6px 12px; }
+  .chat header .ava { width: 30px; height: 30px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  .chips button { flex: none; padding: 4px 9px; }
+}
+@media (pointer: coarse) {
+  .chips button { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+  .spot::after { inset: -14px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

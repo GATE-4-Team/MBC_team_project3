@@ -1,7 +1,13 @@
 /* 3번 방 게임 화면 — 별당(플레이어 쪽) + 애기씨(연화)와의 대화. 대답·정답 판정은 yeonhwa.js */
 const $ = (id) => document.getElementById(id);
-const S = newState();
-let bookSeen = 'locked', bagSeen = 0;
+// 로비 설정 (소리·화면 흔들림). 값이 깨져 있어도 멈추지 않게
+const lobbySettings = () => { try { return JSON.parse(localStorage.getItem('esc_settings')) || {}; } catch { return {}; } };
+// 게임 화면만 새로 고쳐졌을 땐 하던 자리에서 이어 감. 로비는 방에 들일 때마다 iframe 을 새로 만들므로, iframe 마다 표를 붙여 새 입장과 구분
+const saveKey = (() => { try { const f = window.frameElement; if (!f) return null; f.dataset.r3 ||= String(Date.now()); return `r3-save-${f.dataset.r3}`; } catch { return null; } })();
+const saved = (() => { try { const v = saveKey && JSON.parse(sessionStorage.getItem(saveKey)); return v?.S?.stage === 'done' ? null : v; } catch { return null; } })();   // 끝난 판은 이어 가지 않음
+const S = Object.assign(newState(), saved?.S);
+let bookSeen = saved?.bookSeen || 'locked', bagSeen = saved?.bagSeen || 0;
+const T0 = saved?.t0 || Date.now();   // 해시·자시·축시 시각도 이어 감
 const bagCount = () => Object.keys(S.items).length;
 
 /* ---------- 대화 ---------- */
@@ -9,6 +15,7 @@ let queue = Promise.resolve();
 function bubble(text, who) {
   const d = document.createElement('div');
   d.className = `msg ${who}`;
+  if (who.includes('typing')) d.setAttribute('aria-hidden', 'true');   // "…" 입력 중 표시는 화면 읽기가 매번 읽지 않게
   if (who === 'me') d.textContent = text;
   else text.split('{연화}').forEach((part, i) => { if (i) d.append(nameSpan()); d.append(part); });   // 아씨 대사 속 이름은 가림 표시로
   $('log').append(d); $('log').scrollTop = $('log').scrollHeight;
@@ -58,16 +65,16 @@ function send(text) {
   bubble(text, 'me');
   const from = S.at, r = reply(S, text);
   const moved = S.at !== from;
-  const pre = moved && !viewable(S) ? [{ src: `img/place-${S.at}.jpg`, alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳 (함께 간 곳은 큰 그림으로 띄움)
-  if (moved) showPlace();
-  if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'r3-hint' }, location.origin);   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
+  const pre = moved && !viewable(S) ? [{ src: placeSrc(), alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳 (함께 간 곳은 큰 그림으로 띄움)
+  if (moved) { showPlace(); steps(); }
+  if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'r3-hint' }, '*');   // '*': file:// 로 열면 origin 이 'null' 이라 주소를 지정하면 오류. 받는 쪽(story.js)이 origin 을 확인함   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
   refresh();
   say(r.haze || r.chat ? aiLines(r.lines, text, r.chat) : r.lines, () => { if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
 }
 // 흐림 중 대사·못 알아들은 말: 서버(OpenAI)가 만든 한 줄로 첫 줄을 바꿈. 키가 없거나 실패·지연되면 대본 대사 그대로
 async function aiLines(lines, said, chat) {
   const recent = [...$('log').querySelectorAll('.msg.me, .msg.ai:not(.typing):not(.pic)')].slice(-7, -1)   // 방금 한 말은 said 로 따로 감
-    .map((d) => `${d.classList.contains('me') ? '독자' : '아씨'}: ${d.textContent}`);
+    .map((d) => `${d.classList.contains('me') ? '독자' : '아씨'}: ${[...d.childNodes].map((n) => n.classList?.contains('nm') ? '▒' : n.textContent).join('')}`);   // 가린 이름은 서버(LLM)에도 안 보냄
   const body = chat
     ? { kind: 'chat', place: S.at, said, recent }
     : { why: S.hazeWhy, place: S.at, said, recent };
@@ -89,40 +96,73 @@ const CHIPS = {
   done: [],
 };
 function refresh() {
+  if (S.stage === 'done') $('place').hidden = true;   // 결말이 나면 장소 그림을 더 짚지 못하게
+  document.querySelector('.stage').inert = !$('place').hidden;   // 그림이 덮은 방 물건엔 Tab 이 가지 않게
   $('room').dataset.stage = S.stage;
   document.body.dataset.nm = nameLv(S);
   $('bar').hidden = S.stage !== 'locked';
-  $('peek').hidden = !viewable(S) || !$('place').hidden;   // 장소 그림을 닫았으면 다시 여는 단추
+  $('msg').disabled = $('form').querySelector('button').disabled = S.stage === 'done';   // 책이 덮이는 동안 더 말하지 않게
+  $('peek').hidden = !viewable(S) || !$('place').hidden;
+  $('place').classList.toggle('haze', S.haze > 0);   // 넋을 놓으면 장소 그림도 흐려짐
+  const spots = SPOTS[S.at] || [];
+  $('spots').querySelectorAll('.spot').forEach((b) => b.classList.toggle('used', spotDone(S, spots[+b.dataset.i]?.k)));   // 장소 그림을 닫았으면 다시 여는 단추
   $('peek').textContent = `${PLACES[S.at].name} 보기`;
-  $('bookDot').classList.toggle('on', S.stage !== 'done' && (S.stage !== bookSeen || bagCount() > bagSeen));   // 책장이 바뀌었거나 새 물건
+  const dotOn = S.stage !== 'done' && (S.stage !== bookSeen || bagCount() > bagSeen);   // 책장이 바뀌었거나 새 물건
+  if (dotOn && !$('bookDot').classList.contains('on')) pageTurn();
+  $('bookDot').classList.toggle('on', dotOn);
+  $('book').setAttribute('aria-label', dotOn ? '세책본 (새로 적힌 것이 있다)' : '세책본');   // 빨간 점을 화면 읽기에도 알림
   $('where').textContent = S.stage === 'done' ? '…'
     : `지금 위치: ${PLACES[S.at].name}${S.haze ? ' · (넋을 놓은 듯하다)' : S.fear ? ' · (떨고 있다)' : ''}`;
+  const chipAt = [...$('chips').children].indexOf(document.activeElement);
   $('chips').innerHTML = '';
-  (S.haze ? ['아씨, 괜찮소?', '천천히 하시오'] : S.fear ? ['괜찮소, 곁에 있겠소', '무서우면 같이 갑시다'] : CHIPS[S.stage]).forEach((c) => {
+  (S.haze ? ['아씨, 괜찮소?', '천천히 하시오'] : S.fear ? ['괜찮소, 곁에 있겠소', '무서우면 같이 갑시다'] : CHIPS[S.stage])
+    .map((c) => (c === '사랑채로 가 줘' && S.sarangOk ? '우물가로 가 줘' : c)).forEach((c) => {   // 사랑채에 한 번 들어간 뒤엔 다음 갈 곳
     const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => send(c);
     $('chips').append(b);
   });
+  if (chipAt >= 0) $('chips').children[Math.min(chipAt, $('chips').children.length - 1)]?.focus();   // 키보드로 누른 단추가 다시 그려져도 포커스를 잃지 않게
+  if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify({ S, bookSeen, bagSeen, t0: T0 })); } catch {}
 }
 
+// 로비 상단 "힌트" 버튼 (room3/story.js 가 보냄) → 채팅에 "힌트 줘"를 보낸 것처럼
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || e.data?.type !== 'r3-ask-hint' || S.stage === 'done') return;   // 책이 덮이는 동안엔 힌트를 세지 않음
+  if (S.haze) return queue = queue.then(() => bubble('애기씨는 넋을 놓은 듯 대답이 없다. 먼저 말을 걸어 깨우자.', 'sys'));   // 엉뚱한 대답만 나와 고장처럼 보이지 않게
+  send('힌트 줘');
+});
+
 /* ---------- 장소 그림 (애기씨가 간 곳을 보고 짚음) ---------- */
+// 우물가는 박 서방이 돌 뚜껑을 열기 전·후 그림이 다름
+const placeSrc = () => S.at === 'well' && S.lid ? 'img/place-well-open.jpg' : `img/place-${S.at}.jpg`;
+let placeTold = false;
 function showPlace() {
   const spots = SPOTS[S.at];
   $('place').hidden = !viewable(S);   // 놋쇠 자물쇠를 열기 전엔 애기씨 혼자 다녀옴
   if ($('place').hidden) return refresh();
-  $('placeImg').src = `img/place-${S.at}.jpg`; $('placeImg').alt = PLACES[S.at].name;
-  $('spots').innerHTML = spots.map((p, i) => `<button class="spot" data-i="${i}" aria-label="${p.name}" style="left:${p.at[0]}%;top:${p.at[1]}%;width:${p.at[2]}%;height:${p.at[3]}%"></button>`).join('');
+  $('placeImg').src = placeSrc(); $('placeImg').alt = PLACES[S.at].name;
+  $('spots').innerHTML = spots.map((p, i) => p.hideOpen && S.lid ? '' : `<button class="spot" data-i="${i}" aria-label="${p.name}" style="left:${p.at[0]}%;top:${p.at[1]}%;width:${p.at[2]}%;height:${p.at[3]}%"></button>`).join('');
   $('spots').querySelectorAll('.spot').forEach((b) => b.onclick = () => touch(spots[+b.dataset.i]));
+  $('place').setAttribute('aria-label', `${PLACES[S.at].name} 그림`);
+  if (!placeTold) { placeTold = true; queue = queue.then(() => bubble('그림 속 눈에 띄는 곳을 누르면 애기씨가 살펴본다.', 'sys')); }   // 처음 한 번 (화면 읽기에도 알려짐)
   closePanel(); refresh();
+  if (document.activeElement !== $('msg')) $('spots').querySelector('.spot')?.focus({ preventScroll: true });   // 채팅 중이 아니면 키보드 포커스를 그림으로
+}
+function hidePlace() {
+  const inside = $('place').contains(document.activeElement);
+  $('place').hidden = true; refresh();
+  if (inside) $('peek').focus({ preventScroll: true });   // 그림 안에 있던 포커스는 '○○ 보기' 단추로
 }
 // 장소 그림마다 비율이 달라서(4:3, 16:9) 불러온 그림 비율에 맞춤 → 누를 자리 % 가 그림과 맞음
 $('placeImg').onload = (e) => $('placeImg').parentNode.style.setProperty('--ar', e.target.naturalWidth / e.target.naturalHeight);
-$('placeBack').onclick = () => { $('place').hidden = true; refresh(); };
+$('placeBack').onclick = hidePlace;
 $('peek').onclick = showPlace;
+const touching = new Set();   // 같은 자리를 연달아 눌러도 대답이 끝나기 전엔 한 번만
 function touch(p) {
+  if (touching.has(p.k)) return; touching.add(p.k);
   const r = inspect(S, p.k);
   queue = queue.then(() => bubble(`${p.name}${(p.name.charCodeAt(p.name.length - 1) - 0xac00) % 28 ? '을' : '를'} 짚었다`, 'sys'));   // 앞 대사가 끝난 뒤에 끼움
-  if (r.dazed) return queue = queue.then(() => bubble('애기씨는 넋을 놓은 듯 대답이 없다. 말을 걸어 깨워 보자.', 'sys'));
-  say(r.lines, null, { post: r.give || [] });
+  if (r.dazed) return queue = queue.then(() => { bubble('애기씨는 넋을 놓은 듯 대답이 없다. 말을 걸어 깨워 보자.', 'sys'); touching.delete(p.k); });
+  say(r.lines, () => touching.delete(p.k), { post: r.give || [] });
 }
 
 /* ---------- 별당 (플레이어가 직접 조사) ---------- */
@@ -130,10 +170,26 @@ function touch(p) {
 const bgImg = new Image();
 bgImg.onload = () => $('room').classList.add('art');
 bgImg.src = 'img/bg.jpg';
-function panel(html) { $('panelBody').innerHTML = html; $('panel').classList.remove('hidden'); }
-const closePanel = () => $('panel').classList.add('hidden');
+// 창이 뜨면 키보드 포커스를 창으로, 닫으면 누르던 자리로 돌려 놓음
+let lastFocus;
+function panel(html) {
+  if ($('panel').classList.contains('hidden')) lastFocus = document.activeElement;
+  $('panelBody').innerHTML = html; $('panel').classList.remove('hidden'); $('panel').focus({ preventScroll: true });
+  $('panel').setAttribute('aria-label', $('panelBody').querySelector('h3')?.textContent.trim() || '살펴보기');   // 화면 읽기가 창 이름을 읽게
+}
+function closePanel() {
+  if ($('panel').classList.contains('hidden')) return;
+  const mine = $('panel').contains(document.activeElement) || document.activeElement === document.body;   // 그새 채팅 등으로 옮겼으면 그대로 둠
+  $('panel').classList.add('hidden'); if (mine) lastFocus?.focus?.({ preventScroll: true });
+}
+// Esc: 열린 창 → 장소 그림 순서로 닫음
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('panel').classList.contains('hidden')) closePanel();
+  else if (!$('place').hidden) hidePlace();
+});
 $('panelX').onclick = closePanel;
-function shake() { $('room').classList.remove('shake'); void $('room').offsetWidth; $('room').classList.add('shake'); }
+function shake() { if (lobbySettings().shake === false) return; $('room').classList.remove('shake'); void $('room').offsetWidth; $('room').classList.add('shake'); }
 const pick = (sel, key) => Object.fromEntries([...document.querySelectorAll(sel)].map((s) => [s.dataset[key], s.value]));
 
 // 돌쇠의 쪽지 (밥물로 써서 불에 비춰야 보임). 빗물에 번진 곳은 ▒
@@ -165,31 +221,45 @@ function openBook() {
   bookSeen = S.stage; bagSeen = bagCount(); refresh();
   panel(`<div class="page"><h3>「붉은 댕기」 ${B.title}</h3><p class="text">${nameHtml(B.text)}</p>
     ${B.margin.map((m) => `<p class="margin">${m}</p>`).join('')}</div>${bookAct()}${bagHtml()}`);
-  document.querySelectorAll('[data-liar]').forEach((b) => b.onclick = () => pickLiar(b.dataset.liar));
+  document.querySelectorAll('[data-liar]').forEach((b) => b.onclick = () => pickLiar(b.dataset.liar, b));
   document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => showItem(b.dataset.item));
   if ($('dTry')) $('dTry').onclick = () => {
-    if (checkTimes(pick('[data-card]', 'card'))) { say(onEvent(S, 'dOk')); openBook(); } else { shake(); say(onEvent(S, 'dBad')); }
+    if (cooling()) return;
+    if (checkTimes(pick('[data-card]', 'card'))) { say(onEvent(S, 'dOk')); openBook(); } else { shake(); cool($('dTry')); say(onEvent(S, 'dBad')); }
   };
   if ($('evTry')) $('evTry').onclick = () => {
+    if (cooling()) return;
     const p = pick('[data-ev]', 'ev');
     if (checkMatch(EVIDENCE.map((_, i) => p[i]))) { closePanel(); say(onEvent(S, 'matchOk'), null, { post: ['rope'] }); }
-    else { shake(); say(onEvent(S, 'matchBad')); }
+    else { shake(); cool($('evTry')); say(onEvent(S, 'matchBad')); }
   };
   if ($('nameForm')) $('nameForm').onsubmit = (e) => {
     e.preventDefault();
+    if (cooling()) return;
     if (checkName($('nameIn').value)) { closePanel(); sayEnd(onEvent(S, 'end')); }
-    else { shake(); $('nameIn').value = ''; say(onEvent(S, 'wrongName')); }
+    else { shake(); cool($('nameForm').querySelector('button')); $('nameIn').value = ''; say(onEvent(S, 'wrongName')); }
   };
   if ($('loverForm')) $('loverForm').onsubmit = (e) => {
     e.preventDefault();
+    if (cooling()) return;
     if (checkLover($('loverIn').value)) { closePanel(); sayEnd(onEvent(S, 'trueEnd')); }
-    else { shake(); $('loverIn').value = ''; say(onEvent(S, 'wrongLover')); }
+    else { shake(); cool($('loverForm').querySelector('button')); $('loverIn').value = ''; say(onEvent(S, 'wrongLover')); }
   };
 }
 $('book').onclick = openBook;
-function pickLiar(k) {
+// 틀리면 3초 동안 다시 못 함 (자물쇠·시각·증거·이름을 마구 눌러 맞히지 못하게). 창을 닫았다 열어도 같음
+let coolUntil = 0;
+let coolTold = 0;
+const cooling = () => {   // 기다리는 중에 누르면 한 번 알려 줌 (고장처럼 보이지 않게)
+  if (Date.now() >= coolUntil) return false;
+  if (coolTold !== coolUntil) { coolTold = coolUntil; queue = queue.then(() => bubble('…잠시 숨을 고르고 다시 해 보자.', 'sys')); }
+  return true;
+};
+function cool(btn) { coolUntil = Date.now() + 3000; if (btn) { btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 3000); } }
+function pickLiar(k, btn) {
+  if (cooling()) return;
   const r = accuse(S, k);   // 어멈을 처음 짚으면 애기씨가 막아섬
-  if (!r.event) { shake(); return say(r.lines); }
+  if (!r.event) { if (k !== LIAR) { shake(); cool(btn); } return say(r.lines); }   // 어멈을 감싸는 첫 번째는 틀린 게 아님 (흔들지도 않음)
   closePanel(); say(r.lines); refresh();
 }
 
@@ -216,25 +286,26 @@ function showItem(k) {
 // 창호지 문: 글자 자물쇠 세 고리
 const ringAt = [0, 0, 0];
 $('door').onclick = () => {
-  if (S.stage !== 'locked') return panel('<img class="shot" src="img/door-open.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문이 열려 있다. 마루엔 아무도 없다. 젖은 발자국만 찍혀 있다.</p><p>…그런데 아씨의 목소리는 바로 문 앞에서 들린다.</p>');
-  panel(`<img class="shot" src="img/door.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문 너머에서 아씨 목소리가 들리는데… 창호지엔 그림자 하나 비치지 않는다.</p>
-    <p>문살 틈으로 손을 넣으면 놋쇠 자물쇠의 글자 고리를 돌릴 수 있다.</p>
+  if (S.stage !== 'locked') return panel('<img class="shot" src="img/door-open.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문이 열려 있다. 마루엔 아무도 없다. 젖은 발자국만 찍혀 있다.</p>' + (S.at === 'byeol' ? '<p>…그런데 애기씨의 목소리는 바로 문 앞에서 들린다.</p>' : `<p>애기씨는 지금 ${PLACES[S.at].name}에 가 있다.</p>`));
+  panel(`<img class="shot" src="img/door.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문 너머에서 애기씨 목소리가 들리는데… 창호지엔 그림자 하나 비치지 않는다.</p>
+    <p>문 안쪽에 놋쇠 글자 자물쇠가 걸려 있다. 애기씨 말로는 바깥에도 똑같은 것이 한 쌍으로 걸려 있어, 이쪽을 풀면 함께 풀린다고 한다.</p>
     <div class="lock"><img class="lockimg" src="img/door-lock.png" alt="" onerror="this.remove()">${LOCK_RINGS.map((ring, i) => `<div class="ring"><button class="rb" data-r="${i}" data-d="-1" aria-label="${i + 1}번째 고리 위로">▲</button>
-      <span class="ch" id="ch${i}">${ring[ringAt[i]]}</span><button class="rb" data-r="${i}" data-d="1" aria-label="${i + 1}번째 고리 아래로">▼</button></div>`).join('')}</div>
+      <span class="ch" id="ch${i}" aria-live="polite">${ring[ringAt[i]]}</span><button class="rb" data-r="${i}" data-d="1" aria-label="${i + 1}번째 고리 아래로">▼</button></div>`).join('')}</div>
     <button class="act" id="tryLock">놋쇠 자물쇠 당기기</button>`);
   document.querySelectorAll('.rb').forEach((b) => b.onclick = () => {
     const i = +b.dataset.r, n = LOCK_RINGS[i].length;
     ringAt[i] = (ringAt[i] + +b.dataset.d + n) % n; $(`ch${i}`).textContent = LOCK_RINGS[i][ringAt[i]];
   });
   $('tryLock').onclick = () => {
+    if (cooling()) return;
     if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); say(onEvent(S, 'unlock')); refresh(); }
-    else { shake(); say(onEvent(S, 'lockFail')); }
+    else { shake(); cool($('tryLock')); say(onEvent(S, 'lockFail')); }
   };
 };
 
 $('mirror').onclick = () => panel(`<h3>경대</h3><p>${S.stage === 'page' || S.stage === 'page2' || S.stage === 'done'
-  ? '거울엔 당신 얼굴만 비친다. 아씨는 분명 등 뒤 문 앞에 서 있다고 했는데.'
-  : '아씨의 경대다. 빗과 분첩이 가지런한데, 댕기를 두던 자리만 비어 있다.'}</p>`);
+  ? (S.at === 'byeol' ? '거울엔 당신 얼굴만 비친다. 애기씨는 분명 등 뒤 문 앞에 서 있다고 했는데.' : `거울엔 당신 얼굴만 비친다. 애기씨는 ${PLACES[S.at].name}에 가 있다는데… 등 뒤가 서늘하다.`)
+  : '애기씨의 경대다. 빗과 분첩이 가지런한데, 댕기를 두던 자리만 비어 있다.'}</p>`);
 // 창: 문살 틈에 끼워진 빈 쪽지
 $('win').onclick = () => {
   if (S.items.note) return panel('<h3>창</h3><p>빗줄기가 창호지를 두드린다. 멀리 우물가 쪽은 칠흑같이 어둡다.</p>');
@@ -254,9 +325,12 @@ $('lamp').onclick = () => {
 
 // 천둥: WebAudio 로 즉석 생성. 로비의 소리 설정(esc_settings)을 따르고, 브라우저가 첫 클릭·입력 전엔 소리를 막으므로 그 전 벼락은 소리 없이 지나감
 let ac;
-const unlockAudio = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); };
+const unlockAudio = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume().then(startRain); };
 addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
-function sfxVol() { const st = JSON.parse(localStorage.getItem('esc_settings') || '{}'); return st.sound === false ? 0 : (st.sfx ?? 0.7); }
+function sfxVol() {
+  const st = lobbySettings();
+  return st.sound === false ? 0 : (st.sfx ?? 0.7);
+}
 function noiseBuf(dur, brown) {
   const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0, last = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; d[i] = brown ? (last = (last + 0.02 * w) / 1.02) * 3.5 : w; }
@@ -280,23 +354,54 @@ function thunder() {
     g.exponentialRampToValueAtTime(0.0001, t + dur); });
 }
 
+// 짧은 소리용 음량 곡선: atk 초 만에 peak 까지 올랐다가 dur 초에 잦아듦
+const env = (peak, atk, dur) => (g, t) => { g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(peak, t + atk); g.exponentialRampToValueAtTime(0.0001, t + dur); };
+const soundOn = () => ac && ac.state === 'running' && sfxVol() > 0;
+// 빗소리: 첫 클릭 뒤부터 낮게 계속 깔림 (한 번만 시작)
+let rain;
+// 책이 덮였거나 로비가 다른 화면으로 넘어가면(iframe 은 남아 있음) 빗소리·벼락을 멈춤
+let quiet = false;
+const hush = () => { quiet = true; rain?.stop(); };
+const offStage = () => window.frameElement && !window.frameElement.closest('.screen.active');
+function startRain() {
+  const v = sfxVol(); if (rain || !v || quiet) return;
+  rain = ac.createBufferSource(); rain.buffer = noiseBuf(3); rain.loop = true;
+  const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.6; g.gain.value = 0.05 * v;
+  rain.connect(f).connect(g).connect(ac.destination); rain.start(); rain.g = g;
+}
+// 로비(다른 문서)에서 소리 설정을 바꾸면 storage 이벤트가 옴 → 빗소리 크기도 맞춤 (꺼져 있다 켜지면 그때 시작)
+addEventListener('storage', (e) => {
+  if (e.key !== 'esc_settings' || !ac || ac.state !== 'running') return;
+  if (rain) rain.g.gain.value = 0.05 * sfxVol(); else startRain();
+});
+// 발소리: 애기씨가 다른 곳으로 갈 때 저벅저벅 세 걸음
+function steps() {
+  if (!soundOn()) return; const v = sfxVol();
+  for (let i = 0; i < 3; i++) playNoise(noiseBuf(0.14), { type: 'lowpass', freq: 420, sweep: 120, at: i * 0.32, dur: 0.14 }, env(0.5 * v, 0.01, 0.14));
+}
+// 책장 소리: 세책본에 새 내용이 생겨 알림 점이 켜질 때
+function pageTurn() {
+  if (!soundOn()) return;
+  playNoise(noiseBuf(0.4), { type: 'highpass', freq: 1800, sweep: 4200, at: 0, dur: 0.4 }, env(0.18 * sfxVol(), 0.12, 0.4));
+}
+
 // 벼락: 처음엔 5초 뒤, 그 뒤로 12~30초마다 창호지 세 곳이 번쩍 + 천둥 (움직임 줄이기 설정이면 번쩍임만 CSS 에서 꺼짐)
 (function bolt(ms) {
-  setTimeout(() => { const b = $('bolt'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); thunder(); bolt(12000 + Math.random() * 18000); }, ms);
+  setTimeout(() => { if (quiet || offStage()) return hush(); const b = $('bolt'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); thunder(); bolt(12000 + Math.random() * 18000); }, ms);
 })(5000);
 
 // 밤이 깊어 감: 해시 → 자시 → 축시 (제한 시간 20분에 맞춤)
-const t0 = Date.now();
 setInterval(() => {
-  const s = (Date.now() - t0) / 1000;
+  const s = (Date.now() - T0) / 1000;
   $('time').textContent = s < 400 ? '해시(亥時)' : s < 800 ? '자시(子時)' : '축시(丑時)';
   $('room').classList.toggle('late', s >= 800);
+  if (offStage()) hush();
 }, 5000);
 
 function closeBook() {
-  closePanel(); $('place').hidden = true;
+  closePanel(); $('place').hidden = true; hush();
   $('ghost')?.classList.add('on');   // 문 앞에 서 있던 아씨가 잠깐 비침
-  $('closingText').textContent = S.ending === 'true' ? '책이 덮였다. 마지막 한 줄까지.' : '책이 덮였다.';
+  $('closingText').textContent = S.ending === 'true' ? '책이 덮였다. 마지막 한 줄까지.' : '책이 덮였다. …어딘가 아직 지워진 줄이 남아 있는 듯하다.';   // 보통 결말: 다른 결말이 있음을 알림
   setTimeout(() => {
     $('closing').classList.remove('hidden');
     setTimeout(() => {
@@ -308,4 +413,6 @@ function closeBook() {
 }
 
 refresh();
-say(OPENING);
+if (saved) { placeTold = true; bubble('(읽던 자리에서 이어 읽는다.)', 'sys'); say(['…다시 오셨구려. 어디까지 했지요?']); }   // 게임 화면만 새로 고쳐졌을 때
+else say(OPENING);
+if (window.parent !== window && !saved) window.parent.postMessage({ type: 'r3-ending', ending: 'normal' }, '*');   // 지난 판의 결말 값이 로비에 남지 않게

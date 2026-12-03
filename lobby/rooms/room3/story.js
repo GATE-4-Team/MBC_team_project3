@@ -18,7 +18,7 @@ const r3Desk = (book = 'open') => book === 'open'
   ? D(0, 90, -700, 1000, 544, `background:url(${R3_IMG}desk-book.png) center/contain no-repeat`)
   : D(0, 220, -700, 900, 160, 'background:linear-gradient(#5a3d22,#3a2614)');
 const r3Paper = (html) => D(0, 0, -250, 620, 420, '', { cls: 'paper', html });
-const r3Well = () => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}place-well.jpg) center/cover,#0b0f18`);
+const r3Well = () => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}place-well-open.jpg) center/cover,#0b0f18`);
 // 대여 장부: 맨 아래 줄들이 먹으로 지워져 있음 (inked = 마지막 빈 줄까지 지워짐)
 const r3Ledger = (inked) => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>김 서방 · 이 생원 댁 · 박 소저 · 최 도령<br>'
   + '<span style="background:#1a1a1a">　　　　</span> · <span style="background:#1a1a1a">　　　　　</span> · <span style="background:#1a1a1a">　　　</span><br><br>'
@@ -35,7 +35,7 @@ const R3_INTRO = [
     subs: [['', '(조선 시대 세책점에서 돈을 받고 빌려주던 한글 소설.)'], ['', '(무서운 이야기라더니, 동화처럼 곱게 쓰여 있었다.)']] },
   { dur: 6000, bg: '#1d140c', layers: [r3Ledger(false)], cam: [{ z: 0 }, { z: 220 }], cues: [[2600, C.cls('flicker')]],
     subs: [['', '(뒤표지 안쪽엔 빌려 간 사람들의 이름이 적혀 있었다.)'], ['', '(맨 아래 몇 줄은 먹으로 새까맣게 지워져 있었다. 그 아래, 빈 줄이 하나.)']] },
-  { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 제1장</small><br><br>아씨는 혼례를 열흘 앞두고 별당에 머물렀대요.<br>놋쇠 자물쇠는 밖에서 걸려 있었고, 비는 사흘째 내렸대요.<br><br><small style="color:#b91c1c">— 마지막 장은 내가 찢었소. 더 읽지 마시오.</small>')],
+  { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 제1장</small><br><br>아씨는 혼례를 열흘 앞두고 별당에 머물렀대요.<br>문 안팎엔 똑같은 놋쇠 자물쇠가 한 쌍으로 걸려 있었고, 비는 사흘째 내렸대요.<br><br><small style="color:#b91c1c">— 마지막 장은 내가 찢었소. 더 읽지 마시오.</small>')],
     cam: [{ z: 0, rz: -1 }, { z: 220, rz: 1 }], cues: [[3800, C.sfx('whisper')], [3800, C.cls('flicker')]],
     subs: [['', '(여백에, 서툰 붉은 글씨.)'], ['???', '…거기, 누구 있소?']] },
   { dur: 2600, in: 'cut', out: 'fade', layers: [], cues: [[300, C.sfx('swirl')], [1400, C.sfx('heart')]], subs: [['', '(책장이… 저절로 넘어간다…?)']] },
@@ -83,7 +83,7 @@ const R3_TRUE = [
 const R3_FAIL = [
   { dur: 6000, out: 'white', bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 등장인물</small><br><br>윤 진사 · <span style="background:#111;color:transparent">연화</span> 아씨 · 하녀 순이<br>머슴 돌쇠 · 찬모 끝순 어멈 · 문지기 박 서방<br><br>…그리고 <b style="color:#b91c1c">이름 모를 독자</b>')],
     cam: [{ z: 0 }, { z: 700, rz: 20 }], ease: 'ease-in', cues: [[300, C.sfx('swirl')], [2600, C.filter('blur(4px) sepia(1)', 2500)]],
-    subs: [['애기씨', '축시가 지났구려.'], ['애기씨', '이제 당신도… 이름을 잃었소.']] },
+    subs: [['애기씨', '축시도 다 저물어 가는구려.'], ['애기씨', '이제 당신도… 이름을 잃었소.']] },
   { dur: 4500, bg: '#1d140c', layers: [r3Ledger(true)], cam: [{ z: 0 }, { z: 160 }], cues: [[1200, C.cls('flicker')]],
     subs: [['', '(대여 장부의 마지막 빈 줄이, 먹으로 지워졌다.)']] },
   { dur: 7000, amb: 'room', bg: '#0d0906', layers: [E('🧑', 380, -40, -900, 200), r3Desk()],
@@ -97,5 +97,10 @@ addEventListener('message', (e) => {
   if (e.origin !== location.origin || !e.data) return;
   if (e.data.type === 'r3-ending') r3Ending = e.data.ending;
   if (e.data.type === 'r3-hint' && G && !G.done) { G.hints++; $('hintCnt').textContent = G.hints; }
+});
+// 로비 상단 "힌트" 버튼: iframe 게임엔 공통 처리가 없어서, 3번 방일 땐 애기씨에게 힌트를 묻게 함 (공통 onclick 은 그대로 둠)
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#hintBtn') || !G || G.done || ROOMS[G.i] !== ROOMS[2]) return;
+  document.querySelector('#stage iframe')?.contentWindow.postMessage({ type: 'r3-ask-hint' }, '*');
 });
 defineRoom(3, { story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });

@@ -5,20 +5,27 @@
    트루 결말: 족보 탁본(t1) + 순이의 쪽지(t2)를 찾은 뒤 이름을 쓰면 page2 가 열림 */
 
 const PLACES = {
-  byeol:  { name: '별당 앞', ro: '으로', words: ['별당', '돌아와', '여기로'] },
+  byeol:  { name: '별당 앞', ro: '으로', words: ['별당', '돌아와', '여기로', '이리 와', '이리와', '다시 와'] },
   shrine: { name: '사당',    ro: '으로', words: ['사당', '현판', '위패', '족보'] },
   haeng:  { name: '행랑채',  ro: '로',   words: ['행랑', '돌쇠', '머슴'] },
   kitchen:{ name: '부엌',    ro: '으로', words: ['부엌', '어멈', '찬모', '끝순'] },
-  gate:   { name: '대문간',  ro: '으로', words: ['대문', '문지기', '박 서방', '박서방'] },
+  gate:   { name: '대문간',  ro: '으로', words: ['대문', '문지기', '박 서방', '박서방', '장정'] },
   well:   { name: '우물가',  ro: '로',   words: ['우물'] },
-  sarang: { name: '사랑채',  ro: '로',   words: ['사랑채', '사랑방', '아버님 방', '아버지 방', '진사 방'] },
+  sarang: { name: '사랑채',  ro: '로',   words: ['사랑채', '사랑방', '아버님 방', '아버지 방', '진사 방', '병풍'] },
   wall:   { name: '뒷담',    ro: '으로', words: ['뒷담', '담장', '담벼락', '기왓장'] },
 };
 const LOCK = ['영', '모', '당'];                         // 사당 현판 永慕堂
 const LOCK_RINGS = [['월', '영', '송', '해', '청', '무'], ['하', '운', '모', '죽', '월', '정'], ['정', '각', '루', '당', '헌', '재']];
 const SUSPECTS = { dolsoe: '머슴 돌쇠', eommeom: '찬모 끝순 어멈', park: '문지기 박 서방' };
 const LIAR = 'eommeom';
-const NAMES = ['연화', '연화아씨', '아씨', '윤연화'];
+// "○○는 누구야?" 대답 (그 사람한테 가 버리지 않게). 끝순 어멈을 순이보다 먼저 봄
+const PEOPLE = [
+  [/어멈|끝순|찬모/, '부엌일을 맡은 끝순 어멈이오. 나를 젖 먹여 키운 사람이오.'],
+  [/순이/, '내 몸종 순이요. 언문을 가르쳐 주었더니 곧잘 썼소. 사흘 전 밤에 사라졌소.'],
+  [/돌쇠|머슴/, '행랑채 머슴 돌쇠요. 말수는 적어도 성실하오. …그 이름을 들으면 왜 가슴이 저릴까.'],
+  [/박 ?서방|문지기|장정/, '대문을 지키는 박 서방이오. 힘이 장사라, 무거운 것도 번쩍 드오.'],
+];
+const WITNESS = { haeng: 'dolsoe', kitchen: 'eommeom', gate: 'park' };   // 사람이 있는 곳 → 그곳의 증인
 // 그날 밤 일을 시각 칸에 늘어놓는 퍼즐 (해시 hae / 자시 ja)
 const D_CARDS = [
   { k: 'bottari', t: '순이가 부엌에서 보따리를 쌌다', at: 'hae' },
@@ -50,7 +57,7 @@ const nameLv = (S) => Math.min(STAGES.indexOf(S.stage), 3);
 /* 플레이어가 보는 세책본 — 필사쟁이가 동화처럼 고쳐 쓴 글. 진실이 드러나면 글이 차갑게 바뀜 */
 const BOOK = {
   locked: { title: '제1장 — 비 오는 고을',
-    text: '옛날 옛적, 비가 그치지 않는 고을에 윤 진사 댁 막내아씨가 살았더래요.\n아씨는 혼례를 열흘 앞두고 별당에 머물렀는데, 놋쇠 자물쇠가 밖에서 걸려 있었대요.\n어느 밤엔가 창틈으로 고운 쪽지 하나가 날아들었더래요.',
+    text: '옛날 옛적, 비가 그치지 않는 고을에 윤 진사 댁 막내아씨가 살았더래요.\n아씨는 혼례를 열흘 앞두고 별당에 머물렀는데, 문 안팎엔 똑같이 생긴 놋쇠 자물쇠가 한 쌍으로 걸려 있었대요.\n어느 밤엔가 창틈으로 고운 쪽지 하나가 날아들었더래요.',
     margin: ['창틈 쪽지는 맨눈으론 안 보임. 불을 가까이. — 먼저 빌려 본 이', '마지막 장은 내가 찢었소. 더 읽지 마시오.'] },
   open: { title: '제2장 — 세 사람의 말',
     text: '아씨의 몸종 순이가 패물을 들고 사라졌대요. 포도청 나리가 오자 하인들이 말했대요.\n머슴 돌쇠: "해시쯤 순이가 보따리를 안고 부엌에서 나오는 걸 봤습지요."\n찬모 끝순 어멈: "순이는 부엌에 오지 않았소. 나는 해시 전에 잠들었지."\n문지기 박 서방: "대문은 밤새 잠겨 있었소. 아무도 대문으로 나가지 않았소."\n나리는 진사 어른과 술을 한 잔 하고 돌아갔대요.',
@@ -68,7 +75,7 @@ const BOOK = {
 
 const OPENING = [
   '…거기 누구 있소? 내 방에서 인기척이 나는구려.',
-  '나는 이 댁 막내요. …그런데 이상하오, 내 이름이 떠오르지 않소. 혼례를 앞두고 아버님이 이 방에 놋쇠 자물쇠를 거셨는데… 어찌 당신이 안에 있고, 내가 밖에 있는 걸까.',
+  '나는 이 댁 막내요. …그런데 이상하오, 내 이름이 떠오르지 않소. 혼례를 앞두고 아버님이 이 방 문 안팎에 똑같은 놋쇠 자물쇠를 한 쌍으로 거셨는데… 어찌 당신이 안에 있고, 내가 밖에 있는 걸까.',
   '이상하지요. 나는 집안 어디든 다닐 수 있는데, 다들 내 앞에선 고개를 조아리고 비켜설 뿐, 아무도 나를 불러 세우지 않소. 함께 방도를 찾아봅시다.',
 ];
 
@@ -76,15 +83,15 @@ const OPENING = [
 const HINTS = {
   'locked-note': ['그 책에 무어라도 적혀 있지 않소? 세책본 여백엔 먼저 읽은 이들이 낙서를 남기곤 하오.', '창틈을 살펴보시오. 무언가 끼워져 있을지도 모르오.', '창을 조사해 보시오.'],
   'locked-lit': ['빈 쪽지라… 불에 비춰야 보이는 글씨가 있다 들었소.', '등잔 불빛이 쓸모 있을 게요.', '등잔을 조사해서 쪽지를 비춰 보시오.'],
-  'locked-lock': ['"▒당"… 끝 글자가 "당(堂)"인 현판을 찾아야 하오. 나는 집안 어디든 갈 수 있소.', '조상님을 모신 곳엔 흔히 "○○당" 현판이 걸린다 들었소.', '사당으로 보내 주시오. 현판 글자 세 개를 문 자물쇠에 맞추시오.'],
-  'open-ask': ['책에 하인들 말이 적혀 있지요? 내가 직접 가서 다시 물어보리다.', '행랑채, 부엌, 대문간을 차례로 보내 주시오.', '세 사람에게 모두 물어야 하오. 아직 못 들은 이가 있소.'],
+  'locked-lock': ['"▒당"… 끝 글자가 "당(堂)"인 현판을 찾아야 하오. 나는 집안 어디든 갈 수 있소.', '조상님을 모신 곳엔 흔히 "○○당" 현판이 걸린다 들었소.', '사당으로 보내 주시오. 내가 머뭇거리거든 달래 주시오. 현판 글자 세 개를 문 자물쇠에 맞추시오.'],
+  'open-ask': ['책에 하인들 말이 적혀 있지요? 내가 직접 가서 다시 물어볼 수 있소. 누구에게 갈지 말해 주시오.', '행랑채, 부엌, 대문간을 차례로 보내 주시오.', '세 사람에게 모두 물어야 하오. 아직 못 들은 이가 있소. 가서 그 사람을 짚거나 "물어봐 줘" 하시오.'],
   'open-d': ['들은 말들을 시각대로 늘어놓아 보시오. 책에 칸이 있소.', '보따리는 돌쇠가 본 때, 어멈의 발걸음은 박 서방이 본 때요. 놋쇠 자물쇠와 기왓장은 박 서방이 밤에 들은 소리요.', '해시: 보따리, 어멈의 발걸음 / 자시: 놋쇠 자물쇠, 기왓장 소리.'],
   'open-liar': ['시각이 맞춰졌으니, 앞뒤가 안 맞는 말을 한 이가 보일 게요.', '해시 전에 잠들었다던 이가 해시에 사랑채로 갔소. 내가 감싸더라도… 시각은 거짓을 하지 않소.', '책에서 끝순 어멈을 짚으시오. 내가 말리거든 한 번 더 짚으시오.'],
   'truth-sarang': ['줄은 사랑채에 있다 했지요… 아버님 방이오.', '나를 사랑채로 보내 주시오. 무섭지만… 당신이 곁에 있다 해 주면.', '사랑채에 가자고 한 뒤, 내가 무서워하면 "괜찮다, 함께 있다"고 달래 주시오.'],
-  'truth-search': ['사랑채에서 무얼 찾아보라 하시오.', '사랑채 서안에 무언가 있소.', '사랑채에서 "찾아 줘" 하고 말해 주시오.'],
+  'truth-search': ['사랑채에서 무얼 찾아보라 하시오.', '사랑채 서안에 무언가 있소.', '사랑채에서 서안 놓인 방을 짚거나 "찾아 줘" 하고 말해 주시오.'],
   'truth-match': ['가져온 물건들이 책의 어느 문장과 맞는지 보시오.', '세책본을 펼치면 물건을 맞춰 놓는 칸이 있소.', '혼서지는 혼례, 일기는 아버님의 침묵, 댕기 조각은 뜯긴 댕기.'],
-  'truth-lid': ['우물이 돌로 덮였소. 장정 손이 필요하오.', '대문간 박 서방이라면 힘이 장사요.', '대문간에서 박 서방에게 우물 뚜껑을 열어 달라 하시오.'],
-  'truth-well': ['이제 줄을 내릴 수 있소. 우물가로 보내 주시오.', '우물가에서 찢긴 장을 찾아 달라 하시오.', '우물가로 가서 "찾아 줘"라고 하시오.'],
+  'truth-lid': ['우물이 돌로 덮였소. 장정 손이 필요하오.', '대문간 박 서방이라면 힘이 장사요.', '대문간에서 박 서방을 짚거나, 우물 뚜껑을 열어 달라 하시오.'],
+  'truth-well': ['이제 줄을 내릴 수 있소. 우물가로 보내 주시오.', '우물가에서 찢긴 장을 찾아 달라 하시오.', '우물가로 가서 우물을 짚거나 "찾아 줘"라고 하시오.'],
   page: ['거울에도, 창호지에도 비치지 않는 이… 누구일까.', '사당의 새 위패, 이름 자리가 비어 있었지요. 이 빈칸과 같은 자리요.', '…아무도 내 이름을 부르지 않았소. 당신이 불러 주시오. {연화}.'],
   page2: ['창틈의 쪽지, 기억하오? 끝에 번진 이름이 있었지요.', '"▒쇠"… 이 집에 그런 이름을 가진 이는 하나뿐이오.', '…돌쇠. 그이를 쓰시오.'],
   done: ['고맙소.'],
@@ -92,12 +99,19 @@ const HINTS = {
 
 // 흐림: 진실에 다가갈 때 연화가 잠시 넋을 놓음 (죽음을 받아들이지 못해서). 다정하게 부르면 깨어남
 const HAZE = ['…비가 언제 그치려나.', '거긴 가지 않겠소. 가지 말라 하셨소.', '혼례 옷감이 참 곱지요. 붉은빛이…', '당신은 누구요? 왜 자꾸 그런 걸 묻는 게요?', '아무것도 없었소. 정말이오. 아무것도.'];
-const WAKE = /괜찮|진정|정신|여기 ?있|걱정|천천히|쉬어|숨|곁에/;   // '아씨'라고 부르기만 해선 안 깨어남: 달래는 말이 있어야 함
+const WAKE = /괜찮|진정|정신|여기 ?있|걱정|천천히|쉬어|숨 ?(을 )?(쉬|돌|골)|심호흡|곁에/;   // '숨'만 보면 "숨기는 거야?"에도 깨어나서 숨 쉬기만   // '아씨'라고 부르기만 해선 안 깨어남: 달래는 말이 있어야 함
 const WAKE_LINE = '…미안하오. 잠시 정신이 아득했소. 어디까지 했지요?';
 const PERSUADE = /괜찮|무섭|같이|함께|용기|부탁|걱정|지켜|믿어|곁에|할 ?수 ?있|힘내/;
 
-const FALLBACK = [
-  '무슨 말씀인지 잘 모르겠소. 갈 곳을 말해 주면 다녀오리다. 사당, 행랑채, 부엌, 대문간, 우물가, 뒷담이 있소.',
+// 갈 수 있는 곳 (사랑채는 2장 진실 뒤에야 갈 까닭이 생김)
+const placeList = (S) => `사당, 행랑채, 부엌, 대문간, ${reached(S, 'truth') ? '우물가, 사랑채, ' : ''}뒷담이 있소.`;   // 우물가·사랑채는 2장 진실 뒤에야 갈 수 있음
+// 못 알아들은 말. 마지막 장(빈칸 쓰기)에선 갈 곳 대신 빈칸으로 이끎
+const FALLBACK = (S) => reached(S, 'page') ? [
+  '…그 빈칸이 자꾸 마음에 걸리오. 당신이 채워 주시오.',
+  '미안하오, 빗소리에 잘 안 들리오. 세책본의 빈칸을 다시 보아 주시오.',
+  '막혔거든 "힌트"라고 하시오.',
+] : [
+  `무슨 말씀인지 잘 모르겠소. 갈 곳을 말해 주면 다녀오리다. ${placeList(S)}`,
   '미안하오, 빗소리에 잘 안 들리오. "거기 뭐가 보여?" 하고 물어봐 주시오.',
   '막혔거든 "힌트"라고 하시오.',
 ];
@@ -109,8 +123,10 @@ function newState() {
 
 const norm = (s) => s.replace(/\s/g, '');
 const checkLock = (chars) => chars.join('') === LOCK.join('');
-const checkName = (input) => NAMES.includes(norm(input));
-const checkLover = (input) => norm(input).includes('돌쇠');
+// "연화 아니야", "돌쇠가 아니였어"는 정답이 아님. 부정은 이름 바로 뒤에 올 때만 봄 ("아니, 연화야!"는 정답)
+const denies = (t, name) => new RegExp(`${name}(이|가|는|은)?(아니|아닌|아냐|아닐)|${name}(이)?라고(는|도)?(하지마|안|못|말)|${name}(말고|빼고)`).test(norm(t));   // "연화라고 하지 마"도 부정
+const checkName = (input) => norm(input).includes('연화') && !denies(input, '연화');   // '아씨'만으론 안 됨: 이름을 알아내야 풂
+const checkLover = (input) => norm(input).includes('돌쇠') && !denies(input, '돌쇠');
 const checkTimes = (pick) => D_CARDS.every((c) => pick[c.k] === c.at);
 const checkMatch = (pick) => EVIDENCE.every((e, i) => pick[i] === e.k);
 const findPlace = (t) => Object.keys(PLACES).find((k) => PLACES[k].words.some((w) => t.includes(w)));
@@ -128,7 +144,7 @@ function phase(S) {
 function describe(S) {
   switch (S.at) {
     case 'byeol': return S.stage === 'locked'
-      ? '별당 문 앞이오. 문에 놋쇠 글자 자물쇠가 걸려 있소. 세 줄짜리 글자 고리를 돌려 맞추는 것이구려.'
+      ? '별당 문 앞이오. 바깥쪽에도 놋쇠 글자 자물쇠가 걸려 있소. 당신 쪽 것과 똑같은 세 줄짜리 글자 고리요. 한 쌍이라, 안쪽 것을 풀면 이쪽도 함께 풀린다 들었소.'
       : '별당 마루요. 당신이 보이오. …비가 들이쳐 마루가 흠뻑 젖었구려.';
     case 'shrine': return '조상님 위패를 모신 사당이오. 문 위 현판엔 "영모당(永慕堂)", 길이 그리워한다는 뜻이오.'
       + ' …위패 하나가 새로 놓였는데, 이름 자리가 비어 있소.' + (S.items.jokbo ? '' : ' 감실엔 족보가 펼쳐져 있구려.');
@@ -161,9 +177,11 @@ function search(S) {
   switch (S.at) {
     case 'shrine':
       if (S.items.jokbo) return { line: '족보는 이미 한 장 가져왔소.' };
+      if (!reached(S, 'truth')) return { line: '감실의 족보는 집안 어른들만 펼쳐 보는 것이오. 지금은 함부로 손댈 까닭이 없소.' };   // 트루 결말 단서는 2장의 진실이 드러난 뒤에
       return { line: '감실의 족보를 한 장 가져왔소. 윤씨 집안 자손들 이름이… 맨 끝 막내딸 칸만 칼로 긁혀 있소.\n서안에 먹이 있지요? 문질러 보면 긁힌 자국이 드러날지도 모르오.', give: give(S, 'jokbo') };
     case 'wall':
       if (S.t2) return { line: '쪽지는 이미 찾았소.' };
+      if (!reached(S, 'truth')) return { line: '기왓장 밑을 들춰 보려다… 왠지 손이 가지 않소. 지금은 그냥 두리다.' };
       S.t2 = true; startHaze(S, 3, 'suni');
       return { line: '찾았소. 기왓장 밑에 젖은 쪽지가… 서툰 글씨요. "우리 아씨 미안.. 나리가 아씨를 미.."\n…순이 글씨요. 내가 가르쳐 준. 나리가… 아버님이… 나를?\n아니, 아니오. 그럴 리 없소. 비가… 비가 언제 그치려나.', give: give(S, 'suni') };
     case 'sarang':
@@ -172,10 +190,11 @@ function search(S) {
       return { line: '서안 위에서 몇 가지를 가져왔소. 혼서지, 아버님의 일기책… 그리고 붉은 천 조각.\n이 천 조각은… 내 댕기 끝자락이구려. 어째서 아버님 방에.\n책에 맞춰 보면 무언가 알 수 있을 게요.', give: give(S, 'honseo', 'diary', 'piece') };
     case 'well':
       if (reached(S, 'page')) return { line: '찢긴 장은 이미 찾았소. 이제 당신 책의 빈칸을 채워야 하오.' };
-      if (!S.lid) { S.lidSeen = true; return { line: '돌 뚜껑이 덮여 있어 찾을 수가 없소. 장정 손이 필요하오.' }; }
+      if (!S.lid) { S.lidSeen = true; return { line: '돌 뚜껑이 덮여 있어 손을 쓸 수가 없소. 장정 손이 필요하오.' }; }
       if (!S.items.rope) return { line: '물이 깊어 닿지 않소. 두레박 줄이 있어야겠소.' };
       S.stage = 'page';
-      return { line: '줄을 이어 내렸소… 걸렸소. 찢긴 마지막 장이오. 그리고… 내 붉은 댕기로구려. 끝이 뜯겨 나갔소.\n글자가 반쯤 번졌소. "…그날 밤 이후, 그이는 거울에도, 창호지에도 비치지 않았다." 나머지는 당신 책에 남아 있지 않소?', give: give(S, 'page', 'daenggi') };
+      return { line: '줄을 이어 내렸소… 걸렸소. 찢긴 마지막 장이오. 그리고… 내 붉은 댕기로구려. 끝이 뜯겨 나갔소.\n글자가 반쯤 번졌소. "…그날 밤 이후, 그이는 거울에도, 창호지에도 비치지 않았다." 나머지는 당신 책에 남아 있지 않소?'
+        + (S.t1 && S.t2 ? '' : '\n…그런데 이 집엔 지운 것이 더 있는 듯하오. 사당의 족보, 뒷담의 기왓장… 자꾸 마음에 걸리는구려.'), give: give(S, 'page', 'daenggi') };   // 트루 결말 단서가 남았음을 알림
   }
   return { line: S.stage === 'truth' ? '여기엔 없소. …책에 적힌 곳을 떠올려 보시오.' : '여기엔 찾을 만한 것이 없소.' };
 }
@@ -208,7 +227,7 @@ const SPOTS = {
   ],
   well: [
     { k: 'well', name: '우물', at: [47, 58, 39, 29] },
-    { k: 'bucket', name: '두레박', at: [40.5, 68, 7, 13] },
+    { k: 'bucket', name: '두레박', at: [40.5, 68, 7, 13], hideOpen: true },   // 뚜껑을 연 그림에선 기대 세운 돌판에 가려 안 보임
     { k: 'far', name: '사랑채 쪽', at: [2, 16, 36, 33] },
   ],
   sarang: [
@@ -222,6 +241,9 @@ const SPOTS = {
     { k: 'roof', name: '담장 위 기와', at: [0, 18, 100, 13] },
   ],
 };
+// 이미 다 살펴본 자리 (물건을 가져갔거나 증언을 들음) → 화면에서 빛나지 않게. 박 서방은 뚜껑 부탁이 남아 있어 빼 둠
+const spotDone = (S, k) => ({ inner: !!S.items.jokbo, desk: !!S.items.honseo, tile: S.t2, well: reached(S, 'page'),
+  dolsoe: !!S.asked.dolsoe, eommeom: !!S.asked.eommeom })[k] || false;
 const viewable = (S) => !!SPOTS[S.at] && S.stage !== 'locked' && S.stage !== 'done';
 // 대문간 박 서방에게 우물 뚜껑을 부탁 (채팅·그림 짚기 둘 다)
 function openLid(S) {
@@ -244,13 +266,14 @@ function inspect(S, k) {
     case 'pot': return { lines: ['가마솥에선 밥이 끓고 있소. 아무도 먹지 않는 밥을, 어멈은 매일 짓는다 하오.'] };
     case 'table': return { lines: ['소반 위에 밥그릇 하나, 수저 한 벌이 놓여 있소.', '…이건 늘 내 몫이던 자리요.'] };
     case 'jar': return { lines: ['장독이오. 뚜껑 위에 빗물이 찰랑찰랑 고였구려.'] };
-    case 'park':   // 우물 뚜껑을 보고 온 뒤라면 박 서방에게 열어 달라 청함
-      if (S.stage === 'truth' && !S.lid && S.lidSeen) return { lines: openLid(S) };
+    case 'park':   // 우물 뚜껑을 보고 왔거나 줄을 구한 뒤라면 박 서방에게 열어 달라 청함
+      if (S.stage === 'truth' && !S.lid && (S.lidSeen || S.items.rope)) return { lines: openLid(S) };
       return { lines: [testimony(S, 'park')] };
     case 'gateRoof': return { lines: ['대문이오. 밤새 굳게 잠겨 있었다 하오. 문고리에 빗물이 줄줄 흐르는구려.'] };
     case 'puddle': return { lines: ['물웅덩이에 박 서방의 등불이 흔들리며 비치는구려.'] };
     case 'well': return found();
-    case 'bucket': return { lines: ['두레박이오. 줄이 중간에서 끊어져 있구려. 이래서는 물을 길을 수 없소.'] };
+    case 'bucket': return { lines: [reached(S, 'page') ? '두레박에 이어 맨 줄이 아직 젖어 있소.'
+      : S.items.rope ? '두레박이오. 사랑채에서 가져온 줄을 이으면 우물 바닥까지 닿겠소.' : '두레박이오. 줄이 중간에서 끊어져 있구려. 이래서는 물을 길을 수 없소.'] };
     case 'far': return { lines: ['저 너머가 사랑채 쪽이오. 등불 하나 켜져 있지 않구려.'] };
     case 'father': return { lines: ['병풍 너머로 아버님 그림자가 앉아 계시오. 마른기침 소리만 나고… 나를 돌아보지 않으시오.'] };
     case 'desk': return found();
@@ -274,7 +297,7 @@ function onEvent(S, name) {
     case 'lit': S.lit = true;
       return ['무어라 쓰여 있소? …"▒당 현판 그대로"라. 앞 글자가 번져서 읽을 수가 없구려.', '▒당?? 이 위치가 어디를 가리키는 것일지 잘 모르겠소… 이 집에 현판 걸린 곳이 한둘이 아니라.', '짚이는 곳이 있거든 나를 보내 주시오. 가서 현판을 읽어 드리리다.'];
     case 'unlock': S.stage = 'open';
-      return ['놋쇠 자물쇠가 풀렸소!', '…어찌 그리 놀라시오? 나 여기 있소, 문 바로 앞에.', '그런데 이상하오. 문이 열리자마자 그 책장이 저절로 넘어가는 소리가 났소.', '문이 열렸으니 이제 당신도 나를 따라 나설 수 있겠구려. 어디로 가 보리까?'];
+      return ['놋쇠 자물쇠가 풀렸소! 바깥쪽 것도 함께 철컥 풀렸구려.', '…어찌 그리 놀라시오? 나 여기 있소, 문 바로 앞에.', '그런데 이상하오. 문이 열리자마자 그 책장이 저절로 넘어가는 소리가 났소.', '문이 열렸으니 이제 당신도 나를 따라 나설 수 있겠구려. 어디로 가 보리까?'];
     case 'lockFail': return ['자물쇠가 꿈쩍도 않소. 글자가 틀린 게요.'];
     case 'dOk': S.dSolved = true;
       return ['시각을 맞춰 보니… 해시 전에 잠들었다던 이가, 해시에 사랑채로 갔구려.', '책에서 거짓을 말한 이를 짚어 보시오.'];
@@ -310,6 +333,11 @@ function accuse(S, who) {
   return { lines: ['…시각이 그렇게 말한다면, 할 수 없구려.', ...onEvent(S, 'truth')], event: 'truth' };
 }
 
+const noteLine = (S) => !S.items.note ? '쪽지라니요? 나는 모르는 일이오.'
+  : !S.lit ? '빈 쪽지라… 불에 비춰야 보이는 글씨가 있다 들었소.'
+  : S.stage === 'locked' ? '쪽지엔 "놋쇠 자물쇠 글자는 ▒당 현판 그대로"라 했지요. 끝 글자가 "당"인 현판을 찾아야 하오.'
+  : '그 쪽지의 글씨… 자꾸 마음이 저리오. 누가 쓴 것일까.';
+
 /* 플레이어 채팅 → { lines, give?, event? } */
 function reply(S, raw) {
   const t = raw.trim().toLowerCase();
@@ -324,34 +352,103 @@ function reply(S, raw) {
   }
 
   // 채팅으로 정답을 말해도 인정 (거짓말한 사람 / 이름 / 만나러 가던 이)
-  if (S.stage === 'open' && /거짓|속였|속인/.test(t)) {
+  if (S.stage === 'open' && /거짓|속였|속인|범인|수상|의심/.test(t)) {
     const who = /어멈|찬모|끝순/.test(t) ? 'eommeom' : /돌쇠|머슴/.test(t) ? 'dolsoe' : /박|문지기/.test(t) ? 'park' : null;
     if (who && !S.dSolved) return { lines: ['먼저 그날 밤 일을 차례대로 짚어 봐야겠소. 책에 시각을 적는 칸이 있지 않소?'] };
     if (who) return accuse(S, who);
+    if (!findPlace(t)) return { lines: [phase(S) === 'open-ask' ? '누가 거짓을 말했는지 알려면, 먼저 세 사람 말을 모두 들어 봐야겠소.'   // "수상한 사람 없어?"
+      : !S.dSolved ? '그날 밤 일을 시각대로 늘어놓아 보시오. 앞뒤가 안 맞는 이가 보일 게요.' : '시각이 맞춰졌으니, 앞뒤가 안 맞는 이를 책에서 짚어 보시오.'] };
   }
-  if (S.stage === 'page' && /연화|아씨|너|당신|그쪽/.test(t) && /잠든|죽은|죽었|빠진|빠졌|였어|였구|였잖|이었|이야|잖아/.test(t)) return { lines: onEvent(S, 'end'), event: 'end' };
-  if (S.stage === 'page2' && /돌쇠/.test(t) && /만나|연모|사모|좋아|사랑|정인|였|이야|잖아/.test(t)) return { lines: onEvent(S, 'trueEnd'), event: 'end' };
+  // 이름을 불러 주는 말("연화야", "너 연화지?", "연화 맞지?", "네 이름은 연화")도 정답. "연화가 누구야?" 같은 물음은 아님
+  const calls = (name) => new RegExp(`${name}(야|아|씨|님|아씨)?[!?.~…]*$|${name}(씨|님|아씨)?(지|맞|구나|구려|잖|이지|였|이었|이야|야|라고|이라고)`).test(norm(t));
+  if (S.stage === 'page' && /연화/.test(t) && !denies(t, '연화') && (/잠든|죽은|죽었|빠진|빠졌|였어|였구|였잖|이었|이야|잖아/.test(t) || calls('연화'))) return { lines: onEvent(S, 'end'), event: 'end' };
+  if (S.stage === 'page2' && denies(t, '돌쇠')) return { lines: ['…그이가 아니라면, 누구였단 말이오? 그 이름에 가슴이 저리는데.'] };
+  if (S.stage === 'page2' && /돌쇠/.test(t) && (/만나|연모|사모|좋아|사랑|정인|보러|가던|였|이야|잖아/.test(t) || calls('돌쇠'))) return { lines: onEvent(S, 'trueEnd'), event: 'end' };
+  if (S.stage === 'page2' && /머슴/.test(t) && !/돌쇠/.test(t)) return { lines: ['머슴…? 행랑채의 그이 말이오? 그 이름을 불러 주시오.'] };
+  if (S.stage === 'page2' && (/▒|쇠 ?자/.test(t) || (/쪽지|편지/.test(t) && /누가|누구|쓴/.test(t))))
+    return { lines: ['쪽지 끝에 "▒쇠 올림"이라 있었지요. 번진 한 글자… 이 집에 "쇠" 자로 끝나는 이름은 하나뿐이오.'] };
+  // 만나러 가던 이: 다른 이름·"누구" 물음은 쪽지 끝 서명으로 이끎 (그 사람한테 가 버리지 않게)
+  if (S.stage === 'page2' && !/돌쇠/.test(t) && (/만나|기다|가던|연모|사모|좋아|정인/.test(t) || (/누구|누가/.test(t) && !/넌|너는|너 |당신|그쪽|이름|정체/.test(t)) || (/박 ?서방|문지기|어멈|끝순|순이/.test(t) && !/가 ?줘|가서|다녀/.test(t))))
+    return { lines: [/박 ?서방|문지기|어멈|끝순|순이/.test(t) ? '…그이는 아니오. 그 이름엔 가슴이 뛰지 않소. 쪽지 끝에 번진 이름을 떠올려 보시오.' : '그걸 당신이 알려 주시오. 창틈 쪽지 끝에 "▒쇠 올림"이라 있었지요.'] };
+  // 마지막 장: 빈칸·죽음·"누구" 물음은 빈칸으로 이끎 (애기씨가 우물로 가 버리지 않게)
+  if (S.stage === 'page' && /누구|누가|빈칸|잠든|죽|비치|비쳐|그림자|귀신|유령|빠진|빠졌|지워|지운|쪽지/.test(t) && !/연화/.test(t))
+    return { lines: ['…그걸 당신이 알려 주시오. 창틈 쪽지 첫머리의 그 이름이, 내 이름이 아닐까 싶소.'] };
+  // 사람에 대해 물으면 그 사람한테 가지 않고 알려 줌
+  if (/누구|어떤 ?(사람|이)|뭐 ?하는/.test(t) && !/물어|여쭤|얘기|가 ?줘|가서/.test(t)) { const p = PEOPLE.find(([re]) => re.test(t)); if (p) return { lines: [p[1]] }; }
+  // 귀신·죽음을 물으면 (마지막 장 전엔 받아들이지 못함)
+  if (/귀신|유령|혼령|원귀|죽었|죽은|살아 ?있/.test(t) && !PEOPLE.some(([re]) => re.test(t)) && !/아버|진사/.test(t))   // "순이 죽었어?"는 순이 이야기로
+    return { lines: [reached(S, 'page') ? '…이제는 알고 있소. 그래도 당신 목소리는 이렇게 들리는구려.' : '…무슨 말을 그리 하오. 나는 여기 이렇게 서 있지 않소. …서 있는 게지요?'] };
 
   // 꺼리는 곳(사당·사랑채) 앞에서 무서워할 때: 달래 주면 들어감
-  if (S.fear > 0 && PERSUADE.test(t)) {
+  if (S.fear > 0 && PERSUADE.test(t) && [undefined, S.fearAt].includes(findPlace(t))) {   // "괜찮아, 부엌으로 가자"는 부엌으로
     if (--S.fear > 0) return { lines: ['…고맙소. 그래도 조금만, 조금만 더 말해 주시오.'] };
     const p = S.fearAt; S[p + 'Ok'] = true; S.at = p;
     return { lines: ['…알겠소. 당신이 곁에 있다 하니, 가 보리다.', `${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`, viewable(S) ? '무엇부터 살펴볼까요? 눈에 띄는 곳을 짚어 주시오.' : describe(S)] };
   }
 
+  if (/영모|永慕/.test(t) && !/사당|현판/.test(t))
+    return { lines: [S.stage === 'locked' ? '그 글자라면… 당신 쪽 자물쇠 고리를 그대로 돌려 맞춰 보시오.' : '사당 현판의 그 글자 말이오? 문은 이미 열렸소.'] };
+  // 독자 쪽(별당 안) 물건: 창·세책본·거울·등잔, 족보 문지르기
+  if ((/족보/.test(t) && /문질|탁본|먹/.test(t)) || /문질|탁본/.test(t))
+    return { lines: [S.t1 ? '탁본은 이미 떴지요. 긁힌 자리에 지워진 이름이 떠올랐소.' : S.items.jokbo ? '족보는 당신 손에 있지요. 서안의 먹으로 문질러 보시오.' : '족보라면 사당 감실에 있소. 먼저 가져와야겠구려.'] };
+  // 1장 쪽지 (빈 쪽지 / 비춰 본 쪽지): "쪽지에 글씨가 보여"가 둘러보기로 새지 않게 먼저 봄
+  if (S.stage === 'locked' && /쪽지|편지|종이/.test(t) && !findPlace(t)) return { lines: [noteLine(S)] };
+  if (/창틈|창문|세책|(^|[^기])책(?!상)|거울|경대|등잔|등불|낙서|여백/.test(t) && /봐|보여|읽어|켜|살펴|뭐 ?있|어때|열어|가져|써 ?있|적혀|뭐라|낙서|여백/.test(t) && !/쪽지|종이/.test(t) && !findPlace(t))   // 물건을 살펴 달라는 말만. '일기책'은 사랑채 물건
+    return { lines: ['그건 당신 쪽, 별당 안에 있소. 내 쪽에선 보이지 않으니, 당신이 살펴봐 주시오.'] };
+  // 이미 가져다준 물건을 보자 하면 다시 그 장소로 가지 않고 독자 손에 있다고 알림
+  const LOOK = /봐|보여|읽어|살펴|뭐라|어때|적혀|뭐(야|지|예|에요)|뭔데/;
+  const held = [['jokbo', /족보/], ['diary', /일기/], ['honseo', /혼서/], ['piece', /댕기 ?조각|천 ?조각/], ['rope', /두레박 ?줄|밧줄/], ['page', /찢긴|마지막 ?장/], ['daenggi', /댕기/], ['suni', /순이.*(쪽지|편지)/], ['note', /쪽지|편지/]]
+    .find(([k, re]) => S.items[k] && re.test(t));
+  if (held && LOOK.test(t) && !/찾아|내려|건져/.test(t))
+    return { lines: [held[0] === 'jokbo' && !S.t1 ? '족보는 당신 손에 있지요. 서안의 먹으로 문질러 보시오.' : '그건 이미 당신 손에 있소. 세책본을 펼쳐 살펴보시오.'] };
+  if (/일기/.test(t) && !S.items.diary && LOOK.test(t) && !findPlace(t))
+    return { lines: [reached(S, 'truth') ? '아버님 일기책은 사랑채 서안 위에 있을 게요.' : '아버님 일기를? 감히 그럴 수 없소.'] };
+  // 2장: 누구 말이 맞는지, 그 밤 시각을 물으면 가지 않고 퍼즐로 이끎
+  if (S.stage === 'open' && /어멈|끝순|돌쇠|머슴|박 ?서방|문지기/.test(t) && /맞(아|나|니|는|을)|사실|진짜|믿/.test(t) && !/가 ?줘|가서|물어|다녀/.test(t))
+    return { lines: [phase(S) === 'open-ask' ? '누구 말이 맞는지는 세 사람 말을 다 들어 봐야 알겠소.' : !S.dSolved ? '그 밤 일을 시각대로 늘어놓아 보면, 누구 말이 앞뒤가 안 맞는지 보일 게요.' : '시각이 맞춰졌으니, 앞뒤가 안 맞는 이를 책에서 짚어 보시오.'] };
+  if (S.stage === 'open' && /다 ?(들었|물어 ?봤)/.test(t) && !findPlace(t)) {
+    const left = Object.values(WITNESS).filter((w) => !S.asked[w]).map((w) => SUSPECTS[w]);
+    return { lines: [left.length ? `아직 ${left.join(', ')}의 말은 듣지 못했소.` : !S.dSolved ? '그럼 책에 그날 밤 일을 시각대로 적어 보시오.' : '시각이 맞춰졌으니, 앞뒤가 안 맞는 이를 책에서 짚어 보시오.'] };
+  }
+  if (S.stage === 'open' && /해시|자시/.test(t) && !findPlace(t))
+    return { lines: [phase(S) === 'open-ask' ? '그 밤 시각은 하인들이 알 게요. 세 사람 말을 먼저 들어 보시오.' : '세책본에 시각 칸이 있지요. 들은 말을 해시와 자시로 나눠 적어 보시오.'] };
+  if (/순이/.test(t) && /쪽지|편지|글씨/.test(t) && !findPlace(t))
+    return { lines: [S.items.suni ? '순이의 쪽지는 당신 손에 있소. 세책본에서 펼쳐 보시오.' : reached(S, 'truth') ? '순이가 무언가 남겼다면… 우물 쪽 뒷담이 자꾸 마음에 걸리오.' : '순이가 쪽지를? 나는 모르는 일이오.'] };
+  // 그곳에 누가 있는지 물으면 가지 않고 알려 줌 ("부엌에 누구 있어?")
+  { const w = WITNESS[findPlace(t)];
+    if (w && /누구|누가/.test(t) && !/가 ?줘|가서|다녀|물어|여쭤|얘기/.test(t)) return { lines: [PEOPLE.find(([re]) => re.test(SUSPECTS[w]))[1]] }; }
+  if (/^(아씨|애기씨|저기요?|여보세요)[?!.~…]*$|들려(요)?[?!.~…]*$|들리(니|나|세요|오|십니까|시오)/.test(t)) return { lines: ['…예, 당신 목소리가 또렷이 들리오. 말씀하시오.'] };
+  if (/(같이|함께) ?가/.test(t) && !findPlace(t)) return { lines: ['당신은 책 속 별당 안에, 나는 문 밖에 있소. 함께 갈 순 없으니, 갈 곳을 말해 주면 내가 다녀오리다.'] };
+  if (/칸|(쓰는|적는) ?(곳|데)/.test(t) && !/빈칸/.test(t) && !findPlace(t))
+    return { lines: [/^page/.test(S.stage) ? '세책본 마지막 장을 펼쳐 보시오. 빈칸에 붓으로 써 넣으면 되오.' : '세책본을 펼쳐 보시오. 책장 아래에 적어 넣는 칸이 있소.'] };
+  // 3장: 물건 맞추기·줄 구하기를 물으면 지금 할 일로 이끎
+  if (S.stage === 'truth' && /맞춰|맞췄|맞추/.test(t) && !findPlace(t))
+    return { lines: [!S.items.honseo ? '맞춰 볼 물건부터 구해야겠소. 아버님 방 서안이 자꾸 마음에 걸리오.' : !S.items.rope ? '세책본을 펼치면 물건을 맞춰 놓는 칸이 있소. 거기서 맞춰 보시오.' : '이미 다 맞췄소. 이제 줄을 들고 우물로 가야 하오.'] };
+  if (S.stage === 'truth' && /두레박 ?줄|밧줄|줄(을|이|은)? ?(어디|구해|구할|찾)/.test(t) && !findPlace(t))
+    return { lines: [S.items.rope ? '줄은 당신 손에 있소. 우물가로 보내 주시오.' : S.items.honseo ? '줄이라… 사랑채에서 가져온 물건을 책에 맞춰 보면 실마리가 나올지도 모르오.' : '줄이라… 아버님 방에 무언가 있을 것 같소.'] };
+  if (/지워|긁힌|긁혀/.test(t) && S.items.jokbo && !reached(S, 'page'))
+    return { lines: [S.t1 ? '…족보에서 지워진 그 이름. 왜 이리 귀에 익을까.' : '긁힌 자리는 서안의 먹으로 문질러 보면 드러날지도 모르오.'] };
+  if (/괜찮(아|니|소|으세요|아요|으시오)\?|울지 ?마|혼자 ?두지|같이 ?있어|곁에 ?있/.test(t)) return { lines: ['…고맙소. 당신 목소리가 들리니 견딜 만하오.'] };
+  // 창호지에 그림자가 없다는 말 (마지막 장 전엔 받아들이지 못함). "아버님 그림자"는 사랑채
+  if (/그림자|안 ?비쳐|비치지/.test(t) && !reached(S, 'page') && !findPlace(t) && !/아버|진사/.test(t)) return { lines: ['…내 그림자가 안 보인다고요? 등잔 불이 약해서 그렇겠지요. …그런 게지요?'] };
+  if (/문 ?앞/.test(t) && /있(어|니|소|나|지)|이야|야\?/.test(t) && !findPlace(t))
+    return { lines: [S.at === 'byeol' ? '그렇소. 문 바로 앞에 서 있소.' : `아니오, 나는 지금 ${PLACES[S.at].name}에 있소.`] };
+  if (/혼례|혼인|권씨/.test(t) && !findPlace(t)) return { lines: ['혼례는 열흘 뒤요. 한양 권씨 댁으로… 가고 싶지 않았소.'] };
+  if (/갇혔|갇힌|갇혀/.test(t)) return { lines: ['갇힌 건 당신이오. 나는 문 밖 마루에 있소. …그런데 이상하지, 나도 이 집 담을 넘어 본 기억이 없구려.'] };
+
   const out = []; let gave;
-  const target = findPlace(t);
-  const wantAsk = /물어|증언|뭐래|뭐라고|얘기|말 ?들어|여쭤/.test(t);
-  const wantSearch = /찾아|뒤져|조각|찢긴|마지막 ?장|건져|가져|줄 ?내려/.test(t);
+  const target = findPlace(t) || (reached(S, 'truth') && /뚜껑|두레박|줄(을|로)? ?(이어|내려)/.test(t) && S.at !== 'gate' ? 'well' : undefined);   // "뚜껑 열어"는 우물가로
+  const wantAsk = !/정리|요약/.test(t) && /물어|증언|다음 ?사람|다음은|(했|잤|봤|갔)대|뭐래|뭐라(고)? ?(했|하던|그래|말)|얘기|말 ?들어|여쭤/.test(t) || (!!WITNESS[target] && /만나|불러|말해|봤|본 ?거/.test(t));   // "돌쇠 만나고 싶어"   // "쪽지 뭐라고 써 있어?"는 묻기가 아님
+  const wantSearch = /찾아|뒤져|조각|찢긴|마지막 ?장|건져|가져|줄(을|로)? ?(이어|내려)|두레박/.test(t);
   const wantLook = /보여|보이|봐|살펴|둘러|뭐가|뭐 ?있|어때|읽어/.test(t);   // '어떤'은 뺌: "아버지는 어떤 분?"이 둘러보기로 새지 않게
-  const wantLid = /뚜껑|들어 ?올|밀어|열어/.test(t);
-  if (!target && !wantAsk && !wantSearch && !wantLid && /다른 ?곳|다른 ?데|가 ?봐|가 ?줘|가 ?주시오|다녀|이동|옮겨/.test(t))
-    return { lines: ['어디로 가리까? 사당, 행랑채, 부엌, 대문간, 우물가, 뒷담이 있소.'] };
+  const wantLid = /뚜껑|들어 ?올|밀어|열어|장정/.test(t) || (S.stage === 'truth' && S.lidSeen && !S.lid && target === 'gate' && /불러|도와|부탁|청/.test(t));   // 우물을 본 뒤 "박 서방 불러 줘"는 뚜껑 부탁
+  if (!target && !wantAsk && !wantSearch && !wantLid && !/모르겠|막혔|힌트/.test(t) && /다른 ?곳|다른 ?데|가 ?봐|가 ?줘|가 ?주시오|다녀|이동|옮겨|어디로|어디 ?갈|갈 ?수 ?있|갈 ?곳/.test(t))
+    return { lines: [`어디로 가리까? ${placeList(S)}`] };
 
   if (target && S.fear && target !== S.fearAt) S.fear = 0;   // 다른 곳으로 가자 하면 무서움은 접어 둠
   // 1장: 사당엔 새 위패(이름 빈 자리)가 있어 처음엔 머뭇거림 → 한 번 달래야 감
   if (target === 'shrine' && S.at !== 'shrine' && !S.shrineOk) {
-    if (S.fear) return { lines: ['…그래도 내키지 않소. 당신이 괜찮다고 말해 주면 모를까.'] };
+    if (S.fear) return { lines: [(/현판/.test(t) ? '현판을 보려면 사당에 가야 하는데… ' : '…') + '그래도 내키지 않소. 당신이 괜찮다고 말해 주면 모를까.'] };
     S.fear = 1; S.fearAt = 'shrine';
     return { lines: ['…사당이오?', '요 며칠 그쪽엔 발길이 내키지 않소. 새 위패가 하나 놓였다는데… 왠지 보고 싶지 않구려.'] };
   }
@@ -366,37 +463,55 @@ function reply(S, raw) {
   }
   if (target && target !== S.at) { S.at = target; out.push(`${PLACES[target].name}${PLACES[target].ro} 다녀오리다…`); }
   else if (target) out.push(`나 지금 ${PLACES[target].name}에 있소.`);
+  // 2장 "사람들한테 물어봐 줘": 사람이 없거나 이미 들은 곳이면 아직 못 들은 이에게 감
+  if (wantAsk && !target && S.stage === 'open' && (!WITNESS[S.at] || S.asked[WITNESS[S.at]])) {
+    const p = Object.keys(WITNESS).find((k) => !S.asked[WITNESS[k]]);
+    if (p) { S.at = p; S.fear = 0; out.push(`${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`); }
+    else if (!WITNESS[S.at]) return { lines: ['세 사람 말은 이미 다 들었소. 책에 그날 밤 일을 시각대로 적어 보시오.'] };
+  }
 
   // 대문간 박 서방에게 우물 뚜껑을 부탁
-  if (wantLid && S.at === 'gate' && S.stage === 'truth' && !S.lid) {
-    out.push(...openLid(S));
+  if (wantLid && S.at === 'gate' && S.stage === 'truth' && !S.lid) {   // 그림에서 박 서방을 짚을 때와 같은 조건: 우물을 봤거나 줄이 있어야
+    out.push(...(S.lidSeen || S.items.rope ? openLid(S) : ['우물 뚜껑 말이오? 우물이 어떤지 먼저 보고 와야 박 서방에게 무얼 청할지 알겠소.']));
     return { lines: out };
   }
-  if (wantLid && S.at === 'well' && !S.lid && !wantSearch) { out.push('돌 뚜껑이 꿈쩍도 않소. 장정 손이 필요하오.'); return { lines: out }; }
+  if (wantLid && S.at === 'well' && !S.lid && !wantSearch) { S.lidSeen = true; out.push('돌 뚜껑이 꿈쩍도 않소. 장정 손이 필요하오.'); return { lines: out }; }
 
   if (wantSearch) { const r = search(S); out.push(...r.line.split('\n')); gave = r.give; }
-  else if (wantAsk && !['haeng', 'kitchen', 'gate'].includes(S.at)) out.push('여기엔 물어볼 사람이 없소. 행랑채, 부엌, 대문간에 사람이 있소.');
+  else if (wantAsk && (S.at === 'sarang' || /아버|진사/.test(t))) out.push('아버님께 감히 여쭐 수 없소. 병풍 너머에서 마른기침 소리만 나오.');
+  else if (wantAsk && !WITNESS[S.at]) out.push('여기엔 물어볼 사람이 없소. 행랑채, 부엌, 대문간에 사람이 있소.');
   else if (target && !wantLook && !wantAsk && viewable(S)) out.push('무엇부터 살펴볼까요? 눈에 띄는 곳을 짚어 주시오.');   // 함께 와서 그림이 뜨는 곳: 바로 다 말하지 않음
   else if (target || wantLook || wantAsk) out.push(describe(S));
   if (out.length) return { lines: out, give: gave };
 
-  if (/힌트|모르겠|막혔|어떻게|뭘 ?해|뭐 ?해|도와/.test(t)) return { lines: [hint(S)], hint: true };   // hint: main.js 가 로비 상단 힌트 횟수를 올림
-  if (/빗장|자물쇠|문 ?열|문을/.test(t))
-    return { lines: [S.stage === 'locked' ? '문에 놋쇠 글자 자물쇠가 걸려 있소. 글자를 알아야 열 수 있구려. 그 책에 무슨 단서가 없소?' : '문은 이미 열렸소.'] };
-  if (/나가|탈출|출구|집에/.test(t)) return { lines: ['이 이야기가 끝나야 나갈 수 있을 게요. 찢긴 마지막 장을 채워야 하오.'] };
+  if (S.fear && /힌트|모르겠|막혔|어떻게|뭘 ?해|뭐 ?해|도와/.test(t))   // 겁내는 중엔 지금 할 일(달래기)부터
+    return { lines: [`…내가 ${PLACES[S.fearAt].name} 가기를 겁내고 있지요. 곁에 있겠다고, 괜찮다고 한마디만 해 주시오. 그럼 가 보리다.`] };
+  if (/(여기|거기|지금|너|넌|아씨|애기씨|당신)(는|은|가|이)? ?(지금 ?)?(어디|어딘)|^어디(야|예요|에요|요|니)?[?!.~…]*$|어디 ?(있어|있니|있소|계셔|야) ?(아씨|애기씨)/.test(t) && !/순이|아버|쓰|적|칸/.test(t))   // "열쇠 어디 있어?"는 아님
+    return { lines: [S.stage === 'locked' ? '윤 진사 댁 별당이오. 당신은 문 안에, 나는 문 밖 마루에 서 있소.' : `나는 지금 ${PLACES[S.at].name}에 있소. 당신은 별당 안에 있고.`] };
+  if (/힌트|모르겠|막혔|어떻게(?! ?(됐|된|되었))|뭘 ?해|뭐 ?해|도와|정리|요약/.test(t)) { const fresh = S.stage !== 'done' && (S.hintLv[phase(S)] || 0) < HINTS[phase(S)].length; return { lines: [hint(S)], hint: fresh }; }   // hint: 새 힌트일 때만 main.js 가 로비 상단 횟수를 올림 (같은 문장 반복은 안 셈)
+  if (/빗장|자물쇠|열쇠|문 ?열|문을|비밀 ?번호|비번|암호|번호|고리/.test(t) || (S.stage === 'locked' && /글자/.test(t)))
+    return { lines: [S.stage === 'locked' ? '문 안팎에 똑같은 놋쇠 글자 자물쇠가 걸려 있소. 당신 쪽 것을 풀면 이쪽도 풀리오. 글자를 알아야 하는데… 그 책에 무슨 단서가 없소?' : '문은 이미 열렸소.'] };
+  if (/나가|나갈|탈출|출구|집에/.test(t)) return { lines: ['이 이야기가 끝나야 나갈 수 있을 게요. 찢긴 마지막 장을 채워야 하오.'] };
   if (/댕기/.test(t)) return { lines: [reached(S, 'page') ? '…내 댕기요. 그날 밤 맸던.' : '내가 아끼던 붉은 댕기가 있었는데, 요 며칠 보이지 않소.'] };
-  if (/쪽지|편지/.test(t)) return { lines: [S.lit ? '그 쪽지의 글씨… 자꾸 마음이 저리오. 누가 쓴 것일까.' : '쪽지라니요? 나는 모르는 일이오.'] };
+  if (/쪽지|편지/.test(t)) return { lines: [noteLine(S)] };
   if (/아버|진사/.test(t)) return { lines: [reached(S, 'truth') ? '아버님은 그 밤 이후 사랑채에서 나오지 않으시오. 기침 소리만…' : '아버님은 엄한 분이시오. 이 혼인이 집안을 살린다 하셨소.'] };
   if (/누구|정체|이름|너는|넌 |당신|그쪽/.test(t))
-    return { lines: [reached(S, 'page') ? '나는… {연화}요. 창틈 쪽지 첫머리에 적힌 그 이름이 내 이름이었소. 그런데 사흘 전 밤부터의 일이 기억나지 않소.'
+    return { lines: [S.stage === 'page' ? '나는… 그 이름이 혀끝에서 맴도오. 창틈 쪽지 첫머리에 적혀 있던 그 이름… 당신이 불러 주시오.'   // 빈칸의 답을 대신 말하지 않음
+      : reached(S, 'page') ? '나는… {연화}요. 창틈 쪽지 첫머리에 적힌 그 이름이 내 이름이었소. 그런데 사흘 전 밤부터의 일이 기억나지 않소.'
       : '나는 윤 진사 댁 막내요. 다들 애기씨라고만 부르니… 이상하오, 내 이름이 도무지 떠오르지 않소.'] };
-  if (/왜|무슨 ?일|순이|사라|기억|사건/.test(t))
+  if (/왜|무슨 ?일|순이|사라|기억|사건|패물/.test(t))
     return { lines: [reached(S, 'truth') ? '순이는 그날 밤 우물가에서 무언가를 보았소. 그런데… 순이는 어디로 갔을까.'
       : '하녀 순이가 사흘 전 밤에 사라졌소. 패물을 훔쳤다 하는데… 순이는 그럴 아이가 아니오.'] };
   if (/안녕|반가|처음/.test(t)) return { lines: ['이 밤에 인사라니, 반갑구려.'] };
-  if (/고마|감사/.test(t)) return { lines: ['고맙긴요.'] };
-  return { lines: [FALLBACK[S.miss++ % FALLBACK.length]], chat: true };   // chat: 못 알아들은 말 → main.js 가 LLM 대답으로 바꿀 수 있음
+  if (/고마|감사/.test(t)) return { lines: ['고맙기는. 오히려 내가 고맙소.'] };
+  if (/미안/.test(t)) return { lines: ['미안할 것 없소. 당신 덕에 여기까지 왔소.'] };
+  if (/무서|겁나|겁이/.test(t)) return { lines: ['나도 무섭소. 그래도 당신 목소리가 들려 견디는 게요.'] };
+  if (/포도청/.test(t)) return { lines: ['포도청 나리는 아버님과 술 한 잔 하고 돌아갔다 하오. 제대로 살피지도 않고.'] };
+  if (/연화/.test(t)) return { lines: [S.stage === 'page' ? '…그 이름. 다시 한 번, 또렷이 불러 주시오.'
+    : S.t1 ? '…그 이름. 족보에서 지워진 그 이름이 왜 이리 귀에 익을까.' : '연화…? 어디서 들은 듯한데, 잘 모르겠소.'] };
+  const fb = FALLBACK(S);
+  return { lines: [fb[S.miss++ % fb.length]], chat: true };   // chat: 못 알아들은 말 → main.js 가 LLM 대답으로 바꿀 수 있음
 }
 
-if (typeof module !== 'undefined') module.exports = { PLACES, SPOTS, inspect, viewable, accuse, LOCK, LOCK_RINGS, SUSPECTS, LIAR, D_CARDS, EVIDENCE, ITEMS, BOOK, OPENING,
+if (typeof module !== 'undefined') module.exports = { PLACES, SPOTS, inspect, viewable, spotDone, accuse, LOCK, LOCK_RINGS, SUSPECTS, LIAR, D_CARDS, EVIDENCE, ITEMS, BOOK, OPENING,
   newState, reply, onEvent, phase, nameLv, checkLock, checkName, checkLover, checkTimes, checkMatch };

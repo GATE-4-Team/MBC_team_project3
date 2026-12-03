@@ -171,6 +171,31 @@ flat pure white background. Square 1:1. No readable text or letters, no watermar
 | `icon-page.png` | 찢긴 마지막 장 | A torn last page of an old hanji book with a ragged diagonal tear, faint abstract vertical brush strokes bleeding at the wet edge. |
 | `icon-daenggi.png` | 붉은 댕기 | A long crimson silk daenggi hair ribbon curled into a loose S-shape, its tip torn off and frayed. |
 
+### 14. `place-well.jpg` 다시 만들기 + `place-well-open.jpg` — 우물가 (4:3, 640×482 이상)
+
+지금 우물가 그림은 **우물이 열려 있고 붉은 천이 걸려 있어서** 이야기(돌 뚜껑으로 덮였다가 박 서방이 열고, 댕기는 나중에 우물 속에서 건짐)와 맞지 않습니다. 두 장으로 나눠 만듭니다. 구도·시점·빛은 두 장이 똑같아야 합니다 (같은 시드나 1번째 그림을 참조로 2번째를 수정).
+
+> 2026-12-03: 뚜껑 덮인 우물은 기존 그림을 참조로 Kling(kling-image-o1)에서 만들어 `place-well.jpg` 로 넣음 (워터마크 지움). 열린 우물(`place-well-open.jpg`)도 닫힌 그림을 참조로 붉은 천 없이 새로 만듦 → 뚜껑을 연 뒤와 트루 결말 영상에 씀. 기대 세운 돌판에 두레박이 가려져, 뚜껑을 연 뒤엔 두레박 자리를 숨김(`hideOpen`).
+
+**place-well.jpg (뚜껑 덮인 우물)**
+```
+A stone well in an empty corner of a Joseon-era courtyard at night in heavy rain, seen from a slightly
+raised three-quarter angle, the well in the lower right third of the frame. The round well is sealed with a
+single heavy flat stone lid that covers the whole opening; rainwater pools on the lid. A wooden bucket with
+a snapped rope lies on its side beside the well. Behind, a dark hanok building and a low wall fade into mist.
+No ribbon, no cloth, no people. Ink-wash painting with muted grey tones, only cold blue-grey light.
+```
+
+**place-well-open.jpg (뚜껑을 밀어 연 뒤)**
+```
+Same scene, same composition and camera angle as the reference image. The heavy flat stone lid has been
+pushed half aside and leans against the well, revealing a black, still circle of water inside. Fresh drag
+marks on the wet stones. The snapped bucket rope lies beside the well. No ribbon, no cloth, no people.
+```
+
+- 붉은 댕기는 그리지 않습니다 (우물 속에서 건지는 물건이라 따로 `daenggi.png`가 있음).
+- 그림이 들어오면 누를 자리(우물·두레박·사랑채 쪽)를 새 그림에 맞게 다시 잡고, 뚜껑을 열었는지에 따라 두 그림을 바꿔 보여 주도록 연결합니다.
+
 ## 추천 순서
 1. 6번(아씨)과 1번(배경)으로 화풍 확정
 2. 그 이미지를 참조로 2~5번 오브젝트 → 흰 배경 제거
