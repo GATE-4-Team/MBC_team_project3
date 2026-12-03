@@ -88,7 +88,7 @@ filling the entire frame edge to edge, suitable as a seamless background texture
 
 ## 있으면 더 좋은 것
 
-### 8. `place-*.jpg` — 장소 삽화 6장 (16:9)
+### 8. `place-*.jpg` — 장소 삽화 8장 (16:9)
 공통 틀의 `[장소]` 자리에 아래 문장을 넣는다.
 ```
 A misty ink-wash illustration of [장소], inside a Joseon noble family's estate at night in steady rain.
@@ -102,6 +102,12 @@ Wide shot from a low distance, edges dissolving into blank paper as if half-reme
 | `place-kitchen.jpg` | a hanok kitchen with a clay stove and iron cauldron, embers glowing, an old woman's silhouette hunched by the fire |
 | `place-gate.jpg` | the main wooden gate with a heavy crossbar, a gatekeeper's silhouette holding a paper lantern in the rain |
 | `place-well.jpg` | a stone well in an empty corner of the courtyard, the bucket rope snapped, a thin crimson ribbon floating on the dark water |
+| `place-sarang.jpg` | the master's quarters (sarangchae) of a Korean hanok with a dark giwa tiled roof and a raised wooden veranda, every changho paper door shut tight; behind one door a dim lamplight shows the shadow of a tall folding screen and, behind it, the faint silhouette of a seated old man in a gat hat, bent forward |
+| `place-wall.jpg` | the back wall of the estate behind the well, a low earthen-and-stone wall topped with dark giwa roof tiles; one roof tile has fallen and shattered on the wet ground, and a small folded scrap of paper is tucked beneath a broken piece; beyond the wall only black night and rain |
+
+- 사랑채: 아버지(윤 진사)가 칩거하는 곳. 얼굴은 보이지 않고 **병풍 너머 그림자만**. 문은 모두 닫힌 채로.
+- 뒷담: 우물 바로 뒤 담장. 순이가 쪽지를 숨긴 곳이라 **깨진 기왓장 + 그 밑의 작은 종이**가 꼭 보이게. 담 너머는 비워 둠 (트루 결말에서 돌쇠가 기다리던 자리).
+- 담이 일본식 성벽이나 중국식 붉은 담으로 나오면 `Korean hanok estate wall (doldam), low and rustic` 을 덧붙이기.
 
 ### 9. `yeonhwa-end.png` — 아씨 결말 버전 (1:1, 6번을 참조로 수정)
 ```
