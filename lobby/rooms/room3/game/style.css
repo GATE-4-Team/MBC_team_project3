@@ -1,0 +1,129 @@
+/* 3번 방 게임 — 붉은 댕기 (iframe 안에서만 쓰임) */
+:root { --rc: #dc2626; --hanji: #efe5cf; --wood: #3b2a1a; --ink: #f1e7d3; --mute: #a8997a; --panel: rgba(18,12,8,.94); --line: rgba(220,38,38,.35); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #070504; color: var(--ink);
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outline-offset: 2px; }
+.hidden { display: none !important; }
+.mute { color: var(--mute); font-size: 13px; }
+
+.app { display: flex; height: 100%; gap: 12px; padding: 12px; }
+
+/* ---------- 별당 ---------- */
+.room { position: relative; flex: 1.5; min-width: 0; display: flex; border-radius: 14px; overflow: hidden; background: #0d0906; container-type: size; }
+/* 별당 그림: bg.jpg(1920×1084) 비율 그대로 방 안에 꽉 차게. 아래 오브젝트 위치는 이 그림 기준 % */
+.stage { position: relative; margin: auto; aspect-ratio: 1920 / 1084; width: min(100cqw, 100cqh * 1920 / 1084);
+  background: url(img/bg.jpg) center / 100% 100%, linear-gradient(180deg, #2b1f15 0 6%, #4a3726 6% 76%, #2a1d12 76.3%, #3a2817); }
+/* 등잔 불빛 + 어둠: 패널(z 5) 아래에만 깔림 */
+.room::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: radial-gradient(ellipse at 77% 70%, rgba(255,170,80,.16), transparent 30%), radial-gradient(ellipse at 50% 55%, transparent 30%, rgba(0,0,0,.75) 95%);
+  animation: lampflick 3.2s infinite steps(1); }
+.room.late::before { background: radial-gradient(ellipse at 77% 70%, rgba(255,150,70,.1), transparent 24%), radial-gradient(ellipse at 50% 55%, transparent 18%, rgba(0,0,0,.88) 85%); }
+@keyframes lampflick { 0%, 100% { opacity: 1; } 47% { opacity: .86; } 49% { opacity: 1; } 83% { opacity: .92; } }
+.time { position: absolute; top: 10px; left: 12px; z-index: 4; padding: 4px 10px; border-radius: 99px; font-size: 13px;
+  background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.15); color: #d6cbb5; }
+
+.obj { position: absolute; z-index: 2; border: 0; padding: 0; background: none; color: #f6efe0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.obj .lbl { position: absolute; bottom: 4px; z-index: 1; font-size: 12px; padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.6); white-space: nowrap; }
+.obj:hover { filter: brightness(1.18); }
+.obj .ico { font-size: clamp(24px, 4cqw, 52px); }
+.obj .art { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0,0,0,.7)); }
+.art + .ico { display: none; }   /* 그림을 못 불러오면 img 가 지워지고 이모지가 보임 */
+
+/* 그림 속 창·문 자리 */
+.win { left: 2%; top: 27%; width: 6.5%; height: 47%; }
+.door { left: 44.2%; top: 40.6%; width: 11.5%; height: 36%; }
+.lattice { position: absolute; inset: 0; border: 6px solid var(--wood); border-radius: 2px; transition: background .8s;
+  background: repeating-linear-gradient(90deg, transparent 0 18px, var(--wood) 18px 21px), repeating-linear-gradient(180deg, var(--hanji) 0 18px, var(--wood) 18px 21px); }
+.room.art .lattice { border-color: transparent; background: none; }   /* 배경 그림에 이미 문살이 있음 */
+.room:not([data-stage="locked"]) .door .lattice { border-color: transparent; background: linear-gradient(#050302, #0b0805 70%, #1a120b); }   /* 열린 문: 바깥은 어둠뿐 */
+/* 열린 문 너머로 흐르는 빗줄기 (위아래가 이어지는 타일을 두 장 높이로 깔고 한 장만큼 내림) */
+.door .lattice { overflow: hidden; }
+.door .lattice::after { content: ''; position: absolute; left: 0; right: 0; top: -100%; height: 200%; opacity: 0;
+  background: url(img/rain.jpg) 0 0 / 100% 50% repeat-y; mix-blend-mode: screen; transition: opacity 1.2s; }
+.room:not([data-stage="locked"]) .door .lattice::after { opacity: .35; animation: r3rain 1.4s linear infinite; }
+@keyframes r3rain { to { transform: translateY(50%); } }
+/* 결말에 문가에 잠깐 비치는 아씨 */
+.door .ghost { position: absolute; bottom: 0; left: 50%; height: 94%; transform: translateX(-50%); opacity: 0; pointer-events: none;
+  filter: grayscale(.5) brightness(.75) blur(.6px); transition: opacity 1.8s; }
+.door .ghost.on { opacity: .6; }
+.door .bar { position: relative; z-index: 1; font-size: clamp(18px, 2.6cqw, 30px); filter: drop-shadow(0 0 6px #000); }
+/* 바닥에 놓인 것 */
+.mirror { left: 15%; top: 57%; width: 14%; height: 31%; }
+.desk { left: 36%; top: 71%; width: 28%; height: 27%; z-index: 3; }
+.lamp { left: 72.4%; top: 63%; width: 10%; height: 18%; }
+.door .lbl { bottom: auto; top: 4px; }   /* 아래쪽은 서안에 가려짐 */
+.lamp .art, .lamp .ico { filter: drop-shadow(0 0 18px rgba(255,170,80,.75)); }
+.room:not(.art) .mirror { border-radius: 8px; background: linear-gradient(#5c3b22, #3a2414); box-shadow: inset 0 0 0 5px #7a5332; }
+.room:not(.art) .desk { border-radius: 6px; background: linear-gradient(#6b4628, #4a2f18); }
+.dot { position: absolute; top: -6px; right: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--rc); opacity: 0; box-shadow: 0 0 10px var(--rc); }
+.dot.on { opacity: 1; animation: pulse 1.4s infinite; }
+@keyframes pulse { 50% { transform: scale(1.4); } }
+
+.panel { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(94%, 500px); max-height: calc(100% - 24px); overflow-y: auto; z-index: 5;
+  padding: 16px 18px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.7); }
+.panel h3 { margin: 0 0 8px; color: #fca5a5; font-size: 16px; }
+.panel p { margin: 6px 0; line-height: 1.6; }
+.panel .x { position: absolute; top: 8px; right: 10px; z-index: 1; border: 0; background: none; font-size: 16px; color: var(--mute); }
+.shot { display: block; width: 100%; height: 150px; object-fit: cover; object-position: 50% 62%; border-radius: 8px; margin-bottom: 10px; }
+.page { padding: 14px 16px; border-radius: 6px; background: linear-gradient(#efe5cf, #e0d1ae); color: #2a1d10; font-family: "Noto Serif KR", "Batang", serif; }
+.page h3 { color: #7f1d1d; }
+.page .text { white-space: pre-line; }
+.page .margin { margin-top: 10px; padding-left: 10px; border-left: 3px solid #b91c1c; color: #7f1d1d; font-style: italic; font-size: 14px; transform: rotate(-.6deg); }
+.ask { color: #fca5a5; }
+.act { margin-top: 8px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--rc); background: rgba(220,38,38,.14); }
+.act:hover { background: rgba(220,38,38,.3); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.row input { flex: 1; min-width: 120px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: #1c1410; color: var(--ink); font-size: 16px; }
+.lock { display: flex; gap: 12px; justify-content: center; margin: 10px 0 4px; }
+.ring { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ring .ch { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 8px; background: #2b1d12; border: 2px solid #8b6b2e;
+  font: 700 28px "Noto Serif KR", "Batang", serif; color: #f1d79a; }
+.rb { width: 40px; padding: 2px 0; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); font-size: 12px; }
+
+.closing { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; text-align: center; background: rgba(0,0,0,.85); animation: in 1.2s; }
+.closing span { font-size: 80px; }
+.closing .art { width: min(240px, 45vw); aspect-ratio: 1; object-fit: cover; margin: 0 auto;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
+.closing p { margin: 8px 0 0; font: 20px "Noto Serif KR", "Batang", serif; color: #fca5a5; }
+.shake { animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+
+/* ---------- 대화 ---------- */
+.chat { flex: 1; min-width: 280px; max-width: 420px; display: flex; flex-direction: column; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.chat header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.chat header .ava { flex: none; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  font-size: 30px; box-shadow: 0 0 0 2px rgba(220,38,38,.45), 0 0 12px rgba(220,38,38,.35); }
+.chat header .ava .art { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.15); }
+.chat header .ava .ico { filter: grayscale(.4); }
+/* 그림 말풍선: 장소 삽화 / 건진 물건 */
+.msg.pic { padding: 4px; max-width: 80%; }
+.msg.pic img { display: block; width: 100%; border-radius: 8px; }
+.msg.pic.item { padding: 2px 0; background: none; border: 0; }
+.msg.pic.item img { width: auto; max-width: 100%; max-height: 150px; border-radius: 0; filter: drop-shadow(0 8px 12px rgba(0,0,0,.7)); }
+.chat header b { display: block; color: #fca5a5; }
+.chat header small { color: var(--mute); font-size: 12px; }
+.log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.msg { max-width: 86%; padding: 9px 12px; border-radius: 12px; line-height: 1.55; font-size: 14px; white-space: pre-wrap; animation: in .3s; }
+.msg.ai { align-self: flex-start; background: #241812; border: 1px solid rgba(220,38,38,.25); border-top-left-radius: 3px; font-family: "Noto Serif KR", "Batang", serif; }
+.msg.me { align-self: flex-end; background: rgba(239,229,207,.12); border: 1px solid rgba(239,229,207,.3); border-top-right-radius: 3px; }
+.msg.typing { color: var(--mute); letter-spacing: .2em; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
+.chips button { padding: 6px 10px; border-radius: 99px; border: 1px solid rgba(255,255,255,.18); background: none; font-size: 12px; }
+.chips button:hover { border-color: var(--rc); }
+.send { display: flex; gap: 6px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+.send input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: #1c1410; color: var(--ink); font-size: 16px; }
+.send button { padding: 0 16px; border-radius: 8px; border: 0; background: var(--rc); color: #fff; font-weight: 700; }
+
+/* ---------- 좁은 화면: 위 별당 / 아래 대화 ---------- */
+@media (max-width: 760px) {
+  .app { flex-direction: column; padding: 8px; gap: 8px; }
+  .room { flex: none; height: 48%; }
+  .chat { max-width: none; min-width: 0; flex: 1; min-height: 0; }
+  .obj .lbl { font-size: 10px; padding: 1px 5px; bottom: 2px; }
+  .lattice { border-width: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

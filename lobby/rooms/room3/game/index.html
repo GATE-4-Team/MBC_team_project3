@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>붉은 댕기 — 세책본 괴담</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+  <section class="room" id="room" aria-label="윤 진사 댁 별당">
+    <div class="time" id="time">🌧️ 해시(亥時)</div>
+    <!-- 배경 그림 위 자리(%)에 맞춰 둠. 그림이 없으면 문살·이모지로 대신 보임 -->
+    <div class="stage">
+      <button class="obj win" id="win" aria-label="창"><span class="lattice"></span><span class="lbl">창</span></button>
+      <button class="obj door" id="door" aria-label="창호지 문"><span class="lattice"></span><img class="ghost" id="ghost" src="img/yeonhwa-ghost.png" alt="" onerror="this.remove()"><span class="bar" id="bar">🔒</span><span class="lbl">창호지 문</span></button>
+      <button class="obj mirror" id="mirror" aria-label="경대"><img class="art" src="img/mirror.png" alt="" onerror="this.remove()"><span class="ico">🪞</span><span class="lbl">경대</span></button>
+      <button class="obj desk" id="book" aria-label="세책본"><img class="art" src="img/desk-book.png" alt="" onerror="this.remove()"><span class="ico">📖</span><span class="lbl">세책본</span><span class="dot" id="bookDot" aria-hidden="true"></span></button>
+      <button class="obj lamp" id="lamp" aria-label="등잔"><img class="art" src="img/lamp.png" alt="" onerror="this.remove()"><span class="ico">🪔</span><span class="lbl">등잔</span></button>
+    </div>
+    <div class="panel hidden" id="panel" role="dialog" aria-live="polite">
+      <button class="x" id="panelX" aria-label="닫기">✕</button>
+      <div id="panelBody"></div>
+    </div>
+    <div class="closing hidden" id="closing"><img class="art" src="img/yeonhwa-end.jpg" alt="" onerror="this.remove()"><span class="ico">📕</span><p>책이 덮였다.</p></div>
+  </section>
+
+  <aside class="chat" aria-label="연화 아씨와의 대화">
+    <header><span class="ava"><img class="art" src="img/yeonhwa-ava.jpg" alt="" onerror="this.remove()"><span class="ico">👧</span></span><div><b>연화 아씨</b><small id="where"></small></div></header>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form class="send" id="form">
+      <input id="msg" placeholder="아씨에게 말 걸기…" autocomplete="off" maxlength="120" aria-label="아씨에게 보낼 말" />
+      <button>보내기</button>
+    </form>
+  </aside>
+</div>
+<script src="yeonhwa.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,14 +1,13 @@
-/* 3번 방 입장 연출 스타일 (해외) */
-.abr-sky { background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 55%, #fbcfe8 100%); }
-.cloud { position: absolute; width: 240px; height: 70px; border-radius: 99px; background: rgba(255,255,255,.85); filter: blur(2px); animation: cloudX 4s linear infinite; }
-.cloud::before { content: ''; position: absolute; left: 50px; top: -40px; width: 110px; height: 100px; border-radius: 50%; background: inherit; }
-@keyframes cloudX { from { transform: translateX(110vw); } to { transform: translateX(-300px); } }
-.plane { position: absolute; left: -15%; top: 55%; font-size: 120px; animation: fly 2.2s cubic-bezier(.4,0,.6,1) forwards; }
-@keyframes fly { to { left: 110%; top: 18%; } }
-.skyline { position: absolute; bottom: 0; left: 0; right: 0; font-size: 90px; text-align: center; letter-spacing: 40px; filter: brightness(.5); }
-.stamp { position: absolute; left: 50%; top: 42%; z-index: 7; padding: 22px 40px; border: 8px double #dc2626; border-radius: 14px;
-  color: #dc2626; font: 900 54px/1.1 Georgia, serif; letter-spacing: .1em; text-align: center; background: rgba(255,255,255,.88);
-  transform: translate(-50%, -50%) rotate(-14deg) scale(3); opacity: 0; transition: transform .25s cubic-bezier(.5,1.6,.6,1), opacity .15s; }
-.stamp small { display: block; font-size: 18px; letter-spacing: .3em; }
-.stamp.go { transform: translate(-50%, -50%) rotate(-14deg) scale(1); opacity: 1; }
-
+/* 3번 방 입장 연출 스타일 (조선 공포 소설) — 클래스는 r3- 로 시작: 로비에 함께 로드되므로 다른 방과 안 겹치게 */
+.r3-night { background: radial-gradient(ellipse at 50% 60%, #3a1f12, #0a0604 70%); }
+.r3-book { position: absolute; left: 50%; top: 52%; width: 520px; height: 340px; transform: translate(-50%, -50%); perspective: 1400px;
+  background: linear-gradient(90deg, #d9c9a3 0 49.5%, #6b4628 49.5% 50.5%, #e6d6b0 50.5%); border-radius: 6px; box-shadow: 0 30px 80px rgba(0,0,0,.8); }
+.r3-pg { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: left center; border-radius: 0 6px 6px 0;
+  background: repeating-linear-gradient(180deg, #efe3c4 0 26px, #d8c79f 26px 27px); animation: r3turn 1.1s ease-in-out forwards; }
+.r3-pg:nth-child(2) { animation-delay: .5s; }
+.r3-pg:nth-child(3) { animation-delay: 1s; }
+@keyframes r3turn { to { transform: rotateY(-180deg); filter: brightness(.6); } }
+.r3-ink { position: absolute; left: 50%; top: 50%; z-index: 7; transform: translate(-50%, -50%) scale(1.6); opacity: 0; filter: blur(12px);
+  color: #b91c1c; font: 900 56px/1.2 "Noto Serif KR", "Batang", serif; letter-spacing: .12em; text-shadow: 0 0 30px rgba(185,28,28,.8);
+  transition: transform .9s ease-out, opacity .9s, filter .9s; white-space: nowrap; }
+.r3-ink.go { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: blur(0); }

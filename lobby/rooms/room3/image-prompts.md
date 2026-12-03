@@ -1,0 +1,141 @@
+# 3번 방 「붉은 댕기」 이미지 생성 프롬프트
+
+생성한 파일은 `game/img/` 에 아래 파일 이름으로 넣는다. 형식은 PNG(투명) / JPG만 (서버가 webp·gif·jpeg 확장자는 못 보냄).
+
+## 0. 공통 스타일 (모든 프롬프트 맨 끝에 붙이기)
+
+```
+Style: Korean ink-wash painting with light color washes (sumuk-damchae), late Joseon dynasty.
+Desaturated palette of charcoal black, aged hanji beige and dark wood brown, with deep crimson
+red as the only accent color. Warm orange oil-lamp glow against cold blue night shadows.
+Quiet, still and eerie atmosphere, subtle paper grain texture.
+No text, no watermark, no logos.
+```
+
+- "paper door"만 쓰면 일본식(쇼지·기모노)으로 나오기 쉬움 → *Korean hanok, changho lattice, hanbok* 을 꼭 적기
+- 투명 PNG가 필요한 오브젝트는 흰 배경으로 생성 → 배경 제거 도구로 지우기
+- 생성 사이트의 **공유 카드(프롬프트 박스·아이디가 들어간 이미지)가 아니라 원본 이미지**를 내려받기
+- 피, 일그러진 얼굴, 갑자기 튀어나오는 구도는 피하기 (점프 스케어 없는 조용한 공포)
+
+## 꼭 있으면 좋은 것
+
+### 1. `bg.jpg` — 별당 내부 배경 (16:9)
+```
+A wide, eye-level interior view of an empty Korean hanok women's quarters (byeoldang) at night.
+The back wall is made of plain hanji paper panels framed by dark wooden posts, left mostly empty.
+Exposed wooden rafters above, polished dark maru floorboards below reflecting a faint warm glow.
+The only light is an unseen oil lamp in the lower right, casting long soft shadows across the floor,
+while cold moonlight seeps faintly through the paper walls. Centered composition with generous
+empty space on the wall and floor.
+```
+
+### 2. `door.png` / `door-open.png` — 창호지 문 (3:4)
+닫힘 (먼저 생성)
+```
+A front view of a single traditional Korean changho door seen from inside a dark hanok room.
+Square wooden lattice covered with aged mulberry hanji paper, glowing faintly blue from moonlight
+outside. A small old brass padlock with three rotating character rings hangs on the wooden bar.
+The paper is completely clean, with no shadow or silhouette on it. Isolated object, centered,
+on a plain flat white background.
+```
+열림 (닫힘 이미지를 참조로 넣고 수정)
+```
+Change: the door now stands open with the padlock and bar removed, and beyond it is pitch-black
+darkness with thin streaks of rain. A few wet bare footprints glisten on the wooden threshold.
+Keep unchanged: door frame, lattice pattern, wood color, size, angle, lighting and framing.
+```
+
+### 3. `mirror.png` — 경대 (2:3)
+```
+A small Joseon-era lacquered dressing table (gyeongdae) with mother-of-pearl inlay, holding
+a round bronze mirror on a folding stand. A wooden comb and a small powder case are neatly placed,
+and one empty spot where a hair ribbon used to lie is visible. The mirror reflects only dim darkness.
+Three-quarter view, isolated object on a plain flat white background.
+```
+
+### 4. `desk-book.png` — 서안과 세책본 (16:9)
+```
+A low Korean wooden writing desk (seoan) seen from a slight high angle. On it lies an old
+hand-bound book, open, its yellowed pages filled with faded vertical hangul brush script that is
+illegible. In the margin, a short scribble in crimson ink stands out. A worn red silk string
+binds the spine. Isolated object on a plain flat white background.
+```
+
+### 5. `lamp.png` — 등잔 (2:3)
+```
+A traditional Korean oil lamp (deungjan): a small white ceramic oil dish resting on a slender
+dark wooden stand, with a single small flickering flame casting a warm orange halo. Front view,
+isolated object on a plain flat white background.
+```
+
+### 6. `yeonhwa.png` — 연화 아씨 초상 (1:1) ★ 캐릭터 기준 이미지
+먼저 확정한 뒤 9번·영상용에 참조로 쓴다. 아래 Locked traits는 매번 그대로 붙인다.
+```
+A half-body portrait of a 17-year-old Korean noble girl from the late Joseon dynasty.
+Locked traits: oval face, calm downturned eyes, pale skin, long black hair in a single thick braid
+tied at the end with a crimson daenggi ribbon, pale jade jeogori jacket with a white collar and
+a deep crimson chima skirt.
+She faces the viewer with a gentle, slightly sad smile. The left half of her face sits in shadow,
+lit only by warm lamplight from below right. Plain dark background fading to black.
+```
+
+### 7. `hanji.jpg` — 한지 질감 (4:5)
+```
+A flat, top-down texture of aged Korean hanji mulberry paper, warm beige with visible long fibers,
+faint water stains and slightly darkened edges. Even, soft diffused lighting, no objects,
+filling the entire frame edge to edge, suitable as a seamless background texture.
+```
+
+## 있으면 더 좋은 것
+
+### 8. `place-*.jpg` — 장소 삽화 6장 (16:9)
+공통 틀의 `[장소]` 자리에 아래 문장을 넣는다.
+```
+A misty ink-wash illustration of [장소], inside a Joseon noble family's estate at night in steady rain.
+Wide shot from a low distance, edges dissolving into blank paper as if half-remembered.
+```
+| 파일 | `[장소]` |
+|---|---|
+| `place-byeol.jpg` | the small byeoldang pavilion seen from its courtyard, one paper door glowing faintly |
+| `place-shrine.jpg` | an ancestral shrine hall with a dark wooden name board above the door and rows of spirit tablets inside, one new tablet standing apart |
+| `place-haeng.jpg` | the servants' quarters by the outer wall, a lone male servant crouched under the eaves as a distant silhouette |
+| `place-kitchen.jpg` | a hanok kitchen with a clay stove and iron cauldron, embers glowing, an old woman's silhouette hunched by the fire |
+| `place-gate.jpg` | the main wooden gate with a heavy crossbar, a gatekeeper's silhouette holding a paper lantern in the rain |
+| `place-well.jpg` | a stone well in an empty corner of the courtyard, the bucket rope snapped, a thin crimson ribbon floating on the dark water |
+
+### 9. `yeonhwa-end.png` — 아씨 결말 버전 (1:1, 6번을 참조로 수정)
+```
+Change: her skin is now deathly pale with a faint blue tint, her hair and clothes are soaked and
+clinging, and tiny droplets of water run down her cheek. Her smile is calm and serene.
+Keep unchanged: face shape, eyes, braid, crimson daenggi, clothing colors, pose, framing,
+lighting direction and background.
+```
+
+### 10. `daenggi.png` / `page-torn.png` — 아이템 (1:1)
+```
+A single long crimson silk daenggi hair ribbon, soaking wet and dripping, lying in a loose curve.
+Top-down view, isolated object on a plain flat white background.
+```
+```
+A torn, water-soaked fragment of an old hanji book page with faded vertical hangul brush script,
+the ink bleeding at the wet edges. Top-down view, isolated object on a plain flat white background.
+```
+
+### 11. `card.jpg` — 로비 카드 아트 (3:4)
+```
+A vertical key-art illustration: a Joseon hanok courtyard at night in heavy rain, seen from a low
+angle. In the foreground stands a stone well, and a long crimson ribbon trails from its edge into
+the darkness. Behind it, a single paper door glows with warm lamplight. Strong vertical composition
+with empty dark space at the top.
+```
+
+### 12. `rain.png` — 빗줄기 오버레이 (16:9, 검은 배경 → CSS `mix-blend-mode: screen`)
+```
+Thin, slightly diagonal white rain streaks of varying length and opacity, evenly spread across
+the frame, on a solid pure black background. Flat graphic overlay, sharp focus throughout.
+```
+
+## 추천 순서
+1. 6번(아씨)과 1번(배경)으로 화풍 확정
+2. 그 이미지를 참조로 2~5번 오브젝트 → 흰 배경 제거
+3. 8~12번은 여유 있을 때
