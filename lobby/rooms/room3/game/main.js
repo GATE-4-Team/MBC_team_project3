@@ -111,7 +111,7 @@ function shake() { $('room').classList.remove('shake'); void $('room').offsetWid
 const pick = (sel, key) => Object.fromEntries([...document.querySelectorAll(sel)].map((s) => [s.dataset[key], s.value]));
 
 // 돌쇠의 쪽지 (밥물로 써서 불에 비춰야 보임). 빗물에 번진 곳은 ▒
-const NOTE_HTML = `<div class="page note"><p>{연화} 아씨께</p><p>빗장 글자는 <i class="blot">▒</i>당 현판 그대로라 하옵니다.</p>
+const NOTE_HTML = `<div class="page note"><p>{연화} 아씨께</p><p>놋쇠 자물쇠 글자는 <i class="blot">▒</i>당 현판 그대로라 하옵니다.</p>
   <p>자시에 뒷<i class="blot">▒</i>에서 기다리겠<i class="blot">▒▒</i>다.</p><p class="sign"><i class="blot">▒</i>쇠 올림</p></div>`;
 
 // 세책본: 단계마다 책장이 바뀌고, 시각 맞추기 / 거짓말한 이 짚기 / 증거 맞추기 / 빈칸 쓰기를 여기서 함
@@ -191,10 +191,10 @@ const ringAt = [0, 0, 0];
 $('door').onclick = () => {
   if (S.stage !== 'locked') return panel('<img class="shot" src="img/door-open.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문이 열려 있다. 마루엔 아무도 없다. 젖은 발자국만 찍혀 있다.</p><p>…그런데 아씨의 목소리는 바로 문 앞에서 들린다.</p>');
   panel(`<img class="shot" src="img/door.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문 너머에서 아씨 목소리가 들리는데… 창호지엔 그림자 하나 비치지 않는다.</p>
-    <p>문살 틈으로 손을 넣으면 빗장의 글자 자물쇠를 돌릴 수 있다.</p>
+    <p>문살 틈으로 손을 넣으면 놋쇠 자물쇠의 글자 고리를 돌릴 수 있다.</p>
     <div class="lock"><img class="lockimg" src="img/door-lock.png" alt="" onerror="this.remove()">${LOCK_RINGS.map((ring, i) => `<div class="ring"><button class="rb" data-r="${i}" data-d="-1" aria-label="${i + 1}번째 고리 위로">▲</button>
       <span class="ch" id="ch${i}">${ring[ringAt[i]]}</span><button class="rb" data-r="${i}" data-d="1" aria-label="${i + 1}번째 고리 아래로">▼</button></div>`).join('')}</div>
-    <button class="act" id="tryLock">빗장 당기기</button>`);
+    <button class="act" id="tryLock">놋쇠 자물쇠 당기기</button>`);
   document.querySelectorAll('.rb').forEach((b) => b.onclick = () => {
     const i = +b.dataset.r, n = LOCK_RINGS[i].length;
     ringAt[i] = (ringAt[i] + +b.dataset.d + n) % n; $(`ch${i}`).textContent = LOCK_RINGS[i][ringAt[i]];

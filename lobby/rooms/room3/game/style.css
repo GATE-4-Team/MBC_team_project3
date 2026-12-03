@@ -25,7 +25,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
   background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.15); color: #d6cbb5; }
 
 .obj { position: absolute; z-index: 2; border: 0; padding: 0; background: none; color: #f6efe0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.obj .lbl { position: absolute; bottom: 4px; z-index: 1; font-size: 12px; padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.6); white-space: nowrap; }
 .obj:hover { filter: brightness(1.18); }
 .obj .ico { font-size: clamp(24px, 4cqw, 52px); }
 .obj .art { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0,0,0,.7)); }
@@ -34,10 +33,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 /* 벼락: 배경 그림 속 창호지 세 곳만 번쩍 (color-dodge 라 어두운 문살은 그대로, 밝은 종이만 하얗게). 어둠(z 3) 위, 패널(z 5) 아래 */
 .bolt { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; }
 .bolt.on { animation: bolt 1.6s ease-out; }
-.bolt i { position: absolute; background: rgb(190,198,215); mix-blend-mode: color-dodge; box-shadow: 0 0 40px 10px rgba(190,198,215,.35); }
+/* 빛 모양은 ::before 가 그리고, 겉의 i 에 blur 를 줘서 가장자리를 퍼지게 함 (clip-path 모양까지 같이 번짐). cqw 라 화면 크기에 맞춰 번짐 */
+.bolt i { position: absolute; mix-blend-mode: color-dodge; filter: blur(1.6cqw); }
+.bolt i::before { content: ''; position: absolute; inset: 0; background: rgb(190,198,215); }
 .bolt .l { left: 2%; top: 27.2%; width: 6.3%; height: 46.6%; }
 .bolt .c { left: 44.2%; top: 40.9%; width: 11.3%; height: 28.9%; }
-.bolt .r { left: 83.3%; top: 27.2%; width: 10.9%; height: 47.5%; clip-path: polygon(0 13%, 100% 1%, 100% 99%, 0 94%); }   /* 비스듬한 오른쪽 벽 */
+.bolt .r { left: 83.3%; top: 27.2%; width: 10.9%; height: 47.5%; }
+.bolt .r::before { clip-path: polygon(0 13%, 100% 1%, 100% 99%, 0 94%); }   /* 비스듬한 오른쪽 벽 */
 .room:not([data-stage="locked"]) .bolt .c { display: none; }   /* 열린 문 너머는 어둠뿐 */
 @keyframes bolt { 0% { opacity: 0; } 4% { opacity: .9; } 8% { opacity: .15; } 13% { opacity: 1; } 30% { opacity: .35; } 100% { opacity: 0; } }
 
@@ -66,9 +68,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .mirror .art { transform: scaleX(-1); }   /* 경대 그림 좌우 반전 */
 .desk { left: 36%; top: 71%; width: 28%; height: 27%; z-index: 3; }
 .lamp { left: 75.2%; top: 67.5%; width: 4.2%; height: 12.5%; border-radius: 40%; transition: background .3s; }   /* 그림 없이 배경 속 등롱 자리만 누르는 곳 */
-.lamp .lbl { bottom: auto; top: 100%; }   /* 이름표가 등롱을 가리지 않게 아래로 */
 .lamp:hover, .lamp:focus-visible { background: radial-gradient(closest-side, rgba(255,190,110,.4), transparent); }
-.door .lbl { bottom: auto; top: 4px; }   /* 아래쪽은 서안에 가려짐 */
 .room:not(.art) .mirror { border-radius: 8px; background: linear-gradient(#5c3b22, #3a2414); box-shadow: inset 0 0 0 5px #7a5332; }
 .room:not(.art) .desk { border-radius: 6px; background: linear-gradient(#6b4628, #4a2f18); }
 .dot { position: absolute; top: -6px; right: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--rc); opacity: 0; box-shadow: 0 0 10px var(--rc); }
@@ -167,7 +167,6 @@ body[data-nm="3"] .page .nm { color: #991b1b; }
   .app { flex-direction: column; padding: 8px; gap: 8px; }
   .room { flex: none; height: 48%; }
   .chat { max-width: none; min-width: 0; flex: 1; min-height: 0; }
-  .obj .lbl { font-size: 10px; padding: 1px 5px; bottom: 2px; }
   .lattice { border-width: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

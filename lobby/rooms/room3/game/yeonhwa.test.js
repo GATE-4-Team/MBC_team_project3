@@ -6,13 +6,13 @@ const txt = (r) => r.lines.join(' ');
 /* ---------- 보통 결말까지 ---------- */
 const S = Y.newState();
 const say = (t) => Y.reply(S, t);
-// 1. 빗장: 우물·사랑채는 아직 못 감, 지정 없는 이동은 되묻기, 쪽지 → 사당 현판 글자
+// 1. 놋쇠 자물쇠: 우물·사랑채는 아직 못 감, 지정 없는 이동은 되묻기, 쪽지 → 사당 현판 글자
 assert.strictEqual(Y.phase(S), 'locked-note');
 assert.match(txt(say('우물로 가 줘')), /발이 떨어지지/); assert.strictEqual(S.at, 'byeol');
 assert.match(txt(say('사랑채로 가 줘')), /갈 까닭이 없소/); assert.strictEqual(S.at, 'byeol');
 assert.match(txt(say('다른 곳으로 가 줘')), /어디로 가리까/);
 S.items.note = 1; assert.strictEqual(Y.phase(S), 'locked-lit');   // 창에서 쪽지를 주움 (main.js)
-assert.match(Y.onEvent(S, 'lit').join(' '), /사당 현판/); assert.strictEqual(Y.phase(S), 'locked-lock');
+const lit = Y.onEvent(S, 'lit').join(' '); assert.match(lit, /▒당/); assert.doesNotMatch(lit, /사당/);   // 쪽지만으론 어디인지 모름 assert.strictEqual(Y.phase(S), 'locked-lock');
 assert.match(txt(say('사당에 가서 현판 읽어 줘')), /영모당/); assert.strictEqual(S.at, 'shrine');
 say('대문 앞에 가 봐'); assert.strictEqual(S.at, 'gate');   // '대문 앞'이 별당으로 새지 않음
 assert.ok(Y.checkLock(['영', '모', '당']) && !Y.checkLock(['월', '하', '정']));
@@ -25,7 +25,7 @@ assert.match(txt(say('행랑채 돌쇠는 뭐래?')), /보따리/);
 assert.match(txt(say('사당에서 물어봐')), /물어볼 사람이 없소/);
 assert.strictEqual(Y.phase(S), 'open-ask');
 const park = txt(say('대문간 박 서방한테 물어봐')); assert.strictEqual(Y.phase(S), 'open-d');
-assert.match(park, /해시.*사랑채 쪽으로/); assert.match(park, /자시.*빗장.*기왓장/);   // 시각 카드 4장 중 3장의 단서가 여기서 나옴
+assert.match(park, /해시.*사랑채 쪽으로/); assert.match(park, /자시.*자물쇠.*기왓장/);   // 시각 카드 4장 중 3장의 단서가 여기서 나옴
 assert.match(txt(say('끝순 어멈이 거짓말한 거야')), /시각을 적는 칸/); assert.strictEqual(S.stage, 'open');   // 시각부터
 assert.ok(!Y.checkTimes({ bottari: 'hae', eommeom: 'ja', latch: 'ja', tile: 'ja' }));
 assert.ok(Y.checkTimes({ bottari: 'hae', eommeom: 'hae', latch: 'ja', tile: 'ja' }));
