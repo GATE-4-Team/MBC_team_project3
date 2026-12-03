@@ -5,14 +5,14 @@
    트루 결말: 족보 탁본(t1) + 순이의 쪽지(t2)를 찾은 뒤 이름을 쓰면 page2 가 열림 */
 
 const PLACES = {
-  byeol:  { name: '별당 앞', ro: '으로', icon: '🏠', words: ['별당', '돌아와', '여기로'] },
-  shrine: { name: '사당',    ro: '으로', icon: '🕯️', words: ['사당', '현판', '위패', '족보'] },
-  haeng:  { name: '행랑채',  ro: '로',   icon: '🛖', words: ['행랑', '돌쇠', '머슴'] },
-  kitchen:{ name: '부엌',    ro: '으로', icon: '🍚', words: ['부엌', '어멈', '찬모', '끝순'] },
-  gate:   { name: '대문간',  ro: '으로', icon: '🚪', words: ['대문', '문지기', '박 서방', '박서방'] },
-  well:   { name: '우물가',  ro: '로',   icon: '🪣', words: ['우물'] },
-  sarang: { name: '사랑채',  ro: '로',   icon: '🏮', words: ['사랑채', '사랑방', '아버님 방', '아버지 방', '진사 방'] },
-  wall:   { name: '뒷담',    ro: '으로', icon: '🧱', words: ['뒷담', '담장', '담벼락', '기왓장'] },
+  byeol:  { name: '별당 앞', ro: '으로', words: ['별당', '돌아와', '여기로'] },
+  shrine: { name: '사당',    ro: '으로', words: ['사당', '현판', '위패', '족보'] },
+  haeng:  { name: '행랑채',  ro: '로',   words: ['행랑', '돌쇠', '머슴'] },
+  kitchen:{ name: '부엌',    ro: '으로', words: ['부엌', '어멈', '찬모', '끝순'] },
+  gate:   { name: '대문간',  ro: '으로', words: ['대문', '문지기', '박 서방', '박서방'] },
+  well:   { name: '우물가',  ro: '로',   words: ['우물'] },
+  sarang: { name: '사랑채',  ro: '로',   words: ['사랑채', '사랑방', '아버님 방', '아버지 방', '진사 방'] },
+  wall:   { name: '뒷담',    ro: '으로', words: ['뒷담', '담장', '담벼락', '기왓장'] },
 };
 const LOCK = ['영', '모', '당'];                         // 사당 현판 永慕堂
 const LOCK_RINGS = [['월', '영', '송', '해', '청', '무'], ['하', '운', '모', '죽', '월', '정'], ['정', '각', '루', '당', '헌', '재']];
@@ -44,6 +44,8 @@ const ITEMS = {
   daenggi: { name: '붉은 댕기', icon: '🎀' },
 };
 const STAGES = ['locked', 'open', 'truth', 'page', 'page2', 'done'];
+// 대사·책 속 이름 {연화} 가림 정도: 0 검은 줄 → 1 짙게 가림 → 2 흐릿하게 → 3 또렷하게 (마지막 장을 찾은 뒤)
+const nameLv = (S) => Math.min(STAGES.indexOf(S.stage), 3);
 
 /* 플레이어가 보는 세책본 — 필사쟁이가 동화처럼 고쳐 쓴 글. 진실이 드러나면 글이 차갑게 바뀜 */
 const BOOK = {
@@ -60,13 +62,13 @@ const BOOK = {
     text: '…붉은 댕기만이 물 위에 떠올랐다.\n아버지는 등롱을 끄고 돌아섰다. 그 이름을 다시는 부르지 말라 했다.\n우물에 잠든 이는 ______ 였다.\n그날 밤 이후, 그이는 거울에도, 창호지에도 비치지 않았다.',
     margin: ['이 집 사람은 아무도 이 빈칸을 채울 수 없다. 그러니, 읽는 이여.'] },
   page2: { title: '제3장 — 결말 (마지막 한 줄)',
-    text: '우물에 잠든 이는 연화였다.\n그날 밤 아씨는 빗장 밖으로 나와, 뒷담으로 가던 길이었다.\n그날 밤 아씨가 만나러 가던 이는 ______ 였다.',
+    text: '우물에 잠든 이는 {연화}였다.\n그날 밤 아씨는 빗장 밖으로 나와, 뒷담으로 가던 길이었다.\n그날 밤 아씨가 만나러 가던 이는 ______ 였다.',
     margin: ['동화는 이 줄을 지웠다. 어멈이 끝내 말하지 못한 한 줄.'] },
 };
 
 const OPENING = [
   '…거기 누구 있소? 내 방에서 인기척이 나는구려.',
-  '나는 이 댁 막내 연화라 하오. 혼례를 앞두고 아버님이 이 방에 빗장을 거셨는데… 어찌 당신이 안에 있고, 내가 밖에 있는 걸까.',
+  '나는 이 댁 막내요. …그런데 이상하오, 내 이름이 떠오르지 않소. 혼례를 앞두고 아버님이 이 방에 빗장을 거셨는데… 어찌 당신이 안에 있고, 내가 밖에 있는 걸까.',
   '이상하지요. 나는 집안 어디든 다닐 수 있는데, 아무도 나를 불러 세우지 않소. 함께 방도를 찾아봅시다.',
 ];
 
@@ -83,7 +85,7 @@ const HINTS = {
   'truth-match': ['가져온 물건들이 책의 어느 문장과 맞는지 보시오.', '세책본을 펼치면 물건을 맞춰 놓는 칸이 있소.', '혼서지는 혼례, 일기는 아버님의 침묵, 댕기 조각은 뜯긴 댕기.'],
   'truth-lid': ['우물이 돌로 덮였소. 장정 손이 필요하오.', '대문간 박 서방이라면 힘이 장사요.', '대문간에서 박 서방에게 우물 뚜껑을 열어 달라 하시오.'],
   'truth-well': ['이제 줄을 내릴 수 있소. 우물가로 보내 주시오.', '우물가에서 찢긴 장을 찾아 달라 하시오.', '우물가로 가서 "찾아 줘"라고 하시오.'],
-  page: ['거울에도, 창호지에도 비치지 않는 이… 누구일까.', '사당의 새 위패, 이름 자리가 비어 있었지요. 이 빈칸과 같은 자리요.', '…아무도 내 이름을 부르지 않았소. 당신이 불러 주시오. 연화.'],
+  page: ['거울에도, 창호지에도 비치지 않는 이… 누구일까.', '사당의 새 위패, 이름 자리가 비어 있었지요. 이 빈칸과 같은 자리요.', '…아무도 내 이름을 부르지 않았소. 당신이 불러 주시오. {연화}.'],
   page2: ['창틈의 쪽지, 기억하오? 끝에 번진 이름이 있었지요.', '"▒쇠"… 이 집에 그런 이름을 가진 이는 하나뿐이오.', '…돌쇠. 그이를 쓰시오.'],
   done: ['고맙소.'],
 };
@@ -102,7 +104,7 @@ const FALLBACK = [
 
 function newState() {
   return { stage: 'locked', at: 'byeol', asked: {}, hintLv: {}, hints: 0, miss: 0, items: {},
-    lit: false, dSolved: false, fear: 0, sarangOk: false, lid: false, t1: false, t2: false, haze: 0, hazeN: 0, ending: null };
+    lit: false, dSolved: false, fear: 0, sarangOk: false, lid: false, t1: false, t2: false, haze: 0, hazeN: 0, hazeWhy: null, ending: null };
 }
 
 const norm = (s) => s.replace(/\s/g, '');
@@ -114,7 +116,7 @@ const checkMatch = (pick) => EVIDENCE.every((e, i) => pick[i] === e.k);
 const findPlace = (t) => Object.keys(PLACES).find((k) => PLACES[k].words.some((w) => t.includes(w)));
 const reached = (S, st) => STAGES.indexOf(S.stage) >= STAGES.indexOf(st);
 const give = (S, ...keys) => { keys.forEach((k) => { S.items[k] = 1; }); return keys; };
-const startHaze = (S, n) => { S.haze = n; };
+const startHaze = (S, n, why) => { S.haze = n; S.hazeWhy = why; };   // why: 서버 LLM에 넘기는 까닭 (jokbo/suni/well)
 
 function phase(S) {
   if (S.stage === 'locked') return !S.items.note ? 'locked-note' : !S.lit ? 'locked-lit' : 'locked-lock';
@@ -162,7 +164,7 @@ function search(S) {
       return { line: '감실의 족보를 한 장 가져왔소. 윤씨 집안 자손들 이름이… 맨 끝 막내딸 칸만 칼로 긁혀 있소.\n서안에 먹이 있지요? 문질러 보면 긁힌 자국이 드러날지도 모르오.', give: give(S, 'jokbo') };
     case 'wall':
       if (S.t2) return { line: '쪽지는 이미 찾았소.' };
-      S.t2 = true; startHaze(S, 3);
+      S.t2 = true; startHaze(S, 3, 'suni');
       return { line: '찾았소. 기왓장 밑에 젖은 쪽지가… 서툰 글씨요. "우리 아씨 미안.. 나리가 아씨를 미.."\n…순이 글씨요. 내가 가르쳐 준. 나리가… 아버님이… 나를?\n아니, 아니오. 그럴 리 없소. 비가… 비가 언제 그치려나.', give: give(S, 'suni') };
     case 'sarang':
       if (!reached(S, 'truth')) return { line: '여기엔 찾을 만한 것이 없소.' };
@@ -198,16 +200,16 @@ function onEvent(S, name) {
     case 'truth': S.stage = 'truth';
       return ['끝순 어멈이… 거짓을 말했구려. 어멈이 아버님께 무언가를 알린 게요.', '책의 글자가 스스로 고쳐 쓰이고 있소. 동화 같던 글이… 차갑게 바뀌었소.', '우물을 돌로 덮었다니… 찢긴 장이 거기 있다면, 줄부터 구해야겠소.'];
     case 'wrongLiar': return ['그이는 거짓을 말하지 않았소. 내가 직접 들었는걸.'];
-    case 'rubbed': S.t1 = true; startHaze(S, 3);
+    case 'rubbed': S.t1 = true; startHaze(S, 3, 'jokbo');
       return ['…집안의 수치? 막내딸이?', '아니오. 우리 집에 그런 딸은 없소. 그건… 내가 아니오.', '…비가, 비가 너무 많이 오는구려.'];
     case 'matchOk': give(S, 'rope');
       return ['맞소. 혼서지, 아버님의 일기, 그리고… 내 댕기 끝자락.', '일기 맨 끝장에 이렇게 적혀 있소. "내 손이 그 아이를 놓쳤다. 줄은 끊어졌고, 나는 등롱을 껐다."', '일기 밑에 끊어진 두레박 줄이 감겨 있었소. 이것이면 우물에 닿겠소.'];
     case 'matchBad': return ['…맞지 않는 것 같소. 다시 보시오.'];
     case 'end':
       if (S.t1 && S.t2) { S.stage = 'page2';
-        return ['…연화. 그래, 나였구려. 우물에 빠진 것은 나였소.', '그런데 이상하오. 책장 맨 끝에… 빈칸이 하나 더 떠올랐소.', '그날 밤 내가 누구를 만나러 가던 길이었는지. 당신은… 알고 있소?']; }
+        return ['…{연화}. 그래, 나였구려. 우물에 빠진 것은 나였소.', '그런데 이상하오. 책장 맨 끝에… 빈칸이 하나 더 떠올랐소.', '그날 밤 내가 누구를 만나러 가던 길이었는지. 당신은… 알고 있소?']; }
       S.stage = 'done'; S.ending = 'normal';
-      return ['…연화. 그래, 나였구려. 그날 밤 우물에 빠진 것은 나였소.', '아버님이 나를… 아니, 모르겠소. 기억이 거기서 끊기오.', '그래도 고맙소, 낯선 독자여. 내 이름을 불러 준 이는 당신이 처음이오. …이제 책을 덮으시오.'];
+      return ['…{연화}. 그래, 나였구려. 그날 밤 우물에 빠진 것은 나였소.', '아버님이 나를… 아니, 모르겠소. 기억이 거기서 끊기오.', '그래도 고맙소, 낯선 독자여. 내 이름을 불러 준 이는 당신이 처음이오. …이제 책을 덮으시오.'];
     case 'wrongName': return ['…책이 그 글자를 받아들이지 않는구려. 잉크가 번져 지워지오.'];
     case 'trueEnd': S.stage = 'done'; S.ending = 'true';
       return ['…돌쇠. 그래, 돌쇠였소.', '그 밤 나는 그이를 만나러 뒷담으로 가고 있었소. 아버님은 그걸 아시고 노하셨지. "머슴 놈과 달아나겠다는 게냐!"',
@@ -228,7 +230,7 @@ function reply(S, raw) {
     if (WAKE.test(t)) { S.haze = 0; return { lines: [WAKE_LINE] }; }
     S.haze--;
     const l = HAZE[S.hazeN++ % HAZE.length];
-    return { lines: S.haze === 0 ? [l, WAKE_LINE] : [l] };
+    return { lines: S.haze === 0 ? [l, WAKE_LINE] : [l], haze: true };   // haze: 첫 줄은 main.js 가 LLM 대사로 바꿔 끼울 수 있음
   }
 
   // 채팅으로 정답을 말해도 인정 (거짓말한 사람 / 이름 / 만나러 가던 이)
@@ -244,14 +246,14 @@ function reply(S, raw) {
   if (S.fear > 0 && PERSUADE.test(t)) {
     if (--S.fear > 0) return { lines: ['…고맙소. 그래도 조금만, 조금만 더 말해 주시오.'] };
     S.sarangOk = true; S.at = 'sarang';
-    return { lines: ['…알겠소. 당신이 곁에 있다 하니, 가 보리다.', `${PLACES.sarang.icon} 사랑채로 다녀오리다…`, describe(S)] };
+    return { lines: ['…알겠소. 당신이 곁에 있다 하니, 가 보리다.', '사랑채로 다녀오리다…', describe(S)] };
   }
 
   const out = []; let gave;
   const target = findPlace(t);
   const wantAsk = /물어|증언|뭐래|뭐라고|얘기|말 ?들어|여쭤/.test(t);
   const wantSearch = /찾아|뒤져|조각|찢긴|마지막 ?장|건져|가져|줄 ?내려/.test(t);
-  const wantLook = /보여|보이|봐|살펴|둘러|뭐가|뭐 ?있|어때|어떤|읽어/.test(t);
+  const wantLook = /보여|보이|봐|살펴|둘러|뭐가|뭐 ?있|어때|읽어/.test(t);   // '어떤'은 뺌: "아버지는 어떤 분?"이 둘러보기로 새지 않게
   const wantLid = /뚜껑|들어 ?올|밀어|열어/.test(t);
   if (!target && !wantAsk && !wantSearch && !wantLid && /다른 ?곳|다른 ?데|가 ?봐|가 ?줘|가 ?주시오|다녀|이동|옮겨/.test(t))
     return { lines: ['어디로 가리까? 사당, 행랑채, 부엌, 대문간, 우물가, 뒷담이 있소.'] };
@@ -265,12 +267,12 @@ function reply(S, raw) {
       return { lines: ['…아버님 방에?', '아버님은 그 밤 이후 아무도 들이지 않으시오. 병풍 뒤에서… 나를 보실까 봐 무섭소.'] };
     }
   }
-  if (target && target !== S.at) { S.at = target; out.push(`${PLACES[target].icon} ${PLACES[target].name}${PLACES[target].ro} 다녀오리다…`); }
+  if (target && target !== S.at) { S.at = target; out.push(`${PLACES[target].name}${PLACES[target].ro} 다녀오리다…`); }
   else if (target) out.push(`나 지금 ${PLACES[target].name}에 있소.`);
 
   // 대문간 박 서방에게 우물 뚜껑을 부탁
   if (wantLid && S.at === 'gate' && S.stage === 'truth' && !S.lid) {
-    S.lid = true; startHaze(S, 2);
+    S.lid = true; startHaze(S, 2, 'well');
     out.push('박 서방에게 청했소. 박 서방이 끙 소리를 내며 우물 돌 뚜껑을 밀어 열었소.', '…싫소. 저 안은 들여다보고 싶지 않소. 가지 말라 하셨소.');
     return { lines: out };
   }
@@ -289,15 +291,15 @@ function reply(S, raw) {
   if (/쪽지|편지/.test(t)) return { lines: [S.lit ? '그 쪽지의 글씨… 자꾸 마음이 저리오. 누가 쓴 것일까.' : '쪽지라니요? 나는 모르는 일이오.'] };
   if (/아버|진사/.test(t)) return { lines: [reached(S, 'truth') ? '아버님은 그 밤 이후 사랑채에서 나오지 않으시오. 기침 소리만…' : '아버님은 엄한 분이시오. 이 혼인이 집안을 살린다 하셨소.'] };
   if (/누구|정체|이름|너는|넌 |당신|그쪽/.test(t))
-    return { lines: [reached(S, 'page') ? '나는… 연화요. 그런데 이상하오. 사흘 전 밤부터의 일이 기억나지 않소.'
-      : '나는 윤 진사 댁 막내 연화요. 요 며칠… 아끼던 붉은 댕기를 잃어버려 속상하구려.'] };
+    return { lines: [reached(S, 'page') ? '나는… {연화}요. 창틈 쪽지 첫머리에 적힌 그 이름이 내 이름이었소. 그런데 사흘 전 밤부터의 일이 기억나지 않소.'
+      : '나는 윤 진사 댁 막내요. 다들 애기씨라고만 부르니… 이상하오, 내 이름이 도무지 떠오르지 않소.'] };
   if (/왜|무슨 ?일|순이|사라|기억|사건/.test(t))
     return { lines: [reached(S, 'truth') ? '순이는 그날 밤 우물가에서 무언가를 보았소. 그런데… 순이는 어디로 갔을까.'
       : '하녀 순이가 사흘 전 밤에 사라졌소. 패물을 훔쳤다 하는데… 순이는 그럴 아이가 아니오.'] };
   if (/안녕|반가|처음/.test(t)) return { lines: ['이 밤에 인사라니, 반갑구려.'] };
   if (/고마|감사/.test(t)) return { lines: ['고맙긴요.'] };
-  return { lines: [FALLBACK[S.miss++ % FALLBACK.length]] };
+  return { lines: [FALLBACK[S.miss++ % FALLBACK.length]], chat: true };   // chat: 못 알아들은 말 → main.js 가 LLM 대답으로 바꿀 수 있음
 }
 
 if (typeof module !== 'undefined') module.exports = { PLACES, LOCK, LOCK_RINGS, SUSPECTS, LIAR, D_CARDS, EVIDENCE, ITEMS, BOOK, OPENING,
-  newState, reply, onEvent, phase, checkLock, checkName, checkLover, checkTimes, checkMatch };
+  newState, reply, onEvent, phase, nameLv, checkLock, checkName, checkLover, checkTimes, checkMatch };

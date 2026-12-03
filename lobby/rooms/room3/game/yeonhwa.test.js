@@ -45,7 +45,8 @@ Y.onEvent(S, 'matchOk'); assert.ok(S.items.rope); assert.strictEqual(Y.phase(S),
 // 4. 우물: 뚜껑은 박 서방 → (흐림) → 줄로 찢긴 장
 assert.match(txt(say('우물가로 가서 찾아 줘')), /돌 뚜껑/); assert.strictEqual(S.stage, 'truth');
 say('대문간 박 서방한테 우물 뚜껑 열어 달라고 해'); assert.ok(S.lid); assert.strictEqual(S.haze, 2);
-assert.doesNotMatch(txt(say('우물가로 가 줘')), /다녀오리다/);   // 흐림: 엉뚱한 대답
+assert.strictEqual(S.hazeWhy, 'well');
+const hz = say('우물가로 가 줘'); assert.doesNotMatch(txt(hz), /다녀오리다/); assert.ok(hz.haze);   // 흐림: 엉뚱한 대답 (main.js 가 LLM 대사로 바꿈)
 assert.match(txt(say('아씨, 괜찮소?')), /정신이 아득/); assert.strictEqual(S.haze, 0);
 assert.deepStrictEqual(say('우물가로 가서 찢긴 장 찾아 줘').give, ['page', 'daenggi']); assert.strictEqual(S.stage, 'page');
 assert.ok(!say('아씨 우물로 가 줘').event); assert.strictEqual(S.stage, 'page');   // 이동 명령의 '아씨'는 정답 아님
@@ -66,8 +67,16 @@ Y.onEvent(T, 'end'); assert.strictEqual(T.stage, 'page2');   // 두 번째 빈�
 assert.ok(Y.checkLover('돌쇠') && Y.checkLover('머슴 돌쇠') && !Y.checkLover('순이'));
 assert.strictEqual(tsay('돌쇠를 만나러 갔던 거야').event, 'end'); assert.strictEqual(T.stage, 'done'); assert.strictEqual(T.ending, 'true');
 
+/* ---------- 이름: 마지막 장을 찾기 전엔 모름, 가림 정도는 단계마다 옅어짐 ---------- */
+const N = Y.newState();
+assert.doesNotMatch(Y.OPENING.join(' '), /연화/);
+assert.doesNotMatch(txt(Y.reply(N, '넌 누구야?')), /연화/);
+assert.deepStrictEqual(['locked', 'open', 'truth', 'page', 'page2', 'done'].map((st) => Y.nameLv({ stage: st })), [0, 1, 2, 3, 3, 3]);
+N.stage = 'page'; assert.match(txt(Y.reply(N, '넌 누구야?')), /\{연화\}/);   // 마지막 장 뒤엔 이름을 말함 (화면에선 가림 표시로)
+
 /* ---------- 그 밖 ---------- */
-assert.match(txt(Y.reply(Y.newState(), 'ㅁㄴㅇㄹ')), /갈 곳을 말해/);
+const miss = Y.reply(Y.newState(), 'ㅁㄴㅇㄹ'); assert.match(txt(miss), /갈 곳을 말해/); assert.ok(miss.chat);   // 못 알아들은 말 → main.js 가 LLM 대답으로 바꿈
+assert.ok(!Y.reply(Y.newState(), '힌트').chat);   // 알아들은 말은 대본 그대로
 const H = Y.newState(); const h1 = txt(Y.reply(H, '힌트')); Y.reply(H, '힌트'); const h3 = txt(Y.reply(H, '힌트'));
 assert.notStrictEqual(h1, h3); assert.match(h3, /창을 조사/);
 ['locked', 'open', 'truth', 'page', 'page2'].forEach((k) => assert.ok(Y.BOOK[k].text));

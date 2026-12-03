@@ -141,6 +141,36 @@ Thin, slightly diagonal white rain streaks of varying length and opacity, evenly
 the frame, on a solid pure black background. Flat graphic overlay, sharp focus throughout.
 ```
 
+### 13. `icon-*.png` — 물건 아이콘 9개 (1:1, 흰 배경 → 배경 제거 → 128×128 PNG)
+
+가진 물건 버튼, "세책본 옆에 놓였다" 줄, 물건 보기 제목의 이모지(✉️📜🗒️📄📓🎗️🪢📃🎀)를 바꿀 그림.
+화면에선 24~32px로 작게 보이므로 **0번 공통 스타일 대신 아래 아이콘 스타일**을 붙인다.
+
+```
+Style: a single-object game inventory icon in Korean ink-wash style (sumuk-damchae), drawn with a
+bold confident brush outline and flat light color washes. Aged hanji beige, charcoal black and dark
+wood brown, with deep crimson as the only accent color. A simple, instantly readable silhouette that
+stays clear at 32 pixels, with minimal fine detail and no background scenery. Soft even light, no
+cast shadow. The object is centered and fills about 70% of the frame with even padding, on a plain
+flat pure white background. Square 1:1. No readable text or letters, no watermark, no logos.
+```
+
+- 9개를 한 번에 맞추려면 **첫 아이콘(쪽지)을 참조 이미지로 걸고** 나머지를 생성 (선 굵기·색이 달라지지 않게)
+- 종이류에 글씨가 필요할 땐 *abstract brush strokes, not real characters* 로 (가짜 한글이 생기지 않게)
+- `icon-page`, `icon-daenggi` 는 이미 있는 `page-torn.png`, `daenggi.png` 를 줄여 써도 됨 (새로 만들면 9개 화풍이 고름)
+
+| 파일 | 물건 | 프롬프트 (아이콘 스타일 앞에) |
+|---|---|---|
+| `icon-note.png` | 쪽지 | A small folded letter of thick creamy hanji paper, folded twice into a narrow rectangle, slightly damp and curled at one corner, completely blank. |
+| `icon-jokbo.png` | 족보 한 장 | A single sheet of an old Korean family genealogy, yellowed hanji with neat vertical columns of abstract brush strokes; the last column is gouged out by deep diagonal knife scratches. |
+| `icon-suni.png` | 순이의 쪽지 | A small crumpled scrap of rain-stained paper with a few clumsy, uneven abstract brush strokes trailing off at the edge, as if written in a hurry by an unpracticed hand. |
+| `icon-honseo.png` | 혼서지 | A formal Korean marriage letter: thick white hanji folded into a tall narrow packet, tied around the middle with a thin crimson and indigo silk cord. |
+| `icon-diary.png` | 진사의 일기 | A closed Korean thread-bound book with a plain ochre-brown cover and five-hole red-thread stitching on the spine, the lower corner darkened by a spreading ink stain. |
+| `icon-piece.png` | 댕기 조각 | A short torn piece of crimson silk ribbon, one end cleanly hemmed and the other end ripped and frayed into loose threads. |
+| `icon-rope.png` | 두레박 줄 | A loose coil of old twisted straw rope, still wet and dark, one end snapped and frayed into bristles. |
+| `icon-page.png` | 찢긴 마지막 장 | A torn last page of an old hanji book with a ragged diagonal tear, faint abstract vertical brush strokes bleeding at the wet edge. |
+| `icon-daenggi.png` | 붉은 댕기 | A long crimson silk daenggi hair ribbon curled into a loose S-shape, its tip torn off and frayed. |
+
 ## 추천 순서
 1. 6번(아씨)과 1번(배경)으로 화풍 확정
 2. 그 이미지를 참조로 2~5번 오브젝트 → 흰 배경 제거

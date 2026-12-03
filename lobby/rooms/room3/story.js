@@ -10,7 +10,7 @@ const R3_IMG = 'rooms/room3/game/img/';
 const R3_W = Math.round(Math.max(innerWidth, 1024) * 1.76), R3_H = Math.round(R3_W * 1084 / 1920);
 const r3Room = (o = {}) => [
   D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}bg.jpg) center/100% 100%,#1d140c`, { cls: o.glow ? 'glowbox' : '' }),
-  ...(o.locked ? [D(0, R3_H * 0.086, -590, R3_H * 0.05, R3_H * 0.056, `background:url(${R3_IMG}lock.png) center/contain no-repeat;filter:drop-shadow(0 0 12px #000)`)] : []),
+  ...(o.locked ? [D(0, R3_H * 0.086, -590, R3_H * 0.05, R3_H * 0.056, `background:url(${R3_IMG}door-lock.png) center/contain no-repeat;filter:drop-shadow(0 0 12px #000)`)] : []),
 ];
 const r3Ghost = () => D(0, R3_H * 0.095, -590, R3_H * 0.262, R3_H * 0.342,
   `background:url(${R3_IMG}yeonhwa-ghost.png) center bottom/contain no-repeat`, { id: 'r3yh', cls: 'ghost' });
@@ -27,7 +27,7 @@ const r3Ledger = (inked) => r3Paper('<small>「붉은 댕기」 대여 장부</s
 /* ---------- 대본 ---------- */
 const R3_INTRO = [
   { dur: 7000, amb: 'room', bg: '#0d0906', tint: 'rgba(255,150,60,.08)',
-    layers: [r3Desk(), E('🕯️', 380, -10, -690, 110, { style: 'filter:drop-shadow(0 0 40px rgba(255,170,80,.9))' })],
+    layers: [r3Desk()],
     cam: [{ z: 0, y: -40 }, { z: 260, y: 0 }],
     subs: [['헌책방 주인', '집안에 대대로 내려오던 세책본이오. 마지막 장이 없어서… 값은 안 받겠소.'], ['', '(이상하게, 그 책을 두고 나올 수가 없었다.)']] },
   { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」</small><br><br>옛날 옛적, 비가 그치지 않는 고을에<br>윤 진사 댁 막내아씨가 살았더래요.<br><br><small>— 세책점 필사본</small>')],
@@ -79,9 +79,9 @@ const R3_TRUE = [
 ];
 
 const R3_FAIL = [
-  { dur: 6000, out: 'white', bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 등장인물</small><br><br>윤 진사 · 연화 아씨 · 하녀 순이<br>머슴 돌쇠 · 찬모 끝순 어멈 · 문지기 박 서방<br><br>…그리고 <b style="color:#b91c1c">이름 모를 독자</b>')],
+  { dur: 6000, out: 'white', bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 등장인물</small><br><br>윤 진사 · <span style="background:#111;color:transparent">연화</span> 아씨 · 하녀 순이<br>머슴 돌쇠 · 찬모 끝순 어멈 · 문지기 박 서방<br><br>…그리고 <b style="color:#b91c1c">이름 모를 독자</b>')],
     cam: [{ z: 0 }, { z: 700, rz: 20 }], ease: 'ease-in', cues: [[300, C.sfx('swirl')], [2600, C.filter('blur(4px) sepia(1)', 2500)]],
-    subs: [['연화', '축시가 지났구려.'], ['연화', '이제 당신도… 이름을 잃었소.']] },
+    subs: [['애기씨', '축시가 지났구려.'], ['애기씨', '이제 당신도… 이름을 잃었소.']] },
   { dur: 4500, bg: '#1d140c', layers: [r3Ledger(true)], cam: [{ z: 0 }, { z: 160 }], cues: [[1200, C.cls('flicker')]],
     subs: [['', '(대여 장부의 마지막 빈 줄이, 먹으로 지워졌다.)']] },
   { dur: 7000, amb: 'room', bg: '#0d0906', layers: [E('🧑', 380, -40, -900, 200), r3Desk()],
