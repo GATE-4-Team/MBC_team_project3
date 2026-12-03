@@ -48,7 +48,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .door .ghost { position: absolute; bottom: 0; left: 50%; height: 94%; transform: translateX(-50%); opacity: 0; pointer-events: none;
   filter: grayscale(.5) brightness(.75) blur(.6px); transition: opacity 1.8s; }
 .door .ghost.on { opacity: .6; }
-.door .bar { position: relative; z-index: 1; font-size: clamp(18px, 2.6cqw, 30px); filter: drop-shadow(0 0 6px #000); }
+.door .bar { position: relative; z-index: 1; width: 34%; aspect-ratio: 230 / 256; display: grid; place-items: center; filter: drop-shadow(0 0 6px #000); }
+.door .bar[hidden] { display: none; }
+.door .bar .ico { font-size: clamp(18px, 2.6cqw, 30px); }
 /* 바닥에 놓인 것 */
 .mirror { left: 15%; top: 57%; width: 14%; height: 31%; }
 .desk { left: 36%; top: 71%; width: 28%; height: 27%; z-index: 3; }
@@ -76,7 +78,26 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .act:hover { background: rgba(220,38,38,.3); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
 .row input { flex: 1; min-width: 120px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: #1c1410; color: var(--ink); font-size: 16px; }
-.lock { display: flex; gap: 12px; justify-content: center; margin: 10px 0 4px; }
+.lock { display: flex; gap: 12px; justify-content: center; align-items: center; margin: 10px 0 4px; }
+.lockimg { width: 64px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.7)); }
+/* 시각 카드 · 증거 맞추기 */
+.cards { display: grid; gap: 6px; margin: 8px 0; }
+.card { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px;
+  background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.card select { flex: none; padding: 6px; border-radius: 6px; background: #1c1410; color: var(--ink); border: 1px solid var(--line); font-size: 14px; }
+/* 가진 물건 */
+.bag { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--mute); }
+.bag .item { padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.05); font-size: 13px; }
+.bag .item:hover { background: rgba(220,38,38,.2); }
+.got { color: #fcd34d; }
+.itemimg { display: block; max-width: 200px; max-height: 160px; margin: 0 auto 8px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.7)); }
+/* 쪽지 (손글씨, 빗물에 번진 글자) · 족보 */
+.note p { margin: 4px 0; font-size: 17px; }
+.note .sign { text-align: right; }
+.blot { font-style: normal; color: rgba(42,29,16,.35); filter: blur(1.5px); }
+.scratch { color: #7f1d1d; text-decoration: line-through; }
+.red { color: #b91c1c; }
+.msg.sys { align-self: center; max-width: 92%; padding: 4px 10px; background: none; border: 1px dashed rgba(252,211,77,.4); color: #fcd34d; font-size: 12px; }
 .ring { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ring .ch { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 8px; background: #2b1d12; border: 2px solid #8b6b2e;
   font: 700 28px "Noto Serif KR", "Batang", serif; color: #f1d79a; }

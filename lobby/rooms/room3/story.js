@@ -1,4 +1,4 @@
-/* 3번 방 스토리 영상 — 입장(왜 갇혔는지 모른 채) / 클리어(진실) / 실패(영원히)
+/* 3번 방 스토리 영상 — 입장(왜 갇혔는지 모른 채) / 클리어(보통·트루) / 실패(영원히)
    장면 문법은 js/film/engine.js 맨 위 설명 참고 */
 
 /* ---------- 이 방 전용 세트 (이름은 r3 로 시작: 다른 방과 안 겹치게) ---------- */
@@ -10,7 +10,7 @@ const R3_IMG = 'rooms/room3/game/img/';
 const R3_W = Math.round(Math.max(innerWidth, 1024) * 1.76), R3_H = Math.round(R3_W * 1084 / 1920);
 const r3Room = (o = {}) => [
   D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}bg.jpg) center/100% 100%,#1d140c`, { cls: o.glow ? 'glowbox' : '' }),
-  ...(o.locked ? [E('🔒', 0, R3_H * 0.086, -590, R3_H * 0.05, { style: 'filter:drop-shadow(0 0 12px #000)' })] : []),
+  ...(o.locked ? [D(0, R3_H * 0.086, -590, R3_H * 0.05, R3_H * 0.056, `background:url(${R3_IMG}lock.png) center/contain no-repeat;filter:drop-shadow(0 0 12px #000)`)] : []),
 ];
 const r3Ghost = () => D(0, R3_H * 0.095, -590, R3_H * 0.262, R3_H * 0.342,
   `background:url(${R3_IMG}yeonhwa-ghost.png) center bottom/contain no-repeat`, { id: 'r3yh', cls: 'ghost' });
@@ -18,41 +18,77 @@ const r3Desk = (book = 'open') => book === 'open'
   ? D(0, 90, -700, 1000, 544, `background:url(${R3_IMG}desk-book.png) center/contain no-repeat`)
   : D(0, 220, -700, 900, 160, 'background:linear-gradient(#5a3d22,#3a2614)');
 const r3Paper = (html) => D(0, 0, -250, 620, 420, '', { cls: 'paper', html });
+const r3Well = () => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}place-well.jpg) center/cover,#0b0f18`);
+// 대여 장부: 맨 아래 줄들이 먹으로 지워져 있음 (inked = 마지막 빈 줄까지 지워짐)
+const r3Ledger = (inked) => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>김 서방 · 이 생원 댁 · 박 소저 · 최 도령<br>'
+  + '<span style="background:#1a1a1a">　　　　</span> · <span style="background:#1a1a1a">　　　　　</span> · <span style="background:#1a1a1a">　　　</span><br><br>'
+  + (inked ? '<span style="background:#1a1a1a">　　　　　　　　　　</span>' : '__________'));
 
 /* ---------- 대본 ---------- */
-defineRoom(3, { story: {
-  intro: [
-    { dur: 6500, amb: 'room', bg: '#0d0906', tint: 'rgba(255,150,60,.08)',
-      layers: [r3Desk(), E('🕯️', 380, -10, -690, 110, { style: 'filter:drop-shadow(0 0 40px rgba(255,170,80,.9))' })],
-      cam: [{ z: 0, y: -40 }, { z: 260, y: 0 }],
-      subs: [['', '(헌책방 구석에서 산 낡은 필사본.)'], ['', '(조선 시대 세책점에서 돈 받고 빌려주던 한글 소설이라 했다.)'], ['', '(제목은 「붉은 댕기」. 마지막 장이 찢겨 나가 있었다.)']] },
-    { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 제1장</small><br><br>사흘째 비가 내렸다.<br>하녀 순이가 사라진 뒤로, 윤 진사 댁 사람들은<br>누구도 우물가에 가지 않았다.<br><br><small style="color:#b91c1c">— 마지막 장은 내가 찢었소. 더 읽지 마시오.</small>')],
-      cam: [{ z: 0, rz: -1 }, { z: 220, rz: 1 }], cues: [[3800, C.sfx('whisper')], [3800, C.cls('flicker')]],
-      subs: [['', '(여백에 누군가 남긴 붉은 낙서.)'], ['???', '…거기, 누구 있소?']] },
-    { dur: 2600, in: 'cut', out: 'cut', layers: [], cues: [[300, C.sfx('swirl')], [1400, C.sfx('heart')]], subs: [['', '(책장이… 저절로 넘어간다…?)']] },
-    { dur: 9000, in: 'blink', out: 'hold', amb: 'wind', tint: 'rgba(10,15,40,.45)', layers: r3Room({ locked: true }),
-      cam: [{ z: -80, rz: -2 }, { z: 200 }], ease: 'ease-out',
-      subs: [['', '(…낯선 방. 한지 문, 흔들리는 등잔불, 빗소리.)'], ['', '(문은 밖에서 잠겨 있다.)'], ['문밖의 목소리', '못 보던 이인데… 어찌 별당 안에 계시오?']] },
-  ],
-  clear: [
-    { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
-      subs: [['', '(빈칸에 이름을 쓰자, 책장이 희미하게 빛나기 시작했다.)']] },
-    { dur: 7500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 마지막 장</small><br><br>우물에 잠든 이는 연화 아씨였다.<br>그날 밤 이후, 아씨는 거울에도 창호지에도 비치지 않았다.<br><br>그리고 누군가 이 결말을 써 주기를,<br>오래도록 기다렸다.')],
-      cam: [{ z: 0, rz: -2 }, { z: 200, rz: 1 }],
-      subs: [['', '(아씨는 자신이 죽은 줄도 모른 채, 이야기 속을 떠돌고 있었다.)']] },
-    { dur: 5500, out: 'white', tint: 'rgba(10,15,40,.35)',
-      layers: [...r3Room(), r3Ghost()],
-      cam: [{ z: -80 }, { z: 200 }], cues: [[2800, fadeOut('r3yh')]], subs: [['연화', '고맙소. 이제야 이야기가 끝이 났구려.']] },
-    { dur: 5500, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.12)',
-      layers: [r3Desk('closed'), E('📕', 0, 120, -700, 120)],
-      cam: [{ z: 0 }, { z: 200 }],
-      subs: [['', '(눈을 뜨니 아침이었다. 책은 덮여 있었다.)'], ['', '(찢겨 나갔던 자리엔, 못 보던 마지막 장이 끼워져 있었다.)']] },
-  ],
-  fail: [
-    { dur: 6000, out: 'white', bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 등장인물</small><br><br>윤 진사 · 연화 아씨 · 하녀 순이<br>머슴 돌쇠 · 찬모 끝순 어멈 · 문지기 박 서방<br><br>…그리고 <b style="color:#b91c1c">이름 모를 독자</b>')],
-      cam: [{ z: 0 }, { z: 700, rz: 20 }], ease: 'ease-in', cues: [[300, C.sfx('swirl')], [2600, C.filter('blur(4px) sepia(1)', 2500)]],
-      subs: [['연화', '축시가 지났구려.'], ['연화', '이제 당신도… 이 이야기 속 사람이오.']] },
-    { dur: 7000, amb: 'room', bg: '#0d0906', layers: [E('🧑', 380, -40, -900, 200), r3Desk()],
-      cam: [{ z: 0 }, { z: 300 }], subs: [['', '(얼마 뒤, 헌책방.)'], ['손님', '세책본이네… 마지막 장이 없잖아?'], ['???', '…거기, 누구 있소?']] },
-  ],
-} });
+const R3_INTRO = [
+  { dur: 7000, amb: 'room', bg: '#0d0906', tint: 'rgba(255,150,60,.08)',
+    layers: [r3Desk(), E('🕯️', 380, -10, -690, 110, { style: 'filter:drop-shadow(0 0 40px rgba(255,170,80,.9))' })],
+    cam: [{ z: 0, y: -40 }, { z: 260, y: 0 }],
+    subs: [['헌책방 주인', '집안에 대대로 내려오던 세책본이오. 마지막 장이 없어서… 값은 안 받겠소.'], ['', '(이상하게, 그 책을 두고 나올 수가 없었다.)']] },
+  { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」</small><br><br>옛날 옛적, 비가 그치지 않는 고을에<br>윤 진사 댁 막내아씨가 살았더래요.<br><br><small>— 세책점 필사본</small>')],
+    cam: [{ z: 0, rz: -1 }, { z: 200, rz: 1 }],
+    subs: [['', '(조선 시대 세책점에서 돈을 받고 빌려주던 한글 소설.)'], ['', '(무서운 이야기라더니, 동화처럼 곱게 쓰여 있었다.)']] },
+  { dur: 6000, bg: '#1d140c', layers: [r3Ledger(false)], cam: [{ z: 0 }, { z: 220 }], cues: [[2600, C.cls('flicker')]],
+    subs: [['', '(뒤표지 안쪽엔 빌려 간 사람들의 이름이 적혀 있었다.)'], ['', '(맨 아래 몇 줄은 먹으로 새까맣게 지워져 있었다. 그 아래, 빈 줄이 하나.)']] },
+  { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 제1장</small><br><br>아씨는 혼례를 열흘 앞두고 별당에 머물렀대요.<br>빗장은 밖에서 걸려 있었고, 비는 사흘째 내렸대요.<br><br><small style="color:#b91c1c">— 마지막 장은 내가 찢었소. 더 읽지 마시오.</small>')],
+    cam: [{ z: 0, rz: -1 }, { z: 220, rz: 1 }], cues: [[3800, C.sfx('whisper')], [3800, C.cls('flicker')]],
+    subs: [['', '(여백에, 서툰 붉은 글씨.)'], ['???', '…거기, 누구 있소?']] },
+  { dur: 2600, in: 'cut', out: 'cut', layers: [], cues: [[300, C.sfx('swirl')], [1400, C.sfx('heart')]], subs: [['', '(책장이… 저절로 넘어간다…?)']] },
+  { dur: 9000, in: 'blink', out: 'hold', amb: 'wind', tint: 'rgba(10,15,40,.45)', layers: r3Room({ locked: true }),
+    cam: [{ z: -80, rz: -2 }, { z: 200 }], ease: 'ease-out',
+    subs: [['', '(…낯선 방. 한지 문, 흔들리는 등잔불, 끝없는 빗소리.)'], ['', '(문은 밖에서 잠겨 있다.)'], ['문밖의 목소리', '못 보던 이인데… 어찌 내 방에 계시오?']] },
+];
+
+// 보통 결말: 이름만 되찾음. 마지막 한 줄은 아직 비어 있음 (다시 해 볼 이유)
+const R3_CLEAR = [
+  { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
+    subs: [['', '(빈칸에 이름을 쓰자, 책장이 희미하게 빛나기 시작했다.)']] },
+  { dur: 6500, out: 'white', tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()],
+    cam: [{ z: -80 }, { z: 200 }], cues: [[4200, fadeOut('r3yh')]],
+    subs: [['연화', '고맙소. 내 이름을 불러 주어서.'], ['연화', '그런데… 그날 밤의 일은, 아직 다 기억나지 않소.']] },
+  { dur: 7000, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.12)',
+    layers: [r3Desk('closed'), E('📕', 0, 120, -700, 120)], cam: [{ z: 0 }, { z: 200 }],
+    subs: [['', '(눈을 뜨니 아침이었다. 책은 덮여 있었다.)'], ['', '(마지막 장 맨 끝엔, 아직 비어 있는 한 줄이 남아 있었다.)'], ['헌책방 주인', '그 책… 아직 다 끝나지 않았을 거요.']] },
+];
+
+// 트루 결말: 그날 밤의 진짜 일 (연모한 이 = 돌쇠, 아버지와의 실랑이)
+const R3_TRUE = [
+  { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
+    subs: [['', '(두 번째 빈칸을 채우자, 동화 같던 글자들이 하나씩 지워지고 다시 쓰였다.)']] },
+  { dur: 9000, amb: 'wind', tint: 'rgba(10,20,50,.55)',
+    layers: [r3Well(), E('🏮', -260, 40, -560, 90, { style: 'filter:drop-shadow(0 0 30px rgba(255,160,60,.9))' })],
+    cam: [{ z: -60, rz: 2 }, { z: 260, rz: -2 }], cues: [[5200, C.sfx('heart')], [6400, C.cls('flicker')]],
+    subs: [['윤 진사', '머슴 놈과 달아나겠다는 게냐!'], ['연화', '아버님의 딸로 갇혀 사느니, 차라리…'], ['', '(댕기를 움켜쥔 손. 젖은 우물돌. 끊어지는 두레박 줄.)']] },
+  { dur: 8000, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 마지막 장</small><br><br>아버지는 딸을 밀지 않았다. 붙잡으려 했다.<br>멀리서 그것을 본 순이는 아씨가 떠밀렸다 믿었고,<br>그 밤, 쪽지 한 장만 남기고 사라졌다.<br><br>어멈은 모든 것을 가슴에 묻었다.<br>그리고 늙어서, 동화 한 편을 남겼다.')],
+    cam: [{ z: 0, rz: -2 }, { z: 200, rz: 1 }],
+    subs: [['연화', '순이야, 미안해하지 마라. 네 잘못이 아니다.']] },
+  { dur: 6500, tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()], cam: [{ z: -80 }, { z: 200 }], cues: [[4800, fadeOut('r3yh')]],
+    subs: [['윤 진사', '(병풍 뒤에서, 처음으로) …연화야.'], ['연화', '…안녕히 계셔요, 아버님.']] },
+  { dur: 6000, out: 'white', amb: 'wind', tint: 'rgba(10,20,50,.5)',
+    layers: [r3Well(), E('🧍', 320, 60, -560, 220, { style: 'filter:brightness(0) blur(1px);opacity:.75' })],
+    cam: [{ z: 0 }, { z: 220 }],
+    subs: [['', '(뒷담 밖, 빗속에 오래 서 있던 그림자 하나.)'], ['연화', '…기다렸소?']] },
+  { dur: 7500, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.14)',
+    layers: [r3Desk('closed'), E('📕', 0, 120, -700, 120)], cam: [{ z: 0 }, { z: 200 }],
+    subs: [['', '(눈을 뜨니 아침이었다. 비가 그쳐 있었다.)'], ['', '(찢겨 나갔던 자리엔, 못 보던 마지막 장이 끼워져 있었다.)'], ['헌책방 주인', '할머니가 그러셨소. 언젠가 누가 이 책을 끝내 줄 거라고. …어멈이 하지 못한 말을.']] },
+];
+
+const R3_FAIL = [
+  { dur: 6000, out: 'white', bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 등장인물</small><br><br>윤 진사 · 연화 아씨 · 하녀 순이<br>머슴 돌쇠 · 찬모 끝순 어멈 · 문지기 박 서방<br><br>…그리고 <b style="color:#b91c1c">이름 모를 독자</b>')],
+    cam: [{ z: 0 }, { z: 700, rz: 20 }], ease: 'ease-in', cues: [[300, C.sfx('swirl')], [2600, C.filter('blur(4px) sepia(1)', 2500)]],
+    subs: [['연화', '축시가 지났구려.'], ['연화', '이제 당신도… 이름을 잃었소.']] },
+  { dur: 4500, bg: '#1d140c', layers: [r3Ledger(true)], cam: [{ z: 0 }, { z: 160 }], cues: [[1200, C.cls('flicker')]],
+    subs: [['', '(대여 장부의 마지막 빈 줄이, 먹으로 지워졌다.)']] },
+  { dur: 7000, amb: 'room', bg: '#0d0906', layers: [E('🧑', 380, -40, -900, 200), r3Desk()],
+    cam: [{ z: 0 }, { z: 300 }], subs: [['', '(얼마 뒤, 헌책방.)'], ['손님', '세책본이네… 마지막 장이 없잖아?'], ['???', '…거기, 누구 있소?']] },
+];
+
+// 게임(iframe)이 클리어 직전에 어느 결말인지 알려 줌 → 탈출 영상이 그 결말로 나옴
+let r3Ending = 'normal';
+addEventListener('message', (e) => { if (e.data && e.data.type === 'r3-ending') r3Ending = e.data.ending; });
+defineRoom(3, { story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });

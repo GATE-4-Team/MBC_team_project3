@@ -1,7 +1,8 @@
-/* 3번 방 게임 화면 — 별당(플레이어 쪽) + 연화 아씨와의 대화. 대답 로직은 yeonhwa.js */
+/* 3번 방 게임 화면 — 별당(플레이어 쪽) + 연화 아씨와의 대화. 대답·정답 판정은 yeonhwa.js */
 const $ = (id) => document.getElementById(id);
 const S = newState();
-let bookSeen = 'locked';
+let bookSeen = 'locked', bagSeen = 0;
+const bagCount = () => Object.keys(S.items).length;
 
 /* ---------- 대화 ---------- */
 let queue = Promise.resolve();
@@ -19,7 +20,13 @@ function picBubble({ src, alt, cls = '' }) {
   d.append(img); $('log').append(d);
   img.onload = () => { $('log').scrollTop = $('log').scrollHeight; };
 }
-// 아씨 대사는 순서대로, "…" 뒤에 하나씩. pre 그림은 대사 앞, post 그림은 대사 뒤
+// 받은 물건: 그림이 있으면 그림, 없으면 이모지 한 줄
+const ITEM_IMG = { page: 'img/page-torn.png', daenggi: 'img/daenggi.png' };
+function itemBubble(k) {
+  if (ITEM_IMG[k]) picBubble({ src: ITEM_IMG[k], alt: ITEMS[k].name, cls: 'item' });
+  bubble(`${ITEMS[k].icon} ${ITEMS[k].name} — 세책본 옆에 놓였다`, 'sys');
+}
+// 아씨 대사는 순서대로, "…" 뒤에 하나씩. pre 그림은 대사 앞, post 물건은 대사 뒤
 function say(lines, after, { pre = [], post = [] } = {}) {
   queue = queue.then(async () => {
     pre.forEach(picBubble);
@@ -28,10 +35,11 @@ function say(lines, after, { pre = [], post = [] } = {}) {
       await new Promise((r) => setTimeout(r, Math.min(1500, 400 + line.length * 18)));
       typing.remove(); bubble(line, 'ai');
     }
-    post.forEach(picBubble);
+    post.forEach(itemBubble);
     refresh(); after && after();
   });
 }
+const sayEnd = (lines) => say(lines, () => { if (S.stage === 'done') closeBook(); });
 $('form').onsubmit = (e) => {
   e.preventDefault();
   const text = $('msg').value.trim(); if (!text) return;
@@ -41,25 +49,26 @@ function send(text) {
   bubble(text, 'me');
   const from = S.at, r = reply(S, text);
   const pre = S.at !== from ? [{ src: `img/place-${S.at}.jpg`, alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳
-  const post = r.give === 'page' ? [{ src: 'img/page-torn.png', alt: '찢긴 마지막 장', cls: 'item' }, { src: 'img/daenggi.png', alt: '붉은 댕기', cls: 'item' }] : [];
   refresh();
-  say(r.lines, () => { if (r.event === 'end') closeBook(); }, { pre, post });
+  say(r.lines, () => { if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
 }
 
 const CHIPS = {
   locked: ['누구세요?', '거기 뭐가 보여요?', '다른 곳으로 가 줘', '힌트 줘'],
   open: ['사람들한테 물어봐 줘', '다른 곳으로 가 줘', '힌트 줘'],
-  truth: ['찢긴 장은 어디 있을까?', '다른 곳으로 가 줘', '힌트 줘'],
+  truth: ['사랑채로 가 줘', '다른 곳으로 가 줘', '힌트 줘'],
   page: ['붉은 댕기는 누구 거야?', '넌 누구야?', '힌트 줘'],
+  page2: ['그 쪽지, 누가 썼을까?', '힌트 줘'],
   done: [],
 };
 function refresh() {
   $('room').dataset.stage = S.stage;
-  $('bar').textContent = S.stage === 'locked' ? '🔒' : '';
-  $('bookDot').classList.toggle('on', S.stage !== bookSeen && S.stage !== 'done');   // 책장이 새로 바뀌었음
-  $('where').textContent = S.stage === 'done' ? '…' : `지금 위치: ${PLACES[S.at].icon} ${PLACES[S.at].name}`;
+  $('bar').hidden = S.stage !== 'locked';
+  $('bookDot').classList.toggle('on', S.stage !== 'done' && (S.stage !== bookSeen || bagCount() > bagSeen));   // 책장이 바뀌었거나 새 물건
+  $('where').textContent = S.stage === 'done' ? '…'
+    : `지금 위치: ${PLACES[S.at].icon} ${PLACES[S.at].name}${S.haze ? ' · (넋을 놓은 듯하다)' : S.fear ? ' · (떨고 있다)' : ''}`;
   $('chips').innerHTML = '';
-  CHIPS[S.stage].forEach((c) => {
+  (S.haze ? ['아씨, 괜찮소?', '천천히 하시오'] : S.fear ? ['괜찮소, 곁에 있겠소', '무서우면 같이 갑시다'] : CHIPS[S.stage]).forEach((c) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => send(c);
     $('chips').append(b);
   });
@@ -74,27 +83,82 @@ function panel(html) { $('panelBody').innerHTML = html; $('panel').classList.rem
 const closePanel = () => $('panel').classList.add('hidden');
 $('panelX').onclick = closePanel;
 function shake() { $('room').classList.remove('shake'); void $('room').offsetWidth; $('room').classList.add('shake'); }
+const pick = (sel, key) => Object.fromEntries([...document.querySelectorAll(sel)].map((s) => [s.dataset[key], s.value]));
 
-// 세책본: 단계마다 책장이 바뀌고, 거짓말한 사람 짚기 / 결말 빈칸 쓰기를 여기서 함
-$('book').onclick = () => {
-  const stage = S.stage === 'done' ? 'page' : S.stage, B = BOOK[stage];
-  bookSeen = S.stage; refresh();
-  let act = '';
-  if (S.stage === 'open') act = `<p class="ask">거짓을 말한 이를 붓으로 짚는다.</p><div class="row">${Object.entries(SUSPECTS)
+// 돌쇠의 쪽지 (밥물로 써서 불에 비춰야 보임). 빗물에 번진 곳은 ▒
+const NOTE_HTML = `<div class="page note"><p>연화 아씨께</p><p>빗장 글자는 <i class="blot">▒</i>당 현판 그대로라 하옵니다.</p>
+  <p>자시에 뒷<i class="blot">▒</i>에서 기다리겠<i class="blot">▒▒</i>다.</p><p class="sign"><i class="blot">▒</i>쇠 올림</p></div>`;
+
+// 세책본: 단계마다 책장이 바뀌고, 시각 맞추기 / 거짓말한 이 짚기 / 증거 맞추기 / 빈칸 쓰기를 여기서 함
+function bookAct() {
+  if (S.stage === 'open' && !S.dSolved) return `<p class="ask">그날 밤 일을 시각대로 늘어놓는다.</p><div class="cards">${D_CARDS.map((c) =>
+    `<label class="card"><span>${c.t}</span><select data-card="${c.k}"><option value="">?</option><option value="hae">해시</option><option value="ja">자시</option></select></label>`).join('')}</div>
+    <button class="act" id="dTry">붓으로 적기</button>`;
+  if (S.stage === 'open') return `<p class="ask">거짓을 말한 이를 붓으로 짚는다.</p><div class="row">${Object.entries(SUSPECTS)
     .map(([k, v]) => `<button class="act" data-liar="${k}">${v}</button>`).join('')}</div>`;
-  if (S.stage === 'page') act = `<form id="nameForm" class="row"><input id="nameIn" placeholder="빈칸에 쓸 이름" maxlength="10" aria-label="빈칸에 쓸 이름"><button class="act">붓으로 쓰기</button></form>`;
+  if (S.stage === 'truth' && S.items.honseo && !S.items.rope) return `<p class="ask">사랑채에서 가져온 물건을 책의 문장에 맞춰 놓는다.</p><div class="cards">${EVIDENCE.map((e, i) =>
+    `<label class="card"><span>${e.s}</span><select data-ev="${i}"><option value="">?</option>${['diary', 'piece', 'honseo']
+      .map((k) => `<option value="${k}">${ITEMS[k].icon} ${ITEMS[k].name}</option>`).join('')}</select></label>`).join('')}</div>
+    <button class="act" id="evTry">맞춰 보기</button>`;
+  if (S.stage === 'page') return `<form id="nameForm" class="row"><input id="nameIn" placeholder="빈칸에 쓸 이름" maxlength="10" aria-label="빈칸에 쓸 이름"><button class="act">붓으로 쓰기</button></form>`;
+  if (S.stage === 'page2') return `<form id="loverForm" class="row"><input id="loverIn" placeholder="만나러 가던 이" maxlength="10" aria-label="만나러 가던 이의 이름"><button class="act">붓으로 쓰기</button></form>`;
+  return '';
+}
+const itemName = (k) => k === 'note' && !S.lit ? '빈 쪽지' : k === 'jokbo' && S.t1 ? '족보 (탁본)' : ITEMS[k].name;
+function bagHtml() {
+  const keys = Object.keys(S.items);
+  return keys.length ? `<div class="bag"><span>가진 물건</span>${keys.map((k) => `<button class="item" data-item="${k}">${ITEMS[k].icon} ${itemName(k)}</button>`).join('')}</div>` : '';
+}
+function openBook() {
+  const key = S.stage === 'done' ? (S.ending === 'true' ? 'page2' : 'page') : S.stage, B = BOOK[key];
+  bookSeen = S.stage; bagSeen = bagCount(); refresh();
   panel(`<div class="page"><h3>「붉은 댕기」 ${B.title}</h3><p class="text">${B.text}</p>
-    ${B.margin.map((m) => `<p class="margin">${m}</p>`).join('')}</div>${act}`);
+    ${B.margin.map((m) => `<p class="margin">${m}</p>`).join('')}</div>${bookAct()}${bagHtml()}`);
   document.querySelectorAll('[data-liar]').forEach((b) => b.onclick = () => pickLiar(b.dataset.liar));
+  document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => showItem(b.dataset.item));
+  if ($('dTry')) $('dTry').onclick = () => {
+    if (checkTimes(pick('[data-card]', 'card'))) { say(onEvent(S, 'dOk')); openBook(); } else { shake(); say(onEvent(S, 'dBad')); }
+  };
+  if ($('evTry')) $('evTry').onclick = () => {
+    const p = pick('[data-ev]', 'ev');
+    if (checkMatch(EVIDENCE.map((_, i) => p[i]))) { closePanel(); say(onEvent(S, 'matchOk'), null, { post: ['rope'] }); }
+    else { shake(); say(onEvent(S, 'matchBad')); }
+  };
   if ($('nameForm')) $('nameForm').onsubmit = (e) => {
     e.preventDefault();
-    if (checkName($('nameIn').value)) { closePanel(); say(onEvent(S, 'end'), closeBook); }
+    if (checkName($('nameIn').value)) { closePanel(); sayEnd(onEvent(S, 'end')); }
     else { shake(); $('nameIn').value = ''; say(onEvent(S, 'wrongName')); }
   };
-};
+  if ($('loverForm')) $('loverForm').onsubmit = (e) => {
+    e.preventDefault();
+    if (checkLover($('loverIn').value)) { closePanel(); sayEnd(onEvent(S, 'trueEnd')); }
+    else { shake(); $('loverIn').value = ''; say(onEvent(S, 'wrongLover')); }
+  };
+}
+$('book').onclick = openBook;
 function pickLiar(k) {
   if (k !== LIAR) { shake(); return say(onEvent(S, 'wrongLiar')); }
   closePanel(); say(onEvent(S, 'truth')); refresh();
+}
+
+// 가진 물건 자세히 보기
+function showItem(k) {
+  const view = {
+    note: () => S.lit ? NOTE_HTML : '<h3>✉️ 빈 쪽지</h3><p>아무 글씨도 없다. 빗물에 젖었는데도 종이가 이상하게 빳빳하다.</p>',
+    jokbo: () => `<div class="page"><h3>윤씨 족보</h3><p class="text">장남 재문 · 차남 재학 · 장녀 서화\n막내딸 ${S.t1
+      ? '▒▒ — <b class="red">집안의 수치로 이 이름을 지운다.</b>' : '<span class="scratch">(칼로 깊게 긁혀 있다)</span>'}</p></div>
+      ${S.t1 ? '' : '<button class="act" id="rub">🖌️ 서안의 먹으로 문질러 본다</button>'}`,
+    suni: () => '<div class="page note"><p>우리 아씨 미안..</p><p>나리가 아씨를 미..</p></div><p>삐뚤빼뚤한 언문. 글을 다 배우지 못한 손이다. 끝이 급하게 끊겼다.</p>',
+    honseo: () => '<h3>📄 혼서지</h3><p>한양 권씨 댁과의 혼인 문서. 혼례 날짜는 바로 열흘 뒤다.</p>',
+    diary: () => `<h3>📓 진사의 일기</h3><p>"…그 아이 이름을 다시는 입에 올리지 말라 일렀다."</p>${S.items.rope ? '<p class="margin">"내 손이 그 아이를 놓쳤다. 줄은 끊어졌고, 나는 등롱을 껐다."</p>' : '<p>마지막 장은 먹이 번져 있다.</p>'}`,
+    piece: () => '<h3>🎗️ 댕기 조각</h3><p>붉은 비단 조각. 끝이 거칠게 뜯겨 있다.</p>',
+    rope: () => '<h3>🪢 두레박 줄</h3><p>끊어진 두레박 줄. 끝이 아직 젖어 있다.</p>',
+    page: () => '<img class="itemimg" src="img/page-torn.png" alt="" onerror="this.remove()"><h3>찢긴 마지막 장</h3><p>글자가 반쯤 번졌다. 나머지는 세책본에.</p>',
+    daenggi: () => '<img class="itemimg" src="img/daenggi.png" alt="" onerror="this.remove()"><h3>붉은 댕기</h3><p>연화 아씨의 댕기. 끝이 뜯겨 나갔다.</p>',
+  }[k];
+  panel(`${view()}<button class="act" id="backBook">← 세책본으로</button>`);
+  $('backBook').onclick = openBook;
+  if ($('rub')) $('rub').onclick = () => { say(onEvent(S, 'rubbed')); showItem('jokbo'); };
 }
 
 // 창호지 문: 글자 자물쇠 세 고리
@@ -103,7 +167,7 @@ $('door').onclick = () => {
   if (S.stage !== 'locked') return panel('<img class="shot" src="img/door-open.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문이 열려 있다. 마루엔 아무도 없다. 젖은 발자국만 찍혀 있다.</p><p>…그런데 아씨의 목소리는 바로 문 앞에서 들린다.</p>');
   panel(`<img class="shot" src="img/door.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문 너머에서 아씨 목소리가 들리는데… 창호지엔 그림자 하나 비치지 않는다.</p>
     <p>문살 틈으로 손을 넣으면 빗장의 글자 자물쇠를 돌릴 수 있다.</p>
-    <div class="lock">${LOCK_RINGS.map((ring, i) => `<div class="ring"><button class="rb" data-r="${i}" data-d="-1" aria-label="${i + 1}번째 고리 위로">▲</button>
+    <div class="lock"><img class="lockimg" src="img/lock.png" alt="" onerror="this.remove()">${LOCK_RINGS.map((ring, i) => `<div class="ring"><button class="rb" data-r="${i}" data-d="-1" aria-label="${i + 1}번째 고리 위로">▲</button>
       <span class="ch" id="ch${i}">${ring[ringAt[i]]}</span><button class="rb" data-r="${i}" data-d="1" aria-label="${i + 1}번째 고리 아래로">▼</button></div>`).join('')}</div>
     <button class="act" id="tryLock">빗장 당기기</button>`);
   document.querySelectorAll('.rb').forEach((b) => b.onclick = () => {
@@ -116,26 +180,45 @@ $('door').onclick = () => {
   };
 };
 
-$('mirror').onclick = () => panel(`<h3>🪞 경대</h3><p>${S.stage === 'page' || S.stage === 'done'
+$('mirror').onclick = () => panel(`<h3>🪞 경대</h3><p>${S.stage === 'page' || S.stage === 'page2' || S.stage === 'done'
   ? '거울엔 당신 얼굴만 비친다. 아씨는 분명 등 뒤 문 앞에 서 있다고 했는데.'
   : '아씨의 경대다. 빗과 분첩이 가지런한데, 댕기를 두던 자리만 비어 있다.'}</p>`);
-$('lamp').onclick = () => panel(`<h3>🪔 등잔</h3><p>바람 한 점 없는데 불꽃이 자꾸 흔들린다. 기름이 반쯤 남았다.</p><p class="mute">${$('time').textContent}</p>`);
-$('win').onclick = () => panel('<h3>창</h3><p>빗줄기가 창호지를 두드린다. 멀리 우물가 쪽은 칠흑같이 어둡다.</p>');
+// 창: 문살 틈에 끼워진 빈 쪽지
+$('win').onclick = () => {
+  if (S.items.note) return panel('<h3>창</h3><p>빗줄기가 창호지를 두드린다. 멀리 우물가 쪽은 칠흑같이 어둡다.</p>');
+  S.items.note = 1; refresh();
+  panel('<h3>창</h3><p>빗줄기가 창호지를 두드린다.</p><p>…문살 틈에 접힌 종이가 끼워져 있다. 펼쳐 보니 <b>아무 글씨도 없다.</b> 빗물에 젖었는데도 종이가 이상하게 빳빳하다.</p><p class="got">✉️ 빈 쪽지를 얻었다.</p>');
+};
+// 등잔: 빈 쪽지를 비추면 글자가 떠오름
+$('lamp').onclick = () => {
+  const can = S.items.note && !S.lit;
+  panel(`<h3>🪔 등잔</h3><p>바람 한 점 없는데 불꽃이 자꾸 흔들린다. 기름이 반쯤 남았다.</p><p class="mute">${$('time').textContent}</p>
+    ${can ? '<button class="act" id="lightNote">✉️ 쪽지를 불빛에 비춰 본다</button>' : ''}`);
+  if (can) $('lightNote').onclick = () => {
+    panel(`<p>불빛에 가까이 대자, 누런 글자가 천천히 떠올랐다.</p>${NOTE_HTML}`);
+    say(onEvent(S, 'lit'));
+  };
+};
 
-// 밤이 깊어 감: 해시 → 자시 → 축시
+// 밤이 깊어 감: 해시 → 자시 → 축시 (제한 시간 20분에 맞춤)
 const t0 = Date.now();
 setInterval(() => {
   const s = (Date.now() - t0) / 1000;
-  $('time').textContent = s < 200 ? '🌧️ 해시(亥時)' : s < 400 ? '🌧️ 자시(子時)' : '🌧️ 축시(丑時)';
-  $('room').classList.toggle('late', s >= 400);
+  $('time').textContent = s < 400 ? '🌧️ 해시(亥時)' : s < 800 ? '🌧️ 자시(子時)' : '🌧️ 축시(丑時)';
+  $('room').classList.toggle('late', s >= 800);
 }, 5000);
 
 function closeBook() {
   closePanel();
   $('ghost')?.classList.add('on');   // 문 앞에 서 있던 아씨가 잠깐 비침
+  $('closingText').textContent = S.ending === 'true' ? '책이 덮였다. 마지막 한 줄까지.' : '책이 덮였다.';
   setTimeout(() => {
     $('closing').classList.remove('hidden');
-    setTimeout(() => { if (window.parent !== window) window.parent.postMessage({ type: 'escape-clear' }, '*'); }, 2400);
+    setTimeout(() => {
+      if (window.parent === window) return;
+      window.parent.postMessage({ type: 'r3-ending', ending: S.ending }, '*');   // 로비의 3번 방 story.js 가 결말 영상을 고름
+      window.parent.postMessage({ type: 'escape-clear' }, '*');
+    }, 2400);
   }, 2200);
 }
 

@@ -6,7 +6,7 @@ async function enterRoom(i) {
   const r = ROOMS[i]; SFX.select(); fxOpen();
   if (settings.anim === 'short') await r.enter(r);
   else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, '그날, 나는 아무것도 몰랐다.'], keep: true });
-  await lockIn(r);
+  await (r.lockIn || lockIn)(r);   // 방마다 갇히는 연출을 따로 둘 수 있음 (없으면 공통 철창)
   startGame(i);
   show('scr-game'); await wait(250); fxClose(); busy = false;
 }
@@ -54,7 +54,7 @@ function reveal(k, order = G.order) {
 }
 function updTimer() {
   if (!G || G.done) return;
-  const left = Math.max(0, TIME_LIMIT - (performance.now() - G.t0) / 1000);
+  const left = Math.max(0, (ROOMS[G.i].time || TIME_LIMIT) - (performance.now() - G.t0) / 1000);   // 방마다 제한 시간을 따로 둘 수 있음 (초)
   $('timer').textContent = fmt(left); $('timer').classList.toggle('warn', left < 60);
   if (left <= 0) failRoom();
 }
