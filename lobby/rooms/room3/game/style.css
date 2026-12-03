@@ -31,6 +31,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .obj .art { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0,0,0,.7)); }
 .art + .ico { display: none; }   /* 그림을 못 불러오면 img 가 지워지고 이모지가 보임 */
 
+/* 벼락: 배경 그림 속 창호지 세 곳만 번쩍 (color-dodge 라 어두운 문살은 그대로, 밝은 종이만 하얗게). 어둠(z 3) 위, 패널(z 5) 아래 */
+.bolt { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; }
+.bolt.on { animation: bolt 1.6s ease-out; }
+.bolt i { position: absolute; background: rgb(190,198,215); mix-blend-mode: color-dodge; box-shadow: 0 0 40px 10px rgba(190,198,215,.35); }
+.bolt .l { left: 2%; top: 27.2%; width: 6.3%; height: 46.6%; }
+.bolt .c { left: 44.2%; top: 40.9%; width: 11.3%; height: 28.9%; }
+.bolt .r { left: 83.3%; top: 27.2%; width: 10.9%; height: 47.5%; clip-path: polygon(0 13%, 100% 1%, 100% 99%, 0 94%); }   /* 비스듬한 오른쪽 벽 */
+.room:not([data-stage="locked"]) .bolt .c { display: none; }   /* 열린 문 너머는 어둠뿐 */
+@keyframes bolt { 0% { opacity: 0; } 4% { opacity: .9; } 8% { opacity: .15; } 13% { opacity: 1; } 30% { opacity: .35; } 100% { opacity: 0; } }
+
 /* 그림 속 창·문 자리 */
 .win { left: 2%; top: 27%; width: 6.5%; height: 47%; }
 .door { left: 44.2%; top: 40.6%; width: 11.5%; height: 36%; }

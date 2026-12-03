@@ -225,6 +225,39 @@ $('lamp').onclick = () => {
   };
 };
 
+// 천둥: WebAudio 로 즉석 생성. 로비의 소리 설정(esc_settings)을 따르고, 브라우저가 첫 클릭·입력 전엔 소리를 막으므로 그 전 벼락은 소리 없이 지나감
+let ac;
+const unlockAudio = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); };
+addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
+function sfxVol() { const st = JSON.parse(localStorage.getItem('esc_settings') || '{}'); return st.sound === false ? 0 : (st.sfx ?? 0.7); }
+function noiseBuf(dur, brown) {
+  const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0, last = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; d[i] = brown ? (last = (last + 0.02 * w) / 1.02) * 3.5 : w; }
+  return b;
+}
+function playNoise(buf, { type, freq, sweep, at, dur }, gainAt) {
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at;
+  s.buffer = buf; f.type = type; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(sweep, t + dur);
+  gainAt(g.gain, t); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + dur);
+}
+function thunder() {
+  const v = sfxVol(); if (!ac || ac.state !== 'running' || !v) return;
+  // 1) 번쩍과 함께 쩍 갈라지는 소리
+  playNoise(noiseBuf(0.5), { type: 'bandpass', freq: 2200, sweep: 500, at: 0, dur: 0.5 }, (g, t) => {
+    g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(0.35 * v, t + 0.01); g.exponentialRampToValueAtTime(0.0001, t + 0.5); });
+  // 2) 조금 늦게 낮게 굴러가는 우르릉 (몇 번 출렁이다 잦아듦)
+  const dur = 4.5;
+  playNoise(noiseBuf(dur, true), { type: 'lowpass', freq: 260, sweep: 60, at: 0.15, dur }, (g, t) => {
+    g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(1.2 * v, t + 0.25);
+    for (let k = 1; k <= 3; k++) g.linearRampToValueAtTime((0.5 + Math.random() * 0.6) * v, t + 0.25 + k * 0.7);
+    g.exponentialRampToValueAtTime(0.0001, t + dur); });
+}
+
+// 벼락: 처음엔 5초 뒤, 그 뒤로 12~30초마다 창호지 세 곳이 번쩍 + 천둥 (움직임 줄이기 설정이면 번쩍임만 CSS 에서 꺼짐)
+(function bolt(ms) {
+  setTimeout(() => { const b = $('bolt'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); thunder(); bolt(12000 + Math.random() * 18000); }, ms);
+})(5000);
+
 // 밤이 깊어 감: 해시 → 자시 → 축시 (제한 시간 20분에 맞춤)
 const t0 = Date.now();
 setInterval(() => {
