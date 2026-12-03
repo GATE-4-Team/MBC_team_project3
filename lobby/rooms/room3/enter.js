@@ -8,5 +8,6 @@ defineRoom(3, {
     await wait(2100);
     const ink = add(`<div class="r3-ink">거기, 누구 있소?</div>`); await raf2(); ink.classList.add('go'); SFX.heart(); shake();
     await wait(1100);
+    ink.classList.remove('go');   // 이어지는 공통 "갇혔다!" 글자와 겹치지 않게 흐려지며 사라짐
   },
 });

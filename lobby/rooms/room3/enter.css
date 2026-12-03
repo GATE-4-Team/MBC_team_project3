@@ -1,5 +1,6 @@
 /* 3번 방 입장 연출 스타일 (조선 공포 소설) — 클래스는 r3- 로 시작: 로비에 함께 로드되므로 다른 방과 안 겹치게 */
-.r3-night { background: radial-gradient(ellipse at 50% 60%, #3a1f12, #0a0604 70%); }
+/* 별당 그림을 어둡게 깔고 등잔빛을 얹음. 경로는 이 css 파일 기준. 그림이 없으면 어두운 색만 보임 */
+.r3-night { background: radial-gradient(ellipse at 50% 60%, rgba(90,45,20,.35), rgba(10,6,4,.9) 72%), url(game/img/bg.jpg) center/cover, #0a0604; }
 .r3-book { position: absolute; left: 50%; top: 52%; width: 520px; height: 340px; transform: translate(-50%, -50%); perspective: 1400px;
   background: linear-gradient(90deg, #d9c9a3 0 49.5%, #6b4628 49.5% 50.5%, #e6d6b0 50.5%); border-radius: 6px; box-shadow: 0 30px 80px rgba(0,0,0,.8); }
 .r3-pg { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: left center; border-radius: 0 6px 6px 0;
