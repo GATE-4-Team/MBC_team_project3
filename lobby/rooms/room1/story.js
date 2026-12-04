@@ -1,54 +1,217 @@
-/* 1번 방 스토리 영상 — 입장(왜 갇혔는지 모른 채) / 클리어(진실) / 실패(영원히)
-   장면 문법은 js/film/engine.js 맨 위 설명 참고 */
+/* 1번 방 스토리 영상 — 프로토콜: 제로-데이
+   흐름: ① 해커 친구의 부탁 → ② 걱정하며 은신처 진입 → ③ 보안 시스템 발동·감금 → ④ 주인공 당황 → ⑤ 증거 확보 및 탈출 결심 */
 
-/* ---------- 이 방 전용 세트 ---------- */
-const beachDay = () => [sky(SKY.day), sun(380, -300, -1600),
-  ground('linear-gradient(180deg,#0b5f96 0%,#1c9fd8 60%,#5cc8ee 76%,#e6f7fc 79%,#f2d9a0 81%,#e8c27a 100%)')];
-const beachSunset = () => [sky(SKY.sunset), sun(-200, 40, -1700, '#fff1c9', '#ff8a4c'),
-  ground('linear-gradient(180deg,#3b2a5a 0%,#8a3a66 50%,#f39b78 77%,#ffd0a8 79%,#d9a066 81%,#7a4f33 100%)')];
-const cabin = (door = doorH(780), extra = '') => room3d({ wall: WOOD, floor: PLANK, ceil: WOODC,
-  backHTML: winH(180, 230, 380, 250, 'linear-gradient(180deg,#7cc8f0,#2a8cc4 55%,#e8c27a 56%)') + door + extra });
-const cabinProps = () => [D(-380, FL - 70, -1300, 420, 140, 'background:linear-gradient(#5a3a20,#3d2714);border-radius:6px'),
-  E('🐚', -380, FL - 190, -1300, 90), E('🕯️', 430, st(110), -1700, 110)];
+const fullImg = (name, fallback, filter = 'none') => {
+  const paths = [
+    `../rooms/room1/game/images/${name}.png`,
+    `../rooms/room1/game/images/${name}.jpg`,
+    `rooms/room1/game/images/${name}.png`,
+    `rooms/room1/game/images/${name}.jpg`,
+    `../rooms/room1/game/images/${fallback}.jpg`,
+    `../rooms/room1/game/images/${fallback}.png`,
+    `rooms/room1/game/images/${fallback}.jpg`,
+  ];
+  const onErr = `const p=${JSON.stringify(paths)};let i=(+this.dataset.i||0)+1;if(i<p.length){this.dataset.i=i;this.src=p[i];}`;
+  return D(0, 0, -260, 1280, 720, 'overflow:hidden;background:#090d16', {
+    html: `<img src="${paths[0]}" data-i="0" onerror='${onErr}' style="width:100%;height:100%;object-fit:cover;display:block;filter:${filter}">`
+  });
+};
 
-/* ---------- 대본 ---------- */
+/* 배경 프레임(1280x720) 안쪽에 쏙 들어오는 고정형 일괄 자막 박스 */
+/* 배경 프레임(1280x720) 안쪽에 여백을 두고 정확히 들어오는 고정형 자막 박스 */
+const bigSub = (speaker, htmlText, accent = '#38bdf8') =>
+  D(0, 222, -240, 1040, 175, 'pointer-events:none', {
+    html: `
+      <div style="width:100%;height:100%;background:rgba(2,6,23,0.92);border:1.5px solid rgba(148,163,184,0.45);border-left:6px solid ${accent};border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,0.9);padding:18px 26px;box-sizing:border-box;text-align:left;display:flex;flex-direction:column;justify-content:center">
+        ${speaker ? `<div style="font-family:monospace;font-size:18px;font-weight:800;color:${accent};letter-spacing:0.04em;margin-bottom:7px">${speaker}</div>` : ''}
+        <div style="font-size:21.5px;font-weight:500;line-height:1.5;color:#f8fafc;word-break:keep-all">${htmlText}</div>
+      </div>
+    `
+  });
+
+const centerCard = (html) =>
+  D(0, -65, -240, 880, 300, 'pointer-events:none', {
+    html: `
+      <div style="width:100%;height:100%;background:rgba(2,6,23,0.9);border:1.5px solid rgba(56,189,248,0.55);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,0.9);padding:28px 34px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center">
+        ${html}
+      </div>
+    `
+  });
+
 defineRoom(1, { story: {
+  /* ==================== 1. 입장 인트로 (5컷 서사 흐름) ==================== */
   intro: [
-    { dur: 6500, amb: 'waves', fx: 'sparkle', layers: [beachDay(), E('🌴', -700, onG(340), -700, 340), E('⛱️', 520, onG(220), -500, 220), E('🏐', 210, onG(60), -260, 60)],
-      cam: [{ x: -140 }, { x: 140, z: 140 }], subs: [['', '(드디어 여름휴가다.)'], ['', '(파도 소리, 뜨거운 모래… 아무 생각도 하기 싫다.)']] },
-    { dur: 6500, in: 'cut', fx: 'sparkle', layers: [beachDay(), E('🌴', -700, onG(340), -700, 340), E('🧒', 40, onG(230), -260, 230), E('🐚', 150, onG(230) + 30, -200, 60, { cls: 'bob' })],
-      cam: [{ z: 0 }, { z: 300, y: -10 }], subs: [['낯선 아이', '이거, 귀에 대 보세요.'], ['낯선 아이', '바다 소리가 들려요. …진짜예요.'], ['', '(…조개?)']] },
-    { dur: 6500, in: 'cut', out: 'cut', bg: '#06121c', layers: [sky('radial-gradient(circle,#2a6f96,#06121c 70%)'), E('🐚', 0, 0, -200, 420, { cls: 'breathe' })],
-      cam: [{ z: 0 }, { z: 430 }], cues: [[400, C.sfx('whisper')], [3200, C.sfx('whisper')], [2500, C.tint('rgba(0,8,25,.6)', 3000)], [5000, C.shake()]],
-      subs: [['???', '…기억해 줘…'], ['???', '…우리를… 잊지 마…'], ['', '(뭐지…? 머리가…)']] },
-    { dur: 3600, in: 'cut', out: 'white', layers: [beachDay(), E('🌴', -700, onG(340), -700, 340),
-      D(0, 950, -350, 7000, 1700, 'background:linear-gradient(180deg,#a5e4ff 0,#1679b8 6%,#0a3f6b 55%,#041d33);border-radius:45% 45% 0 0/140px 140px 0 0', { id: 'wave' })],
-      cam: [{ z: 0 }, { z: -120, rx: 7 }], cues: [[200, C.sfx('wave')], [300, C.anim('wave', [{ transform: 'none' }, { transform: 'translateY(-1650px)' }], { duration: 2700, easing: 'cubic-bezier(.5,0,.7,1)' })], [2000, C.shake()], [2300, C.sfx('boom')]],
-      subs: [['', '(어…? 파도가 왜 이렇게—)']] },
-    { dur: 2600, in: 'fade', out: 'cut', layers: [], cues: [[300, C.sfx('heart')], [1500, C.sfx('heart')]], subs: [['', '……']] },
-    { dur: 9000, in: 'blink', out: 'hold', amb: 'room', layers: [cabin(), cabinProps()], cam: [{ z: -60, rx: 12, rz: -5 }, { z: 160 }], ease: 'ease-out',
-      subs: [['', '(…여기가 어디지?)'], ['', '(낡은 오두막. 창밖으로 아까 그 바다가 보인다.)'], ['', '(문이… 밖에서 잠겨 있다.)'], ['', '(그 아이는… 누구였지?)']] },
+    {
+      dur: 6200, amb: 'room',
+      layers: [
+        fullImg('cut_intro_request', 'f1_north'),
+        bigSub(
+          '김재윤 (해커 친구)',
+          '“미안해, 믿고 부탁할 사람이 너밖에 없어. 국가 기간망 해킹 누명을 썼는데… 아직 경찰은 내 비밀 작업실 위치는 몰라.<br>이 출입 키를 받아줘. 내 작업실 안에 내가 범인이 아니라는 결정적 증거가 있어. 꼭 좀 찾아줘!”',
+          '#38bdf8'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      subs: [],
+    },
+    {
+      dur: 5800, in: 'cut',
+      layers: [
+        fullImg('cut_intro_alarm', 'f1_north'),
+        bigSub(
+          '나 (조력자)',
+          '(무사해야 할 텐데… 걱정스러운 마음으로 재윤이가 건넨 출입 키를 대고 은신처 문을 열고 들어섰다.)<br><span style="color:#fca5a5;font-size:20px">삐빅— 경고. 미등록 생체 신호 감지. 주인 김재윤 외 외부인의 보안 구역 침입을 감지했습니다.</span>',
+          '#f87171'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[1800, C.sfx('boom')], [2200, C.tint('rgba(239,68,68,0.22)', 2600)]],
+      subs: [],
+    },
+    {
+      dur: 5600, in: 'cut',
+      layers: [
+        fullImg('cut_intro_trapped', 'f1_south'),
+        bigSub(
+          'AI ZERO · 보안 시스템',
+          '침입자 격리 프로토콜 [ZERO-DAY] 자동 발동. 전 층 주 출입 보안문과 외부 통신 회선을 즉시 봉쇄합니다.<br><span style="color:#cbd5e1;font-size:19.5px">(철컥— 육중한 강철 빗장과 붉은 레이저 격자가 내려앉으며 현관 보안문이 완전히 잠겨버렸다!)</span>',
+          '#f87171'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[200, C.sfx('boom')], [600, C.shake()], [800, C.tint('rgba(220,38,38,0.28)', 2600)]],
+      subs: [],
+    },
+    {
+      dur: 5400, in: 'cut',
+      layers: [
+        fullImg('cut_intro_trapped', 'f1_south', 'brightness(0.82) contrast(1.08)'),
+        bigSub(
+          '나 (조력자)',
+          '뭐, 뭐야?! 분명 재윤이한테 받은 정식 출입 키로 들어왔는데 왜 보안 시스템이 폭주해서 문이 잠긴 거지?!<br><span style="color:#cbd5e1;font-size:19.5px">(손에 쥔 출입 키도, 벽면 키패드도 먹통이 되었다. 완전히 이 집 안에 갇혀버렸어…!)</span>',
+          '#fbbf24'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[400, C.sfx('whisper')]],
+      subs: [],
+    },
+    {
+      dur: 6400, in: 'fade', out: 'hold', amb: 'room',
+      layers: [
+        fullImg('f1_south', 'cut_intro_trapped', 'brightness(0.9)'),
+        bigSub(
+          '나 (조력자)',
+          '진정하자… 당황해 봤자 해결되는 건 없어. 어차피 빠져나가려면 이 집의 보안 시스템을 해제해야 해.<br>경찰이 이곳까지 추적해 오기 전에 재윤이의 결백 증거를 모으면서 탈출할 방법을 찾아보자!',
+          '#38bdf8'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      subs: [],
+    },
   ],
+
+  /* ==================== 2. 클리어 엔딩 (4컷) ==================== */
   clear: [
-    { dur: 5000, amb: 'room', layers: [cabin(doorH(780, { icon: '🔓' })), cabinProps()], cam: [{ z: 0 }, { z: 260 }], cues: [[600, C.sfx('unlock')]],
-      subs: [['', '(찰칵— 마지막 자물쇠가 풀렸다.)'], ['', '(그때, 서랍 틈에서 낡은 일지가 떨어졌다.)']] },
-    { dur: 6000, bg: '#1d140c', layers: [D(0, 0, -250, 620, 360, '', { cls: 'paper', html: '<b>해변 관리인 일지</b><br><small>1998년 8월 15일</small><br><br>“아이를 찾으러 바다로 나간다.<br>누군가 이 일지를 읽는다면… 우리를 기억해 줘.”' })],
-      cam: [{ z: 0, rz: -2 }, { z: 180, rz: 1 }], subs: [['', '(1998년… 26년 전이다.)']] },
-    { dur: 7000, amb: 'waves', layers: [beachSunset(), E('👨', -70, onG(230), -650, 230, { cls: 'silh' }), E('🧒', 70, onG(160), -650, 160, { cls: 'silh' })],
-      cam: [{ x: -60 }, { x: 60, z: 120 }],
-      subs: [['', '(그 아이는 26년 전, 이 바다에서 사라진 관리인의 아들이었다.)'], ['', '(조개 속 목소리는, 아무도 기억하지 않는 그들을\n기억해 줄 누군가를 부르고 있었던 거다.)']] },
-    { dur: 5200, out: 'white', amb: 'room', layers: [cabin(lightH(780) + doorH(780, { icon: '🔓', id: 'dr' })), cabinProps()],
-      cam: [{ z: 0 }, { z: 2150 }], ease: 'ease-in', cues: [[700, C.sfx('creak')], [700, C.anim('dr', [{ transform: 'perspective(900px) rotateY(0)' }, { transform: 'perspective(900px) rotateY(-105deg)' }], { duration: 1800 })]],
-      subs: [['낯선 아이', '고마워요. 이제… 아빠랑 집에 갈 수 있어요.']] },
-    { dur: 5500, fx: 'sparkle', amb: 'waves', layers: [beachSunset(), E('👋', 60, onG(150) - 80, -500, 90, { id: 'kid2' }), E('🧒', 60, onG(170), -500, 170, { id: 'kid', cls: 'ghost' })],
-      cam: [{ z: 0 }, { z: 160 }], cues: [[2200, fadeOut('kid', 2600)], [2200, fadeOut('kid2', 2600)]], subs: [['', '(…나는 이 여름을, 그리고 그 아이를 잊지 않을 것이다.)']] },
+    {
+      dur: 5400, amb: 'room',
+      layers: [
+        fullImg('b1_front', 'darkweb_os'),
+        bigSub(
+          '나 (조력자)',
+          '(삐빅— 최종 오버라이드 코드 PHANTOM-0419 승인.<br>B1 서버실의 원본 해시 로그와 자금 세탁 내역이 수사국 메인 서버로 직송되었다.)',
+          '#4ade80'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[500, C.sfx('unlock')]],
+      subs: [],
+    },
+    {
+      dur: 6400,
+      layers: [
+        fullImg('darkweb_os', 'b1_front', 'brightness(0.55)'),
+        centerCard(`
+          <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
+            <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[CYBER INVESTIGATION BUREAU · VERIFIED]</div>
+            <div style="font-size:26px;font-weight:800;color:#4ade80;margin:8px 0">용의자 김재윤 혐의 없음 (INNOCENT)</div>
+            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">ORIGINAL SHA-256 : 0x9F4A-ZERO (20:29 UTC)</div>
+            <div style="font-size:19px">“김재윤 알리바이 조작 입증 및 수배 해제.<br>진범 <span style="color:#f87171;font-weight:700">PHANTOM (198.51.100.42)</span> 긴급 체포 영장 발부.”</div>
+          </div>
+        `),
+        bigSub(
+          'AI ZERO · 권한 복원',
+          '논리 모순 검증 완료. 주인 김재윤의 무고함을 확인했으며,<br>외부 하이재커 PHANTOM의 제어권을 영구 파기합니다.',
+          '#4ade80'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      subs: [],
+    },
+    {
+      dur: 5400, out: 'white', amb: 'room',
+      layers: [
+        fullImg('cut_clear_dawn', 'f1_south'),
+        bigSub(
+          'AI ZERO · 봉쇄 해제',
+          '전 구역 보안 봉쇄를 해제합니다. 주인의 친구분, 신속히 현장을 이탈하십시오.',
+          '#38bdf8'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[600, C.sfx('creak')]],
+      subs: [],
+    },
+    {
+      dur: 5600, fx: 'sparkle',
+      layers: [
+        fullImg('cut_clear_dawn', 'f1_south', 'brightness(1.06)'),
+        bigSub(
+          '나 (조력자)',
+          '(굳게 닫혀 있던 주 출입 보안문이 열리고 따스한 새벽 햇살이 밀려 들어왔다.<br>친구의 누명은 벗겨졌고, 경찰이 들이닥치기 전에 무사히 탈출할 수 있게 됐다.)',
+          '#4ade80'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      subs: [],
+    },
   ],
+
+  /* ==================== 3. 실패 엔딩 (2컷) ==================== */
   fail: [
-    { dur: 6000, amb: 'under', layers: [cabin(), cabinProps(), D(0, 1300, -900, 6000, 1800, 'background:linear-gradient(180deg,rgba(56,189,248,.75),rgba(8,47,73,.95) 30%)', { id: 'water' })],
-      cam: [{ z: 0 }, { z: 200, rx: 4 }], cues: [[300, C.anim('water', [{ transform: 'none' }, { transform: 'translateY(-1300px)' }], { duration: 6500, easing: 'linear' })], [300, C.sfx('wave')]],
-      subs: [['', '(물이… 차오른다.)'], ['', '(문은 끝내 열리지 않았다.)']] },
-    { dur: 6500, fx: 'bubbles', layers: [sky('linear-gradient(180deg,#0e5b85,#021626)'), E('🐚', 0, -150, -500, 160, { id: 'sh' })],
-      cam: [{ z: 0 }, { z: 150 }], cues: [[300, C.anim('sh', [{ transform: 'none' }, { transform: 'translateY(420px) rotate(80deg)' }], { duration: 6500 })], [1500, C.sfx('whisper')]],
-      subs: [['???', '…기억해 줘…'], ['', '(이제 그 목소리 중 하나는… 나다.)']] },
+    {
+      dur: 6000, amb: 'room',
+      layers: [
+        fullImg('cut_fail_lockdown', 'f1_south', 'brightness(0.85)'),
+        bigSub(
+          'PHANTOM',
+          '“시간이 끝났다. 결국 경찰 추적팀까지 이 은신처의 좌표를 찾아냈고,<br>조작된 로그는 수사국 서버에 영구 박제되었어.”',
+          '#f87171'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[300, C.shake()], [500, C.sfx('boom')], [600, C.tint('rgba(185,28,28,0.35)', 4800)]],
+      subs: [],
+    },
+    {
+      dur: 6000,
+      layers: [
+        fullImg('cut_intro_trapped', 'f1_south', 'brightness(0.55)'),
+        centerCard(`
+          <div style="font-family:monospace;text-align:center">
+            <div style="color:#f87171;font-size:30px;font-weight:800;letter-spacing:.08em">PROTOCOL : ZERO-DAY</div>
+            <div style="color:#fca5a5;font-size:19px;margin-top:12px">SYSTEM LOCKDOWN COMPLETE · SUSPECT CONTAINED</div>
+          </div>
+        `),
+        bigSub(
+          'AI ZERO',
+          '…보안 프로토콜 영구 동결. 수사국 인계 대기…<br><span style="color:#cbd5e1;font-size:19.5px">(복도 너머로 들이닥치는 경찰의 발소리와 붉은 경고등만이 어둠을 채우고 있다.)</span>',
+          '#f87171'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[1200, C.sfx('whisper')]],
+      subs: [],
+    },
   ],
 } });

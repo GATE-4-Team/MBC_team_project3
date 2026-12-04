@@ -1,15 +1,15 @@
-/* 1번 방 기본 정보 — 카드, 게임 화면, 랭킹에 쓰임 */
+/* 1번 방 기본 정보 — 프로토콜 제로-데이 (팀원 1 담당) */
 defineRoom(1, {
   owner: '팀원 1',
-  title: '한여름 해변의 비밀',
-  concept: 'summer',          // 카드 태그에 표시: summer=여름, winter=겨울, abroad=해외, cyber=SF
-  type: '2D',                // '2D' | '3D'
-  level: 2,                   // 난이도 1~5
-  color: '#fbbf24',           // 대표 색
-  art: 'linear-gradient(180deg,#38bdf8,#fde68a)',   // 카드 배경
-  bg: 'linear-gradient(180deg,#0e7490,#164e63 60%,#a16207)',   // 게임 화면 배경
-  icon: '🏖️', deco: ['☀️', '🐚', '🌴'],
-  clues: ['🐚', '🍉', '🦀', '🕶️'],     // 데모 퍼즐 단서 (내 게임을 연결하면 안 씀)
-  url: '',                        // 내 게임 주소. 예) 'rooms/room1/game/index.html'  (비우면 데모 퍼즐)
-  tease: '조개 속에서 누군가 나를 불렀다',
+  title: '프로토콜 제로-데이',
+  concept: 'cyber',           // 카드 태그에 표시: summer=여름, winter=겨울, abroad=해외, cyber=SF
+  type: '2D',                 // '2D' | '3D'
+  level: 4,                   // 난이도 1~5
+  color: '#38bdf8',           // 대표 색 (사이버 시안)
+  art: 'linear-gradient(160deg,#0f172a,#1e3a5f 55%,#0ea5e9)',
+  bg: 'linear-gradient(180deg,#050814,#0b132b 60%,#020617)',
+  icon: '💻', deco: ['🔍', '🔦', '🖥️'],
+  clues: ['🗑️', '📱', '🔦', '🖥️'],
+  url: 'rooms/room1/game/index.html',
+  tease: '조작된 알리바이, UV 빛 아래 드러나는 진범의 흔적',
 });

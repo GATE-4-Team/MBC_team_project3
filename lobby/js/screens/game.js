@@ -6,7 +6,7 @@ async function enterRoom(i) {
   const r = ROOMS[i]; SFX.select(); fxOpen();
   if (settings.anim === 'short') await r.enter(r);
   else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, '그날, 나는 아무것도 몰랐다.'], keep: true });
-  await lockIn(r);
+  // await lockIn(r);
   startGame(i);
   show('scr-game'); await wait(250); fxClose(); busy = false;
 }
