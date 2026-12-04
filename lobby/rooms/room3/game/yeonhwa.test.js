@@ -270,4 +270,22 @@ assert.ok(!Y.reply(H, '힌트').hint);   // 마지막 힌트를 다시 받으면
   assert.match(say1({ stage: 'truth', items: { jokbo: 1 } }, '족보에 누구 이름 지워졌어?').x, /문질러/);
   assert.match(say1({ stage: 'page2' }, '쇠 자로 끝나는 이름').x, /쇠 올림/); assert.match(say1({ stage: 'page2' }, '돌쇠 말고 누구 있어?').x, /아니라면/); assert.match(say1({ stage: 'open' }, '밖으로 나갈게').x, /나갈 수/);
 }
+/* ---------- 8차 검수 (200회) ---------- */
+{ const st = (o) => Object.assign(Y.newState(), { items: { note: 1 }, lit: true }, o), say1 = (o, m) => { const s = st(o); return { s, r: Y.reply(s, m), x: txt(Y.reply(st(o), m)) }; };
+  // 1. "돌쇠 오라버니"도 정답
+  assert.strictEqual(say1({ stage: 'page2' }, '돌쇠 오라버니').r.event, 'end');
+  // 2·3. 이름이 들어 있어도 마음·사연을 물으면 가지 않음, 마지막 장의 "네가 우물에 있어"도
+  [['돌쇠 좋아했어?', /가슴이 저릴까/], ['돌쇠는 어떻게 됐어?', /돌쇠/], ['어멈 용서해', /미워할 수가/], ['우물에서 무슨 일 있었어?', /아득/], ['어멈은 왜 거짓말했어?', /어멈/]].forEach(([m, re]) => {
+    const { s, x } = say1({ stage: 'truth' }, m); assert.match(x, re, m); assert.strictEqual(s.at, 'byeol', m); });
+  assert.strictEqual(say1({ stage: 'truth' }, '어멈한테 가 봐').s.at, 'kitchen'); assert.strictEqual(say1({ stage: 'truth' }, '왜 사당 안 가?').s.at, 'byeol');   // 가자는 말은 그대로 감 (사당은 겁부터)
+  { const { s, x } = say1({ stage: 'page' }, '네가 우물에 있어'); assert.match(x, /쪽지 첫머리/); assert.strictEqual(s.at, 'byeol'); }
+  // 4. "들었대"도 묻기
+  { const { s, x } = say1({ stage: 'open' }, '박 서방은 뭘 들었대?'); assert.ok(s.asked.park); assert.match(x, /기왓장/); }
+  // 5. 포도청은 자기소개로 새지 않음
+  assert.match(say1({ stage: 'open' }, '포도청 나리는 누구야?').x, /술 한 잔/);
+  // 6·7. 창백·젖은 머리는 비 맞은 이야기, 지도는 열린 문으로
+  ['창백해 보여', '머리 왜 젖었어?', '추워?'].forEach((m) => assert.match(say1({ stage: 'open' }, m).x, /젖어 있었는지/, m));
+  assert.match(say1({ stage: 'page2' }, '창백해 보여').x, /우물물/);
+  assert.match(say1({ stage: 'open' }, '지도 보여 줘').x, /열린 문/); assert.match(say1({}, '지도 있어?').x, /지도는 없소/);
+}
 console.log('yeonhwa OK');
