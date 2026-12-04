@@ -18,3 +18,4 @@
 .r3-rain.go { background: rgba(6,3,2,1); }
 .r3-rain.dim { filter: brightness(0); }   /* 글자까지 어둠에 묻힘 */
 .r3-rain.out { opacity: 0; }
+.film .r3-rain { position: absolute; z-index: 32; }   /* 실패 결말 영상 안: 장면 위, 색조(33)·암전 커튼(38)·자막(41) 아래 */
