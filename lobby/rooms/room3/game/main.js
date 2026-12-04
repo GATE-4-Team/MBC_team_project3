@@ -6,7 +6,7 @@ const lobbySettings = () => { try { return JSON.parse(localStorage.getItem('esc_
 const saveKey = (() => { try { const f = window.frameElement; if (!f) return null; f.dataset.r3 ||= String(Date.now()); return `r3-save-${f.dataset.r3}`; } catch { return null; } })();
 const saved = (() => { try { const v = saveKey && JSON.parse(sessionStorage.getItem(saveKey)); return v?.S?.stage === 'done' ? null : v; } catch { return null; } })();   // 끝난 판은 이어 가지 않음
 const S = Object.assign(newState(), saved?.S);
-let bookSeen = saved?.bookSeen || 'locked', bagSeen = saved?.bagSeen || 0;
+let bookSeen = saved?.bookSeen || 'locked', bagSeen = saved?.bagSeen || 0, clueSeen = saved?.clueSeen || '';
 const T0 = saved?.t0 || Date.now();   // 해시·자시·축시 시각도 이어 감
 const bagCount = () => Object.keys(S.items).length;
 
@@ -80,7 +80,7 @@ async function aiLines(lines, said, chat) {
     : { why: S.hazeWhy, place: S.at, said, recent };
   try {
     const r = await fetch('/ai/yeonhwa-haze', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(9000) });
+      body: JSON.stringify(body), signal: AbortSignal.timeout(4000) });
     const { line } = r.ok ? await r.json() : {};
     if (!line) return lines;
     return chat ? (S.miss % 3 ? [line] : [line, '막혔거든 "힌트"라고 하시오.']) : [line, ...lines.slice(1)];   // 대화: LLM은 맞장구만, 길 안내는 대본 힌트가 맡음
@@ -92,6 +92,7 @@ const CHIPS = {
   open: ['사람들한테 물어봐 줘', '다른 곳으로 가 줘', '힌트 줘'],
   truth: ['사랑채로 가 줘', '다른 곳으로 가 줘', '힌트 줘'],
   page: ['붉은 댕기는 누구 거야?', '넌 누구야?', '힌트 줘'],
+  pageSuni: ['그날 밤 사라진 사람은?', '넌 누구야?', '힌트 줘'],   // 족보 탁본·순이 쪽지를 덜 찾았을 때
   page2: ['그 쪽지, 누가 썼을까?', '힌트 줘'],
   done: [],
 };
@@ -111,17 +112,20 @@ function refresh() {
   if (dotOn && !$('bookDot').classList.contains('on')) pageTurn();
   $('bookDot').classList.toggle('on', dotOn);
   $('book').setAttribute('aria-label', dotOn ? '세책본 (새로 적힌 것이 있다)' : '세책본');   // 빨간 점을 화면 읽기에도 알림
+  const clueOn = S.stage !== 'done' && clueBody() !== clueSeen;   // 단서 창을 연 뒤로 새 단서가 생김
+  $('clueDot').classList.toggle('on', clueOn); $('clueBtn').setAttribute('aria-label', clueOn ? '모은 단서 보기 (새 단서가 있다)' : '모은 단서 보기');
+  $('who').textContent = S.ending === 'true' ? '연화 아씨' : '애기씨';   // 참 결말(두 빈칸 다 맞춤)이면 이름을 되찾음
   $('where').textContent = S.stage === 'done' ? '…'
     : `지금 위치: ${PLACES[S.at].name}${S.haze ? ' · (넋을 놓은 듯하다)' : S.fear ? ' · (떨고 있다)' : ''}`;
   const chipAt = [...$('chips').children].indexOf(document.activeElement);
   $('chips').innerHTML = '';
-  (S.haze ? ['아씨, 괜찮소?', '천천히 하시오'] : S.fear ? ['괜찮소, 곁에 있겠소', '무서우면 같이 갑시다'] : CHIPS[S.stage])
+  (S.haze ? ['아씨, 괜찮소?', '천천히 하시오'] : S.fear ? (S.fearAt === 'shrine' && S.stage === 'locked' ? ['쪽지의 위치가 거기를 말하는 거 같아', '아무 일 없을 거야, 걱정하지 마.'] : ['괜찮소, 곁에 있겠소', '무서우면 같이 갑시다']) : CHIPS[S.stage === 'page' && !(S.t1 && S.t2) ? 'pageSuni' : S.stage])
     .map((c) => (c === '사랑채로 가 줘' && S.sarangOk ? '우물가로 가 줘' : c)).forEach((c) => {   // 사랑채에 한 번 들어간 뒤엔 다음 갈 곳
     const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => send(c);
     $('chips').append(b);
   });
   if (chipAt >= 0) $('chips').children[Math.min(chipAt, $('chips').children.length - 1)]?.focus();   // 키보드로 누른 단추가 다시 그려져도 포커스를 잃지 않게
-  if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify({ S, bookSeen, bagSeen, t0: T0 })); } catch {}
+  if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify({ S, bookSeen, bagSeen, clueSeen, t0: T0 })); } catch {}
 }
 
 // 로비 상단 "힌트" 버튼 (room3/story.js 가 보냄) → 채팅에 "힌트 줘"를 보낸 것처럼
@@ -189,12 +193,47 @@ addEventListener('keydown', (e) => {
   else if (!$('place').hidden) hidePlace();
 });
 $('panelX').onclick = closePanel;
+
+// 모은 단서: 지금까지 알아낸 것을 게임 상태(S)에서 뽑아 한 창에 정리 (따로 저장하지 않음)
+function clueBody() {
+  const sec = (title, list) => (list = list.filter(Boolean)).length ? `<h4>${title}</h4><ul>${list.map((l) => `<li>${l}</li>`).join('')}</ul>` : '';
+  const truth = reached(S, 'truth');
+  const html = sec('쪽지·현판', [
+    S.items.note && (!S.lit ? '<b>창틈의 빈 쪽지</b> — 아무 글씨도 없다. 불에 비춰 볼까?'
+      : S.stage === 'locked' ? '<b>창틈 쪽지</b> — "놋쇠 자물쇠 글자는 ▒당 현판 그대로"'
+      : '<b>창틈 쪽지</b> — "… 아씨께. 놋쇠 자물쇠 글자는 ▒당 현판 그대로 … ▒▒ 올림"'),
+    S.shrineOk && '<b>사당 현판</b> — 永慕堂 (영모당)',
+  ]) + sec('하인들의 증언', [
+    S.asked.dolsoe && '<b>머슴 돌쇠</b> — 해시에 순이가 보따리를 안고 부엌에서 나오는 걸 봤다.',
+    S.asked.eommeom && `<b>꽃순 어멈</b> — 해시 전에 잠들어 아무것도 모른다.${truth ? ' <em>(거짓이었다)</em>' : ''}`,
+    S.asked.park && '<b>문지기 박 서방</b> — 해시 끝 무렵 어멈이 등불도 없이 사랑채로 갔다. 자시엔 별당 자물쇠 풀리는 소리, 이어 뒷담에서 기왓장 떨어지는 소리.',
+  ]) + sec('밝혀낸 것', [
+    S.dSolved && '그날 밤 일을 시각대로 정리했다.',
+    truth && '<b>거짓을 말한 이</b> — 꽃순 어멈. 해시에 순이의 보따리를 보고, 사랑채로 가 진사에게 알렸다.',
+    S.lid ? '박 서방이 우물의 돌 뚜껑을 열었다.' : S.lidSeen && '<b>우물 돌 뚜껑</b> — 꿈쩍도 않는다. 장정 손이 필요하다.',
+    S.t1 && '<b>족보 탁본</b> — 긁혀 지워진 이름 하나가 떠올랐다.',
+    S.t2 && '<b>순이의 쪽지</b> — "우리 아씨 미안.. 나리가 아씨를 미.."',
+    reached(S, 'page') && '우물에서 <b>찢긴 마지막 장</b>과 <b>붉은 댕기</b>를 건졌다.',
+  ]);
+  const keys = Object.keys(S.items);
+  return html + (keys.length ? `<div class="bag"><span>가진 물건</span>${keys.map((k) => `<button class="item" data-item="${k}">${itemIcon(k)} ${itemName(k)}</button>`).join('')}</div>` : '');
+}
+function openClues() {
+  const body = clueBody(); clueSeen = body; refresh();
+  panel(`<div class="clues"><h3>📜 모은 단서</h3>${body || '<p class="mute">아직 모은 단서가 없다. 애기씨와 이야기하고, 방 안을 살펴보자.</p>'}</div>`);
+  document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => showItem(b.dataset.item, openClues));   // 물건 정보 → '← 단서로' 돌아옴
+}
+$('clueBtn').onclick = openClues;
 function shake() { if (lobbySettings().shake === false) return; $('room').classList.remove('shake'); void $('room').offsetWidth; $('room').classList.add('shake'); }
 const pick = (sel, key) => Object.fromEntries([...document.querySelectorAll(sel)].map((s) => [s.dataset[key], s.value]));
 
 // 돌쇠의 쪽지 (밥물로 써서 불에 비춰야 보임). 빗물에 번진 곳은 ▒
-const NOTE_HTML = `<div class="page note"><p>{연화} 아씨께</p><p>놋쇠 자물쇠 글자는 <i class="blot">▒</i>당 현판 그대로라 하옵니다.</p>
-  <p>자시에 뒷<i class="blot">▒</i>에서 기다리겠<i class="blot">▒▒</i>다.</p><p class="sign"><i class="blot">▒</i>쇠 올림</p></div>`;
+// 문이 열리면 쪽지 글씨가 몇 자 풀림 → 플레이어에게 알림 (단서 창에도 서명이 더해져 빨간 점이 켜짐)
+const noteClearer = () => { if (S.items.note && S.lit) bubble('(세책본 옆 쪽지의 번진 글씨 몇 자가 또렷해졌다.)', 'sys'); };
+// 처음(놋쇠 자물쇠를 열기 전)엔 이름·'아씨'를 번진 글씨로(검은 줄 아님) → 문이 열린 뒤엔 '아씨'가 드러나고, 이름은 단계마다 옅어짐(.nm). 서명(돌쇠)은 끝까지 번져 있음 — '…쇠'는 애기씨가 기억해 냄
+const noteHtml = () => { const first = S.stage === 'locked';
+  return `<div class="page note"><p>${first ? '<i class="blot">▒▒ ▒▒</i>' : '{연화} 아씨'}께</p><p>놋쇠 자물쇠 글자는 <i class="blot">▒</i>당 현판 그대로라 하옵니다.</p>
+  <p>자시에 뒷<i class="blot">▒</i>에서 기다리겠<i class="blot">▒▒</i>다.</p><p class="sign"><i class="blot">▒▒</i> 올림</p></div>`; };
 
 // 세책본: 단계마다 책장이 바뀌고, 시각 맞추기 / 거짓말한 이 짚기 / 증거 맞추기 / 빈칸 쓰기를 여기서 함
 function bookAct() {
@@ -236,8 +275,10 @@ function openBook() {
   if ($('nameForm')) $('nameForm').onsubmit = (e) => {
     e.preventDefault();
     if (cooling()) return;
-    if (checkName($('nameIn').value)) { closePanel(); sayEnd(onEvent(S, 'end')); }
-    else { shake(); cool($('nameForm').querySelector('button')); $('nameIn').value = ''; say(onEvent(S, 'wrongName')); }
+    const v = $('nameIn').value;
+    if (checkSuni(v)) { closePanel(); sayEnd(onEvent(S, 'suniEnd')); }   // 첫 결말
+    else if (checkName(v) && S.t1 && S.t2) { closePanel(); sayEnd(onEvent(S, 'end')); }   // 단서를 다 모았으면 두 번째 빈칸으로
+    else { shake(); cool($('nameForm').querySelector('button')); $('nameIn').value = ''; say(onEvent(S, checkName(v) ? 'end' : /돌쇠/.test(v) ? 'notDolsoe' : 'wrongName')); }   // 'end'는 단서가 모자라면 받지 않고 안내만
   };
   if ($('loverForm')) $('loverForm').onsubmit = (e) => {
     e.preventDefault();
@@ -264,23 +305,23 @@ function pickLiar(k, btn) {
 }
 
 // 가진 물건 자세히 보기
-function showItem(k) {
+function showItem(k, back = openBook) {
   const view = {
-    note: () => S.lit ? NOTE_HTML : '<h3>' + itemIcon('note') + ' 빈 쪽지</h3><p>아무 글씨도 없다. 빗물에 젖었는데도 종이가 이상하게 빳빳하다.</p>',
+    note: () => S.lit ? noteHtml() : '<h3>' + itemIcon('note') + ' 빈 쪽지</h3><p>아무 글씨도 없다. 빗물에 젖었는데도 종이가 이상하게 빳빳하다.</p>',
     jokbo: () => `<div class="page"><h3>윤씨 족보</h3><p class="text">장남 재문 · 차남 재학 · 장녀 서화\n막내딸 ${S.t1
-      ? '{연화} — <b class="red">집안의 수치로 이 이름을 지운다.</b>' : '<span class="scratch">(칼로 깊게 긁혀 있다)</span>'}</p></div>
+      ? '<b class="red">연화</b> — <b class="red">집안의 수치로 이 이름을 지운다.</b>' : '<span class="scratch">(칼로 깊게 긁혀 있다)</span>'}</p></div>
       ${S.t1 ? '' : '<button class="act" id="rub">서안의 먹으로 문질러 본다</button>'}`,
     suni: () => '<div class="page note"><p>우리 아씨 미안..</p><p>나리가 아씨를 미..</p></div><p>삐뚤빼뚤한 언문. 글을 다 배우지 못한 손이다. 끝이 급하게 끊겼다.</p>',
     honseo: () => '<h3>' + itemIcon('honseo') + ' 혼서지</h3><p>한양 권씨 댁과의 혼인 문서. 혼례 날짜는 바로 열흘 뒤다.</p>',
     diary: () => `<h3>${itemIcon('diary')} 진사의 일기</h3><p>"…그 아이 이름을 다시는 입에 올리지 말라 일렀다."</p>${S.items.rope ? '<p class="margin">"내 손이 그 아이를 놓쳤다. 줄은 끊어졌고, 나는 등롱을 껐다."</p>' : '<p>마지막 장은 먹이 번져 있다.</p>'}`,
     piece: () => '<h3>' + itemIcon('piece') + ' 댕기 조각</h3><p>붉은 비단 조각. 끝이 거칠게 뜯겨 있다.</p>',
-    rope: () => '<h3>' + itemIcon('rope') + ' 두레박 줄</h3><p>끊어진 두레박 줄. 끝이 아직 젖어 있다.</p>',
+    rope: () => '<h3>' + itemIcon('rope') + ' 두레박 줄</h3><p>끊겨 나간 두레박 줄 한 토막. 끝이 아직 젖어 있다.</p>',
     page: () => '<img class="itemimg" src="img/page-torn.png" alt="" onerror="this.remove()"><h3>찢긴 마지막 장</h3><p>글자가 반쯤 번졌다. 나머지는 세책본에.</p>',
     daenggi: () => '<img class="itemimg" src="img/daenggi.png" alt="" onerror="this.remove()"><h3>붉은 댕기</h3><p>{연화} 아씨의 댕기. 끝이 뜯겨 나갔다.</p>',
   }[k];
-  panel(`${nameHtml(view())}<button class="act" id="backBook">← 세책본으로</button>`);
-  $('backBook').onclick = openBook;
-  if ($('rub')) $('rub').onclick = () => { say(onEvent(S, 'rubbed')); showItem('jokbo'); };
+  panel(`${nameHtml(view())}<button class="act" id="backBook">${back === openClues ? '← 단서로' : '← 세책본으로'}</button>`);
+  $('backBook').onclick = back;
+  if ($('rub')) $('rub').onclick = () => { say(onEvent(S, 'rubbed')); showItem('jokbo', back); };
 }
 
 // 창호지 문: 글자 자물쇠 세 고리
@@ -308,7 +349,7 @@ $('door').onclick = () => {
   });
   $('tryLock').onclick = () => {
     if (cooling()) return;
-    if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); say(onEvent(S, 'unlock')); refresh(); }
+    if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); say(onEvent(S, 'unlock'), noteClearer); refresh(); }
     else { shake(); cool($('tryLock')); say(onEvent(S, 'lockFail')); }
   };
 };
@@ -328,7 +369,7 @@ $('lamp').onclick = () => {
   panel(`<h3>등잔</h3><p>바람 한 점 없는데 불꽃이 자꾸 흔들린다. 기름이 반쯤 남았다.</p><p class="mute">${$('time').textContent}</p>
     ${can ? '<button class="act" id="lightNote">쪽지를 불빛에 비춰 본다</button>' : ''}`);
   if (can) $('lightNote').onclick = () => {
-    panel(`<p>불빛에 가까이 대자, 누런 글자가 천천히 떠올랐다.</p>${nameHtml(NOTE_HTML)}`);
+    panel(`<p>불빛에 가까이 대자, 누런 글자가 천천히 떠올랐다.</p>${nameHtml(noteHtml())}`);
     say(onEvent(S, 'lit'));
   };
 };
