@@ -28,13 +28,13 @@ assert.match(txt(say('사당에서 물어봐')), /물어볼 사람이 없소/);
 assert.strictEqual(Y.phase(S), 'open-ask');
 const park = txt(say('대문간 박 서방한테 물어봐')); assert.strictEqual(Y.phase(S), 'open-d');
 assert.match(park, /해시.*사랑채 쪽으로/); assert.match(park, /자시.*자물쇠.*기왓장/);   // 시각 카드 4장 중 3장의 단서가 여기서 나옴
-assert.match(txt(say('끝순 어멈이 거짓말한 거야')), /시각을 적는 칸/); assert.strictEqual(S.stage, 'open');   // 시각부터
+assert.match(txt(say('꽃순 어멈이 거짓말한 거야')), /시각을 적는 칸/); assert.strictEqual(S.stage, 'open');   // 시각부터
 assert.ok(!Y.checkTimes({ bottari: 'hae', eommeom: 'ja', latch: 'ja', tile: 'ja' }));
 assert.ok(Y.checkTimes({ bottari: 'hae', eommeom: 'hae', latch: 'ja', tile: 'ja' }));
 Y.onEvent(S, 'dOk'); assert.strictEqual(Y.phase(S), 'open-liar');
 assert.match(txt(say('돌쇠가 거짓말했어')), /거짓을 말하지 않았소/); assert.strictEqual(S.stage, 'open');
-const def = say('끝순 어멈이 거짓말한 거야'); assert.ok(!def.event); assert.match(txt(def), /젖 먹여/); assert.strictEqual(S.stage, 'open');   // 2장 방해: 처음엔 어멈을 감쌈
-assert.strictEqual(say('끝순 어멈이 거짓말한 거야').event, 'truth'); assert.strictEqual(S.stage, 'truth');
+const def = say('꽃순 어멈이 거짓말한 거야'); assert.ok(!def.event); assert.match(txt(def), /젖 먹여/); assert.strictEqual(S.stage, 'open');   // 2장 방해: 처음엔 어멈을 감쌈
+assert.strictEqual(say('꽃순 어멈이 거짓말한 거야').event, 'truth'); assert.strictEqual(S.stage, 'truth');
 
 // 3. 사랑채: 무서워함 → 두 번 달래면 들어감 → 물건 → 맞추기 → 줄
 assert.match(txt(say('사랑채로 가 줘')), /무섭소/); assert.notStrictEqual(S.at, 'sarang');
@@ -180,7 +180,7 @@ assert.ok(!Y.reply(H, '힌트').hint);   // 마지막 힌트를 다시 받으면
 /* ---------- 6차 검토 (100회) ---------- */
 { const st = (o) => Object.assign(Y.newState(), { items: { note: 1 }, lit: true }, o), say1 = (o, m) => { const s = st(o); return { s, r: Y.reply(s, m), x: txt(Y.reply(st(o), m)) }; };
   // 사람을 물으면 가지 않고 알려 줌
-  [['순이가 누구야?', /몸종/], ['돌쇠가 누구야?', /머슴/], ['끝순 어멈은 누구야?', /젖 먹여/], ['박 서방은 어떤 사람이야?', /대문/]].forEach(([m, re]) => {
+  [['순이가 누구야?', /몸종/], ['돌쇠가 누구야?', /머슴/], ['꽃순 어멈은 누구야?', /젖 먹여/], ['박 서방은 어떤 사람이야?', /대문/]].forEach(([m, re]) => {
     const { s, x } = say1({ stage: 'open' }, m); assert.match(x, re, m); assert.strictEqual(s.at, 'byeol', m); });
   assert.match(say1({ stage: 'page2' }, '▒쇠가 누구야?').x, /쇠 올림/);
   // 우물에서 직접 밀어 본 뒤엔 박 서방에게 부탁 가능
@@ -244,7 +244,7 @@ assert.ok(!Y.reply(H, '힌트').hint);   // 마지막 힌트를 다시 받으면
   assert.match(say1({ stage: 'open' }, '같이 가자').x, /함께 갈 순 없으니/); assert.strictEqual(say1({ stage: 'open' }, '같이 부엌 가자').s.at, 'kitchen');
   assert.ok(say1({ fear: 1, fearAt: 'shrine' }, '같이 가자').s.shrineOk);
   assert.match(say1({ stage: 'open' }, '시각 칸 어디 있어?').x, /세책본/);
-  { const { s, x } = say1({ stage: 'open' }, '부엌에 누구 있어?'); assert.match(x, /끝순 어멈/); assert.strictEqual(s.at, 'byeol'); }
+  { const { s, x } = say1({ stage: 'open' }, '부엌에 누구 있어?'); assert.match(x, /꽃순 어멈/); assert.strictEqual(s.at, 'byeol'); }
   assert.notStrictEqual(say1({ stage: 'page' }, '연화라고 하지 마').s.stage, 'done'); assert.notStrictEqual(say1({ stage: 'page2' }, '돌쇠라고는 안 해').s.stage, 'done');
   assert.strictEqual(say1({ stage: 'page' }, '연화라고 써').s.stage, 'done'); assert.strictEqual(say1({ stage: 'page2' }, '돌쇠라고 써').s.stage, 'done');
   assert.match(say1({}, '마지막 글자가 당이야').x, /자물쇠/);

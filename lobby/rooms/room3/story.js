@@ -20,7 +20,7 @@ const r3Well = () => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}place-we
 // 결말 마지막 아침: 보통 = 비 맺힌 창·덮인 세책본 / 트루 = 비 갠 아침·새 마지막 장·붉은 댕기
 const r3Morning = (img = 'end-morning') => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}${img}.jpg) center/cover,#2a1d12`);
 // 대여 장부: 맨 아래 줄들이 먹으로 지워져 있고, 그 아래 빈 줄 하나
-const r3Ledger = () => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>김 서방 · 이 생원 댁 · 박 소저 · 최 도령<br>'
+const r3Ledger = () => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>이동형 · 김문성 · 김산일 · 김윤석 · 박이레<br>'
   + '<span style="background:#1a1a1a">　　　　</span> · <span style="background:#1a1a1a">　　　　　</span> · <span style="background:#1a1a1a">　　　</span><br><br>__________');
 // 실패 결말: 어둠 속 화면 가운데에 떠오르는 세책본 (보통 결말 그림에서 책만 가운데로 잘라 가장자리를 어둠에 녹임)
 const r3DarkBook = (hidden) => D(0, 0, -200, 800, 450, `background:url(${R3_IMG}end-morning.jpg) -136px -162px/1005px 517px no-repeat;`
@@ -83,7 +83,7 @@ const R3_TRUE = [
 ];
 
 // 실패 결말: 책의 결말을 알아내지 못해 갇힌 독자들의 원념이 글자비로 내림 → 암전 속 가운데 한 줄 → 그 자리에 세책본 → 헌책방 주인
-const R3_GRUDGE = ['너도 알아내지 못했구나.', '우리랑 같이 여기 있자.', '다음 사람은 알아내야 할 텐데…',   // 0번은 붉은 노이즈 문구
+const R3_GRUDGE = ['너도 알아내지 못했구나.', '우리랑 같이 여기 있자.', '다음 사람은… 알아낼 수 있을까.',   // 0번은 붉은 노이즈 문구
   '마지막 장은 끝내 아무도 찾지 못했어.', '이름을 잃은 건 너 하나가 아니야.', '책이 끝나야 문이 열려.'];
 const r3RainIn = (w, F) => { const cv = r3Rain(F, R3_GRUDGE); raf2().then(() => cv.classList.add('go')); };   // r3Rain 은 enter.js (입장 글자비와 같음)
 const r3RainDim = (w, F) => F.querySelector('.r3-rain')?.classList.add('dim');
@@ -92,15 +92,15 @@ const R3_FAIL = [
   { dur: 9000, amb: 'wind', tint: 'rgba(90,0,0,.22)', layers: r3Room({ locked: true }),
     cam: [{ z: -80 }, { z: 240, rz: 3 }], ease: 'ease-in',
     cues: [[0, r3RainIn], [200, C.sfx('whisper')], [3200, C.sfx('heart')], [6000, r3RainDim], [6200, C.sfx('heart')]],   // 뒤가 까매지고(5초) 끝무렵 글자도 어둠에 묻힘
-    subs: [['???', '너도 알아내지 못했구나.'], ['???', '우리랑 같이 여기 있자.'], ['???', '다음 사람은 알아내야 할 텐데…']] },
+    subs: [['???', '너도 알아내지 못했구나.'], ['???', '우리랑 같이 여기 있자.'], ['???', '다음 사람은… 알아낼 수 있을까.']] },
   { dur: 5200, in: 'cut', out: 'hold', amb: null, bg: '#000', cam: [{ z: 0 }, { z: 60 }],
     layers: [D(0, 0, -200, 1000, 240, 'display:grid;place-items:center;text-align:center;color:#e8dcc4;font:600 38px/1.9 "Noto Serif KR","Batang",serif;letter-spacing:.06em;text-shadow:0 0 22px rgba(185,28,28,.55);opacity:0',
-      { id: 'r3vow', html: '나(우리)는 다음 독자가 올 때까지<br>이곳에 갇혀 있어야만 한다…' })],
+      { id: 'r3vow', html: '나는… 아니, 우리는<br>다음에 이 책을 펼칠 이가 올 때까지<br>이곳에 갇혀 있어야 한다…' })],
     cues: [[0, r3RainOff], [0, C.anim('r3vow', [{ opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 1800 })], [3600, fadeOut('r3vow', 1600)]] },
   { dur: 2600, in: 'cut', out: 'hold', bg: '#000', layers: [r3DarkBook(true)], cam: [{ z: 0 }],   // 문구가 사라진 자리에 세책본이 떠오름
     cues: [[200, C.anim('r3bk', [{ opacity: 0 }, { opacity: 1 }], { duration: 2400 })]] },
-  { dur: 5000, in: 'cut', bg: '#000', layers: [r3DarkBook()], cam: [{ z: 0 }, { z: 120 }], cues: [[2600, C.sfx('whisper')]],
-    subs: [['헌책방 주인', '이번에도 완결을 짓지 못했군요…']] },
+  { dur: 8000, in: 'cut', bg: '#000', layers: [r3DarkBook()], cam: [{ z: 0 }, { z: 160 }], cues: [[4400, C.sfx('whisper')]],
+    subs: [['헌책방 주인', '이번에도 끝을 맺지 못했구려…'], ['헌책방 주인', '다음 손님은…\n부디 진실을 밝혀낼 수 있기를.']] },
 ];
 
 // 게임(iframe)이 클리어 직전에 어느 결말인지 알려 줌 → 탈출 영상이 그 결말로 나옴
