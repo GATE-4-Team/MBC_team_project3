@@ -244,6 +244,19 @@ const SPOTS = {
 // 이미 다 살펴본 자리 (물건을 가져갔거나 증언을 들음) → 화면에서 빛나지 않게. 박 서방은 뚜껑 부탁이 남아 있어 빼 둠
 const spotDone = (S, k) => ({ inner: !!S.items.jokbo, desk: !!S.items.honseo, tile: S.t2, well: reached(S, 'page'),
   dolsoe: !!S.asked.dolsoe, eommeom: !!S.asked.eommeom })[k] || false;
+/* 열린 문 → 고택 지도 (img/map.webp) 위 장소 자리. at: 지도 기준 % [left, top, width, height]
+   누르면 채팅에 goLine 을 보낸 것과 똑같이 처리됨 (사당 머뭇거림, 우물·사랑채 막힘도 그대로) */
+const MAP_SPOTS = {
+  byeol:  [4, 13, 32, 28],    // 왼쪽 위 연못 낀 별당
+  shrine: [39, 6, 22, 25],    // 위 가운데 돌계단 위 사당
+  wall:   [65, 8, 34, 12],    // 오른쪽 위 기와 떨어진 뒷담
+  sarang: [64, 22, 35, 42],   // 오른쪽 큰 사랑채
+  well:   [41, 42, 17, 14],   // 마당 가운데 우물
+  kitchen:[2, 41, 35, 30],    // 왼쪽 굴뚝·장독 부엌
+  gate:   [40, 66, 20, 26],   // 아래 가운데 대문
+  haeng:  [60, 70, 39, 20],   // 대문 옆 길게 늘어선 행랑채
+};
+const goLine = (k) => `${PLACES[k].name}${PLACES[k].ro} 가 줘`;
 const viewable = (S) => !!SPOTS[S.at] && S.stage !== 'locked' && S.stage !== 'done';
 // 대문간 박 서방에게 우물 뚜껑을 부탁 (채팅·그림 짚기 둘 다)
 function openLid(S) {
@@ -513,5 +526,5 @@ function reply(S, raw) {
   return { lines: [fb[S.miss++ % fb.length]], chat: true };   // chat: 못 알아들은 말 → main.js 가 LLM 대답으로 바꿀 수 있음
 }
 
-if (typeof module !== 'undefined') module.exports = { PLACES, SPOTS, inspect, viewable, spotDone, accuse, LOCK, LOCK_RINGS, SUSPECTS, LIAR, D_CARDS, EVIDENCE, ITEMS, BOOK, OPENING,
+if (typeof module !== 'undefined') module.exports = { PLACES, SPOTS, MAP_SPOTS, goLine, inspect, viewable, spotDone, accuse, LOCK, LOCK_RINGS, SUSPECTS, LIAR, D_CARDS, EVIDENCE, ITEMS, BOOK, OPENING,
   newState, reply, onEvent, phase, nameLv, checkLock, checkName, checkLover, checkTimes, checkMatch };

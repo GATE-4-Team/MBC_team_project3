@@ -14,11 +14,11 @@ const r3Room = (o = {}) => [
 ];
 const r3Ghost = () => D(0, R3_H * 0.095, -590, R3_H * 0.262, R3_H * 0.342,
   `background:url(${R3_IMG}yeonhwa-ghost.png) center bottom/contain no-repeat`, { id: 'r3yh', cls: 'ghost' });
-const r3Desk = (book = 'open') => book === 'open'
-  ? D(0, 90, -700, 1000, 544, `background:url(${R3_IMG}desk-book.png) center/contain no-repeat`)
-  : D(0, 220, -700, 900, 160, 'background:linear-gradient(#5a3d22,#3a2614)');
+const r3Desk = () => D(0, 90, -700, 1000, 544, `background:url(${R3_IMG}desk-book.png) center/contain no-repeat`);
 const r3Paper = (html) => D(0, 0, -250, 620, 420, '', { cls: 'paper', html });
 const r3Well = () => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}place-well-open.jpg) center/cover,#0b0f18`);
+// 결말 마지막 아침: 보통 = 비 맺힌 창·덮인 세책본 / 트루 = 비 갠 아침·새 마지막 장·붉은 댕기
+const r3Morning = (img = 'end-morning') => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}${img}.jpg) center/cover,#2a1d12`);
 // 대여 장부: 맨 아래 줄들이 먹으로 지워져 있음 (inked = 마지막 빈 줄까지 지워짐)
 const r3Ledger = (inked) => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>김 서방 · 이 생원 댁 · 박 소저 · 최 도령<br>'
   + '<span style="background:#1a1a1a">　　　　</span> · <span style="background:#1a1a1a">　　　　　</span> · <span style="background:#1a1a1a">　　　</span><br><br>'
@@ -53,9 +53,9 @@ const R3_CLEAR = [
   { dur: 6500, out: 'white', tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()],
     cam: [{ z: -80 }, { z: 200 }], cues: [[4200, fadeOut('r3yh')]],
     subs: [['연화', '고맙소. 내 이름을 불러 주어서.'], ['연화', '그런데… 그날 밤의 일은, 아직 다 기억나지 않소.']] },
-  { dur: 7000, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.12)',
-    layers: [r3Desk('closed'), E('📕', 0, 120, -700, 120)], cam: [{ z: 0 }, { z: 200 }],
-    subs: [['', '(눈을 뜨니 아침이었다. 책은 덮여 있었다.)'], ['', '(마지막 장 맨 끝엔, 아직 비어 있는 한 줄이 남아 있었다.)'], ['헌책방 주인', '그 책… 아직 다 끝나지 않았을 거요.']] },
+  { dur: 7000, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.08)',
+    layers: [r3Morning()], cam: [{ z: -80, y: 0 }, { z: 160, y: 110 }],   // z=-80 에서 그림이 화면에 맞음 → 아래쪽 책으로 다가감 (자막에 안 가리게)
+    subs: [['', '(눈을 뜨니 아침이었다. 책은 덮여 있었다.)'], ['', '(마지막 장 맨 끝엔, 아직 비어 있는 한 줄이 남아 있었다.)'], ['', '(책을 집어 들자, 책장 사이에서 접힌 쪽지 한 장이 툭 떨어졌다.)'], ['쪽지', '아직 이야기가 제대로 끝나질 않았어…']] },
 ];
 
 // 트루 결말: 그날 밤의 진짜 일 (연모한 이 = 돌쇠, 아버지와의 실랑이)
@@ -75,8 +75,8 @@ const R3_TRUE = [
     layers: [r3Well(), E('🧍', 320, 60, -560, 220, { style: 'filter:brightness(0) blur(1px);opacity:.75' })],
     cam: [{ z: 0 }, { z: 220 }],
     subs: [['', '(뒷담 밖, 빗속에 오래 서 있던 그림자 하나.)'], ['연화', '…기다렸소?']] },
-  { dur: 7500, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.14)',
-    layers: [r3Desk('closed'), E('📕', 0, 120, -700, 120)], cam: [{ z: 0 }, { z: 200 }],
+  { dur: 7500, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.08)',
+    layers: [r3Morning('end-true')], cam: [{ z: -80, y: 40 }, { z: 160, y: 210 }],   // 이 그림은 책이 더 아래 → 더 내려가야 새 마지막 장이 자막에 안 가림
     subs: [['', '(눈을 뜨니 아침이었다. 비가 그쳐 있었다.)'], ['', '(찢겨 나갔던 자리엔, 못 보던 마지막 장이 끼워져 있었다.)'], ['헌책방 주인', '할머니가 그러셨소. 언젠가 누가 이 책을 끝내 줄 거라고. …어멈이 하지 못한 말을.']] },
 ];
 

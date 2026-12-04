@@ -96,6 +96,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .panel h3 { margin: 0 0 8px; color: #fca5a5; font-size: 16px; }
 .panel p { margin: 6px 0; line-height: 1.6; }
 .panel .x { position: absolute; top: 8px; right: 10px; z-index: 1; border: 0; background: none; font-size: 16px; color: var(--mute); }
+/* 열린 문 → 고택 지도 (그림 1200×904). 자리 % 는 yeonhwa.js MAP_SPOTS */
+.map { position: relative; aspect-ratio: 1200 / 904; margin: 8px 0 4px; }   /* 바깥은 투명(찢긴 종이 모양) → 패널 바탕이 비침 */
+.map img { display: block; width: 100%; height: 100%; filter: brightness(.85) sepia(.2); }
+.mspot { position: absolute; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 3px; border: 1px dashed transparent; border-radius: 8px; background: none; cursor: pointer; transition: background .25s, border-color .25s; }
+.mspot span { padding: 1px 7px; border-radius: 99px; background: rgba(13,9,6,.72); color: #fde6c8; font-size: 12px; white-space: nowrap; }
+.mspot:hover, .mspot:focus-visible { border-color: rgba(255,214,150,.6); background: rgba(255,214,150,.14); outline: none; }
+.mspot.here span { color: #fca5a5; box-shadow: 0 0 0 1px rgba(220,38,38,.6); }
 .shot { display: block; width: 100%; height: 150px; object-fit: cover; object-position: 50% 62%; border-radius: 8px; margin-bottom: 10px; }
 .page { padding: 14px 16px; border-radius: 6px; background: linear-gradient(rgba(239,229,207,.55), rgba(224,209,174,.6)), url(img/hanji.jpg) center/cover, linear-gradient(#efe5cf, #e0d1ae);   /* 한지 결 (그림이 없으면 단색) */ color: #2a1d10; font-family: "Noto Serif KR", "Batang", serif; }
 .page h3 { color: #7f1d1d; }

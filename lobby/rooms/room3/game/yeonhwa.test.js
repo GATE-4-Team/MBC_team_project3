@@ -101,6 +101,14 @@ Object.entries(Y.SPOTS).forEach(([place, spots]) => spots.forEach((sp) => {
   const Z = Y.newState(); Object.assign(Z, { stage: 'truth', at: place, sarangOk: true });
   assert.ok(Y.inspect(Z, sp.k).lines.length, place + sp.k);
 }));
+// 고택 지도: 모든 장소에 자리가 있고, 누르면(=goLine 을 채팅에 보냄) 그곳으로 감. 막힌 곳은 채팅과 똑같이 막힘
+assert.deepStrictEqual(Object.keys(Y.MAP_SPOTS).sort(), Object.keys(Y.PLACES).sort());
+Object.entries(Y.MAP_SPOTS).forEach(([k, at]) => {
+  assert.ok(at[0] + at[2] <= 100 && at[1] + at[3] <= 100, 'map ' + k);
+  const M = Y.newState(); Object.assign(M, { stage: 'truth', at: k === 'byeol' ? 'kitchen' : 'byeol', shrineOk: true, sarangOk: true });
+  Y.reply(M, Y.goLine(k)); assert.strictEqual(M.at, k, 'map ' + k);
+});
+{ const M = Y.newState(); M.stage = 'open'; Y.reply(M, Y.goLine('well')); assert.strictEqual(M.at, 'byeol'); }   // 2장엔 우물가에 안 감
 // 우물 뚜껑을 본 뒤 박 서방을 짚으면 열어 달라 청함
 const Q = Y.newState(); Object.assign(Q, { stage: 'truth', at: 'gate' });
 assert.doesNotMatch(Y.inspect(Q, 'park').lines.join(' '), /뚜껑/);

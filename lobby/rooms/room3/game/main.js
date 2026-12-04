@@ -285,8 +285,18 @@ function showItem(k) {
 
 // 창호지 문: 글자 자물쇠 세 고리
 const ringAt = [0, 0, 0];
+// 열린 문: 고택 지도. 장소를 누르면 채팅에 "○○로 가 줘"를 보낸 것과 같음 (타이핑 이동도 그대로)
+const mapHtml = () => `<div class="map"><img src="img/map.webp" alt="" onerror="this.remove()">${Object.entries(MAP_SPOTS).map(([k, [l, t, w, h]]) =>
+  `<button class="mspot${k === S.at ? ' here' : ''}" data-go="${k}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%"><span>${PLACES[k].name}${k === S.at ? ' · 애기씨' : ''}</span></button>`).join('')}</div>`;
 $('door').onclick = () => {
-  if (S.stage !== 'locked') return panel('<img class="shot" src="img/door-open.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문이 열려 있다. 마루엔 아무도 없다. 젖은 발자국만 찍혀 있다.</p>' + (S.at === 'byeol' ? '<p>…그런데 애기씨의 목소리는 바로 문 앞에서 들린다.</p>' : `<p>애기씨는 지금 ${PLACES[S.at].name}에 가 있다.</p>`));
+  if (S.stage !== 'locked') {
+    panel('<h3>창호지 문</h3>' + (S.at === 'byeol'
+      ? '<p>문이 열려 있다. 빗물에 젖은 마루 위, 애기씨가 문 바로 앞에 서서 나를 가만히 쳐다보고 있다.</p><p>비에 젖어서인지, 추워서인지… 애기씨의 얼굴은 핏기 하나 없이 창백하다. 젖은 머리칼 끝에서 물방울이 똑, 똑 떨어진다.</p>'
+      : `<p>문이 열려 있다. 애기씨가 서 있던 마루엔 젖은 발자국만 남았다.</p><p>애기씨는 지금 ${PLACES[S.at].name}에 가 있다. 창백하던 그 얼굴이 자꾸 눈에 밟힌다.</p>`)
+      + (S.stage === 'done' ? '' : `${mapHtml()}<p class="mute">문지방에 고택 지도가 떨어져 있다. 애기씨를 보낼 곳을 짚거나, 채팅으로 말해도 된다.</p>`));
+    document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { closePanel(); send(goLine(b.dataset.go)); });
+    return;
+  }
   panel(`<img class="shot" src="img/door.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문 너머에서 애기씨 목소리가 들리는데… 창호지엔 그림자 하나 비치지 않는다.</p>
     <p>문 안쪽에 놋쇠 글자 자물쇠가 걸려 있다. 애기씨 말로는 바깥에도 똑같은 것이 한 쌍으로 걸려 있어, 이쪽을 풀면 함께 풀린다고 한다.</p>
     <div class="lock"><img class="lockimg" src="img/door-lock.png" alt="" onerror="this.remove()">${LOCK_RINGS.map((ring, i) => `<div class="ring"><button class="rb" data-r="${i}" data-d="-1" aria-label="${i + 1}번째 고리 위로">▲</button>
