@@ -1,136 +1,100 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>프로토콜 제로-데이 — 천재 해커의 오피스텔</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프로토콜 제로-데이 — PROTOCOL ZERO-DAY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <style>
-    @keyframes screenShake {
-      0%, 100% { transform: translate(0, 0); }
-      20% { transform: translate(-6px, 4px); }
-      40% { transform: translate(6px, -4px); }
-      60% { transform: translate(-4px, -2px); }
-      80% { transform: translate(4px, 2px); }
-    }
-    .shake-effect { animation: screenShake 0.4s ease-in-out; }
-    .glitch-flash { box-shadow: inset 0 0 85px rgba(239, 68, 68, 0.85) !important; }
-    .timer-badge { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.55); color: #fca5a5; padding: 5px 10px; border-radius: 6px; font-family: monospace; font-weight: 700; font-size: 13px; }
-    .timer-badge.urgent { animation: pulseRed 1s infinite; background: rgba(239, 68, 68, 0.35); color: #fff; }
-    @keyframes pulseRed { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-
-    .pattern-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: 18px; justify-content: center; margin: 16px auto; user-select: none; }
-    .pattern-node { position: relative; width: 64px; height: 64px; border-radius: 50%; border: 2px solid #334155; background: #0f172a; color: #94a3b8; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s; }
-    .pattern-node.active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.25); color: #fff; box-shadow: 0 0 15px #38bdf8; transform: scale(1.08); }
-
-    .circuit-board { background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 14px; margin: 12px 0; }
-    .wire-line { height: 4px; background: #334155; transition: 0.3s; border-radius: 2px; }
-    .wire-line.live { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
-  </style>
 </head>
 <body>
-  <div id="app">
+  <div id="gameApp">
     <!-- 상단 HUD -->
-    <header class="hud">
-      <div class="hud-left">
-        <span class="scene-badge" id="sceneBadge">1F 남쪽 · 주 출입 보안문 &amp; 다락방 통로</span>
-        <span class="stage-badge" id="stageBadge">1막: 결백의 흔적</span>
+    <header id="topHud">
+      <div class="hud-group">
+        <span id="stageBadge" class="hud-pill stage">1막: 은신처 정밀 조사</span>
+        <span id="sceneBadge" class="hud-pill scene">1F · 남쪽 출입구</span>
       </div>
-      <div class="hud-right">
-        <span class="timer-badge" id="policeTimer">🚨 경찰 추적: 20:00</span>
-        <button class="hud-btn hidden" id="openOsBtn">🖥️ 다크웹 OS</button>
-        <button class="hud-btn hidden" id="uvToggleBtn">🟣 UV 손전등: OFF</button>
-        <button class="hud-btn" id="notesBtn">📋 단서 (<span id="noteCnt">0</span>)</button>
-        <button class="hud-btn" id="hintBtn">💡 힌트</button>
+
+      <div class="hud-group">
+        <div id="floorTabs" class="floor-tabs">
+          <button type="button" data-floor="f1" class="on">1F 오피스텔</button>
+          <button type="button" data-floor="f2" id="tabF2" class="hidden">2F 다락방</button>
+          <button type="button" data-floor="b1" id="tabB1" class="hidden">B1 지하 서버실</button>
+        </div>
+        <div id="compass" class="compass-tabs"></div>
+      </div>
+
+      <div class="hud-group">
+        <span id="policeTimer" class="hud-pill timer">🔍 수사 경과 00:00 | ⚠️ 경계 LV.0/7</span>
+        <button type="button" id="uvToggleBtn" class="btn-ghost hidden">🟣 UV 손전등: OFF</button>
+        <button type="button" id="openOsBtn" class="btn-primary">🎙️ 파트너 AI ZERO</button>
+        <button type="button" id="notesBtn" class="btn-ghost">📋 단서 (<span id="noteCnt">0</span>)</button>
+        <button type="button" id="hintBtn" class="btn-ghost">💡 힌트</button>
       </div>
     </header>
 
-    <!-- 메인 룸 뷰포트 -->
-    <main class="viewport" id="viewport">
-      <div class="scene-bg" id="sceneBg"></div>
-      <div id="doorLockOverlay" class="hidden" style="position:absolute;left:39%;top:18%;width:22%;height:62%;pointer-events:none;z-index:2;transition:opacity 0.4s ease;">
-        <svg viewBox="0 0 100 160" preserveAspectRatio="none" style="width:100%;height:100%;filter:drop-shadow(0 0 8px rgba(239,68,68,0.9))">
-          <line x1="8" y1="18" x2="92" y2="142" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
-          <line x1="92" y1="18" x2="8" y2="142" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
-          <rect x="14" y="68" width="72" height="22" rx="3" fill="rgba(15,23,42,0.88)" stroke="#ef4444" stroke-width="1.2" />
-          <text x="50" y="82" fill="#f87171" font-family="monospace" font-size="7.5" font-weight="bold" text-anchor="middle" letter-spacing="0.8">LOCKED</text>
-        </svg>
+    <!-- 메인 뷰포트 -->
+    <main id="viewport">
+      <div id="sceneBg" class="scene-bg"></div>
+
+      <!-- UV 손전등 오버레이 -->
+      <div id="uvLayer" class="uv-layer hidden">
+        <div id="uvBg" class="uv-bg"></div>
+        <div id="uvClues" class="uv-clues"></div>
       </div>
 
-      <!-- UV 공간 반전 레이어 -->
-      <div class="uv-layer hidden" id="uvLayer">
-        <div class="uv-bg" id="uvBg"></div>
-        <div class="uv-clues" id="uvClues"></div>
-      </div>
+      <!-- 핫스팟 레이어 -->
+      <div id="hotspots" class="hotspots-layer"></div>
 
-      <!-- 상단 플로팅 대사/상태 알림 -->
-      <div class="dialogue" id="dialogue">
-        <span class="speaker" id="speakerName">나</span>
-        <span class="line" id="dialogueLine">경찰이 들이닥치기 전에 재윤이의 결백을 증명할 단서를 찾아야 해.</span>
-      </div>
+      <!-- 잠금 오버레이 -->
+      <div id="doorLockOverlay" class="hidden"></div>
 
-      <!-- 클릭 가능한 오브젝트 핫스팟 -->
-      <div class="hotspots" id="hotspots"></div>
-
-      <!-- 방향 전환 & 뒤로가기 -->
-      <button class="nav-arrow nav-left" id="navLeft" aria-label="왼쪽으로 회전">◀</button>
-      <button class="nav-arrow nav-right" id="navRight" aria-label="오른쪽으로 회전">▶</button>
-      <button class="nav-back hidden" id="navBack">↩ 뒤로 나가기</button>
-
-      <!-- 하단 플로팅 아이콘 인벤토리 독 -->
-      <div class="inv-dock" id="invDock">
-        <div class="inv-hover-name hidden" id="invHoverName"></div>
-        <div class="inv-dock-inner">
-          <button class="inv-page-btn" id="invPrevBtn" aria-label="이전 아이템">◀</button>
-          <div class="inv-grid" id="invGrid"></div>
-          <button class="inv-page-btn" id="invNextBtn" aria-label="다음 아이템">▶</button>
-        </div>
-      </div>
+      <!-- 좌우 시점 전환 & 뒤로가기 버튼 -->
+      <button type="button" id="navLeft" class="nav-arrow left" title="이전 시점 (←)">◀</button>
+      <button type="button" id="navRight" class="nav-arrow right" title="다음 시점 (→)">▶</button>
+      <button type="button" id="navBack" class="nav-back hidden">↩ 나가기</button>
     </main>
 
-    <!-- 하단 층/방위 네비게이션 -->
-    <footer class="bottom-bar">
-      <div class="floor-tabs" id="floorTabs">
-        <button data-floor="f1" class="on">1F 오피스텔</button>
-        <button data-floor="f2" id="tabF2" class="hidden">2F 다락방</button>
-        <button data-floor="b1" id="tabB1" class="hidden">B1 서버실</button>
+    <!-- 하단 대사창 + 분리형 인벤토리 독 -->
+    <footer id="bottomDock">
+      <div id="dialogueBox">
+        <span id="speakerName" class="speaker-tag">나</span>
+        <p id="dialogueLine">주 출입 보안문이 잠겼다…</p>
       </div>
-      <div class="compass" id="compass"></div>
+
+      <div id="inventoryBar">
+        <div class="inv-tabs">
+          <button type="button" id="invTabTools" class="btn-primary">🧰 도구</button>
+          <button type="button" id="invTabEvidence" class="btn-ghost">⚖️ 증거품 (<span id="evBadgeCnt">0/4</span>)</button>
+        </div>
+
+        <div class="inv-slots-wrap">
+          <button type="button" id="invPrevBtn" class="inv-page-btn" title="이전 페이지">◀</button>
+          <div id="invGrid" class="inv-grid"></div>
+          <button type="button" id="invNextBtn" class="inv-page-btn" title="다음 페이지">▶</button>
+        </div>
+
+        <div id="invHoverName" class="inv-hover-name hidden"></div>
+      </div>
     </footer>
   </div>
 
-  <!-- 풀스크린 가상 다크웹 OS -->
-  <section class="darkweb-os hidden" id="darkwebOs">
-    <div class="os-bg" id="osBg"></div>
-    <div class="os-shell">
-      <div class="os-topbar">
-        <div class="os-brand">🕸️ DARKWEB FORENSIC OS v3.7 <span class="os-status" id="osStatus">SECURE TUNNEL ACTIVE</span></div>
-        <div class="os-apps" id="osApps">
-          <button data-app="messenger" class="on">💬 메신저 &amp; AI 심문</button>
-          <button data-app="finance">💳 금융 추적기</button>
-          <button data-app="cctv">📹 CCTV 타임머신</button>
-          <button data-app="sniffer">📡 패킷 스니퍼</button>
-        </div>
-        <button class="os-exit" id="osExitBtn">✕ 오피스텔로 복귀</button>
-      </div>
-      <div class="os-workspace" id="osWorkspace"></div>
-    </div>
-  </section>
-
-  <!-- 팝업 모달 -->
-  <div class="modal-backdrop hidden" id="modalBackdrop">
-    <div class="modal" id="modal">
+  <!-- 공통 모달 -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
       <div class="modal-head">
-        <h2 id="modalTitle">제목</h2>
-        <button class="modal-close" id="modalClose" aria-label="닫기">✕</button>
+        <div id="modalTitle" class="modal-title">조사</div>
+        <button type="button" id="modalClose" class="modal-close">✕</button>
       </div>
-      <div class="modal-body" id="modalBody"></div>
+      <div id="modalBody" class="modal-body"></div>
     </div>
   </div>
 
   <script src="items.js"></script>
   <script src="scenes.js"></script>
-  <script src="os.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
