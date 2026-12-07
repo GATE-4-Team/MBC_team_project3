@@ -13,6 +13,7 @@
 | `story-draft.md` | 이야기 설정표 (그날 밤의 진실, 퍼즐 목록) |
 | `epilogue-draft.md` | 후일담 뼈대 (설정표, 5단계, 끝 갈래 3가지, 나중에 붙일 AI 입출력) |
 | `image-prompts.md` | 그림 생성용 프롬프트 |
+| `img-draft/` | Kling 으로 만든 인물 그림 원본 시트(워터마크 지움)와 자른 얼굴, 대화창 미리 보기. 게임은 여기를 읽지 않음 |
 | `game/` | 게임 본체 |
 
 ## 게임 구조 (`game/`)
@@ -22,6 +23,7 @@
   - 장소 그림 속 누를 자리는 `SPOTS` (그림 기준 %)
 - `main.js` — 별당 화면, 세책본, 장소 그림, 대화창, 소리(WebAudio 로 즉석 생성: 비·천둥·발소리·책장)
 - `img/` — 처리한 그림 (원본 Kling 그림은 워터마크가 있어 올리지 않음)
+  - 대화창 얼굴 `face-*.png`: 연화는 표정 4가지(`calm`·`sad`·`surprised`·`dazed`)를 `main.js` 의 `moodOf` 가 대사 낱말로 고름. 돌쇠·꽃순 어멈은 증언 말풍선 머리에 나옴
 
 시험: `node lobby/rooms/room3/game/yeonhwa.test.js` → `yeonhwa OK`, `node lobby/rooms/room3/epilogue.test.js` → `epilogue OK`
 

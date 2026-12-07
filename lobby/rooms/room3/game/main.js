@@ -15,12 +15,30 @@ const bagCount = () => Object.keys(S.items).length;
 
 /* ---------- 대화 ---------- */
 let queue = Promise.resolve();
+// 아씨가 전해 주는 증언: 말풍선 머리에 그 사람 얼굴 (얼굴 그림이 있는 사람만)
+const WIT_FACE = [[/^돌쇠[가는]/, 'dolsoe', '돌쇠'], [/^(꽃순 )?어멈[이은]/, 'eomeom', '꽃순 어멈']];
+// 아씨 표정 (img/face-yeonhwa-○.png): 넋 놓음 > 놀람·의문 > 슬픔 > 평온
+// shortcut: 낱말로만 고름, 대사마다 표정을 정해 두고 싶으면 yeonhwa.js 대사에 표시를 달 것
+function moodOf(t) {
+  if (S.haze > 0) return 'dazed';
+  if (/…[^.。\n]*\?|어째서|무슨 뜻|설마|이상하|그럴 리/.test(t)) return 'surprised';   // "…사당이오?", "…집안의 수치?"
+  if (/미안|눈물|울며|울고|슬프|가엾|그리워|저리|아프|놓쳤|죽|잃/.test(t)) return 'sad';
+  return 'calm';
+}
 function bubble(text, who) {
   const d = document.createElement('div');
   d.className = `msg ${who}`;
   if (who.includes('typing')) d.setAttribute('aria-hidden', 'true');   // "…" 입력 중 표시는 화면 읽기가 매번 읽지 않게
   if (who === 'me') d.textContent = text;
   else text.split('{연화}').forEach((part, i) => { if (i) d.append(nameSpan()); d.append(part); });   // 아씨 대사 속 이름은 가림 표시로
+  if (who.startsWith('ai')) d.dataset.who = $('who').textContent;   // 말풍선 위 이름표 (CSS ::after)
+  if (who === 'ai') {   // 대사에 맞는 표정: 머리말 얼굴을 바꾸고, 말풍선 얼굴은 대화가 끊긴 뒤 첫 말이나 표정이 바뀐 말에만
+    const prev = $('log').lastElementChild, mood = d.dataset.face = moodOf(text);
+    if (!prev?.matches('.msg.ai[data-face]') || prev.dataset.face !== mood) d.classList.add('face');
+    const ava = $('ava'); if (ava) ava.src = `img/face-yeonhwa-${mood}.png`;   // 그림을 못 불러와 지워졌으면 이모지가 대신 보임
+  }
+  const w = who === 'ai' && WIT_FACE.find(([re]) => re.test(text));
+  if (w) d.insertAdjacentHTML('afterbegin', `<span class="wit"><img src="img/face-${w[1]}.png" alt="" onerror="this.remove()">${w[2]}의 말</span>`);
   $('log').append(d); $('log').scrollTop = $('log').scrollHeight;
   return d;
 }

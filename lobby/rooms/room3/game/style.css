@@ -188,6 +188,21 @@ body[data-nm="2"] .page .nm, body[data-nm="3"] .page .nm { color: #991b1b; }
 .msg.ai { align-self: flex-start; background: #241812; border: 1px solid rgba(220,38,38,.25); border-top-left-radius: 3px; font-family: "Noto Serif KR", "Batang", serif; }
 .msg.me { align-self: flex-end; background: rgba(239,229,207,.12); border: 1px solid rgba(239,229,207,.3); border-top-right-radius: 3px; }
 .msg.typing { color: var(--mute); letter-spacing: .2em; }
+/* 대화 대본: 아씨 말풍선 왼쪽에 얼굴, 위에 이름표. .face 는 main.js 가 대화가 끊긴 뒤 첫 말·표정이 바뀐 말에 붙임 */
+.msg.ai:not(.pic) { position: relative; margin-left: 46px; max-width: calc(94% - 46px); }
+.msg.ai.face { margin-top: 20px; }
+.msg.ai.face::before {
+  content: ''; position: absolute; left: -46px; top: -6px; width: 38px; height: 38px; border-radius: 50%;
+  background: #2a1d12 url(img/face-yeonhwa-calm.png) center 20%/cover; border: 1px solid rgba(220,38,38,.45); box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+.msg.ai.face[data-face="sad"]::before { background-image: url(img/face-yeonhwa-sad.png); }
+.msg.ai.face[data-face="surprised"]::before { background-image: url(img/face-yeonhwa-surprised.png); }
+.msg.ai.face[data-face="dazed"]::before { background-image: url(img/face-yeonhwa-dazed.png); filter: grayscale(.5); }
+.msg.ai.face::after {
+  content: attr(data-who); position: absolute; left: 2px; top: -19px; font: 600 11.5px/1 system-ui, sans-serif; letter-spacing: .06em; color: #e7b9a3; }
+/* 증언 머리: 누구의 말인지 얼굴과 함께 */
+.msg .wit { display: flex; align-items: center; gap: 8px; margin: 0 0 7px; padding-bottom: 7px; border-bottom: 1px dashed rgba(239,229,207,.2);
+  font: 600 12px/1 system-ui, sans-serif; color: var(--mute); white-space: normal; }
+.msg .wit img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: center 20%; background: #2a1d12; border: 1px solid rgba(239,229,207,.25); }
 @keyframes in { from { opacity: 0; transform: translateY(6px); } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
 .chips button { padding: 6px 10px; border-radius: 99px; border: 1px solid rgba(255,255,255,.18); background: none; font-size: 12px; }
