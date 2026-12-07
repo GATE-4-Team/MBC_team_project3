@@ -54,7 +54,7 @@ function reveal(k, order = G.order) {
 }
 function updTimer() {
   if (!G || G.done) return;
-  const left = Math.max(0, TIME_LIMIT - (performance.now() - G.t0) / 1000);
+  const left = Math.max(0, (ROOMS[G.i].time || TIME_LIMIT) - (performance.now() - G.t0) / 1000);   // 방마다 제한 시간을 따로 둘 수 있음 (초)
   $('timer').textContent = fmt(left); $('timer').classList.toggle('warn', left < 60);
   if (left <= 0) failRoom();
 }

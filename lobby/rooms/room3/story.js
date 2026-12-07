@@ -1,44 +1,119 @@
-/* 3번 방 스토리 영상 — 입장(왜 갇혔는지 모른 채) / 클리어(진실) / 실패(영원히)
+/* 3번 방 스토리 영상 — 입장(왜 갇혔는지 모른 채) / 클리어(보통·트루) / 실패(영원히)
    장면 문법은 js/film/engine.js 맨 위 설명 참고 */
 
-/* ---------- 이 방 전용 세트 ---------- */
-const MARBLE = 'linear-gradient(135deg,#ebe5d9,#d1c7b5 60%,#e3dccd)';
-const CHECK = 'repeating-conic-gradient(#d9d2c3 0 25%,#7f776a 0 50%) 0 0/260px 260px';
-const museum = (o = {}) => room3d({ wall: MARBLE, floor: CHECK, ceil: '#cfc6b6',
-  backHTML: frameH(650, 140, 500, 580, o.painting ?? big('🧑‍🎨', 280), { id: 'pf', cls: o.glow ? 'glowbox' : '' }),
-  leftHTML: frameH(380, 260, 360, 300, big('🌻')) + doorH(1300, { cls: 'stone', icon: o.locked ? '🔒' : '' }) + frameH(1900, 260, 360, 300, big('🌊')),
-  rightHTML: frameH(380, 260, 360, 300, big('⛵')) + doorH(1100, { cls: 'stone', icon: o.locked ? '🔒' : '' }) + frameH(1700, 260, 360, 300, big('🌹')) });
+/* ---------- 이 방 전용 세트 (이름은 r3 로 시작: 다른 방과 안 겹치게) ---------- */
+// 그림은 게임과 같은 파일을 씀 (경로는 로비 index.html 기준). 그림이 없으면 뒤의 색만 보임
+const R3_IMG = 'rooms/room3/game/img/';
+// 별당 그림 한 장(1920×1084 비율)을 화면보다 크게 깔고 카메라가 다가감. 문 자리 = 그림 가운데에서 아래로 8.6%
+// 카메라 z=-80 에서 그림 폭이 화면 폭에 딱 맞게(원근 900 / 거리 1580 ≈ 0.57배). 문·아씨 위치는 그림 높이 비율로
+// shortcut: 크기는 페이지를 열 때의 화면 폭으로 정함, 영상 도중 창 크기를 바꾸면 안 맞을 수 있음
+const R3_W = Math.round(Math.max(innerWidth, 1024) * 1.76), R3_H = Math.round(R3_W * 1084 / 1920);
+const r3Room = (o = {}) => [
+  D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}bg.jpg) center/100% 100%,#1d140c`, { cls: o.glow ? 'glowbox' : '' }),
+  ...(o.locked ? [D(0, R3_H * 0.086, -590, R3_H * 0.05, R3_H * 0.056, `background:url(${R3_IMG}door-lock.png) center/contain no-repeat;filter:drop-shadow(0 0 12px #000)`)] : []),
+];
+const r3Ghost = () => D(0, R3_H * 0.095, -590, R3_H * 0.262, R3_H * 0.342,
+  `background:url(${R3_IMG}yeonhwa-ghost.png) center bottom/contain no-repeat`, { id: 'r3yh', cls: 'ghost' });
+const r3Desk = () => D(0, 90, -700, 1000, 544, `background:url(${R3_IMG}desk-book.png) center/contain no-repeat`);
+const r3Paper = (html) => D(0, 0, -250, 620, 420, '', { cls: 'paper', html });
+const r3Well = () => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}place-well-open.jpg) center/cover,#0b0f18`);
+// 결말 마지막 아침: 보통 = 비 맺힌 창·덮인 세책본 / 트루 = 비 갠 아침·새 마지막 장·붉은 댕기
+const r3Morning = (img = 'end-morning') => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}${img}.jpg) center/cover,#2a1d12`);
+// 대여 장부: 맨 아래 줄들이 먹으로 지워져 있고, 그 아래 빈 줄 하나
+const r3Ledger = () => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>이동형 · 김문성 · 김산일 · 김윤석 · 박이레<br>'
+  + '<span style="background:#1a1a1a">　　　　</span> · <span style="background:#1a1a1a">　　　　　</span> · <span style="background:#1a1a1a">　　　</span><br><br>__________');
+// 실패 결말: 어둠 속 화면 가운데에 떠오르는 세책본 (보통 결말 그림에서 책만 가운데로 잘라 가장자리를 어둠에 녹임)
+const r3DarkBook = (hidden) => D(0, 0, -200, 800, 450, `background:url(${R3_IMG}end-morning.jpg) -136px -162px/1005px 517px no-repeat;`
+  + `-webkit-mask-image:radial-gradient(closest-side,#000 25%,transparent 80%);mask-image:radial-gradient(closest-side,#000 25%,transparent 80%);filter:brightness(.55) sepia(.35);${hidden ? 'opacity:0' : ''}`, { id: 'r3bk' });
 
 /* ---------- 대본 ---------- */
-defineRoom(3, { story: {
-  intro: [
-    { dur: 6000, amb: 'city', layers: [sky(SKY.day), sun(-500, -280, -1700), ground('linear-gradient(180deg,#a99a7c,#8c7b5e)'), E('🗼', 260, onG(560), -1500, 560), E('🏛️', -520, onG(300), -1100, 300), E('🚶', -120, onG(140), -500, 140), E('🥐', 330, onG(70), -260, 70)],
-      cam: [{ x: -100, y: 30 }, { x: 80, z: 140 }], subs: [['', '(꿈에 그리던 파리.)'], ['', '(여행 마지막 일정은, 백 년 된 박물관이다.)']] },
-    { dur: 7500, amb: 'room', layers: [museum(), E('🧑‍💼', -420, st(220), -1400, 220)], cam: [{ z: 0 }, { z: 950 }],
-      subs: [['가이드', '폐관 10분 전입니다~ 천천히 나가 주세요.'], ['가이드', '어머? 이 그림 속 화가… 손님이랑 똑 닮았네요?'], ['', '(…정말이다. 소름 돋을 만큼.)']] },
-    { dur: 5000, in: 'cut', out: 'cut', bg: '#120d08', layers: [D(0, 0, -300, 560, 680, '', { cls: 'frame3', html: big('🧑‍🎨', 330) })],
-      cam: [{ z: 0 }, { z: 380 }], cues: [[1800, C.cls('flicker')], [1800, C.sfx('whisper')], [3600, C.sfx('boom')]], subs: [['그림 속 화가', '…드디어 왔군.']] },
-    { dur: 2500, in: 'cut', out: 'cut', layers: [], cues: [[600, C.sfx('heart')]], subs: [['', '(정전…?)']] },
-    { dur: 9000, in: 'blink', out: 'hold', amb: 'room', tint: 'rgba(10,20,70,.55)', layers: [museum({ painting: '', locked: true })], cam: [{ z: 0, rx: 10, rz: -4 }, { z: 500 }], ease: 'ease-out',
-      subs: [['', '(…바닥에 쓰러져 있었다. 가이드도, 관람객도 없다.)'], ['', '(출구는 모두 잠겨 있다.)'], ['', '(그리고… 그림 속 화가가 사라졌다.)']] },
-  ],
-  clear: [
-    { dur: 5000, amb: 'room', tint: 'rgba(10,20,70,.45)', layers: [museum({ painting: '', glow: true })], cam: [{ z: 300 }, { z: 1300 }],
-      subs: [['', '(마지막 퍼즐이 맞춰지자, 빈 액자가 빛나기 시작했다.)']] },
-    { dur: 7000, bg: '#1d140c', layers: [D(0, 0, -250, 620, 400, '', { cls: 'paper', html: '<small>1924년, 파리.</small><br><br>“나는 내 얼굴을 한 누군가가 올 때까지<br>이 그림 속에서 기다리겠다.<br>그가 수수께끼를 푼다면, 우리 둘 다 자유로워지리라.”' })],
-      cam: [{ z: 0, rz: -2 }, { z: 200, rz: 1 }],
-      subs: [['', '(100년 전, 화가는 스스로를 그림 속에 가두었다.)'], ['', '(자신과 똑같은 얼굴을 한 누군가가 대신 풀어 주기를 기다리며.)']] },
-    { dur: 5000, out: 'white', tint: 'rgba(10,20,70,.35)', layers: [museum({ painting: '' }), E('🧑‍🎨', 0, st(260), -1300, 260, { id: 'pa', cls: 'ghost' })],
-      cam: [{ z: 300 }, { z: 900 }], cues: [[2400, fadeOut('pa')]], subs: [['화가', 'Merci. 이제 당신도, 나도 자유요.']] },
-    { dur: 5500, amb: 'city', layers: [sky(SKY.dawn), sun(-300, 60, -1700, '#fff7e0', '#ffb56b', 'su'), ground('linear-gradient(180deg,#b3a083,#8c7b5e)'), E('🗼', 200, onG(560), -1500, 560)],
-      cam: [{ z: 0 }, { z: 200 }], cues: [[0, C.anim('su', [{ transform: 'none' }, { transform: 'translateY(-240px)' }], { duration: 6000 })]],
-      subs: [['', '(아침 햇살. 박물관 문은 활짝 열려 있었다.)']] },
-  ],
-  fail: [
-    { dur: 5500, out: 'white', bg: '#120d08', layers: [D(0, 0, -300, 560, 680, '', { cls: 'frame3', html: big('🧑‍🎨', 330) })],
-      cam: [{ z: 0 }, { z: 820, rz: 40 }], ease: 'ease-in', cues: [[300, C.sfx('swirl')], [2500, C.filter('blur(4px) saturate(2)', 2500)]],
-      subs: [['그림 속 화가', '시간이 다 됐군.'], ['그림 속 화가', '이제… 당신 차례요.']] },
-    { dur: 7000, amb: 'room', layers: [museum({ painting: big('👤', 280) }), E('🧍', -300, st(230), -900, 230), E('🧍‍♀️', 300, st(220), -1000, 220), E('🧑‍💼', -80, st(220), -700, 220)],
-      cam: [{ z: 0 }, { z: 1100 }], subs: [['', '(다음 날 아침.)'], ['가이드', '어머? 이 그림 속 사람… 손님이랑 똑 닮았네요?']] },
-  ],
-} });
+const R3_INTRO = [
+  { dur: 7000, amb: 'room', bg: '#0d0906', tint: 'rgba(255,150,60,.08)',
+    layers: [r3Desk()],
+    cam: [{ z: 0, y: -40 }, { z: 260, y: 0 }],
+    subs: [['헌책방 주인', '집안에 대대로 내려오던 세책본이오. 마지막 장이 없어서… 값은 안 받겠소.'], ['', '(이상하게, 그 책을 두고 나올 수가 없었다.)']] },
+  { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」</small><br><br>옛날 옛적, 비가 그치지 않는 고을에<br>윤 진사 댁 막내아씨가 살았더래요.<br><br><small>— 세책점 필사본</small>')],
+    cam: [{ z: 0, rz: -1 }, { z: 200, rz: 1 }],
+    subs: [['', '(조선 시대 세책점에서 돈을 받고 빌려주던 한글 소설.)'], ['', '(무서운 이야기라더니, 동화처럼 곱게 쓰여 있었다.)']] },
+  { dur: 6000, bg: '#1d140c', layers: [r3Ledger()], cam: [{ z: 0 }, { z: 220 }], cues: [[2600, C.cls('flicker')]],
+    subs: [['', '(뒤표지 안쪽엔 빌려 간 사람들의 이름이 적혀 있었다.)'], ['', '(맨 아래 몇 줄은 먹으로 새까맣게 지워져 있었다. 그 아래, 빈 줄이 하나.)']] },
+  { dur: 6500, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 제1장</small><br><br>아씨는 혼례를 열흘 앞두고 별당에 머물렀대요.<br>문 안팎엔 똑같은 놋쇠 자물쇠가 한 쌍으로 걸려 있었고, 비는 사흘째 내렸대요.<br><br><small style="color:#b91c1c">— 마지막 장은 내가 찢었소. 더 읽지 마시오.</small>')],
+    cam: [{ z: 0, rz: -1 }, { z: 220, rz: 1 }], cues: [[3800, C.sfx('whisper')], [3800, C.cls('flicker')]],
+    subs: [['', '(여백에, 서툰 붉은 글씨.)'], ['???', '…거기, 누구 있소?']] },
+  { dur: 2600, in: 'cut', out: 'fade', layers: [], cues: [[300, C.sfx('swirl')], [1400, C.sfx('heart')]], subs: [['', '(책장이… 저절로 넘어간다…?)']] },
+  { dur: 9000, in: 'fade', out: 'hold', amb: 'wind', tint: 'rgba(10,15,40,.45)', layers: r3Room({ locked: true }),
+    cam: [{ z: -80, rz: -2 }, { z: 200 }], ease: 'ease-out',
+    // 눈 뜨기 대신: 검은 화면에서 흐릿하게 나타나 점점 선명해짐 (커튼이 걷히기 전에 흐림을 걸어 둠)
+    cues: [[0, C.filter('blur(16px) brightness(.55)', 0)], [250, C.filter('blur(0px) brightness(1)', 4200)], [700, C.sfx('heart')]],
+    subs: [['', '(…낯선 방. 한지 문, 흔들리는 등잔불, 끝없는 빗소리.)'], ['', '(문은 안에서 놋쇠 자물쇠로 잠겨져 있다.)'], ['문밖의 목소리', '못 보던 이인데… 어찌 내 방에 계시오?']] },
+];
+
+// 첫 결말: 애기씨가 우물에 잠든 이를 순이로 짐작함(실은 떠났음). 책은 받아 주지 않고 아씨의 이름도 끝내 불리지 않음 (다시 해 볼 이유)
+const R3_CLEAR = [
+  { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
+    subs: [['', '(빈칸에 순이의 이름을 쓰자, 책장이 희미하게 빛나다 이내 잦아들었다.)']] },
+  { dur: 6500, out: 'white', tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()],
+    cam: [{ z: -80 }, { z: 200 }], cues: [[4200, fadeOut('r3yh')]],
+    subs: [['애기씨', '순이야… 이제야 너를 찾았구나.'], ['애기씨', '그런데… 나는 누구였을까. 내 이름은, 끝내 떠오르지 않는구려.']] },
+  { dur: 7000, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.08)',
+    layers: [r3Morning()], cam: [{ z: -80, y: 0 }, { z: 160, y: 110 }],   // z=-80 에서 그림이 화면에 맞음 → 아래쪽 책으로 다가감 (자막에 안 가리게)
+    subs: [['', '(눈을 뜨니 아침이었다. 책은 덮여 있었다.)'], ['', '(마지막 장 맨 끝엔, 끝내 불리지 못한 이름 하나가 남아 있었다.)'], ['', '(책을 집어 들자, 책장 사이에서 접힌 쪽지 한 장이 툭 떨어졌다.)'], ['쪽지', '아직 이야기가 제대로 끝나질 않았어…']] },
+];
+
+// 트루 결말: 그날 밤의 진짜 일 (연모한 이 = 돌쇠, 아버지와의 실랑이)
+const R3_TRUE = [
+  { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
+    subs: [['', '(두 번째 빈칸을 채우자, 동화 같던 글자들이 하나씩 지워지고 다시 쓰였다.)']] },
+  { dur: 9000, amb: 'wind', tint: 'rgba(10,20,50,.55)',
+    layers: [r3Well(), E('🏮', -260, 40, -560, 90, { style: 'filter:drop-shadow(0 0 30px rgba(255,160,60,.9))' })],
+    cam: [{ z: -60, rz: 2 }, { z: 260, rz: -2 }], cues: [[5200, C.sfx('heart')], [6400, C.cls('flicker')]],
+    subs: [['윤 진사', '머슴 놈과 달아나겠다는 게냐!'], ['연화', '아버님의 딸로 갇혀 사느니, 차라리…'], ['', '(댕기를 움켜쥔 손. 젖은 우물돌. 끊어지는 두레박 줄.)']] },
+  { dur: 8000, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 마지막 장</small><br><br>아버지는 딸을 밀지 않았다. 붙잡으려 했다.<br>멀리서 그것을 본 순이는 아씨가 떠밀렸다 믿었고,<br>그 밤, 쪽지 한 장만 남기고 뒷담을 넘어 사라졌다.<br><br>어멈은 모든 것을 가슴에 묻었다.<br>그리고 늙어서, 동화 한 편을 남겼다.')],
+    cam: [{ z: 0, rz: -2 }, { z: 200, rz: 1 }],
+    subs: [['연화', '순이야, 미안해하지 마라. 네 잘못이 아니다.']] },
+  { dur: 6500, tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()], cam: [{ z: -80 }, { z: 200 }], cues: [[4800, fadeOut('r3yh')]],
+    subs: [['윤 진사', '(병풍 뒤에서, 처음으로) …연화야.'], ['연화', '…안녕히 계셔요, 아버님.']] },
+  { dur: 6000, out: 'white', amb: 'wind', tint: 'rgba(10,20,50,.5)',
+    layers: [r3Well(), E('🧍', 320, 60, -560, 220, { style: 'filter:brightness(0) blur(1px);opacity:.75' })],
+    cam: [{ z: 0 }, { z: 220 }],
+    subs: [['', '(뒷담 밖, 빗속에 오래 서 있던 그림자 하나.)'], ['연화', '…기다렸소?']] },
+  { dur: 7500, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.08)',
+    layers: [r3Morning('end-true')], cam: [{ z: -80, y: 40 }, { z: 160, y: 210 }],   // 이 그림은 책이 더 아래 → 더 내려가야 새 마지막 장이 자막에 안 가림
+    subs: [['', '(눈을 뜨니 아침이었다. 비가 그쳐 있었다.)'], ['', '(찢겨 나갔던 자리엔, 못 보던 마지막 장이 끼워져 있었다.)'], ['헌책방 주인', '할머니가 그러셨소. 언젠가 누가 이 책을 끝내 줄 거라고. …어멈이 하지 못한 말을.']] },
+];
+
+// 실패 결말: 책의 결말을 알아내지 못해 갇힌 독자들의 원념이 글자비로 내림 → 암전 속 가운데 한 줄 → 그 자리에 세책본 → 헌책방 주인
+const R3_GRUDGE = ['너도 알아내지 못했구나.', '우리랑 같이 여기 있자.', '다음 사람은… 알아낼 수 있을까.',   // 0번은 붉은 노이즈 문구
+  '마지막 장은 끝내 아무도 찾지 못했어.', '이름을 잃은 건 너 하나가 아니야.', '책이 끝나야 문이 열려.'];
+const r3RainIn = (w, F) => { const cv = r3Rain(F, R3_GRUDGE); raf2().then(() => cv.classList.add('go')); };   // r3Rain 은 enter.js (입장 글자비와 같음)
+const r3RainDim = (w, F) => F.querySelector('.r3-rain')?.classList.add('dim');
+const r3RainOff = (w, F) => F.querySelector('.r3-rain')?.remove();
+const R3_FAIL = [
+  { dur: 9000, amb: 'wind', tint: 'rgba(90,0,0,.22)', layers: r3Room({ locked: true }),
+    cam: [{ z: -80 }, { z: 240, rz: 3 }], ease: 'ease-in',
+    cues: [[0, r3RainIn], [200, C.sfx('whisper')], [3200, C.sfx('heart')], [6000, r3RainDim], [6200, C.sfx('heart')]],   // 뒤가 까매지고(5초) 끝무렵 글자도 어둠에 묻힘
+    subs: [['???', '너도 알아내지 못했구나.'], ['???', '우리랑 같이 여기 있자.'], ['???', '다음 사람은… 알아낼 수 있을까.']] },
+  { dur: 5200, in: 'cut', out: 'hold', amb: null, bg: '#000', cam: [{ z: 0 }, { z: 60 }],
+    layers: [D(0, 0, -200, 1000, 240, 'display:grid;place-items:center;text-align:center;color:#e8dcc4;font:600 38px/1.9 "Noto Serif KR","Batang",serif;letter-spacing:.06em;text-shadow:0 0 22px rgba(185,28,28,.55);opacity:0',
+      { id: 'r3vow', html: '나는… 아니, 우리는<br>다음에 이 책을 펼칠 이가 올 때까지<br>이곳에 갇혀 있어야 한다…' })],
+    cues: [[0, r3RainOff], [0, C.anim('r3vow', [{ opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 1800 })], [3600, fadeOut('r3vow', 1600)]] },
+  { dur: 2600, in: 'cut', out: 'hold', bg: '#000', layers: [r3DarkBook(true)], cam: [{ z: 0 }],   // 문구가 사라진 자리에 세책본이 떠오름
+    cues: [[200, C.anim('r3bk', [{ opacity: 0 }, { opacity: 1 }], { duration: 2400 })]] },
+  { dur: 8000, in: 'cut', bg: '#000', layers: [r3DarkBook()], cam: [{ z: 0 }, { z: 160 }], cues: [[4400, C.sfx('whisper')]],
+    subs: [['헌책방 주인', '이번에도 끝을 맺지 못했구려…'], ['헌책방 주인', '다음 손님은…\n부디 진실을 밝혀낼 수 있기를.']] },
+];
+
+// 게임(iframe)이 클리어 직전에 어느 결말인지 알려 줌 → 탈출 영상이 그 결말로 나옴
+let r3Ending = 'normal';
+// 게임에서 힌트를 받을 때마다 로비 상단 힌트 횟수 +1 (공통 game.js 의 G·hintCnt 를 그대로 씀 → 점수·기록에도 반영)
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data) return;
+  if (e.data.type === 'r3-ending') r3Ending = e.data.ending;
+  if (e.data.type === 'r3-hint' && G && !G.done) { G.hints++; $('hintCnt').textContent = G.hints; }
+});
+// 로비 상단 "힌트" 버튼: iframe 게임엔 공통 처리가 없어서, 3번 방일 땐 애기씨에게 힌트를 묻게 함 (공통 onclick 은 그대로 둠)
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#hintBtn') || !G || G.done || ROOMS[G.i] !== ROOMS[2]) return;
+  document.querySelector('#stage iframe')?.contentWindow.postMessage({ type: 'r3-ask-hint' }, '*');
+});
+defineRoom(3, { story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });

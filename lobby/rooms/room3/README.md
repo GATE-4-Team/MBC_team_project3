@@ -1,23 +1,43 @@
-# 3번 방 — 파리 박물관 대탈출 (팀원 3 담당)
+# 3번 방 — 붉은 댕기 (팀원 3 담당)
+
+조선 후기 괴담 소설 속으로 들어간 독자가, 문밖의 아씨(애기씨)와 대화하며 이야기의 찢긴 마지막 장을 채우는 방. 제한 시간 20분.
 
 이 폴더는 **3번 방 담당자만** 수정해요. 다른 방 폴더나 `js/`, `css/`(공통)는 건드리지 않아요.
 
 | 파일 | 내용 |
 |---|---|
-| `config.js` | 방 제목, 난이도, 색, 카드 그림, 게임 주소(`url`) |
-| `story.js` | 스토리 영상 대본: `intro`(입장 — 왜 갇혔는지 모른 채) / `clear`(탈출 — 진실) / `fail`(실패 — 영원히) + 이 방 전용 세트 |
-| `enter.js` | 설정에서 '간단히'를 골랐을 때의 짧은 입장 연출 |
-| `enter.css` | 위 입장 연출에 쓰는 스타일 |
-| `game/` | 내 방탈출 게임 (직접 만들기) |
+| `config.js` | 방 제목, 난이도, 색, 카드 그림, 게임 주소(`url`), 제한 시간(`time: 1200`) |
+| `story.js` | 스토리 영상 대본: `intro` / `clear`(보통 결말·트루 결말 둘) / `fail` + 이 방 전용 세트. 게임과 주고받는 메시지도 여기서 받음 |
+| `enter.js` / `enter.css` | '간단히' 입장 연출 + 이 방 전용 갇힘 연출 `lockIn`(글자비) |
+| `story-draft.md` | 이야기 설정표 (그날 밤의 진실, 퍼즐 목록) |
+| `image-prompts.md` | 그림 생성용 프롬프트 |
+| `game/` | 게임 본체 |
 
-## 내 게임 연결하기
-1. `game/index.html` 에 게임을 만든다 (css, js, 이미지도 `game/` 안에)
-2. `config.js` 의 `url` 을 `'rooms/room3/game/index.html'` 로 바꾼다
-3. 게임을 클리어하면 아래 한 줄을 호출 → 로비가 탈출(clear) 영상을 재생해요
+## 게임 구조 (`game/`)
+- `yeonhwa.js` — 대본형 AI와 정답 판정 (화면 코드 없음, node 에서 시험 가능)
+  - 단계: `locked`(놋쇠 자물쇠) → `open`(증언·시각) → `truth`(사랑채·우물) → `page`(이름) → [`page2`(만나러 가던 이)] → `done`
+  - 트루 결말: 족보 탁본 + 순이의 쪽지를 모두 찾은 뒤 이름을 쓰면 `page2` 가 열림
+  - 장소 그림 속 누를 자리는 `SPOTS` (그림 기준 %)
+- `main.js` — 별당 화면, 세책본, 장소 그림, 대화창, 소리(WebAudio 로 즉석 생성: 비·천둥·발소리·책장)
+- `img/` — 처리한 그림 (원본 Kling 그림은 워터마크가 있어 올리지 않음)
 
-```js
-window.parent.postMessage({ type: 'escape-clear' }, '*');
-```
+시험: `node lobby/rooms/room3/game/yeonhwa.test.js` → `yeonhwa OK`
+
+## 애기씨 LLM 대사 (선택)
+넋을 놓았을 때와 못 알아들은 말에 한해 OpenAI 가 한 줄을 만들어요. 정답 판정은 늘 `yeonhwa.js` 가 하고, 정답 단어가 섞인 대사는 버려요.
+- 서버: `server/yeonhwa-ai.js` (`POST /ai/yeonhwa-haze`), 시험 `node server/yeonhwa-ai.test.js`
+- 환경 변수: `OPENAI_API_KEY`(없으면 대본 대사만 씀), `OPENAI_MODEL`(기본 `gpt-4o-mini`), `OPENAI_BASE_URL`
+- 키는 저장소에 넣지 말고, 서버를 켜는 터미널에서만 설정해요.
+
+## 로비와 주고받는 것
+| 방향 | 메시지 | 뜻 |
+|---|---|---|
+| 게임 → 로비 | `escape-clear` | 탈출 (공통) |
+| 게임 → 로비 | `r3-ending` | 어느 결말 영상을 틀지 (`normal`/`true`) |
+| 게임 → 로비 | `r3-hint` | 새 힌트를 받음 → 상단 힌트 횟수 +1 (공통 `G`·`hintCnt` 사용) |
+| 로비 → 게임 | `r3-ask-hint` | 상단 힌트 버튼 → 애기씨에게 힌트를 물음 |
+
+공통 파일을 건드린 곳 (PR 때 알릴 것): `js/screens/game.js` 의 `lockIn`·방별 `time` 한 줄씩, `rooms.js` 의 `domestic` 태그, `server.js` 의 `yeonhwa-ai` 한 줄.
 
 ## 스토리 수정하기
 - 장면 하나 = `{ dur, layers, cam, subs, cues, amb, fx, in }`
