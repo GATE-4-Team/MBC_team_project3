@@ -27,6 +27,14 @@ for (const [ki, kind] of ['blame', 'forgive', 'ask'].entries()) {
   }
 }
 
+// 고른 말에 주인이 먼저 대답함: 1단계 세 가지 → 2단계 첫 줄이 서로 다름, 3단계 '이분들은…' → 4단계 첫 줄이 그 대답
+const amumFirst = [0, 1, 2].map((i) => epiView(epiChoose(epiNew(), i)).lines[0][1]);
+assert.strictEqual(new Set(amumFirst).size, 3, '1단계 선택마다 다른 대답');
+amumFirst.forEach((t) => assert.ok(t.includes('내력'), '대답 뒤 내력으로 넘어감'));
+const at3 = epiChoose(epiChoose(epiNew(), 0), 0);
+assert.ok(epiView(epiChoose(at3, 1)).lines[0][1].includes('제 길로'), "'이분들은…' 대답");
+assert.ok(epiView(epiChoose(at3, 0)).lines[0][1].includes('당신 자리'), "'빈 줄은요?' 는 바로 자리 이야기");
+
 // 잘못된 번호는 무시
 const s0 = epiNew();
 assert.strictEqual(epiChoose(s0, 9), s0);

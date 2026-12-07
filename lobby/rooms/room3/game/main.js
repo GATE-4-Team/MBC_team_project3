@@ -17,10 +17,10 @@ const bagCount = () => Object.keys(S.items).length;
 let queue = Promise.resolve();
 // 아씨가 전해 주는 증언: 말풍선 머리에 그 사람 얼굴 (얼굴 그림이 있는 사람만)
 const WIT_FACE = [[/^돌쇠[가는]/, 'dolsoe', '돌쇠'], [/^(꽃순 )?어멈[이은]/, 'eomeom', '꽃순 어멈']];
-// 아씨 표정 (img/face-yeonhwa-○.png): 넋 놓음 > 놀람·의문 > 슬픔 > 평온
+// 아씨 표정 (img/face-yeonhwa-○.png): 참 결말(dazed) > 놀람·의문 > 슬픔 > 평온. dazed 얼굴은 참 결말에 이른 뒤에만 (넋을 놓았을 때도 안 씀)
 // shortcut: 낱말로만 고름, 대사마다 표정을 정해 두고 싶으면 yeonhwa.js 대사에 표시를 달 것
 function moodOf(t) {
-  if (S.haze > 0) return 'dazed';
+  if (S.ending === 'true') return 'dazed';
   if (/…[^.。\n]*\?|어째서|무슨 뜻|설마|이상하|그럴 리/.test(t)) return 'surprised';   // "…사당이오?", "…집안의 수치?"
   if (/미안|눈물|울며|울고|슬프|가엾|그리워|저리|아프|놓쳤|죽|잃/.test(t)) return 'sad';
   return 'calm';
@@ -46,12 +46,21 @@ function bubble(text, who) {
 function nameSpan() { const s = document.createElement('span'); s.className = 'nm'; s.textContent = '연화'; return s; }
 const nameHtml = (html) => html.replaceAll('{연화}', '<span class="nm">연화</span>');
 // 그림 말풍선 (장소 삽화, 건진 물건). 그림을 못 불러오면 말풍선째 없앰
-function picBubble({ src, alt, cls = '' }) {
+function picBubble({ src, alt, cls = '', lid }) {
   const d = document.createElement('div');
   d.className = `msg ai pic ${cls}`;
   const img = new Image(); img.src = src; img.alt = alt; img.onerror = () => d.remove();
   d.append(img); $('log').append(d);
   img.onload = () => { $('log').scrollTop = $('log').scrollHeight; };
+  if (lid) lidFade(img);
+}
+// 우물 뚜껑이 막 열림: 닫힌 우물 그림을 잠깐 보여 준 뒤, 뚜껑 열린 그림을 위에 겹쳐 서서히 떠오르게 함 (대사 "밀어 열었소"와 맞춤)
+function lidFade(img) {
+  img.src = 'img/place-well.jpg';
+  const o = Object.assign(new Image(), { src: 'img/place-well-open.jpg', alt: '', className: 'lidOpen' });
+  img.after(o);
+  setTimeout(() => o.classList.add('go'), 1600);
+  o.addEventListener('transitionend', (e) => { if (e.propertyName === 'opacity') { img.src = o.src; o.remove(); } });
 }
 // 받은 물건: 그림이 있으면 그림, 없으면 이모지 한 줄
 const ITEM_IMG = { page: 'img/page-torn.png', daenggi: 'img/daenggi.png' };
@@ -68,6 +77,7 @@ function say(lines, after, { pre = [], post = [] } = {}) {
     pre.forEach(picBubble);
     if (lines.then) { const t = bubble('…', 'ai typing'); lines = await lines; t.remove(); }
     for (const line of lines) {
+      if (typeof line !== 'string') { picBubble(line); continue; }   // 대사 사이에 끼운 그림 (우물 뚜껑)
       const typing = bubble('…', 'ai typing');
       await new Promise((r) => setTimeout(r, Math.min(1500, 400 + line.length * 18)));
       typing.remove(); bubble(line, 'ai');
@@ -82,12 +92,15 @@ $('form').onsubmit = (e) => {
   const text = $('msg').value.trim(); if (!text) return;
   $('msg').value = ''; send(text);
 };
-function send(text) {
+function send(text, o) {
   bubble(text, 'me');
-  const from = S.at, r = reply(S, text);
-  const moved = S.at !== from;
-  const pre = moved && !viewable(S) ? [{ src: placeSrc(), alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳 (함께 간 곳은 큰 그림으로 띄움)
-  if (moved) { showPlace(); steps(); }
+  const from = S.at, lidWas = S.lid, r = reply(S, text, o);
+  const moved = S.at !== from, lidNow = S.lid && !lidWas;   // lidNow: 박 서방이 방금 뚜껑을 엶 → 우물가로 옮겨 닫힌 그림에서 열린 그림으로
+  const together = moved && o?.map && viewable(S);   // 지도로 짚어 함께 감 → 큰 그림. 채팅으로 보내면 아씨 혼자 가고 나는 별채에 남음
+  const pre = lidNow ? (from === 'gate' ? [] : [{ src: 'img/place-gate.jpg', alt: PLACES.gate.name }])   // 다른 곳에서 부탁하면 먼저 대문간에 들름 → 대문간 그림부터
+    : moved && !together ? [{ src: placeSrc(), alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳을 대화창 그림으로
+  if (lidNow) { const i = r.lines.indexOf(LID_ASK); r.lines.splice(i, 0, { src: 'img/place-well.jpg', alt: '우물가', lid: true }); }
+  if (moved) { if (together) showPlace(); else hidePlace(); steps(); }
   if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'r3-hint' }, '*');   // '*': file:// 로 열면 origin 이 'null' 이라 주소를 지정하면 오류. 받는 쪽(story.js)이 origin 을 확인함   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
   refresh();
   say(r.haze || r.chat ? aiLines(r.lines, text, r.chat) : r.lines, () => { if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
@@ -124,11 +137,10 @@ function refresh() {
   document.body.dataset.nm = nameLv(S);
   $('bar').hidden = S.stage !== 'locked';
   $('msg').disabled = $('form').querySelector('button').disabled = S.stage === 'done';   // 책이 덮이는 동안 더 말하지 않게
-  $('peek').hidden = !viewable(S) || !$('place').hidden;
+  $('peek').hidden = S.stage === 'locked' || S.stage === 'done' || !$('place').hidden;   // 별채 안: [지도 보기](peek) / 밖을 볼 때: 그림 위 [지도 보기](placeBack)
   $('place').classList.toggle('haze', S.haze > 0);   // 넋을 놓으면 장소 그림도 흐려짐
   const spots = SPOTS[S.at] || [];
   $('spots').querySelectorAll('.spot').forEach((b) => b.classList.toggle('used', spotDone(S, spots[+b.dataset.i]?.k)));   // 장소 그림을 닫았으면 다시 여는 단추
-  $('peek').textContent = `${PLACES[S.at].name} 보기`;
   const dotOn = S.stage !== 'done' && (S.stage !== bookSeen || bagCount() > bagSeen);   // 책장이 바뀌었거나 새 물건
   if (dotOn && !$('bookDot').classList.contains('on')) pageTurn();
   $('bookDot').classList.toggle('on', dotOn);
@@ -175,17 +187,18 @@ function showPlace() {
 function hidePlace() {
   const inside = $('place').contains(document.activeElement);
   $('place').hidden = true; refresh();
-  if (inside) $('peek').focus({ preventScroll: true });   // 그림 안에 있던 포커스는 '○○ 보기' 단추로
+  if (inside) $('peek').focus({ preventScroll: true });   // 그림 안에 있던 포커스는 [지도 보기] 단추로
 }
 // 장소 그림마다 비율이 달라서(4:3, 16:9) 불러온 그림 비율에 맞춤 → 누를 자리 % 가 그림과 맞음
 $('placeImg').onload = (e) => $('placeImg').parentNode.style.setProperty('--ar', e.target.naturalWidth / e.target.naturalHeight);
-$('placeBack').onclick = hidePlace;
-$('peek').onclick = showPlace;
+$('placeBack').onclick = () => openMap();   // 밖에서도 지도로 다음 곳을 고름 (별채로 돌아가기도 지도에서, Esc 는 바로 별채로)
+$('peek').onclick = () => openMap();
 const touching = new Set();   // 같은 자리를 연달아 눌러도 대답이 끝나기 전엔 한 번만
 function touch(p) {
   if (touching.has(p.k)) return; touching.add(p.k);
-  const r = inspect(S, p.k);
+  const lidWas = S.lid, r = inspect(S, p.k);
   queue = queue.then(() => bubble(`${p.name}${(p.name.charCodeAt(p.name.length - 1) - 0xac00) % 28 ? '을' : '를'} 짚었다`, 'sys'));   // 앞 대사가 끝난 뒤에 끼움
+  if (S.lid && !lidWas) queue = queue.then(() => { showPlace(); lidFade($('placeImg')); steps(); });   // 박 서방을 짚어 뚜껑을 엶: 함께 우물가로, 큰 그림에서 뚜껑이 사라짐
   if (r.dazed) return queue = queue.then(() => { bubble('애기씨는 넋을 놓은 듯 대답이 없다. 말을 걸어 깨워 보자.', 'sys'); touching.delete(p.k); });
   say(r.lines, () => touching.delete(p.k), { post: r.give || [] });
 }
@@ -350,14 +363,21 @@ const ringAt = [0, 0, 0];
 // 열린 문: 고택 지도. 장소를 누르면 채팅에 "○○로 가 줘"를 보낸 것과 같음 (타이핑 이동도 그대로)
 const mapHtml = () => `<div class="map"><img src="img/map.webp" alt="" onerror="this.remove()">${Object.entries(MAP_SPOTS).map(([k, [l, t, w, h]]) =>
   `<button class="mspot${k === S.at ? ' here' : ''}" data-go="${k}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%"><span>${PLACES[k].name}${k === S.at ? ' · 애기씨' : ''}</span></button>`).join('')}</div>`;
+// 지도 창: 문을 눌러도, 오른쪽 위 [지도 보기]를 눌러도 같은 창. 지도를 맨 위에 둬서 좁은 화면에서도 스크롤 없이 보임
+function openMap(more = '') {
+  panel(`<h3>고택 지도</h3>${mapHtml()}<p class="mute">애기씨를 보낼 곳을 짚거나, 채팅으로 말해도 된다.${viewable(S) ? ' 애기씨가 있는 곳을 짚으면 그곳을 내다본다.' : ''}</p>${more}`);
+  document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
+    closePanel();
+    if (b.dataset.go === S.at && viewable(S)) return showPlace();   // 이미 가 있는 곳 = 그곳 그림을 다시 봄
+    send(goLine(b.dataset.go), { map: true });   // 지도로 짚으면 함께 가는 말 (yeonhwa.js goSay)
+  });
+}
 $('door').onclick = () => {
   if (S.stage !== 'locked') {
-    panel('<h3>창호지 문</h3>' + (S.at === 'byeol'
+    const look = S.at === 'byeol'
       ? '<p>문이 열려 있다. 빗물에 젖은 마루 위, 애기씨가 문 바로 앞에 서서 나를 가만히 쳐다보고 있다.</p><p>비에 젖어서인지, 추워서인지… 애기씨의 얼굴은 핏기 하나 없이 창백하다. 젖은 머리칼 끝에서 물방울이 똑, 똑 떨어진다.</p>'
-      : `<p>문이 열려 있다. 애기씨가 서 있던 마루엔 젖은 발자국만 남았다.</p><p>애기씨는 지금 ${PLACES[S.at].name}에 가 있다. 창백하던 그 얼굴이 자꾸 눈에 밟힌다.</p>`)
-      + (S.stage === 'done' ? '' : `${mapHtml()}<p class="mute">문지방에 고택 지도가 떨어져 있다. 애기씨를 보낼 곳을 짚거나, 채팅으로 말해도 된다.</p>`));
-    document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { closePanel(); send(goLine(b.dataset.go)); });
-    return;
+      : `<p>문이 열려 있다. 애기씨가 서 있던 마루엔 젖은 발자국만 남았다.</p><p>애기씨는 지금 ${PLACES[S.at].name}에 가 있다. 창백하던 그 얼굴이 자꾸 눈에 밟힌다.</p>`;
+    return S.stage === 'done' ? panel('<h3>창호지 문</h3>' + look) : openMap(look);
   }
   panel(`<img class="shot" src="img/door.jpg" alt="" onerror="this.remove()"><h3>창호지 문</h3><p>문 너머에서 애기씨 목소리가 들리는데… 창호지엔 그림자 하나 비치지 않는다.</p>
     <p>문 안쪽에 놋쇠 글자 자물쇠가 걸려 있다. 애기씨 말로는 바깥에도 똑같은 것이 한 쌍으로 걸려 있어, 이쪽을 풀면 함께 풀린다고 한다.</p>
@@ -473,15 +493,12 @@ setInterval(() => {
 function closeBook() {
   closePanel(); $('place').hidden = true; hush();
   $('ghost')?.classList.add('on');   // 문 앞에 서 있던 아씨가 잠깐 비침
-  $('closingText').textContent = S.ending === 'true' ? '책이 덮였다. 마지막 한 줄까지.' : '책이 덮였다. …어딘가 아직 지워진 줄이 남아 있는 듯하다.';   // 보통 결말: 다른 결말이 있음을 알림
+  // 어두운 '책이 덮였다' 가림막 없이 바로 로비의 결말 영상으로 (보통 결말의 "다른 결말이 있다"는 영상 끝 쪽지가 알림)
   setTimeout(() => {
-    $('closing').classList.remove('hidden');
-    setTimeout(() => {
-      if (window.parent === window) return;
-      window.parent.postMessage({ type: 'r3-ending', ending: S.ending }, '*');   // 로비의 3번 방 story.js 가 결말 영상을 고름
-      window.parent.postMessage({ type: 'escape-clear' }, '*');
-    }, 1600);   // 결말 그림 없이 한 줄만 보여 주고 바로 로비의 성공 처리로
-  }, 1600);
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'r3-ending', ending: S.ending }, '*');   // 로비의 3번 방 story.js 가 결말 영상을 고름
+    window.parent.postMessage({ type: 'escape-clear' }, '*');
+  }, 2000);
 }
 
 refresh();

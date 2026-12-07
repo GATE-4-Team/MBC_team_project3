@@ -7,6 +7,12 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- 서책 안쪽 빛 (style.css .desk::after): 모양 바깥을 흐리게 번져 모양 안에만 남김 → 테두리 안쪽 약 10px 까지 번짐 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="glowIn" color-interpolation-filters="sRGB">
+    <feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+    <feGaussianBlur stdDeviation="5"/><feComponentTransfer result="band"><feFuncA type="linear" slope="2"/></feComponentTransfer>
+    <feFlood flood-color="#f0fcd3"/><feComposite in2="band" operator="in"/><feComposite in2="SourceAlpha" operator="in"/>
+  </filter></svg>
 <div class="app">
   <section class="room" id="room" aria-label="윤 진사 댁 별당">
     <div class="time" id="time">해시(亥時)</div>
@@ -21,13 +27,12 @@
     </div>
     <!-- 애기씨가 간 곳: 그림을 띄우고 그 위 자리를 짚음 (SPOTS 가 있는 장소만) -->
     <div class="place" id="place" role="region" hidden><div class="pic"><img id="placeImg" alt=""><div id="spots"></div></div>
-      <button class="back" id="placeBack">← 별당으로</button></div>
-    <button class="peek" id="peek" hidden></button>
+      <button class="back" id="placeBack">지도 보기</button></div>
+    <button class="peek" id="peek" hidden>지도 보기</button>
     <div class="panel hidden" id="panel" role="dialog" tabindex="-1">
       <button class="x" id="panelX" aria-label="닫기">✕</button>
       <div id="panelBody"></div>
     </div>
-    <div class="closing hidden" id="closing"><p id="closingText">책이 덮였다.</p></div>
   </section>
 
   <aside class="chat" aria-label="애기씨와의 대화">

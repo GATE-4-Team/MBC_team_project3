@@ -17,7 +17,7 @@ async function clearRoom() {
   if (story) {
     // 🎬 진실: 내가 왜 갇혔는지 스토리 영상 → 빛 속으로 탈출
     await playFilm(ROOMS[G.i].story.clear, { title: ['EPILOGUE', '나는 왜 갇혔을까', ROOMS[G.i].title] });
-    add(`<div class="light"></div>`); add(`<div class="rays"></div>`);
+    if (!ROOMS[G.i].noEscaped) { add(`<div class="light"></div>`); add(`<div class="rays"></div>`); }   // noEscaped 방은 빛 번쩍임 없이 영상 끝 → 결과 화면
   } else {
     add(`<div class="light"></div>`); add(`<div class="rays"></div>`);
     const dl = add(`<div class="door l"></div>`), dr = add(`<div class="door r"></div>`);

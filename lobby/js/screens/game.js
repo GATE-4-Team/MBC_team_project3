@@ -34,11 +34,12 @@ function startGame(i, run = null) {
   G = { i, code: Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)), found: [false, false, false, false], hints: run?.hints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()) };
   $('scr-game').style.setProperty('--room-bg', r.bg);
   $('scr-game').style.setProperty('--rc', r.color);
-  $('gTitle').textContent = `${i + 1}. ${r.title}  ·  ${r.owner} (${r.type})`;
+  $('scr-game').dataset.room = i + 1;   // 방마다 머리줄·채팅을 꾸밀 수 있게 (예: rooms/room3/enter.css 의 #scr-game[data-room="3"])
+  $('gTitle').textContent = r.url ? r.title : `${i + 1}. ${r.title}  ·  ${r.owner} (${r.type})`;   // 실제 게임이 들어간 방은 제목만
   $('hintCnt').textContent = G.hints;
   const order = ['첫', '두', '세', '네'];
   $('stage').innerHTML = r.url
-    ? `<div class="slot-note">${esc(r.owner)}의 게임 (iframe)</div><iframe class="game" src="${esc(r.url + (r.url.includes('?') ? '&' : '?') + 'run=' + G.run)}"></iframe>`
+    ? `<iframe class="game" src="${esc(r.url + (r.url.includes('?') ? '&' : '?') + 'run=' + G.run)}"></iframe>`
     : `<div class="slot-note">📦 ${esc(r.owner)}의 ${r.type} 게임이 들어갈 자리 — 지금은 데모 퍼즐</div>
        <p style="margin:0;font-size:18px;color:#eee">방 안의 물건을 조사해 4자리 비밀번호를 찾아라</p>
        <div class="clues">${r.clues.map((e, k) => `<button class="clue" data-k="${k}"><span class="e">${e}</span><span class="d">조사하기</span></button>`).join('')}</div>

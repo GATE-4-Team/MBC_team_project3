@@ -31,3 +31,63 @@
   color: #f4ead2; font-size: 17px; text-shadow: 0 0 6px #000, 0 0 14px #000, 0 1px 2px #000; }
 .r3-epi-ask button::before { content: '— '; opacity: .6; }
 .r3-epi-ask button:hover { background: none; color: #ecca83; }
+
+/* 3번 방 안에 있을 때 로비 머리줄(제목·힌트·시간·클리어·포기)과 채팅: 게임 화면과 같은 옻칠 판 + 금박 테 (#scr-game[data-room] 은 js/screens/game.js 가 붙임) */
+/* 테스트 단추·접힌 채팅은 폭 168px, 힌트·포기 112px, 시계 136px, 사이는 모두 10px. 채팅은 position:fixed 라 머리줄 오른쪽 여백 = 채팅 right(20) + 폭(168) + 사이(10) */
+#scr-game[data-room="3"] { --r3g: #c9a45c; --r3g2: #ecca83; --r3gd: rgba(201,164,92,.28); }
+#scr-game[data-room="3"] .ghud { position: relative; gap: 10px; padding-top: 12px; padding-bottom: 12px; padding-right: 198px; border-bottom: 0;
+  background: radial-gradient(60% 160% at 50% 0%, rgba(201,164,92,.10), transparent 70%), linear-gradient(180deg, #1a120c, #0f0a07); box-shadow: 0 6px 24px rgba(0,0,0,.55); }
+#scr-game[data-room="3"] .ghud::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; pointer-events: none;   /* 아래 금실 두 줄 */
+  border-top: 1px solid var(--r3gd); border-bottom: 1px solid rgba(201,164,92,.55); }
+#scr-game[data-room="3"] .ghud .title { display: flex; align-items: center; gap: 14px; font: 700 21px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .2em;
+  color: var(--r3g2); text-shadow: 0 0 16px rgba(236,202,131,.25); }
+#scr-game[data-room="3"] .ghud .title::before { content: ''; flex: none; width: 9px; height: 9px; transform: rotate(45deg); background: #b91c1c;   /* 붉은 마름모 낙관 */
+  box-shadow: 0 0 0 3px #0f0a07, 0 0 0 4px var(--r3gd), 0 0 12px rgba(185,28,28,.6); }
+#scr-game[data-room="3"] .gbtn, #scr-game[data-room="3"] .timer { box-sizing: border-box; width: 168px; text-align: center; }
+#scr-game[data-room="3"] #hintBtn, #scr-game[data-room="3"] #giveupBtn { width: 112px; }   /* 짧은 글자 단추는 좁게 */
+#scr-game[data-room="3"] .timer { width: 136px; }
+#scr-game[data-room="3"] .gbtn { height: 40px; padding: 0 10px; border-radius: 2px; border: 1px solid var(--r3gd); background: linear-gradient(180deg, rgba(201,164,92,.14), rgba(201,164,92,.04));
+  color: var(--r3g2); font: 600 14px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .08em; transition: background .2s, border-color .2s, box-shadow .2s, filter .2s; }
+#scr-game[data-room="3"] .gbtn:hover { border-color: var(--r3g); background: rgba(201,164,92,.22); box-shadow: 0 0 14px rgba(201,164,92,.2); }
+#scr-game[data-room="3"] .timer { height: 40px; padding: 0; display: grid; place-items: center; border-radius: 2px; border: 1px solid var(--r3g); background: #0b0705; color: var(--r3g2);
+  font: 700 25px/1 "Noto Serif KR", "Batang", serif; font-variant-numeric: tabular-nums lining-nums; letter-spacing: .08em;
+  box-shadow: inset 0 0 0 3px #0b0705, inset 0 0 0 4px var(--r3gd), 0 0 18px rgba(201,164,92,.12); }
+#scr-game[data-room="3"] .timer.warn { color: #fca5a5; border-color: #b91c1c; box-shadow: inset 0 0 0 3px #0b0705, inset 0 0 0 4px rgba(185,28,28,.5), 0 0 22px rgba(185,28,28,.45); }
+#scr-game[data-room="3"] #cheatBtn { border-style: dashed; color: #a8956f; background: none; }   /* 테스트용 바로 클리어: 눈에 덜 띄게 */
+#scr-game[data-room="3"] #giveupBtn { border-color: rgba(185,28,28,.6); color: #fbe9d0; background: radial-gradient(circle at 35% 30%, #a52a22, #7a1414 65%, #5a0e0e);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.2); }   /* 포기: 붉은 낙관 */
+#scr-game[data-room="3"] #giveupBtn:hover { filter: brightness(1.15); border-color: #dc2626; box-shadow: inset 0 0 0 2px rgba(0,0,0,.2), 0 0 14px rgba(220,38,38,.35); }
+#scr-game[data-room="3"] iframe.game { border-radius: 2px; box-shadow: 0 0 0 1px var(--r3gd), 0 0 0 5px #0b0705, 0 0 0 6px rgba(201,164,92,.14), 0 20px 50px rgba(0,0,0,.6); }
+/* 채팅 (#chat 은 #scr-game 뒤 형제라 변수를 못 물려받아 색을 그대로 씀) */
+#scr-game[data-room="3"].active ~ #chat { border-radius: 3px; border-color: rgba(201,164,92,.3); background: linear-gradient(180deg, #1a120c, #0f0a07);
+  box-shadow: 0 0 0 3px #0b0705, 0 0 0 4px rgba(201,164,92,.16), 0 18px 50px rgba(0,0,0,.7); }
+#scr-game[data-room="3"].active ~ #chat .ch-title { font: 700 14.5px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .1em; color: #ecca83; }
+#scr-game[data-room="3"].active ~ #chat.min { top: 12px; width: 168px; }
+#scr-game[data-room="3"].active ~ #chat.min .ch-head { height: 38px; box-sizing: border-box; padding: 0 6px 0 14px; }
+#scr-game[data-room="3"].active ~ #chat.min .ch-tog { width: 26px; height: 26px; }
+/* 좁은 화면: 글자는 줄바꿈하지 않고, 940px 아래에선 단추·시계·접힌 채팅 폭을 줄임 (사이는 그대로 10px). 그래도 모자라면 제목 끝이 잘림 */
+#scr-game[data-room="3"] .ghud .title { min-width: 0; overflow: hidden; white-space: nowrap; }
+#scr-game[data-room="3"] .gbtn, #scr-game[data-room="3"] .timer { flex: none; white-space: nowrap; }
+@media (max-width: 940px) {
+  #scr-game[data-room="3"] .ghud { padding-left: 16px; padding-right: 140px; }   /* 채팅 right(20) + 폭(110) + 사이(10) */
+  #scr-game[data-room="3"] #hintBtn, #scr-game[data-room="3"] #giveupBtn { width: 80px; }
+  #scr-game[data-room="3"] .timer { width: 110px; font-size: 22px; }
+  #scr-game[data-room="3"] #cheatBtn { width: auto; padding: 0 12px; letter-spacing: .02em; }
+  #scr-game[data-room="3"] .ghud .title { font-size: 18px; letter-spacing: .12em; }
+  #scr-game[data-room="3"].active ~ #chat.min { width: 110px; }
+}
+@media (max-width: 760px) {   /* 더 좁으면 제목의 마름모를 빼고 글자 간격을 줄여 "붉은 댕기"가 다 보이게 */
+  #scr-game[data-room="3"] .ghud .title { font-size: 17px; letter-spacing: .02em; }
+  #scr-game[data-room="3"] .ghud .title::before { display: none; }
+}
+#scr-game[data-room="3"].active ~ #chat .ch-tog { border-radius: 2px; border-color: rgba(201,164,92,.35); color: #ecca83; }
+#scr-game[data-room="3"].active ~ #chat .ch-body, #scr-game[data-room="3"].active ~ #chat .ch-form { border-top-color: rgba(201,164,92,.22); }
+#scr-game[data-room="3"].active ~ #chat .ch-form input { border: 0; border-bottom: 1px solid rgba(201,164,92,.35); border-radius: 0; background: transparent;
+  font-family: "Noto Serif KR", "Batang", serif; }
+#scr-game[data-room="3"].active ~ #chat .ch-form input:focus { outline: none; border-bottom-color: #c9a45c; box-shadow: 0 1px 0 #c9a45c; }
+#scr-game[data-room="3"].active ~ #chat .ch-form button { border-radius: 2px; border: 1px solid rgba(255,220,180,.25); color: #fbe9d0; font-family: "Noto Serif KR", "Batang", serif;
+  letter-spacing: .1em; background: radial-gradient(circle at 35% 30%, #c0392b, #9b1c1c 60%, #6b1010); box-shadow: inset 0 0 0 2px rgba(0,0,0,.18); }
+#scr-game[data-room="3"].active ~ #chat .ch-form button:hover { filter: brightness(1.12); }
+#scr-game[data-room="3"].active ~ #chat .ch-tabs { border-top-color: rgba(201,164,92,.22); }
+#scr-game[data-room="3"].active ~ #chat .ch-tabs button { border-radius: 2px; border-color: rgba(201,164,92,.22); color: #a8956f; font: 600 13px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .1em; padding: 8px 0; }
+#scr-game[data-room="3"].active ~ #chat .ch-tabs button.on { color: #ecca83; border-color: #c9a45c; background: rgba(201,164,92,.14); }

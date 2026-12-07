@@ -8,20 +8,32 @@ const R3_IMG = 'rooms/room3/game/img/';
 // 카메라 z=-80 에서 그림 폭이 화면 폭에 딱 맞게(원근 900 / 거리 1580 ≈ 0.57배). 문·아씨 위치는 그림 높이 비율로
 // shortcut: 크기는 페이지를 열 때의 화면 폭으로 정함, 영상 도중 창 크기를 바꾸면 안 맞을 수 있음
 const R3_W = Math.round(Math.max(innerWidth, 1024) * 1.76), R3_H = Math.round(R3_W * 1084 / 1920);
+// 큰 그림은 CSS 배경 대신 decoding="sync" 인 <img> 로: 크롬이 큰 배경 그림을 나중에 디코딩하는 동안 뒤의 어두운 바탕색이 조각(검은 사각형)으로 비치던 것 막음
+const r3Pic = (file, fit) => `<img src="${R3_IMG}${file}" decoding="sync" alt="" style="display:block;width:100%;height:100%;object-fit:${fit}">`;
 const r3Room = (o = {}) => [
-  D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}bg.jpg) center/100% 100%,#1d140c`, { cls: o.glow ? 'glowbox' : '' }),
+  Object.assign(D(0, 0, -600, R3_W, R3_H, '', { cls: o.glow ? 'glowbox' : '', html: r3Pic('bg.jpg', 'fill') }), { r3back: { file: 'bg.jpg', fit: 'fill' } }),
   ...(o.locked ? [D(0, R3_H * 0.086, -590, R3_H * 0.05, R3_H * 0.056, `background:url(${R3_IMG}door-lock.png) center/contain no-repeat;filter:drop-shadow(0 0 12px #000)`)] : []),
 ];
 const r3Ghost = () => D(0, R3_H * 0.095, -590, R3_H * 0.262, R3_H * 0.342,
   `background:url(${R3_IMG}yeonhwa-ghost.png) center bottom/contain no-repeat`, { id: 'r3yh', cls: 'ghost' });
 const r3Desk = () => D(0, 90, -700, 1000, 544, `background:url(${R3_IMG}desk-book.png) center/contain no-repeat`);
 const r3Paper = (html) => D(0, 0, -250, 620, 420, '', { cls: 'paper', html });
-const r3Well = () => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}place-well-open.jpg) center/cover,#0b0f18`);
+const r3Well = () => Object.assign(D(0, 0, -600, R3_W, R3_H, '', { html: r3Pic('place-well-open.jpg', 'cover') }),
+  { r3back: { file: 'place-well-open.jpg', iw: 640, ih: 482, fit: 'cover' } });   // iw·ih: 그림 크기
 // 결말 마지막 아침: 보통 = 비 맺힌 창·덮인 세책본 / 트루 = 비 갠 아침·새 마지막 장·붉은 댕기
-const r3Morning = (img = 'end-morning') => D(0, 0, -600, R3_W, R3_H, `background:url(${R3_IMG}${img}.jpg) center/cover,#2a1d12`);
+const r3Morning = (img = 'end-morning') => Object.assign(D(0, 0, -600, R3_W, R3_H, '', { html: r3Pic(img + '.jpg', 'cover') }),
+  { r3back: { file: img + '.jpg', iw: 1920, ih: 988, fit: 'cover' } });   // iw·ih: end-morning·end-true 그림 크기
 // 대여 장부: 맨 아래 줄들이 먹으로 지워져 있고, 그 아래 빈 줄 하나
 const r3Ledger = () => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>이동형 · 김문성 · 김산일 · 김윤석 · 박이레<br>'
   + '<span style="background:#1a1a1a">　　　　</span> · <span style="background:#1a1a1a">　　　　　</span> · <span style="background:#1a1a1a">　　　</span><br><br>__________');
+// 큰 그림 장면은 무대 바닥(stage 배경)에도 같은 그림을, 카메라 첫 위치에서 보이는 크기·자리 그대로 깔아 둠.
+// 그래픽 카드가 큰 3D 그림의 한 조각을 늦게 그리면 그 자리만 바닥색이 비쳐 장면 첫머리에 검은/갈색 사각형이 보였음 → 이제 같은 그림이 비쳐 티가 안 남
+function r3Back(s) {
+  const b = (s.layers || []).flat().find((l) => l.r3back); if (!b) return s.bg;
+  const c = (s.cam || [{}])[0], k = PERSP / (PERSP + 600 - (c.z || 0)), { file, iw, ih, fit } = b.r3back;   // k: z=-600 그림이 화면에서 보이는 배율
+  const sc = fit === 'cover' ? Math.max(R3_W / iw, R3_H / ih) : 0, w = (sc ? iw * sc : R3_W) * k, h = (sc ? ih * sc : R3_H) * k;
+  return `url(${R3_IMG}${file}) calc(50% - ${(c.x || 0) * k}px) calc(50% - ${(c.y || 0) * k}px)/${w}px ${h}px no-repeat,${s.bg || '#000'}`;
+}
 // 실패 결말: 어둠 속 화면 가운데에 떠오르는 세책본 (보통 결말 그림에서 책만 가운데로 잘라 가장자리를 어둠에 녹임)
 const r3DarkBook = (hidden) => D(0, 0, -200, 800, 450, `background:url(${R3_IMG}end-morning.jpg) -136px -162px/1005px 517px no-repeat;`
   + `-webkit-mask-image:radial-gradient(closest-side,#000 25%,transparent 80%);mask-image:radial-gradient(closest-side,#000 25%,transparent 80%);filter:brightness(.55) sepia(.35);${hidden ? 'opacity:0' : ''}`, { id: 'r3bk' });
@@ -65,8 +77,8 @@ const R3_TRUE = [
   { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
     subs: [['', '(두 번째 빈칸을 채우자, 동화 같던 글자들이 하나씩 지워지고 다시 쓰였다.)']] },
   { dur: 9000, amb: 'wind', tint: 'rgba(10,20,50,.55)',
-    layers: [r3Well(), E('🏮', -260, 40, -560, 90, { style: 'filter:drop-shadow(0 0 30px rgba(255,160,60,.9))' })],
-    cam: [{ z: -60, rz: 2 }, { z: 260, rz: -2 }], cues: [[5200, C.sfx('heart')], [6400, C.cls('flicker')]],
+    layers: [r3Well()],
+    cam: [{ z: -60 }, { z: 260, rz: -2 }], cues: [[5200, C.sfx('heart')], [6400, C.cls('flicker')]],   // 시작은 기울이지 않음: 무대 바닥 그림(r3Back)과 첫 화면이 딱 겹치게
     subs: [['윤 진사', '머슴 놈과 달아나겠다는 게냐!'], ['연화', '아버님의 딸로 갇혀 사느니, 차라리…'], ['', '(댕기를 움켜쥔 손. 젖은 우물돌. 끊어지는 두레박 줄.)']] },
   { dur: 8000, bg: '#1d140c', layers: [r3Paper('<small>「붉은 댕기」 마지막 장</small><br><br>아버지는 딸을 밀지 않았다. 붙잡으려 했다.<br>멀리서 그것을 본 순이는 아씨가 떠밀렸다 믿었고,<br>그 밤, 쪽지 한 장만 남기고 뒷담을 넘어 사라졌다.<br><br>어멈은 모든 것을 가슴에 묻었다.<br>그리고 늙어서, 동화 한 편을 남겼다.')],
     cam: [{ z: 0, rz: -2 }, { z: 200, rz: 1 }],
@@ -74,7 +86,7 @@ const R3_TRUE = [
   { dur: 6500, tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()], cam: [{ z: -80 }, { z: 200 }], cues: [[4800, fadeOut('r3yh')]],
     subs: [['윤 진사', '(병풍 뒤에서, 처음으로) …연화야.'], ['연화', '…안녕히 계셔요, 아버님.']] },
   { dur: 6000, out: 'white', amb: 'wind', tint: 'rgba(10,20,50,.5)',
-    layers: [r3Well(), E('🧍', 320, 60, -560, 220, { style: 'filter:brightness(0) blur(1px);opacity:.75' })],
+    layers: [r3Well()],
     cam: [{ z: 0 }, { z: 220 }],
     subs: [['', '(뒷담 밖, 빗속에 오래 서 있던 그림자 하나.)'], ['연화', '…기다렸소?']] },
   { dur: 7500, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.08)',
@@ -85,7 +97,10 @@ const R3_TRUE = [
 // 실패 결말: 책의 결말을 알아내지 못해 갇힌 독자들의 원념이 글자비로 내림 → 암전 속 가운데 한 줄 → 그 자리에 세책본 → 헌책방 주인
 const R3_GRUDGE = ['너도 알아내지 못했구나.', '우리랑 같이 여기 있자.', '다음 사람은… 알아낼 수 있을까.',   // 0번은 붉은 노이즈 문구
   '마지막 장은 끝내 아무도 찾지 못했어.', '이름을 잃은 건 너 하나가 아니야.', '책이 끝나야 문이 열려.'];
-const r3RainIn = (w, F) => { const cv = r3Rain(F, R3_GRUDGE); raf2().then(() => cv.classList.add('go')); };   // r3Rain 은 enter.js (입장 글자비와 같음)
+const r3RainIn = (w, F) => { const cv = r3Rain(F, R3_GRUDGE); raf2().then(() => cv.classList.add('go'));   // r3Rain 은 enter.js (입장 글자비와 같음)
+  // [건너뛰기]·Esc 를 누르는 즉시 글자비를 치움 (film.skip 은 같은 틱 안에 다시 false 가 되어 지켜보기로는 못 잡음)
+  const off = (e) => { if (e.type === 'click' || e.key === 'Escape') { cv.remove(); removeEventListener('keydown', off); } };
+  F.querySelector('.skip')?.addEventListener('click', off); addEventListener('keydown', off); };
 const r3RainDim = (w, F) => F.querySelector('.r3-rain')?.classList.add('dim');
 const r3RainOff = (w, F) => F.querySelector('.r3-rain')?.remove();
 const R3_FAIL = [
@@ -118,6 +133,7 @@ document.addEventListener('click', (e) => {
 });
 // 실패(포기·시간 초과): 공통 미궁 없이, 배드 엔딩 마지막 장면(어둠 속 세책본)을 그대로 둔 채 버튼만 올림
 async function r3FailEnd() {
+  film.el?.querySelector('.r3-rain')?.remove();   // 첫 장면에서 건너뛰면 둘째 장면의 r3RainOff 가 안 불려 글자비가 끝 화면 뒤에서 계속 내림 → 여기서 치움
   if (!film.el?.isConnected) {   // '간단히' 설정이라 영상이 없었으면 마지막 장면만 띄움
     L().insertAdjacentHTML('beforeend', FILM_HTML); film.el = L().lastElementChild; film.el.querySelector('.skip').remove();
     setupScene(R3_FAIL[R3_FAIL.length - 1]); await raf2(); film.el.classList.add('on');
@@ -153,7 +169,8 @@ async function r3Epilogue() {
     const v = epiView(st);
     if (v.scene !== shown) {   // 장면이 바뀔 때만 암전 → 새 장면
       if (shown) await transOut('fade');
-      const sc = R3_EPI_SCENE[v.scene]; setupScene({ dur: 14000, amb: 'room', bg: '#1d140c', tint: 'rgba(255,200,140,.06)', layers: sc.layers(), cam: sc.cam });
+      const sc = R3_EPI_SCENE[v.scene], layers = sc.layers();
+      setupScene({ dur: 14000, amb: 'room', bg: r3Back({ bg: '#1d140c', layers, cam: sc.cam }), tint: 'rgba(255,200,140,.06)', layers, cam: sc.cam });
       await transIn('fade'); shown = v.scene;
     }
     for (const [k, [who, text]] of v.lines.entries()) { if (k === v.reveal) film.el.classList.add('r3-revealed'); await say(who, text); }
@@ -168,7 +185,8 @@ async function r3Epilogue() {
 // 결과 화면: 참 결말로 나왔을 때만 "이어지는 이야기" 버튼
 function r3AfterResult() {
   if (r3Ending !== 'true') return;
-  $('retryBtn').parentElement.insertAdjacentHTML('beforebegin', '<button class="btn-main room-extra" id="r3EpiBtn" style="width:100%;margin:0 0 10px">📖 이어지는 이야기 →</button>');
+  $('retryBtn').parentElement.insertAdjacentHTML('afterend', '<button class="btn-main room-extra" id="r3EpiBtn" style="width:100%;margin:10px 0 0">📖 이어지는 이야기 →</button>');
   $('r3EpiBtn').onclick = r3Epilogue;
 }
+[R3_INTRO, R3_CLEAR, R3_TRUE, R3_FAIL].flat().forEach((s) => { s.bg = r3Back(s); });   // 큰 그림 장면의 무대 바닥에 같은 그림 (r3Back)
 defineRoom(3, { noEscaped: true, failEnd: r3FailEnd, afterResult: r3AfterResult, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });
