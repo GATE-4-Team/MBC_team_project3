@@ -3,14 +3,22 @@ const $ = (id) => document.getElementById(id);
 // 로비 설정 (소리·화면 흔들림). 값이 깨져 있어도 멈추지 않게
 const lobbySettings = () => { try { return JSON.parse(localStorage.getItem('esc_settings')) || {}; } catch { return {}; } };
 // 하던 자리에서 이어 감: 로비가 판마다 붙여 주는 ?run= 번호로 저장을 찾음 (새로 고침·다른 페이지에 갔다 와도 같은 판이면 같은 번호, 새 판이면 새 번호)
-const saveKey = (() => { const run = new URLSearchParams(location.search).get('run'); return run ? `r3-save-${run}` : null; })();
-const saved = (() => { try { const v = saveKey && JSON.parse(sessionStorage.getItem(saveKey)); return v?.S?.stage === 'done' ? null : v; } catch { return null; } })();   // 끝난 판은 이어 가지 않음
+const RUN = new URLSearchParams(location.search).get('run'), saveKey = RUN ? `r3-save-${RUN}` : null;
+// 이 탭의 저장이 없으면 로비가 건넨 계정 [중간 저장](esc_game_<run>)에서 이어 감. 건네받은 것은 읽고 바로 지움
+const saved = (() => { try {
+  const v = saveKey && JSON.parse(sessionStorage.getItem(saveKey) || sessionStorage.getItem(`esc_game_${RUN}`));
+  sessionStorage.removeItem(`esc_game_${RUN}`);
+  return v?.S?.stage === 'done' ? null : v;   // 끝난 판은 이어 가지 않음
+} catch { return null; } })();
 try { if (saveKey) Object.keys(sessionStorage).forEach((k) => { if (k.startsWith('r3-save-') && k !== saveKey) sessionStorage.removeItem(k); }); } catch {}   // 지난 판 저장이 쌓이지 않게
 const S = Object.assign(newState(), saved?.S);
 let bookSeen = saved?.bookSeen || 'locked', bagSeen = saved?.bagSeen || 0, clueSeen = saved?.clueSeen || '';
 const T0 = Date.now() - (saved?.spent || 0);   // 해시·자시·축시 시각도 이어 감 (로비 제한 시간처럼 떠나 있던 동안은 멈춤)
-const save = () => { if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify({ S, bookSeen, bagSeen, clueSeen, spent: Date.now() - T0 })); } catch {} };
+const snapshot = () => ({ S, bookSeen, bagSeen, clueSeen, spent: Date.now() - T0 });
+const save = () => { if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify(snapshot())); } catch {} };
 addEventListener('pagehide', save);   // 다른 페이지로 넘어가는 순간의 시각까지 남김
+// 로비 [중간 저장]: 지금 상태를 돌려줌 (로비 game.js askGameState). 부모 창이 보낸 것만 받음
+addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'save-request') window.parent.postMessage({ type: 'save-state', data: snapshot() }, '*'); });
 const bagCount = () => Object.keys(S.items).length;
 
 /* ---------- 대화 ---------- */
@@ -93,7 +101,7 @@ $('form').onsubmit = (e) => {
   $('msg').value = ''; send(text);
 };
 function send(text, o) {
-  bubble(text, 'me');
+  bubble(text, 'me'); goPick = false;
   const from = S.at, lidWas = S.lid, r = reply(S, text, o);
   const moved = S.at !== from, lidNow = S.lid && !lidWas;   // lidNow: 박 서방이 방금 뚜껑을 엶 → 우물가로 옮겨 닫힌 그림에서 열린 그림으로
   const together = moved && o?.map && viewable(S);   // 지도로 짚어 함께 감 → 큰 그림. 채팅으로 보내면 아씨 혼자 가고 나는 별채에 남음
@@ -103,7 +111,7 @@ function send(text, o) {
   if (moved) { if (together) showPlace(); else hidePlace(); steps(); }
   if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'r3-hint' }, '*');   // '*': file:// 로 열면 origin 이 'null' 이라 주소를 지정하면 오류. 받는 쪽(story.js)이 origin 을 확인함   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
   refresh();
-  say(r.haze || r.chat ? aiLines(r.lines, text, r.chat) : r.lines, () => { if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
+  say(r.haze || r.chat ? aiLines(r.lines, text, r.chat) : r.lines, () => { if (r.pick) { goPick = true; refresh(); } if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
 }
 // 흐림 중 대사·못 알아들은 말: 서버(OpenAI)가 만든 한 줄로 첫 줄을 바꿈. 키가 없거나 실패·지연되면 대본 대사 그대로
 async function aiLines(lines, said, chat) {
@@ -121,6 +129,9 @@ async function aiLines(lines, said, chat) {
   } catch { return lines; }
 }
 
+// [다른 곳으로 가 줘] → 애기씨가 갈 곳을 말한 뒤 그 곳들을 단추로 (누르면 "○○로 가 줘"를 보낸 것과 같음). 다음 말을 하면 원래 단추로
+let goPick = false;
+const pickPlaces = () => ['shrine', 'haeng', 'kitchen', 'gate', ...(reached(S, 'truth') ? ['well', 'sarang'] : []), 'wall'].filter((k) => k !== S.at);   // yeonhwa.js placeList 와 같은 순서
 const CHIPS = {
   locked: ['누구세요?', '거기 뭐가 보여요?', '다른 곳으로 가 줘', '힌트 줘'],
   open: ['사람들한테 물어봐 줘', '다른 곳으로 가 줘', '힌트 줘'],
@@ -152,7 +163,11 @@ function refresh() {
     : `지금 위치: ${PLACES[S.at].name}${S.haze ? ' · (넋을 놓은 듯하다)' : S.fear ? ' · (떨고 있다)' : ''}`;
   const chipAt = [...$('chips').children].indexOf(document.activeElement);
   $('chips').innerHTML = '';
-  (S.haze ? ['아씨, 괜찮소?', '천천히 하시오'] : S.fear ? (S.fearAt === 'shrine' && S.stage === 'locked' ? ['쪽지의 위치가 거기를 말하는 거 같아', '아무 일 없을 거야, 걱정하지 마.'] : ['괜찮소, 곁에 있겠소', '무서우면 같이 갑시다']) : CHIPS[S.stage === 'page' && !(S.t1 && S.t2) ? 'pageSuni' : S.stage])
+  if (goPick && !S.haze && !S.fear && S.stage !== 'done') pickPlaces().forEach((k) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = PLACES[k].name; b.onclick = () => send(goLine(k));
+    $('chips').append(b);
+  });
+  else (S.haze ? ['아씨, 괜찮소?', '천천히 하시오'] : S.fear ? (S.fearAt === 'shrine' && S.stage === 'locked' ? ['쪽지의 위치가 거기를 말하는 거 같아', '아무 일 없을 거야, 걱정하지 마.'] : ['괜찮소, 곁에 있겠소', '무서우면 같이 갑시다']) : CHIPS[S.stage === 'page' && !(S.t1 && S.t2) ? 'pageSuni' : S.stage])
     .map((c) => (c === '사랑채로 가 줘' && S.sarangOk ? '우물가로 가 줘' : c)).forEach((c) => {   // 사랑채에 한 번 들어간 뒤엔 다음 갈 곳
     const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => send(c);
     $('chips').append(b);
@@ -196,7 +211,7 @@ $('peek').onclick = () => openMap();
 const touching = new Set();   // 같은 자리를 연달아 눌러도 대답이 끝나기 전엔 한 번만
 function touch(p) {
   if (touching.has(p.k)) return; touching.add(p.k);
-  const lidWas = S.lid, r = inspect(S, p.k);
+  goPick = false; const lidWas = S.lid, r = inspect(S, p.k);
   queue = queue.then(() => bubble(`${p.name}${(p.name.charCodeAt(p.name.length - 1) - 0xac00) % 28 ? '을' : '를'} 짚었다`, 'sys'));   // 앞 대사가 끝난 뒤에 끼움
   if (S.lid && !lidWas) queue = queue.then(() => { showPlace(); lidFade($('placeImg')); steps(); });   // 박 서방을 짚어 뚜껑을 엶: 함께 우물가로, 큰 그림에서 뚜껑이 사라짐
   if (r.dazed) return queue = queue.then(() => { bubble('애기씨는 넋을 놓은 듯 대답이 없다. 말을 걸어 깨워 보자.', 'sys'); touching.delete(p.k); });

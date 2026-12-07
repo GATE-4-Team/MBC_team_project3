@@ -110,6 +110,7 @@ function login(nick, account = null, silent = false) {
   authUser = account;
   user = nick; $('nick').textContent = nick;
   renderCards(); show('scr-select');
+  loadSaves().then(() => { if ($('scr-select').classList.contains('active')) renderCards(); });   // 계정 중간 저장이 있으면 카드에 [하던 곳에서 이어 하기]
 }
 
 async function restoreSession() {
@@ -127,6 +128,6 @@ async function restoreSession() {
 $('logoutBtn').addEventListener('click', () => {
   SFX.click();
   fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-  authUser = null; user = null; $('lpw').value = '';
+  authUser = null; user = null; SAVES = {}; $('lpw').value = '';
   show('scr-auth');
 });

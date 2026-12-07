@@ -235,6 +235,7 @@ body[data-nm="2"] .page .nm, body[data-nm="3"] .page .nm { color: #991b1b; }
 .chips button { padding: 8px 11px; border-radius: 2px; border: 1px solid rgba(201,164,92,.3); background: rgba(201,164,92,.04); color: #d9c69c;
   font: 12.5px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .04em; transition: background .2s, border-color .2s, color .2s; }
 .chips button:hover { border-color: var(--gold); color: var(--gold-2); background: rgba(201,164,92,.14); }
+.chips button.go { border-color: rgba(201,164,92,.5); color: var(--gold-2); }   /* [다른 곳으로 가 줘] 뒤 갈 곳 단추 */
 /* 입력: 금빛 밑줄 하나 + 붉은 낙관 같은 보내기 */
 .send { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 16px 18px; }
 .send::before { content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-dim) 20%, var(--gold-dim) 80%, transparent); }

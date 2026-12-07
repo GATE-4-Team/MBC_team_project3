@@ -494,7 +494,7 @@ function reply(S, raw, o = {}) {
       : `${PLACES[target].name} 일은 가 봐야 알겠소. 보내 주면 다녀오리다.`] };
   }
   if (!target && !wantAsk && !wantSearch && !wantLid && !/모르겠|막혔|힌트/.test(t) && /다른 ?곳|다른 ?데|가 ?봐|가 ?줘|가 ?주시오|다녀|이동|옮겨|어디로|어디 ?갈|갈 ?수 ?있|갈 ?곳/.test(t))
-    return { lines: [`어디로 가리까? ${placeList(S)}`] };
+    return { lines: [`어디로 가리까? ${placeList(S)}`], pick: true };   // pick: main.js 가 이 말 뒤에 갈 곳 단추(placeList 순서)를 띄움
 
   if (target && S.fear && target !== S.fearAt) S.fear = 0;   // 다른 곳으로 가자 하면 무서움은 접어 둠
   // 1장: 사당엔 새 위패(이름 빈 자리)가 있어 처음엔 머뭇거림 → 한 번 달래야 감
@@ -553,7 +553,7 @@ function reply(S, raw, o = {}) {
       : '나는 윤 진사 댁 막내요. 다들 애기씨라고만 부르니… 이상하오, 내 이름이 도무지 떠오르지 않소.'] };
   if (/왜|무슨 ?일|순이|사라|기억|사건|패물/.test(t))
     return { lines: [reached(S, 'truth') ? '순이는 그날 밤 우물가에서 무언가를 보았소. 그런데… 순이는 어디로 갔을까.'
-      : '하녀 순이가 사흘 전 밤에 사라졌소. 패물을 훔쳤다 하는데… 순이는 그럴 아이가 아니오.'] };
+      : '몸종 순이가 사흘 전 밤에 사라졌소. 패물을 훔쳤다 하는데… 순이는 그럴 아이가 아니오.'] };
   if (/안녕|반가|처음/.test(t)) return { lines: ['이 밤에 인사라니, 반갑구려.'] };
   if (/고마|감사/.test(t)) return { lines: ['고맙기는. 오히려 내가 고맙소.'] };
   if (/미안/.test(t)) return { lines: ['미안할 것 없소. 당신 덕에 여기까지 왔소.'] };

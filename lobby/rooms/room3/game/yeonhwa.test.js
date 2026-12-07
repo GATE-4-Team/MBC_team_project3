@@ -10,7 +10,7 @@ const say = (t) => Y.reply(S, t);
 assert.strictEqual(Y.phase(S), 'locked-note');
 assert.match(txt(say('우물로 가 줘')), /발이 떨어지지/); assert.strictEqual(S.at, 'byeol');
 assert.match(txt(say('사랑채로 가 줘')), /갈 까닭이 없소/); assert.strictEqual(S.at, 'byeol');
-assert.match(txt(say('다른 곳으로 가 줘')), /어디로 가리까/);
+{ const r = say('다른 곳으로 가 줘'); assert.match(txt(r), /어디로 가리까/); assert.ok(r.pick); }   // 갈 곳 단추를 띄움
 S.items.note = 1; assert.strictEqual(Y.phase(S), 'locked-lit');   // 창에서 쪽지를 주움 (main.js)
 const lit = Y.onEvent(S, 'lit').join(' '); assert.match(lit, /▒당/); assert.doesNotMatch(lit, /사당/);   // 쪽지만으론 어디인지 모름 assert.strictEqual(Y.phase(S), 'locked-lock');
 assert.match(txt(say('사당에 가서 현판 읽어 줘')), /발길이 내키지/); assert.strictEqual(S.at, 'byeol');   // 1장 방해: 사당은 처음엔 머뭇거림

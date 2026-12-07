@@ -14,16 +14,27 @@ async function enterRoom(i) {
   show('scr-game'); await wait(250); fxClose(); busy = false;
 }
 
-/* 하던 판 이어 하기 (iframe 게임만): 다른 페이지로 갔다 와도 같은 판 번호·쓴 시간·힌트로 다시 엶.
-   iframe 게임은 주소의 ?run= 으로 자기 저장을 찾음. 탭을 닫으면 sessionStorage 와 함께 사라짐 */
+/* 하던 판 이어 하기: 다른 페이지로 갔다 와도 같은 판 번호·쓴 시간·힌트(데모 퍼즐은 비밀번호·찾은 칸)로 다시 엶.
+   ① 이 탭의 자동 저장(sessionStorage, 탭을 닫으면 사라짐) ② 없으면 계정의 [중간 저장](서버 game_saves, 같은 계정이면 어디서든)
+   iframe 게임은 주소의 ?run= 으로 자기 저장을 찾음. 중간 저장에 든 게임 상태는 sessionStorage 'esc_game_<run>' 으로 건네줌 */
 const runKey = (i) => `esc_run_${i}`;
+let SAVES = {};   // 계정의 중간 저장: 방 순번(0부터) → 판 정보
 function savedRun(i) {
-  try { const v = JSON.parse(sessionStorage.getItem(runKey(i))); return ROOMS[i].url && v && v.who === user ? v : null; } catch { return null; }
+  try { const v = JSON.parse(sessionStorage.getItem(runKey(i))); if (v && v.who === user) return v; } catch {}
+  return (authUser && SAVES[i]) || null;
+}
+async function loadSaves() {   // 로그인할 때 (auth.js login)
+  SAVES = {}; if (!authUser) return;
+  try { const j = await (await fetch('/api/save')).json(); if (j.ok) for (const [room, v] of Object.entries(j.saves)) SAVES[room - 1] = v; } catch {}
 }
 function saveRun() {
-  if (G && !G.done && ROOMS[G.i].url) try { sessionStorage.setItem(runKey(G.i), JSON.stringify({ who: user, id: G.run, spent: performance.now() - G.t0, hints: G.hints })); } catch {}
+  if (G && !G.done) try { sessionStorage.setItem(runKey(G.i), JSON.stringify({ who: user, id: G.run, spent: performance.now() - G.t0, hints: G.hints, code: G.code, found: G.found })); } catch {}
 }
-const endRun = () => G && sessionStorage.removeItem(runKey(G.i));
+function endRun() {   // 탈출·실패로 판이 끝남 → 이 탭 자동 저장과 계정 중간 저장 둘 다 지움
+  if (!G) return;
+  sessionStorage.removeItem(runKey(G.i)); delete SAVES[G.i];
+  if (authUser) fetch(`/api/save?room=${G.i + 1}`, { method: 'DELETE' }).catch(() => {});
+}
 
 /* ==========================================================
    4. 게임 화면 (팀원 게임 자리 + 데모 퍼즐)
@@ -31,13 +42,14 @@ const endRun = () => G && sessionStorage.removeItem(runKey(G.i));
 let G = null;
 function startGame(i, run = null) {
   const r = ROOMS[i];
-  G = { i, code: Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)), found: [false, false, false, false], hints: run?.hints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()) };
+  G = { i, code: run?.code || Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)), found: [false, false, false, false], hints: run?.hints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()) };
   $('scr-game').style.setProperty('--room-bg', r.bg);
   $('scr-game').style.setProperty('--rc', r.color);
   $('scr-game').dataset.room = i + 1;   // 방마다 머리줄·채팅을 꾸밀 수 있게 (예: rooms/room3/enter.css 의 #scr-game[data-room="3"])
   $('gTitle').textContent = r.url ? r.title : `${i + 1}. ${r.title}  ·  ${r.owner} (${r.type})`;   // 실제 게임이 들어간 방은 제목만
   $('hintCnt').textContent = G.hints;
   const order = ['첫', '두', '세', '네'];
+  if (r.url && run?.game) try { sessionStorage.setItem(`esc_game_${G.run}`, JSON.stringify(run.game)); } catch {}   // 중간 저장의 게임 상태를 iframe 에 건넴
   $('stage').innerHTML = r.url
     ? `<iframe class="game" src="${esc(r.url + (r.url.includes('?') ? '&' : '?') + 'run=' + G.run)}"></iframe>`
     : `<div class="slot-note">📦 ${esc(r.owner)}의 ${r.type} 게임이 들어갈 자리 — 지금은 데모 퍼즐</div>
@@ -58,12 +70,13 @@ function startGame(i, run = null) {
       if (ins.map((x) => x.value).join('') === G.code.join('')) return clearRoom();
       SFX.error(); const lb = $('lockbox'); lb.classList.remove('bad'); void lb.offsetWidth; lb.classList.add('bad');
     };
+    (run?.found || []).forEach((f, k) => f && reveal(k, order, true));   // 이어 하기: 찾았던 칸 다시 펼침
   }
   G.order = order;
   clearInterval(G.tick); G.tick = setInterval(updTimer, 250); updTimer();
 }
-function reveal(k, order = G.order) {
-  if (G.found[k]) return; G.found[k] = true; SFX.found();
+function reveal(k, order = G.order, quiet = false) {
+  if (G.found[k]) return; G.found[k] = true; if (!quiet) SFX.found();
   const b = $('stage').querySelector(`.clue[data-k="${k}"]`);
   if (b) { b.classList.add('found'); b.querySelector('.d').innerHTML = `${order[k]} 번째 숫자: <b>${G.code[k]}</b>`; }
 }
@@ -79,7 +92,33 @@ $('hintBtn').onclick = () => {
   const k = G.found.indexOf(false); if (k < 0) return;
   G.hints++; $('hintCnt').textContent = G.hints; reveal(k);
 };
-$('cheatBtn').onclick = () => G && clearRoom();
+// 중간 저장 (회원 계정만): 로비 판 정보 + 게임(iframe) 상태를 서버에. 같은 계정이면 다른 기기·나중에도 카드에서 이어 함
+$('saveBtn').onclick = async () => {
+  if (!G || G.done || busy) return;
+  if (!authUser) return openModal('중간 저장', '<p style="color:var(--mute)">중간 저장은 회원 계정으로 로그인했을 때만 할 수 있어요.<br>저장해 두면 같은 계정으로 어디서든 이어 할 수 있어요.</p>');
+  const b = $('saveBtn'), i = G.i; SFX.click(); b.disabled = true; b.textContent = '저장 중…';
+  const data = { id: G.run, spent: performance.now() - G.t0, hints: G.hints, code: G.code, found: G.found, game: ROOMS[i].url ? await askGameState() : null };
+  let ok = false;
+  try { ok = (await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: i + 1, data }) })).ok; } catch {}
+  if (ok) SAVES[i] = data;
+  b.textContent = ok ? '저장했어요' : '저장 실패'; setTimeout(() => { b.textContent = '중간 저장'; b.disabled = false; }, 1600);
+};
+// 게임(iframe)에 지금 상태를 물음: { type: 'save-request' } → { type: 'save-state', data }. 답이 없으면 null (로비 정보만 저장)
+function askGameState() {
+  const f = $('stage').querySelector('iframe.game'); if (!f) return Promise.resolve(null);
+  return new Promise((done) => {
+    const on = (e) => { if (e.source === f.contentWindow && e.data?.type === 'save-state') { off(); done(e.data.data ?? null); } };
+    const off = () => { removeEventListener('message', on); clearTimeout(t); };
+    const t = setTimeout(() => { off(); done(null); }, 1500);
+    addEventListener('message', on); f.contentWindow.postMessage({ type: 'save-request' }, '*');
+  });
+}
+// 로비로: 하던 판은 이 탭 자동 저장에 남아 카드에서 [하던 곳에서 이어 하기] (떠나 있는 동안 시간은 멈춤)
+$('homeBtn').onclick = () => {
+  if (!G || busy) return;
+  SFX.click(); saveRun(); clearInterval(G.tick); G = null;
+  $('stage').innerHTML = ''; renderCards(); show('scr-select');
+};
 $('giveupBtn').onclick = () => {
   if (!G) return;
   openModal('정말 포기할까요?', `<p style="color:var(--mute)">포기하면… 이 방에 영원히 갇히게 됩니다.</p><div class="ractions"><button class="btn-main" onclick="closeModal()">계속 도전</button><button class="btn-sub" id="gu">포기하기</button></div>`);

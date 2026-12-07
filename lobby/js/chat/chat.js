@@ -18,7 +18,7 @@ function chatRoute(screenId) {
   if (room !== CHAT.room) { if (CHAT.room) chatDrop(CHAT.room); CHAT.room = room; }
   $('chTabs').classList.toggle('hidden', !room);
   if (room) { chatOpen(room); $('chTabRoom').dataset.ch = room; $('chTabRoom').textContent = ROOMS[G.i].title; chatTab(room); chatMin(true); }
-  else { chatTab('lobby'); chatMin(false); }
+  else { chatTab('lobby'); chatMin(screenId === 'scr-result'); }   // 클리어 결과 화면에선 접어 둠 (결과 창을 가리지 않게)
 }
 function chatOpen(ch) {
   if (CHAT.es[ch]) return;
