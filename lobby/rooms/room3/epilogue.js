@@ -19,10 +19,10 @@ const EPI_STEPS = [
       forgive: [['헌책방 주인', '…그 말을, 할머니가 한 번이라도 들었더라면 좋았을 것을.']],
       ask: [['헌책방 주인', '입 밖에 내면 정말 일어난 일이 될까 봐, 그랬다 하오.']] },
     lines: [['', '(주인이 계산대 밑에서 낡은 대여 장부를 꺼내 펼친다.)'],
-      ['', '(먹으로 지워져 있던 줄들이 하나씩 옅어지더니, 이름들이 다시 떠오른다.)'],
+      ['', '(비어 있던 자리마다, 옅어지다 사라졌던 이름들이 다시 떠오른다.)'],
       ['헌책방 주인', '이 책을 빌려 갔다가 끝을 보지 못한 이들이오. 다들… 이제야 책장을 덮었구려.'],
       ['', '(맨 아래 한 줄만은 여전히 비어 있다.)']],
-    reveal: 1,   // lines[1] 을 말할 때 장부의 먹줄이 걷힘
+    reveal: 1,   // lines[1] 을 말할 때 장부의 빈자리에 이름이 떠오름
     choices: [{ text: '남은 빈 줄은요?' }, { text: '이분들은 이제 어떻게 되는 거예요?' }] },
   { id: 'blank', scene: 'ledger',
     lines: [['헌책방 주인', '그 줄은 당신 자리요. 이 책을 끝낸 이의 자리.'],
@@ -41,7 +41,7 @@ const EPI_ENDS = {
 };
 
 const epiNew = () => ({ step: 0, kind: null, end: null });
-// 지금 보여 줄 것: 장면, 줄, 선택지 문장, (먹줄이 걷히는 줄 번호), 끝났는지
+// 지금 보여 줄 것: 장면, 줄, 선택지 문장, (이름이 떠오르는 줄 번호), 끝났는지
 function epiView(st) {
   if (st.end) return { scene: EPI_ENDS[st.end].scene, lines: EPI_ENDS[st.end].lines, choices: [], reveal: -1, done: true };
   const s = EPI_STEPS[st.step], first = (s.first && s.first[st.kind]) || [];

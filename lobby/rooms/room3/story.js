@@ -130,7 +130,7 @@ async function r3FailEnd() {
   return new Promise((res) => end.querySelectorAll('button').forEach((b) => (b.onclick = () => res(b.dataset.c))));
 }
 /* ---------- 후일담 (참 결말 뒤, 결과 화면의 "이어지는 이야기") — 대본·순서는 epilogue.js ---------- */
-// 대여 장부: 입장 영상과 같은 장부, 먹줄 아래에 이름이 숨어 있다가 3단계에서 걷힘 (.r3-revealed)
+// 대여 장부: 입장 영상과 같은 장부, 빈자리였던 이름이 3단계에서 떠오름 (.r3-revealed)
 const r3LedgerInked = () => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>이동형 · 김문성 · 김산일 · 김윤석 · 박이레<br>'
   + '<span class="r3-inked">한서진</span> · <span class="r3-inked">오정민</span> · <span class="r3-inked">유하람</span><br><br>__________');
 const R3_EPI_SCENE = {

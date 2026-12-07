@@ -20,9 +20,9 @@
 .r3-rain.out { opacity: 0; }
 .film .r3-rain { position: absolute; z-index: 32; }   /* 실패 결말 영상 안: 장면 위, 색조(33)·암전 커튼(38)·자막(41) 아래 */
 
-/* 후일담 (story.js r3Epilogue): 장부의 먹줄이 걷히며 이름이 드러남 / 자막 위에 뜨는 선택지 */
-.film .r3-inked { background: #1a1a1a; color: transparent; transition: background 2.6s ease, color 2.6s ease 0.8s; }
-.film.r3-revealed .r3-inked { background: transparent; color: #3b2a14; }
+/* 후일담 (story.js r3Epilogue): 장부의 빈자리에 이름이 떠오름 / 자막 위에 뜨는 선택지 */
+.film .r3-inked { opacity: 0; transition: opacity 2.6s ease; }   /* 숨은 이름: 빈자리였다가 서서히 떠오름 */
+.film.r3-revealed .r3-inked { opacity: 1; }
 .r3-epi-ask { position: absolute; left: 50%; bottom: calc(11vh + 120px); z-index: 42; transform: translateX(-50%); width: min(520px, 86vw);
   display: flex; flex-direction: column; gap: 10px; opacity: 0; transition: opacity .6s; }
 .r3-epi-ask.go { opacity: 1; }

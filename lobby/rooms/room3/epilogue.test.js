@@ -14,9 +14,9 @@ for (const [ki, kind] of ['blame', 'forgive', 'ask'].entries()) {
     assert.strictEqual(st.step, 1);
     st = epiChoose(st, ki);
     assert.strictEqual(st.kind, kind);
-    const v = epiView(st);   // 3단계: 첫마디가 고른 마음에 맞고, 먹줄이 걷히는 줄이 "옅어지" 지문
+    const v = epiView(st);   // 3단계: 첫마디가 고른 마음에 맞고, 이름이 떠오르는 줄이 "옅어지" 지문
     assert.ok(v.lines[0][1].includes(FIRST[kind]), `${kind} 첫마디`);
-    assert.ok(v.lines[v.reveal][1].includes('옅어지'), '먹줄 걷히는 줄');
+    assert.ok(v.lines[v.reveal][1].includes('옅어지'), '이름 떠오르는 줄');
     st = epiChoose(st, 0);
     st = epiChoose(st, ei);
     assert.strictEqual(st.end, end);
