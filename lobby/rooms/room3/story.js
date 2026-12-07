@@ -129,4 +129,46 @@ async function r3FailEnd() {
   await raf2(); end.classList.add('go');
   return new Promise((res) => end.querySelectorAll('button').forEach((b) => (b.onclick = () => res(b.dataset.c))));
 }
-defineRoom(3, { failEnd: r3FailEnd, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });
+/* ---------- 후일담 (참 결말 뒤, 결과 화면의 "이어지는 이야기") — 대본·순서는 epilogue.js ---------- */
+// 대여 장부: 입장 영상과 같은 장부, 먹줄 아래에 이름이 숨어 있다가 3단계에서 걷힘 (.r3-revealed)
+const r3LedgerInked = () => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>이동형 · 김문성 · 김산일 · 김윤석 · 박이레<br>'
+  + '<span class="r3-inked">한서진</span> · <span class="r3-inked">오정민</span> · <span class="r3-inked">유하람</span><br><br>__________');
+const R3_EPI_SCENE = {
+  desk: { layers: () => [r3Desk()], cam: [{ z: 0, y: -40 }, { z: 160, y: 0 }] },
+  ledger: { layers: () => [r3LedgerInked()], cam: [{ z: 0 }, { z: 120 }] },
+  morning: { layers: () => [r3Morning('end-true')], cam: [{ z: -80, y: 40 }, { z: 60, y: 120 }] },
+};
+// 선택지 단추를 띄우고 고른 번호를 돌려줌
+function r3EpiAsk(texts) {
+  film.el.insertAdjacentHTML('beforeend', `<div class="r3-epi-ask">${texts.map((t, i) => `<button class="btn-sub" data-i="${i}">${esc(t)}</button>`).join('')}</div>`);
+  const box = film.el.lastElementChild; raf2().then(() => box.classList.add('go'));
+  return new Promise((res) => box.querySelectorAll('button').forEach((b) => (b.onclick = () => { SFX.click(); box.remove(); res(+b.dataset.i); })));
+}
+async function r3Epilogue() {
+  if (busy) return; busy = true; SFX.select(); fxOpen();
+  L().insertAdjacentHTML('beforeend', FILM_HTML); film.el = L().lastElementChild; film.el.querySelector('.skip').remove(); film.skip = false;
+  await raf2(); film.el.classList.add('on');
+  let st = epiNew(), shown = null;
+  for (;;) {
+    const v = epiView(st);
+    if (v.scene !== shown) {   // 장면이 바뀔 때만 암전 → 새 장면
+      if (shown) await transOut('fade');
+      const sc = R3_EPI_SCENE[v.scene]; setupScene({ dur: 14000, amb: 'room', bg: '#1d140c', tint: 'rgba(255,200,140,.06)', layers: sc.layers(), cam: sc.cam });
+      await transIn('fade'); shown = v.scene;
+    }
+    for (const [k, [who, text]] of v.lines.entries()) { if (k === v.reveal) film.el.classList.add('r3-revealed'); await say(who, text); }
+    const pick = await r3EpiAsk(v.done ? ['책을 덮는다'] : v.choices);
+    film.el.querySelector('.sub').innerHTML = '';
+    if (v.done) break;
+    st = epiChoose(st, pick);
+  }
+  await transOut('fade'); film.stopAmb?.(); film.stopAmb = null; film.ambKind = null;
+  fxClose(); busy = false;
+}
+// 결과 화면: 참 결말로 나왔을 때만 "이어지는 이야기" 버튼
+function r3AfterResult() {
+  if (r3Ending !== 'true') return;
+  $('retryBtn').parentElement.insertAdjacentHTML('beforebegin', '<button class="btn-main room-extra" id="r3EpiBtn" style="width:100%;margin:0 0 10px">📖 이어지는 이야기 →</button>');
+  $('r3EpiBtn').onclick = r3Epilogue;
+}
+defineRoom(3, { failEnd: r3FailEnd, afterResult: r3AfterResult, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });

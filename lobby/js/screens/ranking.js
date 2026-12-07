@@ -58,6 +58,8 @@ function showResult(res) {
   $('kRank').textContent = '-'; setTimeout(() => ($('kRank').textContent = `#${wk}`), 1400);
   $('rNew').classList.toggle('hidden', !res.newBest);
   renderRank($('rankPanel'), 'week');
+  document.querySelectorAll('#scr-result .room-extra').forEach((e) => e.remove());   // 앞 판에서 방이 붙인 버튼 치우기
+  r.afterResult?.(res);   // 방마다 결과 화면에 버튼을 더 붙일 수 있음 (붙일 땐 class="room-extra")
   confetti();
 }
 $('retryBtn').onclick = () => enterRoom(lastResult.room);
