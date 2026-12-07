@@ -3,6 +3,7 @@
 /* ---------- 4. 게임 (방 안) ---------- */
 #scr-game { flex-direction: column; background: var(--room-bg, #111); }
 .ghud { display: flex; align-items: center; gap: 12px; padding: 16px 24px; background: rgba(0,0,0,.45); border-bottom: 1px solid rgba(255,255,255,.08); }
+#scr-game .ghud { padding-right: 200px; }   /* 오른쪽 끝은 접힌 채팅 자리 (chat.css) */
 .ghud .title { font-size: 19px; font-weight: 700; margin-right: auto; }
 .timer { font: 800 28px/1 ui-monospace, monospace; padding: 8px 16px; border-radius: 10px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.15); }
 .timer.warn { color: #f87171; animation: pulse 1s infinite; }

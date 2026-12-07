@@ -480,8 +480,8 @@ function closeBook() {
       if (window.parent === window) return;
       window.parent.postMessage({ type: 'r3-ending', ending: S.ending }, '*');   // 로비의 3번 방 story.js 가 결말 영상을 고름
       window.parent.postMessage({ type: 'escape-clear' }, '*');
-    }, 2400);
-  }, 2200);
+    }, 1600);   // 결말 그림 없이 한 줄만 보여 주고 바로 로비의 성공 처리로
+  }, 1600);
 }
 
 refresh();

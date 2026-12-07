@@ -43,6 +43,7 @@
 
 공통 파일을 건드린 곳 (PR 때 알릴 것): `js/screens/game.js` 의 `lockIn`·방별 `time` 한 줄씩, `rooms.js` 의 `domestic` 태그, `server.js` 의 `yeonhwa-ai` 한 줄.
 이어서: `game.js` 의 하던 판 이어 하기(`?run=`)·방별 실패 끝 화면 `failEnd`, `ranking.js` 의 방별 결과 버튼 `afterResult`, `index.html` 의 `epilogue.js` 한 줄, `auth.js`·`select.js`·`result.js` 한두 줄.
+방 안에서 접힌 채팅을 위 머리줄 오른쪽으로 옮김: `css/chat.css`·`css/game.css` 한 줄씩 (방 화면 아래쪽 버튼을 가리던 문제).
 
 ## 스토리 수정하기
 - 장면 하나 = `{ dur, layers, cam, subs, cues, amb, fx, in }`

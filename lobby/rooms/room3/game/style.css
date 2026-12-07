@@ -151,9 +151,6 @@ body[data-nm="2"] .page .nm, body[data-nm="3"] .page .nm { color: #991b1b; }
 .rb { width: 40px; padding: 2px 0; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); font-size: 12px; }
 
 .closing { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; text-align: center; background: rgba(0,0,0,.85); animation: in 1.2s; }
-.closing span { font-size: 80px; }
-.closing .art { width: min(240px, 45vw); aspect-ratio: 1; object-fit: cover; margin: 0 auto;
-  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
 .closing p { margin: 8px 0 0; font: 20px "Noto Serif KR", "Batang", serif; color: #fca5a5; }
 .shake { animation: shake .4s; }
 @keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
