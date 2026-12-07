@@ -91,7 +91,7 @@ async function failRoom(why = 'time') {
   chatEvent('fail', G.i);
   fxOpen();
   if (settings.anim !== 'short') await playFilm(ROOMS[G.i].story.fail);
-  const choice = await labyrinth(why);
+  const choice = await (ROOMS[G.i].failEnd || labyrinth)(why);   // 방마다 실패 뒤 화면을 따로 둘 수 있음 (없으면 공통 미궁)
   fxClose(); busy = false;
   if (choice === 'retry') enterRoom(G.i); else { renderCards(); show('scr-select'); }
 }

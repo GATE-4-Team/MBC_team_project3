@@ -116,4 +116,15 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#hintBtn') || !G || G.done || ROOMS[G.i] !== ROOMS[2]) return;
   document.querySelector('#stage iframe')?.contentWindow.postMessage({ type: 'r3-ask-hint' }, '*');
 });
-defineRoom(3, { story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });
+// 시간 초과: 공통 미궁 없이 배드 엔딩(R3_FAIL)으로 끝내고 어둠 속에 선택지만. 포기는 공통 미궁 그대로
+async function r3FailEnd(why) {
+  if (why !== 'time') return labyrinth(why);
+  L().insertAdjacentHTML('beforeend', FILM_HTML); const F = (film.el = L().lastElementChild);
+  F.querySelector('.skip').remove(); F.style.background = '#000';
+  F.insertAdjacentHTML('beforeend', `<div class="maze-end"><div><h2 class="serif">BAD ENDING</h2><p>— 이번에도 끝을 맺지 못했다 —</p>
+    <div class="ractions"><button class="btn-sub" data-c="select">방 선택</button><button class="btn-main" data-c="retry">다시 도전</button></div></div></div>`);
+  const end = F.lastElementChild;
+  await raf2(); F.classList.add('on'); end.classList.add('go');
+  return new Promise((res) => end.querySelectorAll('button').forEach((b) => (b.onclick = () => res(b.dataset.c))));
+}
+defineRoom(3, { failEnd: r3FailEnd, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });
