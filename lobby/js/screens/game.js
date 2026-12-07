@@ -8,7 +8,7 @@ async function enterRoom(i) {
   if (!run) {
     if (settings.anim === 'short') await r.enter(r);
     else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, '그날, 나는 아무것도 몰랐다.'], keep: true });
-    await (r.lockIn || lockIn)(r);   // 방마다 갇히는 연출을 따로 둘 수 있음 (없으면 공통 철창)
+    if (r.lockIn) await r.lockIn(r);   // 방마다 갇히는 연출을 따로 둘 수 있음 (공통 철창 lockIn 은 쓰지 않음)
   }
   startGame(i, run);
   show('scr-game'); await wait(250); fxClose(); busy = false;
