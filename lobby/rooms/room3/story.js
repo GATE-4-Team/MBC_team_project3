@@ -171,4 +171,4 @@ function r3AfterResult() {
   $('retryBtn').parentElement.insertAdjacentHTML('beforebegin', '<button class="btn-main room-extra" id="r3EpiBtn" style="width:100%;margin:0 0 10px">📖 이어지는 이야기 →</button>');
   $('r3EpiBtn').onclick = r3Epilogue;
 }
-defineRoom(3, { failEnd: r3FailEnd, afterResult: r3AfterResult, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });
+defineRoom(3, { noEscaped: true, failEnd: r3FailEnd, afterResult: r3AfterResult, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });

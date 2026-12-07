@@ -26,4 +26,8 @@
 .r3-epi-ask { position: absolute; left: 50%; bottom: calc(11vh + 120px); z-index: 42; transform: translateX(-50%); width: min(520px, 86vw);
   display: flex; flex-direction: column; gap: 10px; opacity: 0; transition: opacity .6s; }
 .r3-epi-ask.go { opacity: 1; }
-.r3-epi-ask button { width: 100%; margin: 0; background: rgba(12,8,5,.78); backdrop-filter: blur(3px); }
+/* 상자 없이 글자만 (어두운 띠가 그림을 가리지 않게) */
+.r3-epi-ask button { width: auto; height: auto; align-self: center; margin: 0; padding: 6px 14px; border: 0; border-radius: 0; background: none;
+  color: #f4ead2; font-size: 17px; text-shadow: 0 0 6px #000, 0 0 14px #000, 0 1px 2px #000; }
+.r3-epi-ask button::before { content: '— '; opacity: .6; }
+.r3-epi-ask button:hover { background: none; color: #ecca83; }

@@ -30,13 +30,15 @@ async function clearRoom() {
     dl.classList.add('go'); dr.classList.add('go'); SFX.whoosh();
     await wait(700);
   }
-  const t = add(`<div class="escaped"><h2 class="serif">ESCAPED!</h2><p>${esc(ROOMS[G.i].title)} 탈출 성공 · ${fmt(time)}</p></div>`);
-  await raf2(); t.classList.add('go'); FX.start(null); FX.burst(); SFX.fanfare();
-  await wait(2000);
-  add(`<div class="caption" style="z-index:25;color:#3b2306;text-shadow:none">원래 세계로 돌아갑니다…</div>`);
-  await wait(700);
-  const fl = add(`<div class="flash"></div>`); await raf2(); fl.classList.add('go');
-  await wait(800);
+  if (!ROOMS[G.i].noEscaped) {   // 방이 원하면 ESCAPED! 장면 없이 바로 결과 화면
+    const t = add(`<div class="escaped"><h2 class="serif">ESCAPED!</h2><p>${esc(ROOMS[G.i].title)} 탈출 성공 · ${fmt(time)}</p></div>`);
+    await raf2(); t.classList.add('go'); FX.start(null); FX.burst(); SFX.fanfare();
+    await wait(2000);
+    add(`<div class="caption" style="z-index:25;color:#3b2306;text-shadow:none">원래 세계로 돌아갑니다…</div>`);
+    await wait(700);
+    const fl = add(`<div class="flash"></div>`); await raf2(); fl.classList.add('go');
+    await wait(800);
+  }
   showResult({ room: G.i, time, score, hints: G.hints, newBest: !prevBest || score > prevBest.score });
   show('scr-result'); await wait(200); fxClose(); busy = false;
 }
