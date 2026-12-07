@@ -99,7 +99,7 @@ const R3_FAIL = [
     cues: [[0, r3RainOff], [0, C.anim('r3vow', [{ opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 1800 })], [3600, fadeOut('r3vow', 1600)]] },
   { dur: 2600, in: 'cut', out: 'hold', bg: '#000', layers: [r3DarkBook(true)], cam: [{ z: 0 }],   // 문구가 사라진 자리에 세책본이 떠오름
     cues: [[200, C.anim('r3bk', [{ opacity: 0 }, { opacity: 1 }], { duration: 2400 })]] },
-  { dur: 8000, in: 'cut', bg: '#000', layers: [r3DarkBook()], cam: [{ z: 0 }, { z: 160 }], cues: [[4400, C.sfx('whisper')]],
+  { dur: 8000, in: 'cut', out: 'hold', bg: '#000', layers: [r3DarkBook()], cam: [{ z: 0 }, { z: 160 }], cues: [[4400, C.sfx('whisper')]],   // 암전하지 않고 이 장면에 머묾 → r3FailEnd 가 버튼을 올림
     subs: [['헌책방 주인', '이번에도 끝을 맺지 못했구려…'], ['헌책방 주인', '다음 손님은…\n부디 진실을 밝혀낼 수 있기를.']] },
 ];
 
@@ -116,15 +116,17 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#hintBtn') || !G || G.done || ROOMS[G.i] !== ROOMS[2]) return;
   document.querySelector('#stage iframe')?.contentWindow.postMessage({ type: 'r3-ask-hint' }, '*');
 });
-// 시간 초과: 공통 미궁 없이 배드 엔딩(R3_FAIL)으로 끝내고 어둠 속에 선택지만. 포기는 공통 미궁 그대로
-async function r3FailEnd(why) {
-  if (why !== 'time') return labyrinth(why);
-  L().insertAdjacentHTML('beforeend', FILM_HTML); const F = (film.el = L().lastElementChild);
-  F.querySelector('.skip').remove(); F.style.background = '#000';
-  F.insertAdjacentHTML('beforeend', `<div class="maze-end"><div><h2 class="serif">BAD ENDING</h2><p>— 이번에도 끝을 맺지 못했다 —</p>
-    <div class="ractions"><button class="btn-sub" data-c="select">방 선택</button><button class="btn-main" data-c="retry">다시 도전</button></div></div></div>`);
-  const end = F.lastElementChild;
-  await raf2(); F.classList.add('on'); end.classList.add('go');
+// 실패(포기·시간 초과): 공통 미궁 없이, 배드 엔딩 마지막 장면(어둠 속 세책본)을 그대로 둔 채 버튼만 올림
+async function r3FailEnd() {
+  if (!film.el?.isConnected) {   // '간단히' 설정이라 영상이 없었으면 마지막 장면만 띄움
+    L().insertAdjacentHTML('beforeend', FILM_HTML); film.el = L().lastElementChild; film.el.querySelector('.skip').remove();
+    setupScene(R3_FAIL[R3_FAIL.length - 1]); await raf2(); film.el.classList.add('on');
+    const cur = film.el.querySelector('.curtain'); cur.style.transition = 'opacity .8s'; cur.style.opacity = 0;
+  }
+  film.el.insertAdjacentHTML('beforeend', `<div class="maze-end" style="place-items:end center;padding-bottom:17vh">
+    <div class="ractions"><button class="btn-sub" data-c="select">방 선택</button><button class="btn-main" data-c="retry">다시 도전</button></div></div>`);
+  const end = film.el.lastElementChild;
+  await raf2(); end.classList.add('go');
   return new Promise((res) => end.querySelectorAll('button').forEach((b) => (b.onclick = () => res(b.dataset.c))));
 }
 defineRoom(3, { failEnd: r3FailEnd, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });

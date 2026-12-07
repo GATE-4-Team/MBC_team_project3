@@ -90,7 +90,7 @@ async function failRoom(why = 'time') {
   G.done = true; clearInterval(G.tick); endRun(); busy = true; SFX.boom();
   chatEvent('fail', G.i);
   fxOpen();
-  if (settings.anim !== 'short') await playFilm(ROOMS[G.i].story.fail);
+  if (settings.anim !== 'short') await playFilm(ROOMS[G.i].story.fail, { keep: !!ROOMS[G.i].failEnd });   // 자기 끝 화면이 있는 방은 마지막 장면을 남겨 둠
   const choice = await (ROOMS[G.i].failEnd || labyrinth)(why);   // 방마다 실패 뒤 화면을 따로 둘 수 있음 (없으면 공통 미궁)
   fxClose(); busy = false;
   if (choice === 'retry') enterRoom(G.i); else { renderCards(); show('scr-select'); }
