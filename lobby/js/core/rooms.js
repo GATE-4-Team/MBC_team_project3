@@ -3,4 +3,4 @@
 const ROOMS = [];
 function defineRoom(n, data) { ROOMS[n - 1] = Object.assign(ROOMS[n - 1] || {}, data); }
 const CONCEPT = { summer: '여름', winter: '겨울', abroad: '해외', cyber: 'SF', domestic: '국내' };
-const TIME_LIMIT = 600;
+const TIME_LIMIT = 6000;
