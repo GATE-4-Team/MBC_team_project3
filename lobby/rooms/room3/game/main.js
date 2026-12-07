@@ -2,12 +2,15 @@
 const $ = (id) => document.getElementById(id);
 // 로비 설정 (소리·화면 흔들림). 값이 깨져 있어도 멈추지 않게
 const lobbySettings = () => { try { return JSON.parse(localStorage.getItem('esc_settings')) || {}; } catch { return {}; } };
-// 게임 화면만 새로 고쳐졌을 땐 하던 자리에서 이어 감. 로비는 방에 들일 때마다 iframe 을 새로 만들므로, iframe 마다 표를 붙여 새 입장과 구분
-const saveKey = (() => { try { const f = window.frameElement; if (!f) return null; f.dataset.r3 ||= String(Date.now()); return `r3-save-${f.dataset.r3}`; } catch { return null; } })();
+// 하던 자리에서 이어 감: 로비가 판마다 붙여 주는 ?run= 번호로 저장을 찾음 (새로 고침·다른 페이지에 갔다 와도 같은 판이면 같은 번호, 새 판이면 새 번호)
+const saveKey = (() => { const run = new URLSearchParams(location.search).get('run'); return run ? `r3-save-${run}` : null; })();
 const saved = (() => { try { const v = saveKey && JSON.parse(sessionStorage.getItem(saveKey)); return v?.S?.stage === 'done' ? null : v; } catch { return null; } })();   // 끝난 판은 이어 가지 않음
+try { if (saveKey) Object.keys(sessionStorage).forEach((k) => { if (k.startsWith('r3-save-') && k !== saveKey) sessionStorage.removeItem(k); }); } catch {}   // 지난 판 저장이 쌓이지 않게
 const S = Object.assign(newState(), saved?.S);
 let bookSeen = saved?.bookSeen || 'locked', bagSeen = saved?.bagSeen || 0, clueSeen = saved?.clueSeen || '';
-const T0 = saved?.t0 || Date.now();   // 해시·자시·축시 시각도 이어 감
+const T0 = Date.now() - (saved?.spent || 0);   // 해시·자시·축시 시각도 이어 감 (로비 제한 시간처럼 떠나 있던 동안은 멈춤)
+const save = () => { if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify({ S, bookSeen, bagSeen, clueSeen, spent: Date.now() - T0 })); } catch {} };
+addEventListener('pagehide', save);   // 다른 페이지로 넘어가는 순간의 시각까지 남김
 const bagCount = () => Object.keys(S.items).length;
 
 /* ---------- 대화 ---------- */
@@ -125,7 +128,7 @@ function refresh() {
     $('chips').append(b);
   });
   if (chipAt >= 0) $('chips').children[Math.min(chipAt, $('chips').children.length - 1)]?.focus();   // 키보드로 누른 단추가 다시 그려져도 포커스를 잃지 않게
-  if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify({ S, bookSeen, bagSeen, clueSeen, t0: T0 })); } catch {}
+  save();
 }
 
 // 로비 상단 "힌트" 버튼 (room3/story.js 가 보냄) → 채팅에 "힌트 줘"를 보낸 것처럼
@@ -464,6 +467,6 @@ function closeBook() {
 }
 
 refresh();
-if (saved) { placeTold = true; bubble('(읽던 자리에서 이어 읽는다.)', 'sys'); say(['…다시 오셨구려. 어디까지 했지요?']); }   // 게임 화면만 새로 고쳐졌을 때
+if (saved) { placeTold = true; bubble('(읽던 자리에서 이어 읽는다.)', 'sys'); say(['…다시 오셨구려. 어디까지 했지요?']); }   // 새로 고쳤거나 다른 페이지에 갔다 왔을 때
 else say(OPENING);
 if (window.parent !== window && !saved) window.parent.postMessage({ type: 'r3-ending', ending: 'normal' }, '*');   // 지난 판의 결말 값이 로비에 남지 않게

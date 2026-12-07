@@ -5,7 +5,7 @@
    ========================================================== */
 async function clearRoom() {
   if (G.done || busy) return; busy = true;
-  G.done = true; clearInterval(G.tick);
+  G.done = true; clearInterval(G.tick); endRun();
   const time = Math.round((performance.now() - G.t0) / 1000);
   const score = Math.max(100, 1000 - time * 2 - G.hints * 100 + ROOMS[G.i].level * 50);
   const prevBest = myRecords().filter((x) => x.room === G.i).sort((a, b) => b.score - a.score)[0];

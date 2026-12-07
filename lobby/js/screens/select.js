@@ -19,7 +19,7 @@ function renderCards() {
         <div class="tease">“${esc(r.tease || '')}”</div>
         <div class="tags"><span class="tag">${CONCEPT[r.concept]} 컨셉</span><span class="tag">${r.type} 방</span><span class="tag">난이도 ${'★'.repeat(r.level)}${'☆'.repeat(5 - r.level)}</span></div>
         <div class="best">${best ? `내 최고 기록 <b>${fmt(best.time)}</b> · ${best.score}점` : '아직 탈출 기록 없음'}</div>
-        <div class="go">${i + 1}번 방 입장 →</div>
+        <div class="go">${savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`} →</div>
       </div></button>`;
   }).join('');
 }

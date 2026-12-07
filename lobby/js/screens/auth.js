@@ -78,7 +78,12 @@ $('fSignup').addEventListener('submit', async (e) => {
   login(data.user.nickname, data.user);
 });
 
-$('guestBtn').addEventListener('click', () => login('게스트' + Math.floor(100 + Math.random() * 900), null));
+// 같은 탭에선 같은 게스트 이름 → 다른 페이지에 갔다 와도 하던 판을 이어 감 (game.js savedRun)
+$('guestBtn').addEventListener('click', () => {
+  const nick = sessionStorage.getItem('esc_guest') || '게스트' + Math.floor(100 + Math.random() * 900);
+  try { sessionStorage.setItem('esc_guest', nick); } catch {}
+  login(nick, null);
+});
 
 function renderSettings(box) {
   box.innerHTML = `
