@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>경성 제2병원 - 최효선 추리 & 혈투 방탈출</title>
+  <link rel="stylesheet" href="style.css">
+   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩸</text></svg>">
+</head>
+</head>
+<body id="game-body">
+
+  <!-- [추가] 게임 시작 인트로 오버레이 (오디오 활성화 & 배경 브리핑) -->
+  <div id="start-overlay" class="modal">
+    <div class="modal-content" style="width: 440px; text-align: center;">
+      <div style="color:#ef4444; font-size:12px; letter-spacing:3px; margin-bottom:6px;">GYEONGSEONG HOSPITAL // ROOM 01</div>
+      <h2 style="color:#fca5a5; margin-bottom:14px;">🩸 경성 제2병원 : 심판의 병실</h2>
+      <p style="font-size:13.5px; color:#d4d4d8; line-height:1.65; margin-bottom:20px; text-align:left; background:#09090b; padding:14px; border-radius:6px; border:1px solid #3f3f46;">
+        1930년대 어두운 격리 병실.<br>
+        차가운 철문 너머로 짙은 소독약과 피비린내가 스며듭니다.<br><br>
+        • <b>제한 시간 7분</b> 안에 병실의 단서를 모아 탈출하세요.<br>
+        • 어둠 속 <b>간호사 최효선</b>의 심문과 칼날에 맞서 살아남으세요.<br>
+        • 보이지 않는 진실은 때로 <b>거짓된 버튼</b> 너머에 있습니다.
+      </p>
+      <button onclick="startEscapeGame()" class="btn-danger" style="width:100%; padding:12px; font-size:15px;">
+        👁️ 병실 안으로 들어간다 (게임 시작)
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D 패럴랙스 무대 -->
+  <div id="parallax-stage" class="parallax-stage">
+    <div id="bg-layer" class="background-layer"></div>
+
+    <!-- 방 안 사물 클릭 핫스팟 -->
+    <div id="hotspot-layer" class="hotspot-layer">
+      <div id="spot-cabinet" class="hotspot" style="top: 40%; left: 32%; width: 15%; height: 35%;" onclick="inspectObject('cabinet')">
+        <span class="tooltip">🔍 낡은 약장 (무기/단서 탐색)</span>
+      </div>
+
+      <div id="spot-door" class="hotspot" style="top: 32%; left: 48%; width: 14%; height: 42%;" onclick="openLockModal()">
+        <span class="tooltip">🔒 중앙 철문 자물쇠</span>
+      </div>
+
+      <div id="spot-safe" class="hotspot" style="top: 64%; left: 18%; width: 13%; height: 22%;" onclick="openSafeModal()">
+        <span class="tooltip">🗄️ 원장의 비밀 금고 (2중 잠금)</span>
+      </div>
+
+      <div id="spot-poster" class="hotspot" style="top: 36%; left: 64%; width: 12%; height: 18%;" onclick="inspectObject('poster')">
+        <span class="tooltip">📜 벽면 포고문 조사</span>
+      </div>
+
+      <div id="spot-bed" class="hotspot" style="top: 56%; left: 73%; width: 22%; height: 28%;" onclick="inspectObject('bed')">
+        <span class="tooltip">🛏️ 철제 침대 조사</span>
+      </div>
+    </div>
+
+    <!-- 최효선 일러스트 -->
+    <div id="char-layer" class="character-stage">
+      <div id="npc-status" class="npc-badge">어둠 속의 시선</div>
+      <img id="nurse-img" src="images/nurse.jpg" onerror="this.style.display='none'" alt="간호사 최효선" class="nurse-portrait">alt="간호사 최효선" class="nurse-portrait">
+    </div>
+  </div>
+
+  <!-- 시각 효과 오버레이 -->
+  <div id="flashlight-overlay" class="flashlight-overlay"></div>
+  <div id="horror-flash" class="horror-flash"></div>
+  <div id="blood-vignette" class="blood-vignette"></div>
+
+  <!-- 상단 HUD -->
+  <header class="top-hud">
+    <div class="hud-left">
+      <span class="location-tag">🩸 경성 제2병원</span>
+      <div class="hp-group">
+        <span>👤 내 체력: <b id="player-hp-text">100</b></span>
+        <div class="hp-bar-bg"><div id="player-hp-bar" class="hp-fill player" style="width: 100%;"></div></div>
+      </div>
+      <div id="npc-hp-box" class="hp-group hidden">
+        <span>💉 최효선: <b id="npc-hp-text">130</b></span>
+        <div class="hp-bar-bg"><div id="npc-hp-bar" class="hp-fill npc" style="width: 100%;"></div></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <span id="timer-box" class="timer-box">⏳ 07:00</span>
+      <button onclick="openEndingDex()">🏆 엔딩 도감 (<span id="dex-count">0</span>/8)</button>
+      <button onclick="showPuzzleHint()">💡 추리 힌트</button>
+      <button onclick="toggleMemo()">📓 단서 수첩 (<span id="clue-count">0</span>)</button>
+      <button id="sound-toggle-btn" onclick="toggleSound()">🔊 사운드 ON</button>
+    </div>
+  </header>
+
+  <!-- 단서 수첩 드로어 -->
+  <aside id="memo-drawer" class="memo-drawer hidden">
+    <div class="memo-header">
+      <h4>📓 확보한 추리 단서</h4>
+      <button onclick="toggleMemo()" style="padding: 2px 8px;">✕</button>
+    </div>
+    <ul id="deduction-list"></ul>
+  </aside>
+
+  <!-- 하단 대화 및 전투 패널 -->
+  <section class="bottom-panel">
+    <!-- [추가] 보유 장비 및 소모품 상태 바 -->
+    <div id="inventory-bar" style="display:flex; justify-content:space-between; font-size:12px; color:#a1a1aa; border-bottom:1px solid #27272a; padding-bottom:6px;">
+      <span>🎒 소지품: <b id="item-list-text" style="color:#e4e4e7;">기본 수술용 메스</b></span>
+      <span>💉 진정제: <b id="syringe-count-text" style="color:#4ade80;">0개</b></span>
+    </div>
+
+    <div id="chat-log" class="chat-log">
+      <div class="msg combat">👁️ 어둡고 축축한 경성 제2병원의 격리 병실입니다. 주변 사물을 클릭해 단서와 무기를 찾으세요.</div>
+    </div>
+
+    <div id="combat-bar" class="combat-bar hidden">
+      <button onclick="attackNPC('scalpel')" class="btn-danger">🔪 수술용 메스 베기</button>
+      <button id="syringe-btn" onclick="attackNPC('syringe')" class="btn-heal">💉 진정제 투여 (독소 해독)</button>
+      <button onclick="attackNPC('expose')" class="btn-critical">🗣️ 정체 폭로 (단서 2개 이상)</button>
+      <button onclick="triggerAdrenalineRush()" class="btn-adrenaline">⚡ 신경 폭주 (HP -15 / 공격 2배)</button>
+      <button onclick="openDiceGameModal()" style="border-color:#a855f7; color:#e9d5ff; background:#3b0764;">🎲 피의 주사위 도박</button>
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="user-input" placeholder="최효선에게 건넬 말이나 추궁할 내용을 입력하세요..." onkeydown="if(event.key==='Enter') sendMessage()">
+      <button onclick="sendMessage()">전송</button>
+    </div>
+  </section>
+
+  <!-- 중앙 철문 자물쇠 모달 -->
+  <div id="lock-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>🔒 중앙 철문 자물쇠</h3>
+      <p style="font-size:13px; color:#a1a1aa; margin-top:6px;">4자리 비밀번호를 입력하세요. (오답 시 감전 피해)</p>
+      <input type="text" id="password-input" inputmode="numeric" maxlength="4" placeholder="****" onkeydown="if(event.key==='Enter') checkEscape()">
+      <div class="modal-btns">
+        <button onclick="checkEscape()" class="btn-danger">잠금 해제</button>
+        <button onclick="tryCloseDoorEscape()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 원장의 비밀 금고 모달 -->
+  <div id="safe-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>🗄️ 원장의 비밀 금고</h3>
+      <p style="font-size:13px; color:#a1a1aa; margin-top:6px;">4자리 다이얼 번호를 입력하세요. (오답 시 독침 함정)</p>
+      <input type="text" id="safe-input" inputmode="numeric" maxlength="4" placeholder="****" onkeydown="if(event.key==='Enter') checkSafePuzzle()">
+      <div class="modal-btns">
+        <button onclick="checkSafePuzzle()" class="btn-danger">금고 개방</button>
+        <button onclick="document.getElementById('safe-modal').classList.add('hidden')">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 엔딩 모달 -->
+  <div id="ending-modal" class="modal hidden">
+    <div class="modal-content ending-box">
+      <h2 id="ending-title">엔딩</h2>
+      <p id="ending-text"></p>
+      <button onclick="location.reload()" class="btn-danger" style="margin-top:20px; width:100%;">다시 시작하기</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
