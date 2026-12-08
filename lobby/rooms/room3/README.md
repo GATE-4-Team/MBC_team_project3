@@ -27,11 +27,13 @@
 
 시험: `node lobby/rooms/room3/game/yeonhwa.test.js` → `yeonhwa OK`, `node lobby/rooms/room3/epilogue.test.js` → `epilogue OK`
 
-## 애기씨 LLM 대사 (선택)
-넋을 놓았을 때와 못 알아들은 말에 한해 OpenAI 가 한 줄을 만들어요. 정답 판정은 늘 `yeonhwa.js` 가 하고, 정답 단어가 섞인 대사는 버려요.
-- 서버: `server/yeonhwa-ai.js` (`POST /ai/yeonhwa-haze`), 시험 `node server/yeonhwa-ai.test.js`
-- 환경 변수: `OPENAI_API_KEY`(없으면 대본 대사만 씀), `OPENAI_MODEL`(기본 `gpt-4o-mini`), `OPENAI_BASE_URL`
-- 키는 저장소에 넣지 말고, 서버를 켜는 터미널에서만 설정해요.
+## AI 대사 (선택)
+판정·진행은 늘 대본(`yeonhwa.js`, `epilogue.js`)이 하고, AI 는 말만 써요. 키가 없거나 AI 가 실패·지연되면, 또는 서버가 걸러 내면 대본 대사가 그대로 나와요.
+- 애기씨: 넋을 놓았을 때, 못 알아들은 말, 마음·사연·인사 물음. 지금 장에서 애기씨가 아는 것만 넘기고, 그 장에서 아직 드러나지 않은 이름·정답 단어가 섞이면 버려요. (`POST /ai/yeonhwa-haze`)
+- 후일담: 1~4단계의 대사와 선택지 문장. 선택지의 순서·뜻, 끝 갈래, 마지막 줄은 대본 그대로예요. 설정을 뒤집거나 하오체가 아닌 대답은 버려요. (`POST /ai/r3-epilogue`)
+- 서버: `server/yeonhwa-ai.js` · `server/yeonhwa-claude.js`, 시험 `node server/yeonhwa-ai.test.js`
+- 환경 변수: `ANTHROPIC_API_KEY`(있으면 Claude, 기본 모델 `claude-haiku-5-5`, `ANTHROPIC_MODEL` 로 바꿈), 없으면 `OPENAI_API_KEY`(`OPENAI_MODEL` 기본 `gpt-4o-mini`, `OPENAI_BASE_URL`). 둘 다 없으면 대본만 씀
+- 키는 저장소에 넣지 말고, 프로젝트 루트의 `.env`(저장소에 안 올라감)나 서버를 켜는 터미널에서만 설정해요.
 
 ## 로비와 주고받는 것
 | 방향 | 메시지 | 뜻 |

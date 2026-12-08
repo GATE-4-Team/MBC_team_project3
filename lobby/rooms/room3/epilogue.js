@@ -59,4 +59,17 @@ function epiChoose(st, i) {
   return { step: c.end ? st.step : st.step + 1, kind: c.kind || st.kind, end: c.end || null };
 }
 
-if (typeof module !== 'undefined') module.exports = { EPI_STEPS, EPI_ENDS, epiNew, epiView, epiChoose };
+// 서버 AI(/ai/r3-epilogue)가 쓴 대사·선택지를 이 단계의 대본 자리에 끼움. 모양이 틀리면 대본 그대로
+// 선택지는 문장만 바뀌고 순서·뜻(kind)은 대본 그대로 (epiChoose 가 번호로 고름). 끝 갈래가 걸린 4단계 선택지와 끝 장면은 늘 대본
+function epiUseAI(st, v, ai) {
+  if (v.done || !ai || !Array.isArray(ai.lines) || ai.lines.length < 2) return v;
+  const ok = (l) => Array.isArray(l) && (l[0] === '' || l[0] === '헌책방 주인') && typeof l[1] === 'string' && l[1].length <= 80;
+  if (!ai.lines.every(ok)) return v;
+  const reveal = v.reveal < 0 ? -1 : ai.lines.findIndex(([w, t]) => !w && /떠오/.test(t));   // 장부 이름이 떠오르는 지문
+  if (v.reveal >= 0 && reveal < 0) return v;
+  const fixed = EPI_STEPS[st.step].choices.some((c) => c.end);
+  const choices = !fixed && Array.isArray(ai.choices) && ai.choices.length === v.choices.length && ai.choices.every((c) => typeof c === 'string' && c) ? ai.choices : v.choices;
+  return { ...v, lines: ai.lines, choices, reveal };
+}
+
+if (typeof module !== 'undefined') module.exports = { EPI_STEPS, EPI_ENDS, epiNew, epiView, epiChoose, epiUseAI };

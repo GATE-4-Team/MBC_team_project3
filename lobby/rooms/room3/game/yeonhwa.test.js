@@ -132,6 +132,13 @@ const F = Y.newState(); Y.reply(F, '사당으로 가 줘'); Y.reply(F, '괜찮�
 
 /* ---------- 그 밖 ---------- */
 const miss = Y.reply(Y.newState(), 'ㅁㄴㅇㄹ'); assert.match(txt(miss), /갈 곳을 말해/); assert.ok(miss.chat);   // 못 알아들은 말 → main.js 가 LLM 대답으로 바꿈
+assert.ok(!miss.talk);   // 못 알아들은 말은 3번째마다 힌트 안내가 붙음 (talk 아님)
+// 마음·사연·인사 물음 → 대본 대답을 그대로 두되 main.js 가 AI 말로 풀 수 있게 (talk). 진행 상태는 바뀌지 않음
+['안녕', '고마워', '혼례는 언제야?', '아버지는 어떤 분이야?', '박 서방은 누구야?', '무서워?'].forEach((q) => {
+  const T = Y.newState(), r = Y.reply(T, q); assert.ok(r.chat && r.talk, q); assert.strictEqual(r.lines.length, 1, q); assert.strictEqual(T.at, 'byeol', q);
+});
+assert.ok(!Y.reply(Y.newState(), '부엌으로 가 줘').talk);   // 이동·조사는 대본 그대로
+{ const O = Y.newState(); O.stage = 'open'; assert.ok(!Y.reply(O, '어멈 말이 수상하지 않아?').chat); }   // 2장 퍼즐 물음은 AI가 아니라 대본이 이끎
 assert.ok(!Y.reply(Y.newState(), '힌트').chat); assert.ok(Y.reply(Y.newState(), '힌트 줘').hint);   // 알아들은 말은 대본 그대로, 힌트는 로비 횟수에 셈
 const H = Y.newState(); const h1 = txt(Y.reply(H, '힌트')); Y.reply(H, '힌트'); const h3 = txt(Y.reply(H, '힌트'));
 assert.notStrictEqual(h1, h3); assert.match(h3, /창을 조사/);

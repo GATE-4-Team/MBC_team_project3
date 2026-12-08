@@ -135,6 +135,8 @@ const checkMatch = (pick) => EVIDENCE.every((e, i) => pick[i] === e.k);
 const findPlace = (t) => Object.keys(PLACES).find((k) => PLACES[k].words.some((w) => t.includes(w)));
 const reached = (S, st) => STAGES.indexOf(S.stage) >= STAGES.indexOf(st);
 const give = (S, ...keys) => { keys.forEach((k) => { S.items[k] = 1; }); return keys; };
+// 마음·사연·인사 물음: 대본 대답을 base 로 넘겨 main.js 가 AI 말로 풀어 줄 수 있게 (판정·진행은 대본이 함, 실패하면 이 줄 그대로)
+const talk = (line) => ({ lines: [line], chat: true, talk: true });
 const startHaze = (S, n, why) => { S.haze = n; S.hazeWhy = why; };   // why: 서버 LLM에 넘기는 까닭 (jokbo/suni/well)
 
 function phase(S) {
@@ -417,7 +419,7 @@ function reply(S, raw, o = {}) {
   if (S.stage === 'page' && (/누구|누가|빈칸|잠든|죽|비치|비쳐|그림자|귀신|유령|빠진|빠졌|지워|지운/.test(t) || /우물(에|속|안)(서)? ?(있|잠|누워|빠|가라앉)/.test(t)) && !/연화|댕기|쪽지|편지|너 ?누구|넌|너는|네 ?이름|당신|그쪽|정체/.test(t))   // "네가 우물에 있어"도. 댕기·쪽지·자기소개 물음은 제 대답으로
     return { lines: [S.t1 && S.t2 ? '…그걸 당신이 알려 주시오. 족보에서 지워진 그 이름이, 내 이름이 아닐까 싶소.' : '…그걸 당신이 알려 주시오. 그날 밤 이 집에서 사라진 이가 누구였는지 떠올려 보시오.'] };
   // 사람에 대해 물으면 그 사람한테 가지 않고 알려 줌
-  if (/누구|어떤 ?(사람|이)|뭐 ?하는/.test(t) && !/물어|여쭤|얘기|가 ?줘|가서/.test(t)) { const p = PEOPLE.find(([re]) => re.test(t)); if (p) return { lines: [p[1]] }; }
+  if (/누구|어떤 ?(사람|이)|뭐 ?하는/.test(t) && !/물어|여쭤|얘기|가 ?줘|가서/.test(t)) { const p = PEOPLE.find(([re]) => re.test(t)); if (p) return talk(p[1]); }
   // 귀신·죽음을 물으면 (마지막 장 전엔 받아들이지 못함)
   if (/귀신|유령|혼령|원귀|죽었|죽은|살아 ?있/.test(t) && !PEOPLE.some(([re]) => re.test(t)) && !/아버|진사/.test(t))   // "순이 죽었어?"는 순이 이야기로
     return { lines: [reached(S, 'page2') ? '…이제는 알고 있소. 그래도 당신 목소리는 이렇게 들리는구려.' : S.stage === 'page' ? '…모르겠소. 그 생각만 하면 머리가 아득해지오.' : '…무슨 말을 그리 하오. 나는 여기 이렇게 서 있지 않소. …서 있는 게지요?'] };
@@ -453,7 +455,7 @@ function reply(S, raw, o = {}) {
   if (/일기/.test(t) && !S.items.diary && LOOK.test(t) && !findPlace(t))
     return { lines: [reached(S, 'truth') ? '아버님 일기책은 사랑채 서안 위에 있을 게요.' : '아버님 일기를? 감히 그럴 수 없소.'] };
   // 2장: 누구 말이 맞는지, 그 밤 시각을 물으면 가지 않고 퍼즐로 이끎
-  if (S.stage === 'open' && /어멈|꽃순|돌쇠|머슴|박 ?서방|문지기/.test(t) && /맞(아|나|니|는|을)|사실|진짜|믿/.test(t) && !/가 ?줘|가서|물어|다녀/.test(t))
+  if (S.stage === 'open' && /어멈|꽃순|돌쇠|머슴|박 ?서방|문지기/.test(t) && /맞(아|나|니|는|을)|사실|진짜|믿|수상|거짓|의심|이상(해|하)|어긋|모순/.test(t) && !/가 ?줘|가서|물어|다녀/.test(t))
     return { lines: [phase(S) === 'open-ask' ? '누구 말이 맞는지는 세 사람 말을 다 들어 봐야 알겠소.' : !S.dSolved ? '그 밤 일을 시각대로 늘어놓아 보면, 누구 말이 앞뒤가 안 맞는지 보일 게요.' : '시각이 맞춰졌으니, 앞뒤가 안 맞는 이를 책에서 짚어 보시오.'] };
   if (S.stage === 'open' && /다 ?(들었|물어 ?봤)/.test(t) && !findPlace(t)) {
     const left = Object.values(WITNESS).filter((w) => !S.asked[w]).map((w) => SUSPECTS[w]);
@@ -477,12 +479,12 @@ function reply(S, raw, o = {}) {
     return { lines: [S.items.rope ? '줄은 당신 손에 있소. 우물가로 보내 주시오.' : S.items.honseo ? '줄이라… 사랑채에서 가져온 물건을 책에 맞춰 보면 실마리가 나올지도 모르오.' : '줄이라… 아버님 방에 무언가 있을 것 같소.'] };
   if (/지워|긁힌|긁혀/.test(t) && S.items.jokbo && !reached(S, 'page'))
     return { lines: [S.t1 ? '…족보에서 지워진 그 이름. 왜 이리 귀에 익을까.' : '긁힌 자리는, 세책본 옆 가진 물건에서 족보를 펼쳐, 서안의 먹으로 문질러 보면 드러날지도 모르오.'] };
-  if (/괜찮(아|니|소|으세요|아요|으시오)\?|울지 ?마|혼자 ?두지|같이 ?있어|곁에 ?있/.test(t)) return { lines: ['…고맙소. 당신 목소리가 들리니 견딜 만하오.'] };
+  if (/괜찮(아|니|소|으세요|아요|으시오)\?|울지 ?마|혼자 ?두지|같이 ?있어|곁에 ?있/.test(t)) return talk('…고맙소. 당신 목소리가 들리니 견딜 만하오.');
   // 창호지에 그림자가 없다는 말 (마지막 장 전엔 받아들이지 못함). "아버님 그림자"는 사랑채
   if (/그림자|안 ?비쳐|비치지/.test(t) && !reached(S, 'page') && !findPlace(t) && !/아버|진사/.test(t)) return { lines: ['…내 그림자가 안 보인다고요? 등잔 불이 약해서 그렇겠지요. …그런 게지요?'] };
   if (/문 ?앞/.test(t) && /있(어|니|소|나|지)|이야|야\?/.test(t) && !findPlace(t))
     return { lines: [S.at === 'byeol' ? '그렇소. 문 바로 앞에 서 있소.' : `아니오, 나는 지금 ${PLACES[S.at].name}에 있소.`] };
-  if (/혼례|혼인|권씨/.test(t) && !findPlace(t)) return { lines: ['혼례는 열흘 뒤요. 한양 권씨 댁으로… 가고 싶지 않았소.'] };
+  if (/혼례|혼인|권씨/.test(t) && !findPlace(t)) return talk('혼례는 열흘 뒤요. 한양 권씨 댁으로… 가고 싶지 않았소.');
   if (/갇혔|갇힌|갇혀/.test(t)) return { lines: [S.stage === 'locked' ? '갇힌 건 당신이오. 나는 문 밖 마루에 있소. …그런데 이상하지, 나도 이 집 담을 넘어 본 기억이 없구려.' : '문은 열렸는데… 이상하지, 나는 이 집 담을 넘어 본 기억이 없구려.'] };
 
   const out = []; let gave;
@@ -495,9 +497,9 @@ function reply(S, raw, o = {}) {
   if (target && /좋아|사랑(해|했|하)|미워|미운|싫어|용서|무슨 ?일|어떻게 ?(됐|된|되었|지내)|왜|불쌍|안됐/.test(t) && !wantAsk && !wantSearch && !wantLid
     && !/가 ?(줘|자|봐|보|서|요|라|시오|주시오|겠)|가[?!.~…]*$|다녀|이동|옮겨|와 ?줘|돌아와|들러|들어가/.test(t)) {
     const p = PEOPLE.find(([re]) => re.test(t));
-    return { lines: [p ? (p[0].test('어멈') && reached(S, 'truth') ? '…어멈을 미워할 수가 없소. 날 젖 먹여 키운 사람이오. 무슨 까닭이 있었을 게요.' : p[1])
+    return talk(p ? (p[0].test('어멈') && reached(S, 'truth') ? '…어멈을 미워할 수가 없소. 날 젖 먹여 키운 사람이오. 무슨 까닭이 있었을 게요.' : p[1])
       : target === 'well' && reached(S, 'truth') ? '…우물가 일은 떠올리려 하면 머리가 아득해지오. 가 보라 하면 다녀오리다.'
-      : `${PLACES[target].name} 일은 가 봐야 알겠소. 보내 주면 다녀오리다.`] };
+      : `${PLACES[target].name} 일은 가 봐야 알겠소. 보내 주면 다녀오리다.`);
   }
   if (!target && !wantAsk && !wantSearch && !wantLid && !/모르겠|막혔|힌트/.test(t) && /다른 ?곳|다른 ?데|가 ?봐|가 ?줘|가 ?주시오|다녀|이동|옮겨|어디로|어디 ?갈|갈 ?수 ?있|갈 ?곳/.test(t))
     return { lines: [`어디로 가리까? ${placeList(S)}`], pick: true };   // pick: main.js 가 이 말 뒤에 갈 곳 단추(placeList 순서)를 띄움
@@ -552,19 +554,19 @@ function reply(S, raw, o = {}) {
   if (/나가|나갈|탈출|출구|집에/.test(t)) return { lines: ['이 이야기가 끝나야 나갈 수 있을 게요. 찢긴 마지막 장을 채워야 하오.'] };
   if (/댕기/.test(t)) return { lines: [reached(S, 'page') ? '…내 댕기요. 그날 밤 맸던.' : '내가 아끼던 붉은 댕기가 있었는데, 요 며칠 보이지 않소.'] };
   if (/쪽지|편지/.test(t)) return { lines: [noteLine(S)] };
-  if (/아버|진사/.test(t)) return { lines: [reached(S, 'truth') ? '아버님은 그 밤 이후 사랑채에서 나오지 않으시오. 기침 소리만…' : '아버님은 엄한 분이시오. 이 혼인이 집안을 살린다 하셨소.'] };
+  if (/아버|진사/.test(t)) return talk(reached(S, 'truth') ? '아버님은 그 밤 이후 사랑채에서 나오지 않으시오. 기침 소리만…' : '아버님은 엄한 분이시오. 이 혼인이 집안을 살린다 하셨소.');
   if (/포도청/.test(t)) return { lines: ['포도청 나리는 아버님과 술 한잔하고 돌아갔다 하오. 제대로 살피지도 않고.'] };   // "포도청 나리는 누구야?"가 자기소개로 새지 않게 '누구'보다 먼저
   if (/누구|정체|이름|너는|넌 |당신|그쪽/.test(t))
     return { lines: [S.stage === 'page' ? (S.t1 && S.t2 ? '나는… 그 이름이 혀끝에서 맴도오. 족보에서 지워진 그 이름… 당신이 불러 주시오.' : '나는… 아직 내 이름이 떠오르지 않소. 이 집엔 지운 것이 많다 했지요. 사당의 족보, 뒷담의 기왓장…')   // 빈칸의 답을 대신 말하지 않음
       : reached(S, 'page') ? '나는… {연화}요. 창틈 쪽지 첫머리에 적힌 그 이름이 내 이름이었소. 그런데 사흘 전 밤부터의 일이 기억나지 않소.'
       : '나는 윤 진사 댁 막내요. 다들 애기씨라고만 부르니… 이상하오, 내 이름이 도무지 떠오르지 않소.'] };
   if (/왜|무슨 ?일|순이|사라|기억|사건|패물/.test(t))
-    return { lines: [reached(S, 'truth') ? '순이는 그날 밤 우물가에서 무언가를 보았소. 그런데… 순이는 어디로 갔을까.'
-      : '몸종 순이가 사흘 전 밤에 사라졌소. 패물을 훔쳤다 하는데… 순이는 그럴 아이가 아니오.'] };
-  if (/안녕|반가|처음/.test(t)) return { lines: ['이 밤에 인사라니, 반갑구려.'] };
-  if (/고마|감사/.test(t)) return { lines: ['고맙기는. 오히려 내가 고맙소.'] };
-  if (/미안/.test(t)) return { lines: ['미안할 것 없소. 당신 덕에 여기까지 왔소.'] };
-  if (/무서|겁나|겁이/.test(t)) return { lines: ['나도 무섭소. 그래도 당신 목소리가 들려 견디는 게요.'] };
+    return talk(reached(S, 'truth') ? '순이는 그날 밤 우물가에서 무언가를 보았소. 그런데… 순이는 어디로 갔을까.'
+      : '몸종 순이가 사흘 전 밤에 사라졌소. 패물을 훔쳤다 하는데… 순이는 그럴 아이가 아니오.');
+  if (/안녕|반가|처음/.test(t)) return talk('이 밤에 인사라니, 반갑구려.');
+  if (/고마|감사/.test(t)) return talk('고맙기는. 오히려 내가 고맙소.');
+  if (/미안/.test(t)) return talk('미안할 것 없소. 당신 덕에 여기까지 왔소.');
+  if (/무서|겁나|겁이/.test(t)) return talk('나도 무섭소. 그래도 당신 목소리가 들려 견디는 게요.');
   if (/연화/.test(t)) return { lines: [S.stage === 'page' ? (S.t1 && S.t2 ? '…그 이름. 다시 한 번, 또렷이 불러 주시오.' : '…그 이름, 왜 이리 가슴이 시릴까. 그런데 아직 그 이름을 뒷받침할 것이 없소. 사당의 족보, 뒷담의 기왓장을 살펴보시오.')
     : S.t1 ? '…그 이름. 족보에서 지워진 그 이름이 왜 이리 귀에 익을까.' : '연화…? 어디서 들은 듯한데, 잘 모르겠소.'] };
   const fb = FALLBACK(S);

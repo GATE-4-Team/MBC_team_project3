@@ -160,23 +160,33 @@ function r3EpiAsk(texts) {
   const box = film.el.lastElementChild; raf2().then(() => box.classList.add('go'));
   return new Promise((res) => box.querySelectorAll('button').forEach((b) => (b.onclick = () => { SFX.click(); box.remove(); res(+b.dataset.i); })));
 }
+// 서버 AI 가 이 단계 대사·선택지를 씀 (키가 없거나 실패·지연되면 null → 대본 그대로)
+async function r3EpiAI(st, picked, prev) {
+  try {
+    const r = await fetch('/ai/r3-epilogue', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step: st.step, kind: st.kind, picked, prev, hints: G?.hints }), signal: AbortSignal.timeout(13000) });   // 서버가 12초까지 기다림
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
 async function r3Epilogue() {
   if (busy) return; busy = true; SFX.select(); fxOpen();
   L().insertAdjacentHTML('beforeend', FILM_HTML); film.el = L().lastElementChild; film.el.querySelector('.skip').remove(); film.skip = false;
   await raf2(); film.el.classList.add('on');
-  let st = epiNew(), shown = null;
+  let st = epiNew(), shown = null, picked = '', prev = [];
   for (;;) {
-    const v = epiView(st);
-    if (v.scene !== shown) {   // 장면이 바뀔 때만 암전 → 새 장면
+    const base = epiView(st), ai = base.done ? null : r3EpiAI(st, picked, prev);   // 장면을 바꾸는 동안 함께 기다림
+    if (base.scene !== shown) {   // 장면이 바뀔 때만 암전 → 새 장면
       if (shown) await transOut('fade');
-      const sc = R3_EPI_SCENE[v.scene], layers = sc.layers();
+      const sc = R3_EPI_SCENE[base.scene], layers = sc.layers();
       setupScene({ dur: 14000, amb: 'room', bg: r3Back({ bg: '#1d140c', layers, cam: sc.cam }), tint: 'rgba(255,200,140,.06)', layers, cam: sc.cam });
-      await transIn('fade'); shown = v.scene;
+      await transIn('fade'); shown = base.scene;
     }
+    const v = epiUseAI(st, base, await ai);
     for (const [k, [who, text]] of v.lines.entries()) { if (k === v.reveal) film.el.classList.add('r3-revealed'); await say(who, text); }
     const pick = await r3EpiAsk(v.done ? ['책을 덮는다'] : v.choices);
     film.el.querySelector('.sub').innerHTML = '';
     if (v.done) break;
+    picked = v.choices[pick]; prev = v.lines.filter(([w]) => w).map(([, t]) => t);   // 다음 단계 AI 에게: 고른 말, 방금 주인이 한 말 (되풀이 막기)
     st = epiChoose(st, pick);
   }
   await transOut('fade'); film.stopAmb?.(); film.stopAmb = null; film.ambKind = null;

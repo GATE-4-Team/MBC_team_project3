@@ -16,17 +16,17 @@ function textOf(msg) {
   return text || null;
 }
 
-async function askClaude(system, user) {
+async function askClaude(system, user, maxTokens = 1024, timeout = 8000) {
   // 게임 화면이 "…" 로 기다리므로 8초에 끊고 다시 시도하지 않음 (실패하면 대본 대사가 대신 나옴)
   try {
     client ??= new Anthropic({ timeout: 8000, maxRetries: 0 });   // 키가 비면 여기서 오류 → 아래에서 null
     const msg = await client.messages.create({
       model: MODEL,
-      max_tokens: 1024,                  // 대사는 짧지만 생각(thinking) 토큰도 여기서 함께 씀
+      max_tokens: maxTokens,             // 대사는 짧지만 생각(thinking) 토큰도 여기서 함께 씀 (후일담 JSON 은 더 크게)
       output_config: { effort: 'low' },  // 한두 문장 대사라 깊이 생각할 필요 없음 → 빠르고 쌈
       system,
       messages: [{ role: 'user', content: user }],
-    });
+    }, { timeout });
     return textOf(msg);
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) console.warn('[yeonhwa-claude] 키가 잘못됨 (401)');
