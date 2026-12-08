@@ -6,10 +6,10 @@ defineRoom(1, {
   type: '2D',                 // '2D' | '3D'
   level: 4,                   // 난이도 1~5
   color: '#38bdf8',           // 대표 색 (사이버 시안)
-  art: 'linear-gradient(160deg,#0f172a,#1e3a5f 55%,#0ea5e9)',
+  art: 'url(/rooms/room1/game/images/f1_north.jpg) center/cover, linear-gradient(180deg,#0f172a,#1e3a5f)',
   bg: 'linear-gradient(180deg,#050814,#0b132b 60%,#020617)',
-  icon: '💻', deco: ['🔍', '🔦', '🖥️'],
+  icon: ' ', deco: [' ', ' ',' '],
   clues: ['🗑️', '📱', '🔦', '🖥️'],
   url: 'rooms/room1/game/index.html',
-  tease: '조작된 알리바이, UV 빛 아래 드러나는 진범의 흔적',
+  tease: '조작된 알리바이, AI ZERO와 함께 증거를 채증해 탈출하라',
 });

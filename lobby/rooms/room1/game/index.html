@@ -19,20 +19,11 @@
       </div>
 
       <div class="hud-group">
-        <div id="floorTabs" class="floor-tabs">
-          <button type="button" data-floor="f1" class="on">1F 오피스텔</button>
-          <button type="button" data-floor="f2" id="tabF2" class="hidden">2F 다락방</button>
-          <button type="button" data-floor="b1" id="tabB1" class="hidden">B1 지하 서버실</button>
-        </div>
-        <div id="compass" class="compass-tabs"></div>
-      </div>
-
-      <div class="hud-group">
-        <span id="policeTimer" class="hud-pill timer">🔍 수사 경과 00:00 | ⚠️ 경계 LV.0/7</span>
-        <button type="button" id="uvToggleBtn" class="btn-ghost hidden">🟣 UV 손전등: OFF</button>
+        <span id="policeTimer" class="hud-pill timer">🔍 수사 경과 00:00 | ⚠️ 경계 LV.0/3</span>
         <button type="button" id="openOsBtn" class="btn-primary">🎙️ 파트너 AI ZERO</button>
         <button type="button" id="notesBtn" class="btn-ghost">📋 단서 (<span id="noteCnt">0</span>)</button>
         <button type="button" id="hintBtn" class="btn-ghost">💡 힌트</button>
+        <button type="button" id="pauseBtn" class="btn-ghost" title="일시정지 (ESC)">⏸️ 일시정지</button>
       </div>
     </header>
 
@@ -90,6 +81,23 @@
         <button type="button" id="modalClose" class="modal-close">✕</button>
       </div>
       <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 시스템 일시중지 및 이어서 하기 오버레이 -->
+  <div id="pauseOverlay" class="pause-backdrop hidden">
+    <div class="pause-box">
+      <div class="pause-badge">SYSTEM PAUSED</div>
+      <h2 id="pauseTitle" class="pause-title">게임 일시중지</h2>
+      <p id="pauseSummary" class="pause-summary">수사 진행 상황이 안전하게 자동 저장되었습니다.</p>
+
+      <div class="pause-actions">
+        <button type="button" id="resumeGameBtn" class="btn-primary pause-btn-lg">▶️ 이어서 하기</button>
+        <button type="button" id="toggleSoundBtn" class="btn-ghost pause-btn-lg">🔊 효과음: ON</button>
+        <button type="button" id="restartGameBtn" class="btn-ghost pause-btn-danger">🔄 처음부터 다시 시작</button>
+      </div>
+
+      <div class="pause-foot">단축키: <span class="mono">ESC</span> 일시정지 / 해제 · 진행도는 자동 저장됩니다</div>
     </div>
   </div>
 
