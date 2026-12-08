@@ -267,8 +267,12 @@ const viewable = (S) => !!SPOTS[S.at] && S.stage !== 'locked' && S.stage !== 'do
 const LID_ASK = '박 서방에게 청했소. 박 서방이 "예, 예이, 아씨!" 하고 허둥지둥 앞장서 우물가로 가더니, 끙 소리를 내며 우물 돌 뚜껑을 밀어 열었소.';
 function openLid(S) {
   S.lid = true; S.at = 'well'; startHaze(S, 2, 'well');
-  return [LID_ASK, '…싫소. 저 안은 들여다보고 싶지 않소. 가지 말라 하셨소.'];
+  return [LID_ASK, '열린 틈으로 차디찬 물비린내가 훅 끼쳐 오는구려. …어디선가 맡아 본 냄새요.', '…싫소. 저 안은 들여다보고 싶지 않소. 가지 말라 하셨소.'];
 }
+// 돌쇠에게 우물 뚜껑을 청하면: 애기씨를 보고 떨며 사과만 함 (우물 일을 알기 때문). 뚜껑은 박 서방 몫
+const DOLSOE_LID = ['돌쇠에게 우물 뚜껑을 밀어 달라 청했소. 돌쇠가 고개를 번쩍 들었다가, 날 보더니 그대로 얼어붙는구려.',
+  '"……아씨… 죄송해요… ……아씨…. 정말 죄송해요……"',
+  '돌쇠는 무릎을 꿇은 채 덜덜 떨기만 하오. 우물 쪽은 쳐다보지도 못하는구려. …뚜껑은 박 서방에게 청해 봐야겠소.'];
 // 그림 속 한 곳을 짚으면 애기씨가 그 자리를 살펴보고 말함. 넋을 놓았을 땐(dazed) 대답 없음 → 말로 깨워야 함
 function inspect(S, k) {
   if (S.haze > 0) return { lines: [], dazed: true };
@@ -278,7 +282,9 @@ function inspect(S, k) {
     case 'new': return { lines: ['가운데 홀로 세워진 새 위패요. 이름 자리가 하얗게 비어 있소.', '…이상하오. 눈을 뗄 수가 없구려.'] };
     case 'rows': return { lines: ['조상님 위패가 줄지어 있소. 들이친 빗물에 먹 글씨가 조금씩 번졌구려.'] };
     case 'inner': return found();
-    case 'dolsoe': return { lines: [testimony(S, 'dolsoe')] };
+    case 'dolsoe':   // 우물 뚜껑을 보고 왔거나 줄을 구한 뒤라면 돌쇠에게도 청해 봄 (박 서방과 같은 조건)
+      if (S.stage === 'truth' && !S.lid && (S.lidSeen || S.items.rope)) return { lines: DOLSOE_LID };
+      return { lines: [testimony(S, 'dolsoe')] };
     case 'haengDoor': return { lines: ['행랑방 문이오. 안엔 낡은 거적 한 장뿐이오. 돌쇠가 여기서 지내는 게요.'] };
     case 'stones': return { lines: ['돌담 아래 돌이 몇 개 빠져 있소. 누가 자꾸 디디고 넘은 자국 같기도 하고…'] };
     case 'eommeom': return { lines: [testimony(S, 'eommeom')] };
@@ -526,6 +532,7 @@ function reply(S, raw, o = {}) {
     out.push(...(S.lidSeen || S.items.rope ? openLid(S) : ['우물 뚜껑 말이오? 우물이 어떤지 먼저 보고 와야 박 서방에게 무얼 청할지 알겠소.']));
     return { lines: out };
   }
+  if (wantLid && S.at === 'haeng' && S.stage === 'truth' && !S.lid) { out.push(...DOLSOE_LID); return { lines: out }; }
   if (wantLid && S.at === 'well' && !S.lid && !wantSearch) { S.lidSeen = true; out.push('돌 뚜껑이 꿈쩍도 않소. 장정 손이 필요하오.'); return { lines: out }; }
 
   if (wantSearch) { const r = search(S); out.push(...r.line.split('\n')); gave = r.give; }
