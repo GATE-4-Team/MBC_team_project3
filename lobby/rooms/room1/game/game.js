@@ -9,11 +9,14 @@
   const MAX_ALERT_LEVEL = 3;
   const LOCKED_CLUE_MSG = '아직, 관련 증거를 얻지 못한 것 같아…';
   const EVIDENCE_IDS = ['crumpled_alibi', 'patch_sheet', 'film_reel', 'zero_discard_order'];
+  const MUTE_KEY = 'protocol_zeroday_muted';
 
   /* 게임 전체 진행 상태 */
   const state = {
     scene: 'f1_south',
     uvOn: false,
+    paused: false,
+    muted: localStorage.getItem(MUTE_KEY) === '1',
     items: [],
     consumedItems: new Set(),
     selectedItem: null,
@@ -122,11 +125,11 @@
         return state.vaultUnlocked;
       case 'clue_freq_board':
         return state.tapeRestored;
-      case 'clue_poster_dial':
       case 'clue_tape_dial':
         return state.cabinetOpened;
       case 'clue_uv_circuit':
         return state.atticDialOpened;
+      case 'clue_poster_note':
       case 'clue_badge_screw':
         return state.ventOpened;
       case 'clue_node_ping':
@@ -192,6 +195,7 @@
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let actx = null;
   function playTone(freq, type = 'sine', duration = 0.12, vol = 0.12) {
+    if (state.muted) return;
     try {
       if (!actx) actx = new AudioCtx();
       const osc = actx.createOscillator();
@@ -207,9 +211,22 @@
     } catch (e) {}
   }
 
+  /* 사이버 스릴러 저음 앰비언스(BGM) — 역추적 발동 시 심장 박동 템포로 전환 */
+  setInterval(() => {
+    if (state.muted || state.paused || state.gameOver || state.cleared || !actx) return;
+    if (state.pursuitActive) {
+      playTone(65.41, 'sine', 0.45, 0.06);
+      setTimeout(() => playTone(98.0, 'triangle', 0.12, 0.035), 250);
+    } else {
+      playTone(55.0, 'sine', 0.55, 0.03);
+    }
+  }, 2200);
+
   function triggerBadEnding(reasonTitle, reasonDesc) {
     if (state.gameOver || state.cleared) return;
     state.gameOver = true;
+    state.paused = false;
+    $('pauseOverlay')?.classList.add('hidden');
     localStorage.removeItem(SAVE_KEY);
     FX.alarm();
     closeModal();
@@ -266,6 +283,20 @@
     setTimeout(() => vp.classList.remove('shake-effect', 'glitch-flash'), 450);
   }
 
+  function showPursuitBanner() {
+    const old = document.getElementById('pursuitAlertBanner');
+    if (old) old.remove();
+    const banner = document.createElement('div');
+    banner.id = 'pursuitAlertBanner';
+    banner.className = 'pursuit-alert-banner';
+    banner.innerHTML = `
+      <div class="pa-title">🚨 INTRUSION ALERT // PHANTOM REVERSE-TRACE</div>
+      <div class="pa-desc">35분 역추적 개시 &amp; 1F PC 세션 동결! 2F 라디오 수신기에서 비상 OTP를 확보하세요!</div>
+    `;
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 3800);
+  }
+
   function renderTimer() {
     const el = $('policeTimer');
     if (!el) return;
@@ -283,7 +314,7 @@
   }
 
   setInterval(() => {
-    if (state.cleared || state.gameOver || state.doorOpened) return;
+    if (state.paused || state.cleared || state.gameOver || state.doorOpened) return;
     if (!state.pursuitActive) {
       state.elapsedSec++;
       renderTimer();
@@ -303,7 +334,8 @@
   function saveProgress() {
     if (state.gameOver || state.cleared) return;
     try {
-      const serializable = { ...state, consumedItems: Array.from(state.consumedItems) };
+      const { paused, muted, ...rest } = state;
+      const serializable = { ...rest, consumedItems: Array.from(state.consumedItems) };
       localStorage.setItem(SAVE_KEY, JSON.stringify(serializable));
     } catch (e) {}
   }
@@ -313,11 +345,81 @@
       if (!raw) return false;
       const saved = JSON.parse(raw);
       if (saved.cleared || saved.gameOver || (saved.pursuitActive && saved.timeLeft <= 0)) return false;
-      Object.assign(state, saved, { consumedItems: new Set(saved.consumedItems || []) });
+      Object.assign(state, saved, {
+        paused: false,
+        muted: localStorage.getItem(MUTE_KEY) === '1',
+        consumedItems: new Set(saved.consumedItems || []),
+      });
       $('noteCnt').textContent = state.notes.length;
       renderTimer();
       return true;
     } catch (e) { return false; }
+  }
+
+  /* ---------- 일시중지 / 이어서 하기 / 처음부터 다시 시작 / 효과음 토글 ---------- */
+  let confirmRestartPending = false;
+
+  function updateSoundBtnUI() {
+    const btn = $('toggleSoundBtn');
+    if (btn) btn.textContent = state.muted ? '🔇 효과음: OFF' : '🔊 효과음: ON';
+  }
+
+  function pauseGame(isResumePrompt = false) {
+    if (state.gameOver || state.cleared) return;
+    saveProgress();
+    state.paused = true;
+    confirmRestartPending = false;
+
+    const sc = SCENES_DATA.scenes[state.scene];
+    const evCount = EVIDENCE_IDS.filter((id) => hasEverObtained(id)).length;
+    const m = String(Math.floor(state.elapsedSec / 60)).padStart(2, '0');
+    const s = String(state.elapsedSec % 60).padStart(2, '0');
+
+    const titleEl = $('pauseTitle');
+    const summaryEl = $('pauseSummary');
+    const restartBtn = $('restartGameBtn');
+
+    if (titleEl) {
+      titleEl.textContent = isResumePrompt ? '이전 수사 기록 발견' : '게임 일시중지';
+    }
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <div style="color:#f8fafc;font-weight:700;margin-bottom:4px">📍 현재 위치: ${sc ? sc.badge : '1F'}</div>
+        <div class="mono" style="font-size:12px;color:#38bdf8">⏱️ 경과 ${m}:${s} · ⚖️ 핵심 증거 ${evCount}/4 · ⚠️ 경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL}</div>
+      `;
+    }
+    if (restartBtn) {
+      restartBtn.textContent = '🔄 처음부터 다시 시작';
+    }
+
+    updateSoundBtnUI();
+    $('pauseOverlay')?.classList.remove('hidden');
+  }
+
+  function resumeGame() {
+    state.paused = false;
+    confirmRestartPending = false;
+    $('pauseOverlay')?.classList.add('hidden');
+    FX.click();
+  }
+
+  function restartGame() {
+    const restartBtn = $('restartGameBtn');
+    if (!confirmRestartPending) {
+      confirmRestartPending = true;
+      FX.click();
+      if (restartBtn) restartBtn.textContent = '⚠️ 정말 초기화할까요? (한 번 더 클릭)';
+      return;
+    }
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  }
+
+  function toggleMute() {
+    state.muted = !state.muted;
+    localStorage.setItem(MUTE_KEY, state.muted ? '1' : '0');
+    updateSoundBtnUI();
+    if (!state.muted) FX.click();
   }
 
   /* 이미지 로드 캐시 */
@@ -481,9 +583,10 @@
 
   function renderTopHUD() {
     const osBtn = $('openOsBtn');
-    osBtn.classList.remove('hidden');
-    osBtn.textContent = '🎙️ 파트너 AI ZERO';
-    $('uvToggleBtn').classList.toggle('hidden', !hasItem('uv_light'));
+    if (osBtn) {
+      osBtn.classList.remove('hidden');
+      osBtn.textContent = '🎙️ 파트너 AI ZERO';
+    }
   }
 
   function renderNavigation() {
@@ -493,35 +596,12 @@
     $('navRight').classList.toggle('hidden', isSingle);
     $('navBack').classList.toggle('hidden', !isSingle);
     if (isSingle) $('navBack').textContent = sc.backLabel || '↩ 나가기';
-
-    $('tabF2').classList.toggle('hidden', !state.atticUnlocked);
-    $('tabB1').classList.toggle('hidden', !state.b1Unlocked);
-
-    document.querySelectorAll('#floorTabs button').forEach((b) => {
-      b.classList.toggle('on', b.dataset.floor === sc.floor);
-    });
-
-    const comp = $('compass');
-    const floor = SCENES_DATA.floors[sc.floor];
-    let buttons = floor.order.map((sid) => {
-      const s = SCENES_DATA.scenes[sid];
-      return `<button data-scene="${sid}" class="${state.scene === sid ? 'on' : ''}">${s.dir}</button>`;
-    }).join('');
-    if (sc.floor === 'f1' && state.vaultUnlocked) {
-      buttons += `<button data-scene="f1_vault" class="vault-tab${state.scene === 'f1_vault' ? ' on' : ''}">🔐 개인금고실</button>`;
-    }
-    if (sc.floor === 'b1' && state.deepCoreUnlocked) {
-      buttons += `<button data-scene="b1_core" class="vault-tab${state.scene === 'b1_core' ? ' on' : ''}">🧬 심층코어</button>`;
-    }
-    comp.innerHTML = buttons;
   }
 
   function renderUV() {
     const active = hasItem('uv_light') && state.uvOn;
     $('viewport').classList.toggle('uv-active', active);
     $('uvLayer').classList.toggle('hidden', !active);
-    $('uvToggleBtn').classList.toggle('uv-on', active);
-    $('uvToggleBtn').textContent = active ? '🟣 UV 손전등: ON' : '🟣 UV 손전등: OFF';
 
     if (!active) return;
     const sc = SCENES_DATA.scenes[state.scene];
@@ -582,6 +662,8 @@
     }
   }
 
+  const USELESS_HOTSPOTS = new Set(['b1_cables']);
+
   function renderHotspots() {
     const box = $('hotspots');
     box.innerHTML = '';
@@ -596,9 +678,10 @@
     }
 
     for (const h of list) {
+      if (USELESS_HOTSPOTS.has(h.id)) continue; // 쓸모없는 장식용 핫스팟 아예 제거
+
       const btn = document.createElement('button');
 
-      // 층계 이동 통로(사다리 설치 후 2F 해치, 2F 하강 해치, B1 해치, B1 상승 해치)는 포탈로 표시
       const isFloorPortal =
         h.id === 'f1_attic_hatch' ||
         h.id === 'f2_down_hatch' ||
@@ -638,8 +721,11 @@
         labelText = '우측 라디오 수신기 (긴급 비상 OTP 발급)';
       }
 
+      btn.dataset.label = labelText;
       btn.innerHTML = `<span class="hs-icon">${icon}</span><span class="hs-label">${labelText}</span>`;
-      btn.onclick = () => onHotspot(h.id);
+      btn.onclick = () => {
+        onHotspot(h.id);
+      };
       box.appendChild(btn);
     }
   }
@@ -674,6 +760,7 @@
       (id === 'f2_spanner_table' && hasEverObtained('spanner')) ||
       (id === 'f2_cabinet' && state.cabinetOpened) ||
       (id === 'f2_pcb_shelf' && hasEverObtained('jumper_cable')) ||
+      (id === 'f2_circuit_safe' && state.atticDialOpened) ||
       (id === 'f2_chalkboard' && state.uvChalkScanned) ||
       (id === 'f2_vent' && state.ventOpened) ||
       (id === 'b1_valve' && state.coolantSet) ||
@@ -896,24 +983,24 @@
       {
         id: 'q_mission',
         q: '🎙️ "제로, 지금 상황을 정리해 줘. 우리가 경찰서에 가져가야 할 증거가 뭐야?"',
-        a: '파트너, 해커 [PHANTOM] 이 05:29 KST에 침입해 김재윤 씨에게 누명을 씌웠습니다. 탈출 후 경찰서 유도 심문을 돌파하려면 다음 4가지 물리 증거가 반드시 필요합니다:\n[김재윤 무죄 증거 2종]\n① 1F 동쪽 바닥 [구겨진 택시 호출 내역서]\n② B1 배선함 [물리적 패치 로그 시트]\n[PHANTOM 유죄 증거 2종]\n③ 1F 개인금고실 [원형 보안 필름 릴]\n④ 2F 공구함 [PHANTOM 관리자 루트 문서]',
+        a: '파트너, 해커 [PHANTOM] 이 05:29 KST에 침입해 김재윤 씨에게 누명을 씌웠습니다. 탈출 후 경찰서 유도 심문을 돌파하려면 4가지 물리 증거가 필요합니다:\n[김재윤 무죄 증거 2종]\n① 사건 시각 당시 오피스텔 외부에 있었다는 물리적 이동 기록\n② 폐쇄망 콘솔에 직접 입력이 없었다는 하드웨어 패치 로그\n[PHANTOM 유죄 증거 2종]\n③ 외부 발신 노드의 원격 침입 시각이 찍힌 아날로그 보안 필름\n④ PHANTOM이 단독으로 누명을 씌우려 한 서명 문서',
       },
       {
         id: 'q_attic',
         q: '🎙️ "제로, 1F 남쪽 천장의 2F 다락방 해치는 어떻게 올라가?"',
-        a: '1F 남쪽 우측 대형 책장 뒤 보관함에서 [접이식 나무 사다리] 를 찾아 설치하시고, 1F 북쪽 수사 보드에 UV 손전등을 비춰 확인한 4자리 자물쇠 번호로 해치를 여세요!',
+        a: '높은 천장 해치에 닿으려면 먼저 1층 내부에서 사다리 역할을 할 도구를 찾아 설치해야 합니다. 자물쇠 번호는 특수 자외선(UV) 반응 잉크로 어딘가에 기록되어 있을 겁니다!',
       },
       {
         id: 'q_pursuit',
         q: '🚨 [긴급] "제로, 35분 역추적이 시작됐는데 1F PC가 잠겼어! 어떻게 뚫어?"',
         requiresPursuit: true,
-        a: '파트너! PHANTOM이 1F 워크스테이션 세션을 원격 동결했습니다! 당장 2F 다락방 서쪽의 [라디오 수신기] 로 올라가 비상 백업 복구 OTP 6자리를 발급받으신 뒤, 1F PC에 입력해 3단계 악성 패킷을 차단하고 탈출 코드를 뽑아야 합니다!',
+        a: '파트너! PHANTOM이 1F 워크스테이션 세션을 원격 동결했습니다! 2F 다락방의 무선 통신 장비를 통해 비상 백업 복구 OTP 6자리를 먼저 발급받은 뒤, 1F PC에 입력해 3단계 악성 패킷을 차단하세요!',
       },
       {
         id: 'q_root_bypass',
         q: '🔑 [채증 전달] "제로, 다락방 공구함에서 PHANTOM의 관리자 서명 문서를 찾았어!"',
         requires: 'zero_discard_order',
-        a: '훌륭합니다, 파트너! 이 문서에 찍힌 PHANTOM의 암호화 서명 키를 분석해 두었습니다. 경찰서에서 수사관이 "김재윤과 PHANTOM이 한패 아니냐"고 몰아갈 때 이 문서를 제시하면 완벽히 반박할 수 있습니다!',
+        a: '훌륭합니다, 파트너! 이 문서에 찍힌 PHANTOM의 암호화 서명 키를 분석해 두었습니다. 경찰서에서 수사관이 공범 여부를 추궁할 때 이 문서를 제시하면 완벽히 반박할 수 있습니다!',
       },
     ];
 
@@ -947,7 +1034,7 @@
           ${qaList.filter((item) => !item.requiresPursuit || state.pursuitActive).map((item) => {
             const locked = item.requires && !hasEverObtained(item.requires);
             return `<button class="btn-ghost" data-qid="${item.id}" style="text-align:left;font-size:13px;padding:9px 12px;${locked ? 'opacity:0.45' : ''}" ${locked ? 'disabled' : ''}>
-              ${locked ? '🔒 [채증 필요] 2F 공구함에서 기밀 문서를 먼저 회수하세요' : item.q}
+              ${locked ? '🔒 [채증 필요] 다락방에서 기밀 서명 문서를 먼저 회수하세요' : item.q}
             </button>`;
           }).join('')}
         </div>
@@ -981,11 +1068,12 @@
       const canSolve = state.clockInspected && hasEverObtained('receipts') && hasEverObtained('mug');
 
       openModal('🖥️ 트리플 모니터 — 워크스테이션 PC 잠금', `
-        <div class="card-box">
-          <h3>워크스테이션 포렌식 터미널 로그인</h3>
-          <div style="display:flex;gap:8px;margin-top:10px">
-            <input class="inp mono" id="tabPinInp" maxlength="4" placeholder="4자리 숫자 (HHMM)" inputmode="numeric" />
-            <button class="btn-primary" id="tabPinBtn">PC 로그인</button>
+        <div style="background:#020617;border:2px solid #334155;border-radius:10px;padding:20px;box-shadow:inset 0 0 30px rgba(56,189,248,0.12)">
+          <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:6px">ZERO-DAY FORENSIC OS // AUTHENTICATION REQUIRED</div>
+          <h3 style="margin-bottom:12px">워크스테이션 포렌식 터미널 로그인</h3>
+          <div style="display:flex;gap:8px">
+            <input class="inp mono" id="tabPinInp" maxlength="4" placeholder="4자리 시각 (HHMM)" inputmode="numeric" style="flex:1;letter-spacing:4px;text-align:center;font-size:18px" />
+            <button class="btn-primary" id="tabPinBtn">로그인</button>
           </div>
           <div id="tabPinMsg"></div>
         </div>
@@ -1012,7 +1100,7 @@
         };
         body.querySelector('#tabPinBtn').onclick = submit;
         body.querySelector('#tabPinInp').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
-      }, '단말기 결제 시각(영수증)에 타임존 보정(GHT 머그컵)과 로컬 시계 오차(수사 코르크 보드)를 합산한 4자리 시각(HHMM)을 입력하세요.');
+      }, '기준 결제 시각에 단말기 타임존 오차와 로컬 시스템 시계 오차를 모두 보정한 4자리 시각(HHMM)을 계산해 입력하세요.');
       return;
     }
 
@@ -1020,11 +1108,28 @@
 
     const render = (body) => {
       body.innerHTML = `
-        <div style="display:flex;gap:8px;margin-bottom:10px">
-          <button class="${pcTab === 'tracker' ? 'btn-primary' : 'btn-ghost'}" id="pcTabTracker" style="flex:1">🌐 네트워크 노드 추적기 ${state.financeTraced ? '✅' : ''}</button>
-          <button class="${pcTab === 'sniffer' ? 'btn-primary' : 'btn-ghost'}" id="pcTabSniffer" style="flex:1">📡 탈출 코드 발급기 ${state.snifferDone ? '✅' : ''}</button>
+        <div style="background:#020617;border:3px solid #334155;border-radius:10px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.8)">
+          <div class="mono" style="background:#0f172a;border-bottom:1px solid #1e293b;padding:6px 12px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8">
+            <span style="color:#38bdf8;font-weight:700">● ZERO-DAY OS v4.2 [ROOT@KIM-WS]</span>
+            <span>IP: 10.24.0.19 · ${state.pursuitActive ? '<b style="color:#ef4444">⚠️ INTRUSION DETECTED</b>' : '<span style="color:#22c55e">SECURE LINK</span>'}</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:155px 1fr;min-height:230px">
+            <div style="background:#070d19;border-right:1px solid #1e293b;padding:10px 8px;display:flex;flex-direction:column;gap:8px">
+              <button id="pcTabTracker" style="text-align:left;padding:10px 9px;border-radius:7px;border:1px solid ${pcTab === 'tracker' ? '#38bdf8' : '#1e293b'};background:${pcTab === 'tracker' ? 'rgba(56,189,248,0.16)' : '#0f172a'};color:#f1f5f9;font-size:12px;font-weight:700;cursor:pointer">
+                🌐 노드 추적기<br><span class="mono" style="font-size:10px;color:${state.financeTraced ? '#4ade80' : '#94a3b8'}">${state.financeTraced ? '[추적 완료]' : '[대기 중]'}</span>
+              </button>
+              <button id="pcTabSniffer" style="text-align:left;padding:10px 9px;border-radius:7px;border:1px solid ${pcTab === 'sniffer' ? '#38bdf8' : '#1e293b'};background:${pcTab === 'sniffer' ? 'rgba(56,189,248,0.16)' : '#0f172a'};color:#f1f5f9;font-size:12px;font-weight:700;cursor:pointer">
+                📡 탈출 코드기<br><span class="mono" style="font-size:10px;color:${state.snifferDone ? '#4ade80' : '#94a3b8'}">${state.snifferDone ? '[발급 완료]' : '[코어 로그 필요]'}</span>
+              </button>
+              <div class="mono" style="margin-top:auto;padding:8px;background:#020617;border:1px solid #1e293b;border-radius:6px;font-size:10px;color:#64748b;line-height:1.45">
+                CPU: 42%<br>MEM: 12.8/32GB<br>NET: ENCRYPTED
+              </div>
+            </div>
+
+            <div id="pcContent" style="padding:14px;background:radial-gradient(circle at top right, rgba(56,189,248,0.06), transparent 65%)"></div>
+          </div>
         </div>
-        <div id="pcContent"></div>
       `;
 
       const content = body.querySelector('#pcContent');
@@ -1033,28 +1138,23 @@
         const canTrace = state.memoSolved && hasEverObtained('contract_copy') && hasEverObtained('cipher_table');
         if (state.financeTraced) {
           content.innerHTML = `
-            <div class="card-box" style="border-color:var(--ok)">
-              <h3 style="color:var(--ok)">✅ 정상 승인 노드 4단계 추적 완료</h3>
-              <p class="mono" style="font-size:18px;color:var(--cyan)">추출된 금고 2차 PIN 코드: <b>4829</b></p>
-            </div>
-          `;
-        } else if (!canTrace) {
-          content.innerHTML = `
-            <div class="card-box">
-              <h3>🌐 네트워크 보안 노드 역추적기</h3>
-              <p class="err-msg">🔒 정상 노드를 판별할 3가지 검증 단서(파쇄 메모 조각, 기밀 계약서 사본, 중계 노드 무결성 검증표)가 모두 필요합니다.</p>
+            <div style="border:1px solid var(--ok);background:rgba(34,197,94,0.08);border-radius:8px;padding:14px">
+              <div class="mono" style="font-size:11px;color:#4ade80;margin-bottom:4px">TRACE_COMPLETE // 4-HOP VERIFIED</div>
+              <h3 style="color:var(--ok);margin-bottom:8px">✅ 정상 승인 노드 4단계 추적 완료</h3>
+              <p class="mono" style="font-size:17px;color:var(--cyan);margin:0">금고 2차 보안 PIN: <b>4829</b></p>
             </div>
           `;
         } else {
           const curStep = state.financeHopChoices.findIndex((x) => x === null);
           const hop = SCENES_DATA.financeHops[curStep];
           content.innerHTML = `
-            <div class="card-box">
-              <h3>🌐 중계 노드 추적 (${curStep + 1} / 4단계) — ${hop.inAmount}</h3>
-              <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <div>
+              <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:4px">HOP_SCANNER // STEP ${curStep + 1} OF 4</div>
+              <h3 style="margin-bottom:8px">${hop.inAmount}</h3>
+              <div style="display:flex;flex-direction:column;gap:7px">
                 ${hop.options.map((opt) => `
-                  <button class="btn-ghost" data-acc="${opt.acc}" style="text-align:left;padding:10px">
-                    <b class="mono" style="color:var(--cyan)">[${opt.acc}]</b> — ${opt.amount}
+                  <button class="btn-ghost" data-acc="${opt.acc}" style="text-align:left;padding:9px 10px;font-size:12px">
+                    <b class="mono" style="color:var(--cyan)">[${opt.acc}]</b><br><span class="mono" style="font-size:11px;color:#cbd5e1">${opt.amount}</span>
                   </button>
                 `).join('')}
               </div>
@@ -1063,6 +1163,11 @@
           `;
           content.querySelectorAll('[data-acc]').forEach((btn) => {
             btn.onclick = () => {
+              const msg = content.querySelector('#hopMsg');
+              if (!canTrace) {
+                showMissingClue(msg);
+                return;
+              }
               if (btn.dataset.acc === hop.answerAcc) {
                 FX.success();
                 state.financeHopChoices[curStep] = hop.digit;
@@ -1078,7 +1183,7 @@
                 render(body);
               } else {
                 FX.error();
-                content.querySelector('#hopMsg').innerHTML = `<div class="err-msg">❌ 위조 또는 만료된 노드입니다! 단서 노트의 3가지 판별 조건을 대조하세요. (경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL})</div>`;
+                msg.innerHTML = `<div class="err-msg">❌ 위조 또는 만료된 노드입니다! 단서 노트의 3가지 판별 조건을 대조하세요. (경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL})</div>`;
               }
             };
           });
@@ -1086,26 +1191,27 @@
       } else {
         if (state.snifferDone) {
           content.innerHTML = `
-            <div class="card-box" style="border-color:var(--ok)">
-              <h3 style="color:var(--ok)">✅ 악성 패킷 격리 &amp; 탈출 패스코드 발급 완료!</h3>
-              <p class="mono" style="font-size:18px;color:var(--amber)">주 출입 보안문 오버라이드 패스코드: <b>PHANTOM-0419</b></p>
+            <div style="border:1px solid var(--ok);background:rgba(34,197,94,0.08);border-radius:8px;padding:14px">
+              <div class="mono" style="font-size:11px;color:#4ade80;margin-bottom:4px">OVERRIDE_TOKEN_GENERATED</div>
+              <h3 style="color:var(--ok);margin-bottom:8px">✅ 악성 패킷 격리 &amp; 탈출 코드 발급 완료</h3>
+              <p class="mono" style="font-size:17px;color:var(--amber);margin:0">주 출입 보안문 패스코드: <b>PHANTOM-0419</b></p>
             </div>
           `;
         } else if (!state.deepCoreReassembled) {
           content.innerHTML = `
-            <div class="card-box">
-              <h3>📡 락다운 해제 코드 발급기</h3>
-              <p class="err-msg">🔒 B1 심층 코어 격리실(GATE-4-Tech)에서 5×5 마방진을 풀어 추출한 <b>[원본 서버 해시 로그]</b>가 필요합니다.</p>
+            <div>
+              <h3 style="margin-bottom:6px">📡 락다운 해제 코드 발급기</h3>
+              <p class="err-msg">🔒 B1 심층 코어 격리실에서 코어 주파수 균형을 맞춰 추출한 <b>[원본 서버 해시 로그]</b>가 필요합니다.</p>
             </div>
           `;
         } else if (!state.pcLockdownBypassed) {
           content.innerHTML = `
-            <div class="card-box" style="border-color:var(--danger)">
-              <h3 style="color:var(--danger)">🚨 PHANTOM 원격 세션 동결 감지!</h3>
-              <p style="font-size:13px">PHANTOM이 관리자 세션을 잠갔습니다. <b>2F 다락방 서쪽 라디오 수신기</b>에서 발급한 비상 복구 OTP 6자리를 입력하세요.</p>
-              <div style="display:flex;gap:8px;margin-top:8px">
-                <input class="inp mono" id="otpInp" maxlength="6" placeholder="비상 OTP 6자리" inputmode="numeric" />
-                <button class="btn-primary" id="otpUnlockBtn">세션 복구</button>
+            <div style="border:1px solid var(--danger);background:rgba(239,68,68,0.08);border-radius:8px;padding:12px">
+              <h3 style="color:var(--danger);margin-bottom:6px">🚨 PHANTOM 원격 세션 동결 감지!</h3>
+              <p style="font-size:12.5px;margin-bottom:8px"><b>2F 다락방 서쪽 라디오 수신기</b>에서 발급한 비상 복구 OTP 6자리를 입력하세요.</p>
+              <div style="display:flex;gap:8px">
+                <input class="inp mono" id="otpInp" maxlength="6" placeholder="OTP 6자리" inputmode="numeric" style="flex:1" />
+                <button class="btn-primary" id="otpUnlockBtn">복구</button>
               </div>
               <div id="otpMsg" style="margin-top:8px"></div>
             </div>
@@ -1130,17 +1236,17 @@
         } else {
           const st = SCENES_DATA.packetDefenseStages[state.packetStage];
           const stageHints = [
-            '🚨 위조 해시 패킷입니다! B1 심층 코어에서 추출한 [원본 서버 해시 로그]의 SHA256 무결성 검증 채널을 선택하세요.',
-            '🚨 시각 불일치 패킷입니다! 1F 개인금고실 [원형 보안 필름 릴]에 찍힌 한국 표준시(05:29:44 KST) 체인을 선택하세요.',
-            '🚨 함정 회선입니다! B1 심층 코어 우측 서버 랙에서 확인한 서울지방경찰청 사이버수사대 직통 회선을 선택하세요.'
+            '🚨 위조 해시 패킷입니다! 확보한 원본 서버 해시 로그의 암호화 규격과 일치하는 채널을 선택하세요.',
+            '🚨 시각 불일치 패킷입니다! 원형 보안 필름 릴에 기록된 실제 원격 침입 시각(KST) 기준 체인을 선택하세요.',
+            '🚨 함정 회선입니다! 수사기관으로 직접 연결되는 암호화 직통 회선을 선택하세요.'
           ];
           content.innerHTML = `
-            <div class="card-box" style="border-color:var(--cyan)">
-              <h3 style="color:var(--cyan)">🛡️ ${st.title} (${state.packetStage + 1} / 3단계)</h3>
-              <p class="muted" style="font-size:12.5px;margin:4px 0 8px">💡 ${st.cluePrompt}</p>
-              <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <div>
+              <h3 style="color:var(--cyan);margin-bottom:4px">🛡️ ${st.title} (${state.packetStage + 1}/3)</h3>
+              <p class="muted" style="font-size:12px;margin-bottom:8px">💡 ${st.cluePrompt}</p>
+              <div style="display:flex;flex-direction:column;gap:6px">
                 ${st.options.map((opt) => `
-                  <button class="btn-ghost" data-pkt="${opt.id}" style="text-align:left;padding:10px;font-size:12.5px">
+                  <button class="btn-ghost" data-pkt="${opt.id}" style="text-align:left;padding:8px 10px;font-size:12px">
                     ${opt.label}
                   </button>
                 `).join('')}
@@ -1178,12 +1284,12 @@
       body.querySelector('#pcTabSniffer').onclick = () => { FX.click(); pcTab = 'sniffer'; render(body); };
     };
 
-    openModal('🖥️ 1F 워크스테이션 PC — 포렌식 터미널', '', render, '네트워크 노드 추적기: 3가지 조건을 모두 만족하는 정상 노드를 선택하세요. / 탈출 코드 발급기: 2F 라디오에서 비상 OTP(6자리)를 받은 뒤 정상 보안 채널 3단계를 선택하세요.');
+    openModal('🖥️ 1F 워크스테이션 PC — 포렌식 터미널', '', render, '네트워크 노드 추적기: 수집한 3가지 라우팅·리전·서명 조건을 모두 만족하는 노드를 고르세요. / 탈출 코드 발급기: 비상 OTP 인증 후 무결성 검증 채널 3단계를 통과하세요.');
   }
 
   /* ---------- 핫스팟 분기 ---------- */
   function onHotspot(id) {
-    if (state.gameOver) return;
+    if (state.gameOver || state.paused) return;
     FX.click();
     switch (id) {
       case 'f1_trash':         return openTrashPuzzle();
@@ -1209,6 +1315,7 @@
       case 'f1_south_sofa':      return openSouthSofa();
       case 'f1_south_blueprint': return openSouthBlueprint();
       case 'f1_south_shelf':     return openSouthShelf();
+      case 'f1_south_binder':    return openSouthBinder();
       case 'f1_breaker':         return openSouthBreaker();
       case 'f1_exit_door':       return openSouthExit();
 
@@ -1225,6 +1332,7 @@
       case 'f2_spanner_table': return takeSpanner();
       case 'f2_cabinet':       return openCabinet();
       case 'f2_pcb_shelf':     return takeJumperCable();
+      case 'f2_circuit_safe':  return openAtticDialSafe();
       case 'f2_chalkboard':    return openChalkboard();
       case 'f2_vent':          return openAtticVent();
       case 'f2_down_hatch':    return goScene('f1_south', '사다리를 타고 1층 남쪽으로 내려왔다.');
@@ -1251,15 +1359,52 @@
       return;
     }
     let sel = null;
+
+    const tearShapes = [
+      { clip: 'polygon(0% 2%, 97% 0%, 100% 94%, 93% 100%, 4% 96%, 0% 88%)', rot: '-1.2deg' },
+      { clip: 'polygon(3% 0%, 100% 3%, 96% 97%, 2% 100%, 0% 52%)', rot: '1.1deg' },
+      { clip: 'polygon(0% 4%, 96% 0%, 100% 96%, 5% 98%, 0% 91%)', rot: '0.8deg' },
+      { clip: 'polygon(2% 0%, 100% 2%, 98% 95%, 88% 100%, 0% 97%)', rot: '-1.0deg' }
+    ];
+
     const render = (body) => {
       body.innerHTML = `
-        <div class="memo-grid">
-          ${state.memoOrder.map((pid, idx) => {
-            const p = SCENES_DATA.memoPieces[pid];
-            return `<button class="memo-piece${sel === idx ? ' selected' : ''}" draggable="true" data-idx="${idx}">
-              <small>${p.tag}</small>${p.text}
-            </button>`;
-          }).join('')}
+        <div class="card-box" style="background:#090d16;border-color:#334155;padding:16px">
+          <div style="text-align:center;font-size:12.5px;color:#94a3b8;margin-bottom:12px">
+            찢어진 종이 조각 4개를 차례로 클릭하거나 드래그해 문맥이 자연스럽게 이어지도록 배열하세요.
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;background:radial-gradient(circle,#1e293b 0%,#0b1120 100%);padding:16px;border-radius:10px;border:1px solid #1e293b">
+            ${state.memoOrder.map((pid, idx) => {
+              const p = SCENES_DATA.memoPieces[pid];
+              const shape = tearShapes[pid];
+              const isSel = sel === idx;
+              return `
+                <button class="memo-piece" draggable="true" data-idx="${idx}" style="
+                  position:relative;
+                  min-height:86px;
+                  padding:14px 16px;
+                  background:linear-gradient(135deg, #f8f5ec 0%, #e7dec8 100%);
+                  color:#1e293b;
+                  border:none;
+                  clip-path:${shape.clip};
+                  transform:${isSel ? 'scale(1.04) rotate(0deg)' : `rotate(${shape.rot})`};
+                  box-shadow:${isSel ? '0 0 0 3px #38bdf8, 0 10px 20px rgba(0,0,0,0.6)' : '0 6px 14px rgba(0,0,0,0.55)'};
+                  font-family:'IBM Plex Mono', 'Noto Sans KR', monospace;
+                  font-size:13px;
+                  font-weight:700;
+                  line-height:1.5;
+                  text-align:left;
+                  cursor:pointer;
+                  transition:transform 0.16s ease, box-shadow 0.16s ease;
+                ">
+                  <div style="font-size:10px;color:#64748b;letter-spacing:1px;margin-bottom:4px;border-bottom:1px dashed #94a3b8;padding-bottom:2px">
+                    SHREDDED DOC #0${idx + 1}
+                  </div>
+                  <div style="color:#0f172a">${p.text}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
         </div>
       `;
 
@@ -1283,6 +1428,7 @@
       body.querySelectorAll('.memo-piece').forEach((el) => {
         const idx = Number(el.dataset.idx);
         el.onclick = () => {
+          FX.click();
           if (sel === null) { sel = idx; render(body); }
           else if (sel === idx) { sel = null; render(body); }
           else swap(sel, idx);
@@ -1292,7 +1438,7 @@
         el.ondrop = (e) => { e.preventDefault(); if (dragIdx !== null && dragIdx !== idx) swap(dragIdx, idx); };
       });
     };
-    openModal('🗑️ 철망 쓰레기통 — 파쇄 메모 복원', '', render, '찢어진 메모 조각 4개를 차례로 클릭하거나 드래그해 문장 순서(A→B→C→D)대로 배열하세요.');
+    openModal('🗑️ 철망 쓰레기통 — 파쇄 메모 복원', '', render, '찢어진 문서 조각 4개를 좌상단→우상단→좌하단→우하단 순서로 문장이 자연스럽게 이어지게 배열하세요.');
   }
 
   function openDeskDrawer() {
@@ -1316,18 +1462,25 @@
       saveProgress();
     }
     openModal('📖 책상 위 광학 회로 노트', `
-      <div class="card-box">
-        <h3>🔦 RGB 본체 7×5 광학 인터록 안내</h3>
-        <p style="font-size:14px;color:var(--cyan)">
-          • 거울 타일(<b>／</b> 또는 <b>＼</b>)을 클릭해 회전시키세요.<br>
-          • 레이저가 기판 전체를 S자로 순회하며 <b>6개의 코어(💎)</b>를 모두 관통한 뒤 우하단 <b>수신기(🎯)</b>에 도달해야 합니다.
-        </p>
+      <div style="background:linear-gradient(180deg,#fefce8 0%,#fef9c3 100%);color:#1e293b;padding:18px 20px;border-radius:6px;border-left:10px solid #b45309;box-shadow:0 10px 24px rgba(0,0,0,0.7)">
+        <div class="mono" style="font-size:11px;color:#92400e;border-bottom:1.5px dashed #d97706;padding-bottom:5px;margin-bottom:10px;display:flex;justify-content:space-between">
+          <span>LAB NOTEBOOK // OPTIC-INTERLOCK</span>
+          <span>7×5 MATRIX</span>
+        </div>
+        <h3 style="color:#78350f;margin-bottom:8px;font-size:15px">🔦 RGB 본체 7×5 광학 인터록 안내</h3>
+        <div style="background:#0f172a;color:#38bdf8;padding:10px 12px;border-radius:6px;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;font-size:12px;text-align:center">
+          [▶ 발사기] ──▶ (╱ · ╲ 거울 반사) ──▶ [💎×6 관통] ──▶ [🎯 수신기]
+        </div>
+        <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.65;color:#1e293b;font-weight:600">
+          <li>거울 타일(<b>╱</b> 또는 <b>╲</b>)을 클릭해 각도를 회전시키세요.</li>
+          <li>레이저가 기판 전체를 S자로 순회하며 <b>6개의 코어(💎)</b>를 모두 관통한 뒤 우하단 <b>수신기(🎯)</b>에 도달해야 합니다.</li>
+        </ul>
       </div>
     `);
     say('책상 위 노트를 조사해 [📖 광학 회로 노트] 를 챙겼다!');
   }
 
-  /* 7열 × 5행 (35칸) S자 왕복 광학 레이저 거울 반사 퍼즐 (코어 6개) - 최종 검산 완료 */
+  /* 7열 × 5행 (35칸) S자 왕복 광학 레이저 거울 반사 퍼즐 (코어 6개) */
   function openRgbPc() {
     if (state.rgbBiosUnlocked) {
       say('RGB 수랭식 본체의 광학 보안 잠금은 이미 해제했다.');
@@ -1341,25 +1494,22 @@
       Array.from({ length: COLS }, (_, c) => ({ r, c, type: 'empty', dir: '/' }))
     );
 
-    // 코어 6개 배치
-    grid[0][3] = { r: 0, c: 3, type: 'node' }; // 코어 1
-    grid[1][6] = { r: 1, c: 6, type: 'node' }; // 코어 2
-    grid[2][4] = { r: 2, c: 4, type: 'node' }; // 코어 3
-    grid[3][1] = { r: 3, c: 1, type: 'node' }; // 코어 4
-    grid[4][3] = { r: 4, c: 3, type: 'node' }; // 코어 5
-    grid[3][4] = { r: 3, c: 4, type: 'node' }; // 코어 6
+    grid[0][3] = { r: 0, c: 3, type: 'node' };
+    grid[1][6] = { r: 1, c: 6, type: 'node' };
+    grid[2][4] = { r: 2, c: 4, type: 'node' };
+    grid[3][1] = { r: 3, c: 1, type: 'node' };
+    grid[4][3] = { r: 4, c: 3, type: 'node' };
+    grid[3][4] = { r: 3, c: 4, type: 'node' };
 
-    // 필수 반사 거울 8개 (초기 각도는 일부 틀어져 있음)
-    grid[0][6] = { r: 0, c: 6, type: 'mirror', dir: '/' };  // 정답: '\'
-    grid[2][6] = { r: 2, c: 6, type: 'mirror', dir: '\\' }; // 정답: '/'
-    grid[2][1] = { r: 2, c: 1, type: 'mirror', dir: '\\' }; // 정답: '/'
-    grid[4][1] = { r: 4, c: 1, type: 'mirror', dir: '/' };  // 정답: '\'
-    grid[4][4] = { r: 4, c: 4, type: 'mirror', dir: '\\' }; // 정답: '/'
-    grid[1][4] = { r: 1, c: 4, type: 'mirror', dir: '\\' }; // 정답: '/'
-    grid[1][5] = { r: 1, c: 5, type: 'mirror', dir: '/' };  // 정답: '\'
-    grid[4][5] = { r: 4, c: 5, type: 'mirror', dir: '/' };  // 정답: '\'
+    grid[0][6] = { r: 0, c: 6, type: 'mirror', dir: '/' };
+    grid[2][6] = { r: 2, c: 6, type: 'mirror', dir: '\\' };
+    grid[2][1] = { r: 2, c: 1, type: 'mirror', dir: '\\' };
+    grid[4][1] = { r: 4, c: 1, type: 'mirror', dir: '/' };
+    grid[4][4] = { r: 4, c: 4, type: 'mirror', dir: '\\' };
+    grid[1][4] = { r: 1, c: 4, type: 'mirror', dir: '\\' };
+    grid[1][5] = { r: 1, c: 5, type: 'mirror', dir: '/' };
+    grid[4][5] = { r: 4, c: 5, type: 'mirror', dir: '/' };
 
-    // 교란용 더미 거울 3개 (경로 외곽에 배치해 방해하지 않음)
     grid[1][0] = { r: 1, c: 0, type: 'mirror', dir: '\\' };
     grid[1][1] = { r: 1, c: 1, type: 'mirror', dir: '/' };
     grid[3][6] = { r: 3, c: 6, type: 'mirror', dir: '/' };
@@ -1368,6 +1518,7 @@
       let r = 0, c = 0, dr = 0, dc = 1;
       const visited = new Set();
       const hitNodes = new Set();
+      const points = [[0.5, 0.5]];
       let reachedGoal = false;
 
       for (let step = 0; step < 80; step++) {
@@ -1382,36 +1533,60 @@
           reachedGoal = true;
           break;
         }
-        r += dr;
-        c += dc;
-        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) break;
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) {
+          points.push([c + 0.5 + dc * 0.48, r + 0.5 + dr * 0.48]);
+          break;
+        }
+        r = nr;
+        c = nc;
+        points.push([c + 0.5, r + 0.5]);
       }
-      return { visited, hitNodes, reachedGoal };
+      return { visited, hitNodes, reachedGoal, points };
     };
 
     const render = (body) => {
-      const { visited, hitNodes, reachedGoal } = traceLaser();
+      const { visited, hitNodes, reachedGoal, points } = traceLaser();
       const solved = reachedGoal && hitNodes.size === 6;
+      const svgPts = points.map(([x, y]) => `${(x / COLS) * 700},${(y / ROWS) * 500}`).join(' ');
 
       body.innerHTML = `
-        <div class="card-box">
-          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:440px;margin:6px auto 12px;background:#020617;padding:8px;border-radius:8px;border:1px solid #1e293b">
-            ${grid.flat().map((cell) => {
-              const key = `${cell.r},${cell.c}`;
-              const isLit = visited.has(key);
-              const isStart = cell.r === 0 && cell.c === 0;
-              const isEnd = cell.r === ROWS - 1 && cell.c === COLS - 1;
-              let content = isLit ? '·' : '';
-              if (cell.type === 'mirror') content = cell.dir === '/' ? '／' : '＼';
-              else if (cell.type === 'node') content = hitNodes.has(key) ? '💠' : '💎';
-              else if (isStart) content = '▶';
-              else if (isEnd) content = reachedGoal ? '✅' : '🎯';
+        <div class="card-box" style="background:#060a14;border-color:#1e293b;padding:16px">
+          <div style="position:relative;max-width:460px;margin:4px auto 12px;background:#020617;padding:10px;border-radius:10px;border:1.5px solid #1e293b;box-shadow:inset 0 0 24px rgba(0,0,0,0.9)">
+            <svg viewBox="0 0 700 500" style="position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);pointer-events:none;z-index:2">
+              <polyline points="${svgPts}" fill="none" stroke="${solved ? 'rgba(34,197,94,0.35)' : 'rgba(56,189,248,0.32)'}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+              <polyline points="${svgPts}" fill="none" stroke="${solved ? '#4ade80' : '#38bdf8'}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+              <polyline points="${svgPts}" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
 
-              return `<button data-rc="${key}" style="height:44px;border-radius:5px;border:1px solid ${isLit ? '#38bdf8' : '#334155'};background:${isLit ? 'rgba(56,189,248,0.18)' : '#0f172a'};color:${cell.type === 'mirror' ? '#fbbf24' : '#38bdf8'};font-size:16px;font-weight:bold;cursor:${cell.type === 'mirror' ? 'pointer' : 'default'}">
-                ${content}
-              </button>`;
-            }).join('')}
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;position:relative;z-index:3">
+              ${grid.flat().map((cell) => {
+                const key = `${cell.r},${cell.c}`;
+                const isLit = visited.has(key);
+                const isStart = cell.r === 0 && cell.c === 0;
+                const isEnd = cell.r === ROWS - 1 && cell.c === COLS - 1;
+                const isHit = hitNodes.has(key);
+
+                let inner = '';
+                if (cell.type === 'mirror') {
+                  const deg = cell.dir === '/' ? -45 : 45;
+                  inner = `<div style="width:34px;height:6px;border-radius:3px;background:linear-gradient(90deg,#f59e0b,#fef08a,#d97706);box-shadow:0 0 10px rgba(251,191,36,0.85);transform:rotate(${deg}deg);transition:transform 0.15s ease"></div>`;
+                } else if (cell.type === 'node') {
+                  inner = `<div style="width:24px;height:24px;transform:rotate(45deg);border-radius:4px;border:2px solid ${isHit ? '#4ade80' : '#38bdf8'};background:${isHit ? 'radial-gradient(circle,#bbf7d0,#22c55e)' : 'rgba(15,23,42,0.9)'};box-shadow:${isHit ? '0 0 14px #22c55e' : 'none'}"></div>`;
+                } else if (isStart) {
+                  inner = `<span style="font-size:15px;color:#38bdf8;text-shadow:0 0 8px #38bdf8">▶</span>`;
+                } else if (isEnd) {
+                  inner = `<div style="width:24px;height:24px;border-radius:50%;border:2.5px solid ${reachedGoal ? '#4ade80' : '#ef4444'};background:${reachedGoal ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.18)'};box-shadow:0 0 10px ${reachedGoal ? '#22c55e' : '#ef4444'}"></div>`;
+                }
+
+                return `<button data-rc="${key}" style="height:46px;border-radius:6px;border:1px solid ${isLit ? 'rgba(56,189,248,0.45)' : '#1e293b'};background:${cell.type === 'mirror' ? 'rgba(30,41,59,0.55)' : 'rgba(15,23,42,0.35)'};display:flex;align-items:center;justify-content:center;cursor:${cell.type === 'mirror' ? 'pointer' : 'default'}">
+                  ${inner}
+                </button>`;
+              }).join('')}
+            </div>
           </div>
+
           <div class="mono" style="text-align:center;font-size:13px;color:${solved ? 'var(--ok)' : 'var(--amber)'}">
             코어 충전: ${hitNodes.size} / 6 &nbsp;|&nbsp; 수신기 도달: ${reachedGoal ? '성공!' : '대기 중'}
           </div>
@@ -1449,11 +1624,11 @@
           say('레이저가 6개의 코어를 모두 관통하며 본체 트레이가 열렸다! [🔑 RGB 본체 하드웨어 보안 키] 를 획득했어.');
         } else {
           FX.error();
-          msg.innerHTML = `<div class="err-msg">❌ 레이저가 6개의 코어를 모두 지나 수신기(🎯)에 닿아야 합니다. (경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL})</div>`;
+          msg.innerHTML = `<div class="err-msg">❌ 레이저가 6개의 코어를 모두 지나 수신기에 닿아야 합니다. (경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL})</div>`;
         }
       };
     };
-    openModal('🖲️ 우측 RGB 본체 — 7×5 광학 레이저 반사 (코어 6개)', '', render, '교란 거울을 피해 필요한 거울(／, ＼)만 회전시켜 좌상단 발사기(▶)의 레이저가 코어 6개(💎)를 모두 관통해 우하단 수신기(🎯)에 도달하게 만드세요.');
+    openModal('🖲️ 우측 RGB 본체 — 7×5 광학 레이저 반사 (코어 6개)', '', render, '거울 반사판을 클릭해 각도를 회전시켜 좌상단 발사기의 레이저가 다이아몬드 코어 6개를 모두 관통해 우하단 수신기에 도달하게 만드세요.');
   }
 
   function openBoardClock() {
@@ -1462,13 +1637,47 @@
     renderHotspots();
     saveProgress();
     openModal('🗓️ 붉은 실 수사 코르크 보드', `
-      <div class="card-box">
-        <h3>📌 붉은 실 수사망 &amp; 포스트잇</h3>
-        <p class="mono" style="font-size:16px;color:var(--amber)">포스트잇 메모: "이 방의 로컬 시스템 시계 오차: <b>+15분</b>"</p>
-      </div>
-      <div class="card-box">
-        <h3>🔍 특수 잉크 반응 구역</h3>
-        <p class="muted">${state.uvBoardScanned ? '🟣 UV 반전 완료: 단서 노트에 형광 정보 기록됨' : '특수 자외선(UV) 손전등을 비추면 숨겨진 형광 잉크가 보일 것 같다.'}</p>
+      <div style="
+        background:radial-gradient(circle at top left, #5c3a21 0%, #3b2313 100%);
+        border:6px solid #29170b;
+        border-radius:10px;
+        padding:18px;
+        box-shadow:inset 0 0 28px rgba(0,0,0,0.85);
+        display:flex;flex-direction:column;gap:14px
+      ">
+        <!-- 노란 포스트잇 메모 -->
+        <div style="
+          position:relative;
+          background:linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+          color:#1e293b;
+          padding:16px 18px;
+          border-radius:3px;
+          box-shadow:0 8px 18px rgba(0,0,0,0.65);
+          transform:rotate(-0.8deg)
+        ">
+          <div style="position:absolute;top:8px;left:50%;transform:translateX(-50%);width:12px;height:12px;border-radius:50%;background:#dc2626;box-shadow:0 2px 4px rgba(0,0,0,0.6)"></div>
+          <div class="mono" style="font-size:10.5px;font-weight:800;color:#854d0e;margin-top:6px;margin-bottom:4px">
+            📌 POST-IT NOTE // CLOCK CALIBRATION
+          </div>
+          <div style="font-size:14.5px;font-weight:700;line-height:1.55">
+            "이 방의 로컬 시스템 시계 오차: <span style="background:rgba(220,38,38,0.16);color:#b91c1c;padding:1px 6px;border-radius:4px">+15분</span>"
+          </div>
+        </div>
+
+        <!-- 하단 UV 반응 구역 안내판 -->
+        <div style="
+          background:rgba(15,23,42,0.88);
+          border:1.5px dashed ${state.uvBoardScanned ? '#a855f7' : '#64748b'};
+          border-radius:8px;
+          padding:12px 14px;
+          font-size:13px;
+          color:${state.uvBoardScanned ? '#e9d5ff' : '#cbd5e1'}
+        ">
+          <div style="font-weight:700;color:${state.uvBoardScanned ? '#c084fc' : '#38bdf8'};margin-bottom:4px">
+            🔍 특수 잉크 반응 구역
+          </div>
+          <div>${state.uvBoardScanned ? '🟣 UV 반전 완료: 단서 노트에 형광 정보 기록됨' : '특수 자외선(UV) 손전등을 비추면 숨겨진 형광 잉크가 보일 것 같다.'}</div>
+        </div>
       </div>
     `);
   }
@@ -1479,8 +1688,6 @@
       return;
     }
     const canSolve = state.tabletUnlocked;
-    const TARGET_F = 7;
-    const TARGET_P = 4;
 
     const render = (body) => {
       body.innerHTML = `
@@ -1506,6 +1713,8 @@
       const ctx = cvs.getContext('2d');
       const fInp = body.querySelector('#waveFreq');
       const pInp = body.querySelector('#wavePhase');
+      const TARGET_F = 7;
+      const TARGET_P = 4;
 
       const draw = () => {
         const uf = Number(fInp.value);
@@ -1565,7 +1774,7 @@
         }
       };
     };
-    openModal('🔒 책상 하단 파형 자물쇠 칸', '', render, '붉은색 기준 파형과 시안색 변조 파형이 100% 겹치도록 주파수와 위상 슬라이더를 조절하세요.');
+    openModal('🔒 책상 하단 파형 자물쇠 칸', '', render, '오실로스코프 화면의 붉은색 기준 파형과 시안색 변조 파형이 완전히 하나로 겹치도록 슬라이더를 조절하세요.');
   }
 
   /* =========================================================
@@ -1579,11 +1788,31 @@
       renderHotspots();
       saveProgress();
     }
-    openModal('🧾 원형 테이블 메모 &amp; 구겨진 영수증 2장', `
-      <div class="card-box">
-        <h3>결제 시각 &amp; 장소</h3>
-        <p class="mono">• [영수증 1] 02:14 (단말기 표기) · 강남역 카페</p>
-        <p class="mono">• [영수증 2] 02:17 (단말기 표기) · 홍대입구 카페</p>
+    openModal('🧾 원형 테이블 메모 & 구겨진 영수증 2장', `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;padding:16px 14px;border-radius:4px;box-shadow:0 8px 20px rgba(0,0,0,0.6);font-family:'IBM Plex Mono',monospace;font-size:12px">
+          <div style="text-align:center;font-weight:800;font-size:13px;border-bottom:1.5px dashed #64748b;padding-bottom:6px;margin-bottom:8px">
+            [POS RECEIPT #01]<br>강남역 2번출구 카페
+          </div>
+          <div>결제시각: <b style="color:#dc2626;font-size:14px">02:14:09</b></div>
+          <div>단말기기준: LOCAL-POS</div>
+          <div>승인금액: 4,500 KRW</div>
+          <div style="margin-top:10px;padding-top:6px;border-top:1px dashed #64748b;text-align:center;letter-spacing:3px;font-size:10px;color:#475569">
+            |||| ||| || |||| | |||
+          </div>
+        </div>
+
+        <div style="background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;padding:16px 14px;border-radius:4px;box-shadow:0 8px 20px rgba(0,0,0,0.6);font-family:'IBM Plex Mono',monospace;font-size:12px">
+          <div style="text-align:center;font-weight:800;font-size:13px;border-bottom:1.5px dashed #64748b;padding-bottom:6px;margin-bottom:8px">
+            [POS RECEIPT #02]<br>홍대입구역 9번출구 카페
+          </div>
+          <div>결제시각: <b style="color:#dc2626;font-size:14px">02:17:42</b></div>
+          <div>단말기기준: LOCAL-POS</div>
+          <div>승인금액: 5,200 KRW</div>
+          <div style="margin-top:10px;padding-top:6px;border-top:1px dashed #64748b;text-align:center;letter-spacing:3px;font-size:10px;color:#475569">
+            || |||| | ||| |||| ||
+          </div>
+        </div>
       </div>
     `);
     say('단말기 시각이 해외 기준으로 찍혀 있어! [🧾 구겨진 영수증 2장] 을 챙겼다.');
@@ -1609,10 +1838,26 @@
       renderHotspots();
       saveProgress();
     }
-    openModal('☕ GHT 머그컵', `
-      <div class="card-box">
-        <h3>머그컵 각인 정보</h3>
-        <p class="mono" style="font-size:17px;color:var(--cyan)">GHT · K.J.Y · <b>단말기 타임존: UTC-3 (+3시간 보정)</b></p>
+    openModal('☕ GHT 머그컵 — 바닥 각인 조사', `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 0">
+        <!-- 원형 머그컵 바닥 각인 비주얼 -->
+        <div style="
+          width:170px;height:170px;border-radius:50%;
+          background:radial-gradient(circle at 35% 35%, #334155 0%, #1e293b 58%, #0f172a 100%);
+          border:6px solid #64748b;
+          box-shadow:0 12px 26px rgba(0,0,0,0.8), inset 0 4px 12px rgba(0,0,0,0.85);
+          display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px
+        ">
+          <div class="mono" style="font-size:10px;letter-spacing:2px;color:#94a3b8;margin-bottom:4px">CERAMIC BASE</div>
+          <div class="mono" style="font-size:18px;font-weight:800;color:#f8fafc;letter-spacing:2px">GHT · K.J.Y</div>
+          <div style="width:70%;height:1px;background:#475569;margin:7px 0"></div>
+          <div class="mono" style="font-size:12px;font-weight:800;color:#38bdf8">TZ: UTC-3</div>
+          <div style="font-size:11px;color:#fbbf24;font-weight:700;margin-top:2px">KST 보정 (+3시간)</div>
+        </div>
+
+        <div style="width:100%;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);border-radius:8px;padding:10px 14px;font-size:13px;color:#e0f2fe;text-align:center">
+          머그컵 바닥에 <b>[단말기 타임존: UTC-3 → +3시간 보정]</b> 이라고 레이저 각인되어 있습니다.
+        </div>
       </div>
     `);
     say('머그컵 바닥에 [단말기 타임존: UTC-3 (+3시간 보정)] 이라고 적혀 있어!');
@@ -1638,11 +1883,19 @@
     renderHotspots();
     saveProgress();
     openModal('✉️ 보안감사팀 긴급 출석 요구서', `
-      <div class="card-box">
-        <h3>📋 사내 정보보안감사팀 진상 조사 통지</h3>
-        <p class="mono" style="color:var(--amber)">• 감사 대상자: <b>김재윤</b> (시스템 엔지니어)</p>
-        <p class="mono" style="color:var(--cyan)">• 코어 비인가 접근 의심 시각: <b>05:29 KST</b></p>
-        <p class="muted" style="margin-top:6px">※ 정식 경찰 수사 이관 전 1차 사내 감사 소명 출석 통지서입니다.</p>
+      <div style="position:relative;background:linear-gradient(180deg,#fefce8 0%,#fef3c7 100%);color:#1e293b;padding:20px;border-radius:6px;border:1px solid #d97706;box-shadow:0 10px 25px rgba(0,0,0,0.65)">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e293b;padding-bottom:8px;margin-bottom:12px">
+          <span style="font-weight:800;font-size:15px">📋 정보보안감사팀 긴급 소명 출석 통지</span>
+          <span class="mono" style="font-size:11px;color:#b45309">DOC-2026-0529</span>
+        </div>
+        <div class="mono" style="font-size:13px;line-height:1.8">
+          <div>• 피감사 대상자: <b>김재윤</b> (코어 인프라 엔지니어)</div>
+          <div>• 비인가 코어 접근 의심 시각: <b style="color:#dc2626">05:29 KST</b></div>
+          <div>• 조치 사항: 정식 수사기관 이관 전 1차 내부 감사 출석 요망</div>
+        </div>
+        <div style="position:absolute;right:20px;bottom:16px;border:2.5px solid #dc2626;color:#dc2626;padding:4px 10px;border-radius:6px;font-weight:800;font-size:12px;transform:rotate(-8deg);opacity:0.85">
+          보안감사팀장 인
+        </div>
       </div>
     `);
     say('사물함 틈에서 [✉️ 보안감사팀 출석 요구서] 를 발견했다! 05:29 KST 코어 접근 건으로 김재윤에게 내부 감사가 걸려 있었어.');
@@ -1654,9 +1907,19 @@
     renderHotspots();
     saveProgress();
     openModal('🎬 벽면 영화 포스터 액자', `
-      <div class="card-box">
-        <h3>「BLADE RUNNER SOUS」 액자 뒷면 메모</h3>
-        <p class="ok-msg">📝 [2F 작업대 보안 배전함은 4점 특수 나사로 고정되어 있다. 정밀 일자 드라이버로 모서리 마모 순서대로 풀 것.]</p>
+      <div style="background:linear-gradient(180deg,#291d14 0%,#1a120b 100%);border:6px solid #4a321f;border-radius:8px;padding:18px;box-shadow:inset 0 0 24px rgba(0,0,0,0.9)">
+        <div class="mono" style="font-size:11px;color:#a8a29e;margin-bottom:10px;display:flex;justify-content:space-between">
+          <span>FRAME BACKING · 「BLADE RUNNER SOUS」</span>
+          <span>REAR PANEL</span>
+        </div>
+        <div style="position:relative;background:#f8fafc;color:#0f172a;padding:16px 18px;border-radius:2px;box-shadow:0 6px 16px rgba(0,0,0,0.65);transform:rotate(0.8deg)">
+          <div style="position:absolute;top:-8px;right:24px;width:64px;height:16px;background:rgba(56,189,248,0.45);transform:rotate(12deg)"></div>
+          <div class="mono" style="font-size:11px;color:#64748b;margin-bottom:6px">HIDDEN NOTE // 2F WORKBENCH</div>
+          <p style="font-size:14px;font-weight:700;line-height:1.6;margin:0">
+            "2F 작업대 보안 배전함은 <span style="color:#dc2626">4점 특수 나사</span>로 고정되어 있다.<br>
+            <span style="color:#0284c7">정밀 일자 드라이버</span>로 모서리 마모 순서대로 풀 것."
+          </p>
+        </div>
       </div>
     `);
   }
@@ -1681,36 +1944,139 @@
       return;
     }
 
+    const bookSlices = {
+      1: { left: 6.8,  width: 17.3 },
+      2: { left: 24.1, width: 17.3 },
+      3: { left: 41.4, width: 17.3 },
+      4: { left: 58.7, width: 17.3 },
+      5: { left: 76.0, width: 17.2 }
+    };
+
     const render = (body) => {
       const canSolve = state.uvBoardScanned && hasEverObtained('bios_dongle');
+      const isAligned = state.booksOrder.every((b, i) => b.idx === i + 1);
 
       body.innerHTML = `
-        <div class="card-box">
-          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 12px">
-            ${state.booksOrder.map((bk, idx) => `
-              <button class="memo-piece${selBookIdx === idx ? ' selected' : ''}" data-bidx="${idx}" style="text-align:center;padding:14px 6px">
-                <div style="font-size:26px;margin-bottom:4px">${bk.glyph}</div>
-                <small style="color:var(--amber)">${bk.part}</small>
-                <b style="font-size:12px;display:block;margin-top:4px">${bk.title}</b>
-              </button>
-            `).join('')}
+        <div class="card-box" style="background:#0a0e1a; border-color:#2a3e5c; padding:18px; border-radius:12px;">
+          <div style="text-align:center; font-size:13px; color:#94a3b8; margin-bottom:12px;">
+            ${isAligned
+              ? '<span style="color:#f59e0b; font-weight:bold; text-shadow:0 0 8px rgba(245,158,11,0.5);">✨ 책등의 황금 열쇠가 완성되었습니다! 슬라이딩 레일을 해제하세요.</span>'
+              : '책들을 클릭해 자리를 바꾸어, 책등의 황금 열쇠 문양이 이어지도록 맞추세요.'}
           </div>
-          <button class="btn-primary" id="checkBooksBtn" style="width:100%">🔓 슬라이딩 레일 잠금 해제</button>
-          <div id="booksMsg" style="margin-top:8px"></div>
+
+          <div style="
+            background: linear-gradient(180deg, #1b1109 0%, #110a05 100%);
+            border: 3px solid #4a2d16;
+            border-bottom: 6px solid #36200f;
+            border-radius: 12px;
+            padding: 22px 24px 12px;
+            box-shadow: inset 0 10px 30px rgba(0,0,0,0.9), 0 15px 30px rgba(0,0,0,0.5);
+          ">
+            <div style="
+              display: grid;
+              grid-template-columns: repeat(5, 1fr);
+              gap: 4px;
+              max-width: 440px;
+              margin: 0 auto;
+              align-items: end;
+            ">
+              ${state.booksOrder.map((bk, idx) => {
+                const isSel = selBookIdx === idx;
+                const sl = bookSlices[bk.idx];
+                const imgWidthPct = (100 / sl.width) * 100;
+                const imgLeftPct = -(sl.left / sl.width) * 100;
+
+                return `
+                  <button draggable="true" data-bidx="${idx}" style="
+                    position: relative;
+                    aspect-ratio: 1 / 3.45;
+                    width: 100%;
+                    padding: 0;
+                    overflow: hidden;
+                    border: ${isSel ? '2px solid #38bdf8' : (isAligned ? '1.5px solid #f59e0b' : '1px solid rgba(0,0,0,0.65)')};
+                    border-radius: 5px 5px 2px 2px;
+                    background: #140d08;
+                    box-shadow: ${isSel
+                      ? '0 0 20px rgba(56,189,248,0.85), 0 -8px 15px rgba(0,0,0,0.6)'
+                      : (isAligned ? '0 0 14px rgba(245,158,11,0.5)' : '2px 4px 10px rgba(0,0,0,0.75)')};
+                    transform: ${isSel ? 'translateY(-14px)' : 'none'};
+                    transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+                    cursor: pointer;
+                    outline: none;
+                  ">
+                    <img src="images/books_puzzle.jpg" alt="${bk.title}" style="
+                      position: absolute;
+                      width: ${imgWidthPct}%;
+                      height: 123%;
+                      max-width: none;
+                      left: ${imgLeftPct}%;
+                      top: -14.2%;
+                      pointer-events: none;
+                      display: block;
+                    " />
+                    ${isSel ? '<div style="position:absolute; inset:0; background:rgba(56,189,248,0.16); pointer-events:none;"></div>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div style="
+              height: 12px;
+              margin-top: 4px;
+              border-radius: 4px;
+              background: linear-gradient(180deg, #623a1a, #361f0d);
+              border-top: 1.5px solid #824e24;
+              box-shadow: 0 4px 12px rgba(0,0,0,0.8);
+            "></div>
+          </div>
+
+          <button class="btn-primary" id="checkBooksBtn" style="
+            width: 100%;
+            margin-top: 16px;
+            height: 44px;
+            font-size: 14px;
+            font-weight: bold;
+          ">🔓 슬라이딩 레일 잠금 해제</button>
+          <div id="booksMsg" style="margin-top:8px; text-align:center;"></div>
         </div>
       `;
 
+      let dragBookIdx = null;
+      const swapBooks = (a, b) => {
+        if (a === null || b === null || a === b) return;
+        [state.booksOrder[a], state.booksOrder[b]] = [state.booksOrder[b], state.booksOrder[a]];
+        selBookIdx = null;
+        render(body);
+      };
+
       body.querySelectorAll('[data-bidx]').forEach((el) => {
+        const idx = Number(el.dataset.bidx);
         el.onclick = () => {
           FX.click();
-          const idx = Number(el.dataset.bidx);
-          if (selBookIdx === null) { selBookIdx = idx; render(body); }
-          else if (selBookIdx === idx) { selBookIdx = null; render(body); }
-          else {
-            [state.booksOrder[selBookIdx], state.booksOrder[idx]] = [state.booksOrder[idx], state.booksOrder[selBookIdx]];
+          if (selBookIdx === null) {
+            selBookIdx = idx;
+            render(body);
+          } else if (selBookIdx === idx) {
             selBookIdx = null;
             render(body);
+          } else {
+            swapBooks(selBookIdx, idx);
           }
+        };
+        el.ondragstart = (e) => {
+          dragBookIdx = idx;
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+        };
+        el.ondragover = (e) => {
+          e.preventDefault();
+        };
+        el.ondrop = (e) => {
+          e.preventDefault();
+          if (dragBookIdx !== null && dragBookIdx !== idx) {
+            FX.click();
+            swapBooks(dragBookIdx, idx);
+          }
+          dragBookIdx = null;
         };
       });
 
@@ -1735,31 +2101,47 @@
           say('철커덕— 책등의 황금 열쇠 그림이 하나로 이어지며 1층 비밀 개인금고실 통로가 열렸다!');
         } else {
           FX.error();
-          msg.innerHTML = `<div class="err-msg">❌ 책등 문양이 아직 올바른 순서(1/5 → 5/5)로 이어지지 않았습니다. (경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL})</div>`;
+          msg.innerHTML = `<div class="err-msg">❌ 황금 열쇠 문양이 아직 완성되지 않았습니다. (경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL})</div>`;
         }
       };
     };
-    openModal('📚 서쪽 — 슬라이딩 책장 문양 퍼즐', '', render, '두 권의 책을 차례로 클릭해 위치를 바꾸고, 책등의 황금 열쇠 그림(1/5 → 5/5)을 완성한 뒤 RGB 본체 보안 키로 잠금을 해제하세요.');
+
+    openModal('📚 서쪽 — 슬라이딩 책장 문양 퍼즐', '', render, '책들을 클릭해 자리를 바꾸어 책등의 황금 열쇠 문양이 하나로 이어지도록 완성한 뒤, RGB 본체 보안 키로 잠금을 해제하세요.');
   }
 
   /* =========================================================
      1F 남쪽 사다리 발견 + 천장 해치 4자리 자물쇠 + 최종 탈출구
      ========================================================= */
   function openSouthShelf() {
-    if (!hasEverObtained('folding_ladder')) {
-      FX.success();
-      addItem('folding_ladder');
-      renderHotspots();
-      saveProgress();
+    if (hasEverObtained('folding_ladder')) {
+      say('책장 옆 틈새 보관함은 비어 있다. 이미 [🪜 접이식 나무 사다리] 를 챙겼다.');
+      return;
     }
-    openModal('🗂️ 우측 대형 책장 & 뒤편 보관함', `
-      <div class="card-box">
-        <h3>🪜 비상 점검용 접이식 나무 사다리 회수</h3>
-        <p class="ok-msg">✅ 책장 옆 틈새에 접혀 있던 <b>[🪜 접이식 나무 사다리]</b> 를 발견해 회수했습니다!</p>
-        <p class="mono" style="margin-top:8px">• 백업 바인더 메모: 핵심 서버 백업 자료는 1F 서쪽 슬라이딩 책장 뒤 [비밀 개인금고실] 로 이관됨.</p>
+    FX.success();
+    addItem('folding_ladder');
+    renderHotspots();
+    saveProgress();
+    say('우측 대형 책장 옆 틈새에서 [🪜 접이식 나무 사다리] 를 발견했다! 이제 천장의 2F 다락방 해치에 닿을 수 있겠어.');
+  }
+
+  function openSouthBinder() {
+    openModal('🗂️ 우측 책장 위 서버 백업 인덱스 바인더', `
+      <div style="position:relative;background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;padding:16px 18px 16px 28px;border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,0.65)">
+        <div style="position:absolute;left:10px;top:16px;bottom:16px;display:flex;flex-direction:column;justify-content:space-between">
+          <span style="width:9px;height:9px;border-radius:50%;background:#1e293b;box-shadow:inset 0 1px 2px #000"></span>
+          <span style="width:9px;height:9px;border-radius:50%;background:#1e293b;box-shadow:inset 0 1px 2px #000"></span>
+          <span style="width:9px;height:9px;border-radius:50%;background:#1e293b;box-shadow:inset 0 1px 2px #000"></span>
+        </div>
+        <div class="mono" style="font-size:10.5px;color:#64748b;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:6px">
+          ARCHIVE BINDER INDEX // SERVER BACKUP LOG
+        </div>
+        <div style="font-size:13.5px;font-weight:700;line-height:1.6">
+          핵심 서버 백업 자료는 <span style="color:#0284c7">1F 서쪽 슬라이딩 책장</span> 뒤<br>
+          <span style="color:#b45309">[비밀 개인금고실]</span> 로 이관됨.
+        </div>
       </div>
     `);
-    say('우측 대형 책장 옆 틈새에서 [🪜 접이식 나무 사다리] 를 발견했다! 이제 천장의 2F 다락방 해치에 닿을 수 있겠어.');
+    say('책장 위 바인더에서 핵심 백업 자료가 1F 서쪽 비밀 개인금고실로 이관되었다는 기록을 확인했다.');
   }
 
   function openSouthAtticHatch() {
@@ -1822,14 +2204,22 @@
       };
       body.querySelector('#atticPinBtn').onclick = submit;
       body.querySelector('#atticPinInp').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
-    }, '1F 북쪽 수사 코르크 보드에 UV 손전등을 비춰 확인한 4자리 자물쇠 번호를 입력하세요.');
+    }, '1F 북쪽 수사 코르크 보드에 특수 자외선(UV) 조명을 비춰 드러난 4자리 자물쇠 번호를 입력하세요.');
   }
 
   function openSouthSofa() {
     openModal('🛋️ 좌측 가죽 소파 쿠션 틈새', `
-      <div class="card-box">
-        <h3>소파 방석 아래 숨겨진 비상 메모</h3>
-        <p class="mono" style="color:var(--amber)">"LOCKDOWN 해제 절차: 1) 문 좌측 투명 차단기함 전력 복구 → 2) 우측 디지털 키패드에 최종 오버라이드 코드 입력"</p>
+      <div style="padding:12px;display:flex;justify-content:center">
+        <div style="position:relative;max-width:440px;width:100%;background:linear-gradient(135deg,#fef08a 0%,#fde047 100%);color:#1e293b;padding:24px 22px 20px;border-radius:3px;box-shadow:0 12px 28px rgba(0,0,0,0.75);transform:rotate(-1deg)">
+          <div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%) rotate(2deg);width:96px;height:20px;background:rgba(255,255,255,0.55);border-left:1px dashed rgba(0,0,0,0.15);border-right:1px dashed rgba(0,0,0,0.15)"></div>
+          <div class="mono" style="font-size:11px;font-weight:800;color:#854d0e;letter-spacing:1px;margin-bottom:8px;border-bottom:1.5px solid rgba(133,77,14,0.3);padding-bottom:4px">
+            ⚠️ EMERGENCY LOCKDOWN PROTOCOL
+          </div>
+          <div style="font-size:14.5px;font-weight:700;line-height:1.7;color:#0f172a">
+            1) 보안문 좌측 <span style="background:rgba(239,68,68,0.18);padding:1px 5px;border-radius:3px;color:#b91c1c">투명 차단기함</span> 전력 복구<br>
+            2) 우측 디지털 키패드에 <span style="background:rgba(2,132,199,0.18);padding:1px 5px;border-radius:3px;color:#0369a1">최종 오버라이드 코드</span> 입력
+          </div>
+        </div>
       </div>
     `);
     say('가죽 소파 쿠션 틈새에서 보안문 락다운 해제 절차 메모를 확인했다!');
@@ -1837,9 +2227,16 @@
 
   function openSouthBlueprint() {
     openModal('📄 문 좌측 벽면 배선 설계도 메모', `
-      <div class="card-box">
-        <h3>LOCKDOWN 방화벽 회로도</h3>
-        <p class="muted">주 출입 보안문 좌측의 투명 차단기함(4채널 릴레이)은 B1 서버실의 [물리적 패치 로그 시트]에 기록된 ON/OFF 배열과 일치해야 전력이 인가됩니다.</p>
+      <div style="background:radial-gradient(circle at top left,#172554 0%,#0f172a 100%);background-image:linear-gradient(rgba(56,189,248,0.12) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.12) 1px,transparent 1px);background-size:18px 18px;border:2px solid #0284c7;border-radius:8px;padding:18px;box-shadow:inset 0 0 24px rgba(2,132,199,0.25)">
+        <div class="mono" style="display:flex;justify-content:space-between;font-size:10.5px;color:#38bdf8;border-bottom:1px solid rgba(56,189,248,0.35);padding-bottom:6px;margin-bottom:12px">
+          <span>BLUEPRINT // LOCKDOWN-FIREWALL-01</span>
+          <span>SCALE 1:1 · REV.4</span>
+        </div>
+        <h3 style="color:#e0f2fe;margin-bottom:8px;font-size:15px">📐 LOCKDOWN 방화벽 회로도</h3>
+        <p style="color:#bae6fd;font-size:13.5px;line-height:1.65;margin:0">
+          주 출입 보안문 좌측의 <b style="color:#fbbf24">투명 차단기함(4채널 릴레이)</b>은<br>
+          B1 서버실의 <b style="color:#38bdf8">[물리적 패치 로그 시트]</b>에 기록된 ON/OFF 배열과 일치해야 전력이 인가됩니다.
+        </p>
       </div>
     `);
     say('벽면에 테이프로 붙어 있는 배선 설계도를 확인했다.');
@@ -1888,10 +2285,19 @@
         }
       };
     };
-    openModal('⚡ 1F 남쪽 — 보안문 좌측 투명 차단기함', '', render, 'B1 서버실 [물리적 패치 로그 시트]에 기록된 ON/OFF 배열대로 스위치 4개를 설정하세요.');
+    openModal('⚡ 1F 남쪽 — 보안문 좌측 투명 차단기함', '', render, 'B1 서버실 배선 패널에서 회수한 [물리적 패치 로그 시트] 의 스위치 명세대로 4채널 차단기를 맞추세요.');
   }
 
   function openSouthExit() {
+    if (!hasEverObtained('crumpled_alibi')) {
+      FX.alarm();
+      goScene(
+        'f1_east',
+        '⚠️ 잠깐! 1F 동쪽 바닥의 [🗞️ 구겨진 택시 호출 내역서] 를 챙기지 않으면 경찰서 심문에서 알리바이를 입증할 수 없어!'
+      );
+      return;
+    }
+
     const canSolve = state.powerRestored && state.snifferDone && state.deepCoreReassembled;
     openModal('🚪 주 출입 보안문 — 최종 탈출 인증', `
       <div class="card-box">
@@ -1922,7 +2328,7 @@
       };
       body.querySelector('#exitPassBtn').onclick = submit;
       body.querySelector('#exitPassInp').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
-    }, '투명 차단기함 전력을 복구한 뒤, 워크스테이션 PC [탈출 코드 발급기] 에서 얻은 최종 패스코드를 입력하세요.');
+    }, '투명 차단기함 전력을 복구한 뒤, 워크스테이션 PC [탈출 코드 발급기] 에서 얻은 최종 오버라이드 패스코드를 입력하세요.');
   }
 
   /* =========================================================
@@ -2015,7 +2421,18 @@
 
     const render = (body) => {
       const r = rounds[state.policeRound];
+      const collectedEvNames = [
+        { id: 'crumpled_alibi', label: '① 택시 호출 내역서' },
+        { id: 'patch_sheet', label: '② 패치 로그 시트' },
+        { id: 'film_reel', label: '③ 보안 필름 릴' },
+        { id: 'zero_discard_order', label: '④ PHANTOM 관리자 문서' },
+      ].map((ev) => `<span style="color:${hasEverObtained(ev.id) ? '#4ade80' : '#64748b'}">${hasEverObtained(ev.id) ? '✅' : '⬜'} ${ev.label}</span>`).join(' · ');
+
       body.innerHTML = `
+        <div style="background:#020617;border:1px solid #1e293b;border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:11.5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between">
+          <span style="color:#38bdf8;font-weight:700">📁 채증·단서 연동 현황:</span>
+          <span>${collectedEvNames}</span>
+        </div>
         <div class="card-box" style="border-color:var(--cyan)">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
             <h3 style="margin:0;color:var(--cyan)">(${state.policeRound + 1} / 4단계) ${r.title}</h3>
@@ -2153,10 +2570,12 @@
       saveProgress();
     }
     openModal('🎞️ 선반 우측 원형 보안 필름 릴', `
-      <div class="card-box">
-        <h3>아날로그 마이크로필름 백업 판독</h3>
-        <p class="mono" style="color:var(--cyan)">• 침입 시각: <b>05:29:44 KST</b></p>
-        <p class="mono" style="color:var(--amber)">• 외부 발신 노드: <b>PHANTOM-NODE-04</b></p>
+      <div style="background:#09090b;border-top:8px dashed #3f3f46;border-bottom:8px dashed #3f3f46;padding:18px 16px;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,0.85)">
+        <div style="background:#18181b;border:1px solid #3f3f46;padding:14px;border-radius:4px">
+          <div class="mono" style="font-size:11px;color:#a1a1aa;margin-bottom:6px">35MM ANALOG SECURITY BACKUP · FRAME #0529</div>
+          <p class="mono" style="font-size:14px;color:#38bdf8;margin-bottom:4px">• 원격 침입 시각: <b>05:29:44 KST</b></p>
+          <p class="mono" style="font-size:14px;color:#fbbf24">• 외부 발신 노드: <b>PHANTOM-NODE-04</b></p>
+        </div>
       </div>
     `);
     say('선반 우측에서 [🎞️ 원형 보안 필름 릴] 을 회수했다! 진범 PHANTOM의 원격 침입을 입증할 유죄 증거품으로 [⚖️ 증거품] 탭에 보관됐어.');
@@ -2167,7 +2586,6 @@
       say('좌측 디지털 금고는 이미 열려 있다. 안에서 [🗝️ 복호화 동글] 을 챙겼다.');
       return;
     }
-    const canSolve = state.vaultKeyUsed && state.financeTraced;
 
     const render = (body) => {
       body.innerHTML = `
@@ -2200,7 +2618,11 @@
 
       body.querySelector('#vaultPinBtn').onclick = () => {
         const msg = body.querySelector('#vaultPinMsg');
-        if (!canSolve) {
+        if (!state.vaultKeyUsed) {
+          msg.innerHTML = `<div class="err-msg">🔒 먼저 1단계 물리 오버라이드 키를 꽂아야 합니다.</div>`;
+          return;
+        }
+        if (!state.financeTraced && !state.notes.some((n) => n.key === 'clue_vault_pin')) {
           showMissingClue(msg);
           return;
         }
@@ -2220,7 +2642,7 @@
         }
       };
     };
-    openModal('🔐 좌측 디지털 금고', '', render, '2F 회로 금고에서 얻은 오버라이드 키를 먼저 꽂은 뒤, 1F PC [네트워크 노드 추적기] 완료 후 얻은 4자리 PIN을 입력하세요.');
+    openModal('🔐 좌측 디지털 금고', '', render, '2F 회로 금고에서 얻은 오버라이드 키를 먼저 꽂은 뒤, 1F PC [네트워크 노드 추적기] 완료 후 추출된 4자리 PIN을 입력하세요.');
   }
 
   function openVaultHatch() {
@@ -2260,10 +2682,16 @@
   function openAtticAntenna() {
     if (!hasItem('glasses') && !hasEverObtained('freq_memo')) {
       openModal('📐 2F 북쪽 — 대형 수식 화이트보드', `
-        <div class="card-box">
-          <h3>화이트보드 수식 &amp; 다이어그램</h3>
-          <p class="mono" style="filter:blur(2px);user-select:none">f(x) = 1/8 ... Δ = 11/√3 ... 1.5x / 104.7 MHz</p>
-          <p class="err-msg">👓 보드 구석의 핵심 주석이 너무 작고 흐릿하게 적혀 있어 맨눈으로는 읽히지 않는다… 도수 안경이 필요할 것 같다.</p>
+        <div style="background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%);color:#0f172a;border:6px solid #64748b;border-radius:8px;padding:18px 20px;box-shadow:inset 0 2px 10px rgba(0,0,0,0.12),0 10px 24px rgba(0,0,0,0.75)">
+          <div class="mono" style="font-size:10.5px;color:#64748b;border-bottom:1.5px solid #cbd5e1;padding-bottom:5px;margin-bottom:10px">
+            WHITEBOARD // SIGNAL DEMODULATION
+          </div>
+          <p class="mono" style="filter:blur(2.5px);user-select:none;font-size:16px;color:#1e293b;margin:8px 0">
+            f(x) = 1/8 ... Δ = 11/√3 ... 1.5x / 104.7 MHz
+          </p>
+          <div style="background:#fef2f2;border:1px solid #ef4444;border-radius:6px;padding:8px 10px;font-size:12.5px;color:#991b1b;font-weight:700">
+            👓 보드 구석의 핵심 주석이 너무 작고 흐릿해 맨눈으로는 읽히지 않는다… 도수 안경이 필요하다.
+          </div>
         </div>
       `);
       say('화이트보드 구석의 핵심 수식이 너무 작고 흐릿해… [👓 도수 안경] 이 있으면 읽을 수 있을 텐데.');
@@ -2278,9 +2706,21 @@
       saveProgress();
     }
     openModal('📐 2F 북쪽 — 대형 수식 화이트보드 (도수 안경 해독)', `
-      <div class="card-box">
-        <h3>👓 미세 수식 판독 결과</h3>
-        <p class="mono" style="font-size:16px;color:var(--cyan)">• 변조 무전 복조 배속: <b>1.5x</b><br>• 수신 대역폭 주파수: <b>104.7 MHz</b></p>
+      <div style="background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%);color:#0f172a;border:6px solid #64748b;border-radius:8px;padding:18px 20px;box-shadow:inset 0 2px 10px rgba(0,0,0,0.12),0 10px 24px rgba(0,0,0,0.75)">
+        <div class="mono" style="font-size:10.5px;color:#64748b;border-bottom:1.5px solid #cbd5e1;padding-bottom:5px;margin-bottom:10px;display:flex;justify-content:space-between">
+          <span>WHITEBOARD // SIGNAL DEMODULATION</span>
+          <span>👓 OPTIC FOCUS OK</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div style="background:#eff6ff;border:1.5px solid #2563eb;border-radius:6px;padding:12px;text-align:center">
+            <div style="font-size:11.5px;color:#1e40af;font-weight:700;margin-bottom:4px">변조 무전 복조 배속</div>
+            <div class="mono" style="font-size:22px;font-weight:800;color:#1d4ed8">1.5x</div>
+          </div>
+          <div style="background:#fef2f2;border:1.5px solid #dc2626;border-radius:6px;padding:12px;text-align:center">
+            <div style="font-size:11.5px;color:#991b1b;font-weight:700;margin-bottom:4px">수신 대역폭 주파수</div>
+            <div class="mono" style="font-size:22px;font-weight:800;color:#b91c1c">104.7 MHz</div>
+          </div>
+        </div>
       </div>
     `);
     say('도수 안경을 쓰고 보드 구석의 미세 수식을 읽어 [📻 수식 화이트보드 주파수 메모] 를 확보했다!');
@@ -2295,12 +2735,20 @@
       saveProgress();
     }
     openModal('🛏️ 매트리스 베개 밑 — 중계 노드 무결성 검증표', `
-      <div class="card-box">
-        <h3>📊 중계 노드 무결성 검증표</h3>
-        <p class="mono" style="font-size:14px;color:var(--amber)">
-          • 유효 서명 접두사: <b>SIG-0x9A</b> 또는 <b>SIG-0x4F</b><br>
-          • 만료된 더미 키(차단 대상): <b>SIG-0x00</b>
-        </p>
+      <div style="background:#090d16;border:1.5px solid #38bdf8;border-radius:8px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,0.75)">
+        <div class="mono" style="font-size:11px;color:#38bdf8;border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:10px">
+          🔐 CRYPTO-KEY SIGNATURE TABLE // NODE VALIDATION
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="background:rgba(34,197,94,0.1);border:1px solid #22c55e;border-radius:6px;padding:10px">
+            <div style="font-size:11px;color:#4ade80;font-weight:700;margin-bottom:4px">✅ 유효 서명 접두사 (ALLOW)</div>
+            <div class="mono" style="font-size:13.5px;color:#f8fafc;font-weight:700">SIG-0x9A / SIG-0x4F</div>
+          </div>
+          <div style="background:rgba(239,68,68,0.1);border:1px solid #ef4444;border-radius:6px;padding:10px">
+            <div style="font-size:11px;color:#f87171;font-weight:700;margin-bottom:4px">⛔ 만료 더미 키 (BLOCK)</div>
+            <div class="mono" style="font-size:13.5px;color:#fca5a5;font-weight:700">SIG-0x00</div>
+          </div>
+        </div>
       </div>
     `);
     say('매트리스 베개 밑을 들춰 [📊 중계 노드 무결성 검증표] 를 찾아냈다! 워크스테이션 PC 노드 추적기에서 정상 노드를 가려낼 핵심 단서야.');
@@ -2316,10 +2764,11 @@
         saveProgress();
       }
       openModal('🚨 우측 라디오 수신기 — 비상 백업 라우터', `
-        <div class="card-box" style="border-color:var(--ok)">
-          <h3 style="color:var(--ok)">📡 비상 백업 복구 OTP 발급 완료</h3>
-          <p class="mono" style="font-size:22px;color:var(--amber);text-align:center;margin:10px 0">OTP 코드: <b>892410</b></p>
-          <p class="muted" style="font-size:12.5px">이 6자리 코드를 1F 워크스테이션 PC [탈출 코드 발급기]에 입력해 원격 동결을 해제하세요.</p>
+        <div style="background:#090d16;border:2px solid #22c55e;border-radius:10px;padding:18px;text-align:center">
+          <div class="mono" style="font-size:11px;color:#4ade80;margin-bottom:4px">EMERGENCY BACKUP ROUTER // OTP ISSUED</div>
+          <h3 style="color:var(--ok);margin-bottom:6px">📡 비상 백업 복구 OTP 발급 완료</h3>
+          <p class="mono" style="font-size:26px;color:var(--amber);letter-spacing:4px;margin:8px 0"><b>892410</b></p>
+          <p class="muted" style="font-size:12.5px;margin:0">이 6자리 코드를 1F 워크스테이션 PC [탈출 코드 발급기]에 입력해 원격 동결을 해제하세요.</p>
         </div>
       `);
       say('비상 백업 라우터에서 6자리 복구 OTP [892410] 을 발급받았다! 어서 1F 북쪽 워크스테이션 PC로 돌아가자!');
@@ -2333,28 +2782,49 @@
     const canSolve = hasEverObtained('freq_memo');
 
     const render = (body) => {
+      const initVal = Math.min(108, Math.max(88, parseFloat(state.tapeFreq) || 98.5));
+      const initPct = ((initVal - 88) / 20) * 100;
+
       body.innerHTML = `
-        <div class="card-box">
-          <div style="display:flex;gap:10px;margin:4px 0 12px;flex-wrap:wrap">
+        <div style="background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);border:3px solid #475569;border-radius:10px;padding:16px;box-shadow:inset 0 2px 8px rgba(255,255,255,0.08),0 10px 24px rgba(0,0,0,0.8)">
+          <div style="position:relative;background:#02120a;border:2px solid #334155;border-radius:6px;padding:12px 14px;margin-bottom:14px;box-shadow:inset 0 0 18px rgba(16,185,129,0.2)">
+            <div class="mono" style="display:flex;justify-content:space-between;font-size:10px;color:#34d399;margin-bottom:6px">
+              <span>FM BAND</span>
+              <span>88 ··· 92 ··· 96 ··· 100 ··· 104 ··· 108 MHz</span>
+              <span>STEREO</span>
+            </div>
+            <div style="position:relative;height:14px;background:repeating-linear-gradient(90deg,rgba(52,211,153,0.45) 0 1px,transparent 1px 8px);border-top:1px solid #065f46;border-bottom:1px solid #065f46">
+              <div id="radioNeedle" style="position:absolute;top:-3px;bottom:-3px;left:${initPct}%;width:3px;background:#ef4444;box-shadow:0 0 8px #ef4444;transition:left 0.2s ease"></div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:end">
             <div>
-              <label class="muted" style="display:block;font-size:12px">복조 배속</label>
+              <label class="muted" style="display:block;font-size:11.5px;margin-bottom:4px">복조 배속</label>
               <select class="inp mono" id="tapeSpdSel">
                 ${['0.5x', '1.0x', '1.5x', '2.0x'].map((s) => `<option value="${s}" ${state.tapeSpeed === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="muted" style="display:block;font-size:12px">대역폭 주파수 (MHz)</label>
-              <input class="inp mono" id="tapeFreqInp" value="${state.tapeFreq}" placeholder="예: 104.7" />
+              <label class="muted" style="display:block;font-size:11.5px;margin-bottom:4px">대역폭 주파수 (MHz)</label>
+              <input class="inp mono" id="tapeFreqInp" value="${state.tapeFreq}" placeholder="예: 100.0" style="font-size:16px;font-weight:700;color:#34d399" />
             </div>
           </div>
-          <button class="btn-primary" id="playTapeBtn" style="width:100%">▶ 무전 신호 복조</button>
+          <button class="btn-primary" id="playTapeBtn" style="width:100%;margin-top:12px">▶ 무전 신호 복조</button>
           <div id="tapeMsg" style="margin-top:8px"></div>
         </div>
       `;
 
+      const freqInp = body.querySelector('#tapeFreqInp');
+      const needle = body.querySelector('#radioNeedle');
+      freqInp.oninput = () => {
+        const v = Math.min(108, Math.max(88, parseFloat(freqInp.value) || 98.5));
+        needle.style.left = `${((v - 88) / 20) * 100}%`;
+      };
+
       body.querySelector('#playTapeBtn').onclick = () => {
         state.tapeSpeed = body.querySelector('#tapeSpdSel').value;
-        state.tapeFreq = body.querySelector('#tapeFreqInp').value.trim();
+        state.tapeFreq = freqInp.value.trim();
         const msg = body.querySelector('#tapeMsg');
         if (!canSolve) {
           showMissingClue(msg);
@@ -2377,7 +2847,7 @@
         }
       };
     };
-    openModal('📻 우측 라디오 수신기 2대', '', render, '2F 북쪽 수식 화이트보드에서 해독한 복조 배속과 대역폭 주파수(MHz)를 맞추세요.');
+    openModal('📻 우측 라디오 수신기 2대', '', render, '2F 북쪽 대형 수식 화이트보드에서 도수 안경으로 판독한 복조 배속과 대역폭 주파수(MHz)를 입력하세요.');
   }
 
   function openArchives() {
@@ -2389,11 +2859,18 @@
       saveProgress();
     }
     openModal('📦 종이 아카이브 박스 4개', `
-      <div class="card-box">
-        <h3>📦 PROJECT NEBULA 박스 조사</h3>
-        <p class="mono">• 05:10 — 암호화 USB 개인금고실 은닉 완료</p>
-        <p class="mono">• 05:15 — 김재윤 건물 외부 출타</p>
-        <p class="mono">• 05:29 — 제3자(PHANTOM) B1 코어 원격 침입 개시</p>
+      <div style="background:linear-gradient(180deg,#d6c3a5 0%,#bfa682 100%);color:#1c1917;padding:16px;border-radius:6px;border:2px solid #8c7355;box-shadow:0 10px 24px rgba(0,0,0,0.75)">
+        <div style="background:#fafaf9;border:1.5px solid #44403c;border-radius:4px;padding:14px 16px">
+          <div class="mono" style="font-size:11px;font-weight:800;color:#57534e;border-bottom:2px solid #1c1917;padding-bottom:4px;margin-bottom:10px;display:flex;justify-content:space-between">
+            <span>ARCHIVE BOX #04 · PROJECT NEBULA</span>
+            <span>TIMELINE LOG</span>
+          </div>
+          <div class="mono" style="font-size:13px;line-height:1.85">
+            <div><b style="color:#0369a1">05:10</b> — 암호화 USB 개인금고실 은닉 완료</div>
+            <div><b style="color:#15803d">05:15</b> — 김재윤 건물 외부 출타</div>
+            <div><b style="color:#b91c1c">05:29</b> — 제3자(PHANTOM) B1 코어 원격 침입 개시</div>
+          </div>
+        </div>
       </div>
     `);
     say('아카이브 박스 틈새에서 모서리 4곳 마모 순서가 표시된 [🪪 훼손된 출입증] 을 획득했다!');
@@ -2405,11 +2882,23 @@
     renderHotspots();
     saveProgress();
     openModal('📌 벽면 B1 설계도 메모', `
-      <div class="card-box">
-        <h3>📐 B1 지하 비밀 서버실 물리 방화벽 해제 설계도</h3>
-        <p class="mono" style="font-size:15px;color:var(--cyan)">1) 좌측 냉각수 유압 탱크(12L / 7L / 5L / 3L): 계량 밸브에 정확히 <b>10L</b> 를 맞출 것</p>
-        <p class="mono" style="font-size:15px;color:var(--cyan)">2) 우측 3상 논리 회로 패널: HIGH(+5V) 출력을 내는 게이트와 MAIN CORE 사이에 점퍼 케이블 연결</p>
-        <p class="mono" style="font-size:15px;color:var(--cyan)">3) 최우측 수동 오버라이드 레버: <b>UP</b> 위치로 당기기</p>
+      <div style="background:radial-gradient(circle at top left,#172554 0%,#0f172a 100%);background-image:linear-gradient(rgba(56,189,248,0.12) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.12) 1px,transparent 1px);background-size:18px 18px;border:2px solid #0284c7;border-radius:8px;padding:18px;box-shadow:inset 0 0 24px rgba(2,132,199,0.25)">
+        <div class="mono" style="display:flex;justify-content:space-between;font-size:10.5px;color:#38bdf8;border-bottom:1px solid rgba(56,189,248,0.35);padding-bottom:6px;margin-bottom:12px">
+          <span>SUB-LEVEL B1 // PHYSICAL INTERLOCK SCHEMATIC</span>
+          <span>DWG-B1-09</span>
+        </div>
+        <h3 style="color:#e0f2fe;margin-bottom:10px;font-size:15px">📐 B1 지하 비밀 서버실 물리 방화벽 해제 설계도</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#bae6fd;line-height:1.55">
+          <div style="background:rgba(2,6,23,0.55);padding:8px 10px;border-left:3px solid #38bdf8;border-radius:4px">
+            <b>1) 좌측 냉각수 유압 탱크(12L / 7L / 5L / 3L):</b> 계량 밸브에 정확히 <b style="color:#fbbf24">10L</b> 를 맞출 것
+          </div>
+          <div style="background:rgba(2,6,23,0.55);padding:8px 10px;border-left:3px solid #38bdf8;border-radius:4px">
+            <b>2) 우측 3상 논리 회로 패널:</b> <b style="color:#4ade80">HIGH(+5V)</b> 출력을 내는 게이트와 MAIN CORE 사이에 점퍼 케이블 연결
+          </div>
+          <div style="background:rgba(2,6,23,0.55);padding:8px 10px;border-left:3px solid #38bdf8;border-radius:4px">
+            <b>3) 최우측 수동 오버라이드 레버:</b> <b style="color:#f87171">UP</b> 위치로 당기기
+          </div>
+        </div>
       </div>
     `);
   }
@@ -2433,37 +2922,63 @@
     }
     const canSolve = state.tapeRestored;
 
+    const dialSvg = (val) => {
+      const rotDeg = -(val / 40) * 360;
+      const ticks = Array.from({ length: 40 }, (_, i) => {
+        const deg = (i / 40) * 360;
+        const isMajor = i % 5 === 0;
+        return `
+          <g transform="rotate(${deg} 60 60)">
+            <line x1="60" y1="6" x2="60" y2="${isMajor ? 14 : 10}" stroke="${isMajor ? '#f8fafc' : '#64748b'}" stroke-width="${isMajor ? 1.8 : 1}" />
+            ${isMajor ? `<text x="60" y="24" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-family="IBM Plex Mono, monospace" font-weight="bold">${String(i).padStart(2, '0')}</text>` : ''}
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <div style="position:relative;width:128px;height:128px;margin:0 auto">
+          <div style="position:absolute;top:-6px;left:50%;transform:translateX(-50%);color:#ef4444;font-size:13px;z-index:5;text-shadow:0 0 6px rgba(239,68,68,0.8)">▼</div>
+          <svg viewBox="0 0 120 120" width="128" height="128" style="display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.8))">
+            <circle cx="60" cy="60" r="56" fill="#0f172a" stroke="#475569" stroke-width="3" />
+            <g transform="rotate(${rotDeg} 60 60)" style="transition:transform 0.18s cubic-bezier(0.22,1,0.36,1)">
+              ${ticks}
+            </g>
+            <circle cx="60" cy="60" r="26" fill="url(#knobMetal)" stroke="#94a3b8" stroke-width="2" />
+            <circle cx="60" cy="60" r="19" fill="#020617" stroke="#334155" stroke-width="1.5" />
+            <text x="60" y="65" text-anchor="middle" fill="#fbbf24" font-size="15" font-family="IBM Plex Mono, monospace" font-weight="800">${String(val).padStart(2, '0')}</text>
+            <defs>
+              <radialGradient id="knobMetal" cx="35%" cy="35%">
+                <stop offset="0%" stop-color="#cbd5e1"/>
+                <stop offset="60%" stop-color="#475569"/>
+                <stop offset="100%" stop-color="#1e293b"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+      `;
+    };
+
     const render = (body) => {
       body.innerHTML = `
-        <div class="card-box">
+        <div class="card-box" style="background:linear-gradient(180deg,#18202c 0%,#0b1018 100%);border:2px solid #334155;padding:16px">
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 14px">
             ${state.dialValues.map((val, idx) => `
-              <div style="background:#020617;border:1px solid #334155;border-radius:8px;padding:10px;text-align:center">
-                <div class="muted" style="font-size:11px;margin-bottom:4px">DIAL #${idx + 1}</div>
-                <div class="mono" style="font-size:26px;font-weight:bold;color:var(--amber);margin:4px 0">${String(val).padStart(2, '0')}</div>
-                <input type="range" data-dslider="${idx}" min="0" max="39" value="${val}" style="width:100%;margin-bottom:6px" />
-                <div style="display:flex;gap:3px;justify-content:center">
-                  <button class="btn-ghost" data-dial="${idx}" data-delta="-5" style="padding:3px 6px;font-size:11px">-5</button>
-                  <button class="btn-ghost" data-dial="${idx}" data-delta="-1" style="padding:3px 7px;font-size:11px">-1</button>
-                  <button class="btn-ghost" data-dial="${idx}" data-delta="1" style="padding:3px 7px;font-size:11px">+1</button>
-                  <button class="btn-ghost" data-dial="${idx}" data-delta="5" style="padding:3px 6px;font-size:11px">+5</button>
+              <div data-dial-wheel="${idx}" title="마우스 휠 스크롤 또는 하단 버튼으로 회전" style="background:rgba(2,6,23,0.65);border:1px solid #334155;border-radius:10px;padding:10px 6px;text-align:center;cursor:ns-resize">
+                <div class="mono" style="font-size:11px;color:#94a3b8;margin-bottom:6px">DIAL #${idx + 1}</div>
+                ${dialSvg(val)}
+                <div style="display:flex;gap:3px;justify-content:center;margin-top:8px">
+                  <button class="btn-ghost" data-dial="${idx}" data-delta="-5" style="padding:4px 6px;font-size:11px" title="반시계 5칸">↺5</button>
+                  <button class="btn-ghost" data-dial="${idx}" data-delta="-1" style="padding:4px 7px;font-size:11px" title="반시계 1칸">↺1</button>
+                  <button class="btn-ghost" data-dial="${idx}" data-delta="1" style="padding:4px 7px;font-size:11px" title="시계 1칸">↻1</button>
+                  <button class="btn-ghost" data-dial="${idx}" data-delta="5" style="padding:4px 6px;font-size:11px" title="시계 5칸">↻5</button>
                 </div>
               </div>
             `).join('')}
           </div>
-          <button class="btn-primary" id="cabCodeBtn" style="width:100%">🔓 다이얼 걸쇠 해제</button>
+          <button class="btn-primary" id="cabCodeBtn" style="width:100%">🔓 로터리 걸쇠 해제</button>
           <div id="cabCodeMsg" style="margin-top:8px"></div>
         </div>
       `;
-
-      body.querySelectorAll('[data-dslider]').forEach((inp) => {
-        inp.oninput = () => {
-          FX.click();
-          const idx = Number(inp.dataset.dslider);
-          state.dialValues[idx] = Number(inp.value);
-          render(body);
-        };
-      });
 
       body.querySelectorAll('[data-dial]').forEach((btn) => {
         btn.onclick = () => {
@@ -2473,6 +2988,17 @@
           state.dialValues[idx] = (state.dialValues[idx] + delta + 40) % 40;
           render(body);
         };
+      });
+
+      body.querySelectorAll('[data-dial-wheel]').forEach((box) => {
+        box.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          FX.click();
+          const idx = Number(box.dataset.dialWheel);
+          const delta = e.deltaY < 0 ? 1 : -1;
+          state.dialValues[idx] = (state.dialValues[idx] + delta + 40) % 40;
+          render(body);
+        }, { passive: false });
       });
 
       body.querySelector('#cabCodeBtn').onclick = () => {
@@ -2496,33 +3022,38 @@
         }
       };
     };
-    openModal('🧰 바닥 잠긴 철제 공구함 — 로터리 다이얼', '', render, '슬라이더나 -5/+5 버튼으로 3단 번호 자물쇠 눈금을 맞추세요. (2F 서쪽 라디오 수신기 감청 무전 녹음 참고)');
+    openModal('🧰 바닥 잠긴 철제 공구함 — 로터리 다이얼', '', render, '↺/↻ 회전 버튼으로 원형 금속 다이얼 3개를 돌려 상단 빨간 기준선(▼)에 감청 무전에서 복조된 3단 번호를 맞추세요.');
   }
 
   function takeJumperCable() {
-    if (!hasEverObtained('jumper_cable')) {
-      FX.success();
-      addItem('jumper_cable');
-      renderHotspots();
-      saveProgress();
+    if (hasEverObtained('jumper_cable')) {
+      say('선반 위 케이블 거치대는 비어 있다. 이미 [🔌 점퍼 케이블] 을 챙겼다.');
+      return;
     }
-    openModal('🔌 좌측 선반 — 점퍼 케이블 &amp; 7×5 회로 연결 금고', `
-      <div class="card-box">
-        <p class="ok-msg">✅ 선반 위에서 고전압 [🔌 점퍼 케이블] 을 확보했습니다!</p>
-        <button class="btn-primary" id="openShelfSafeBtn" style="margin-top:8px;width:100%">⚡ 7×5 회로 파이프 금고 열기</button>
-      </div>
-    `, (body) => {
-      body.querySelector('#openShelfSafeBtn').onclick = () => openAtticDialSafe();
-    });
+    FX.success();
+    addItem('jumper_cable');
+    renderHotspots();
+    saveProgress();
+    say('좌측 선반에서 고전압 [🔌 점퍼 케이블] 을 챙겼다!');
   }
 
   function openChalkboard() {
-    openModal('🧮 우측 벽면 화이트보드', `
-      <div class="card-box">
-        <h3>7×5 회로 파이프 잠금장치 안내</h3>
-        <p class="muted">${state.uvChalkScanned
-          ? '🟣 UV 확인 완료: 좌상단 [⚡IN] 부터 우하단 [OUT] 까지 전선 타일을 회전시켜 연결하세요.'
-          : '연결 배선도가 특수 형광 잉크로 그려져 있다. UV 손전등을 비춰보면 보일 것 같다.'}</p>
+    openModal('🧮 우측 벽면 화이트보드', state.uvChalkScanned ? `
+      <div style="background:#090617;border:5px solid #475569;border-radius:8px;padding:20px;box-shadow:inset 0 0 36px rgba(168,85,247,0.45),0 10px 24px rgba(0,0,0,0.8)">
+        <div class="mono" style="font-size:11px;color:#c084fc;margin-bottom:8px;letter-spacing:1px">
+          🔦 UV-365NM FLUORESCENCE REVEALED
+        </div>
+        <h3 style="color:#e9d5ff;margin-bottom:8px;font-size:15px">7×5 회로 파이프 잠금장치 안내</h3>
+        <p style="color:#d8b4fe;font-size:13.5px;line-height:1.65;margin:0;text-shadow:0 0 10px rgba(192,132,252,0.65)">
+          좌상단 <b style="color:#38bdf8">[⚡ IN]</b> 부터 우하단 <b style="color:#4ade80">[OUT]</b> 까지 전선 타일을 회전시켜 끊김 없이 연결하세요.
+        </p>
+      </div>
+    ` : `
+      <div style="background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;border:5px solid #64748b;border-radius:8px;padding:18px;box-shadow:0 10px 24px rgba(0,0,0,0.75)">
+        <h3 style="color:#1e293b;margin-bottom:6px;font-size:15px">7×5 회로 파이프 잠금장치 안내</h3>
+        <p style="color:#475569;font-size:13.5px;margin:0">
+          연결 배선도가 특수 형광 잉크로 그려져 있다. <b>UV 손전등</b>을 켠 상태로 비춰보면 보일 것 같다.
+        </p>
       </div>
     `);
   }
@@ -2650,70 +3181,135 @@
     openModal('🎡 선반 7×5 회로 파이프 금고', '', render, '타일을 클릭해 90°씩 회전시켜 좌상단 [⚡IN] 부터 우하단 [OUT] 까지 전선이 끊기지 않게 연결하세요.');
   }
 
+  /* ✅ [수정 완료] 배전함 특수 나사 해제 퍼즐 (변수 버그 수정 + 마모 순서 고증 적용) */
   function openAtticVent() {
     if (state.ventOpened) {
       say('작업대 배전함은 이미 열려 있다. 안쪽에서 [💳 B1 비밀 서버실 마스터 키카드] 를 챙겼다.');
       return;
     }
-    const canSolve = hasItem('screwdriver') && hasEverObtained('damaged_badge');
+
     const corners = [
-      { id: 'TL', label: '좌상 (TL)' },
-      { id: 'TR', label: '우상 (TR)' },
-      { id: 'BL', label: '좌하 (BL)' },
-      { id: 'BR', label: '우하 (BR)' },
+      { id: 'TL', label: '좌상 (TL)', rot: '18deg' },
+      { id: 'TR', label: '우상 (TR)', rot: '-32deg' },
+      { id: 'BL', label: '좌하 (BL)', rot: '48deg' },
+      { id: 'BR', label: '우하 (BR)', rot: '-14deg' },
     ];
 
     const render = (body) => {
+      const hasDriver = hasItem('screwdriver');
+      const hasOrderClue = state.posterInspected && hasEverObtained('damaged_badge');
+
       body.innerHTML = `
-        <div class="card-box">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 12px">
-            ${corners.map((c) => {
-              const done = state.ventScrewsUnscrewed.includes(c.id);
-              return `<button class="breaker${done ? ' on' : ''}" data-screw="${c.id}" ${done ? 'disabled' : ''}>
-                <span>🔩 ${c.label}</span>
-                <b>${done ? '해제됨' : '나사 풀기'}</b>
-              </button>`;
-            }).join('')}
+        <div class="card-box" style="background:#090d16;border-color:#334155;padding:16px">
+          <div style="text-align:center;font-size:12.5px;color:#94a3b8;margin-bottom:12px">
+            정밀 일자 드라이버로 배전함 네 모서리의 특수 나사 4개를 올바른 마모 순서대로 푸세요.
           </div>
-          <div id="ventMsg"></div>
+
+          <div style="
+            position:relative;
+            background:linear-gradient(135deg, #273142 0%, #161d29 50%, #0f1520 100%);
+            border:3px solid #475569;
+            border-radius:10px;
+            padding:22px;
+            box-shadow:inset 0 2px 10px rgba(255,255,255,0.08), inset 0 -6px 18px rgba(0,0,0,0.85);
+          ">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px 60px;align-items:center">
+              ${corners.map((c) => {
+                const done = state.ventScrewsUnscrewed.includes(c.id);
+                return `
+                  <button data-screw="${c.id}" ${done ? 'disabled' : ''} style="
+                    display:flex;
+                    flex-direction:column;
+                    align-items:center;
+                    gap:8px;
+                    background:rgba(2,6,23,0.45);
+                    border:1px solid ${done ? '#22c55e' : '#334155'};
+                    border-radius:8px;
+                    padding:14px 10px;
+                    cursor:${done ? 'default' : 'pointer'};
+                    transition:all 0.2s ease;
+                  ">
+                    <div style="
+                      width:44px;
+                      height:44px;
+                      border-radius:50%;
+                      background:${done
+                        ? 'radial-gradient(circle, #020617 55%, #1e293b 100%)'
+                        : 'radial-gradient(circle at 35% 35%, #cbd5e1 0%, #64748b 55%, #334155 100%)'};
+                      border:2px solid ${done ? '#1e293b' : '#94a3b8'};
+                      box-shadow:${done ? 'inset 0 4px 8px rgba(0,0,0,0.95)' : '0 4px 8px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.6)'};
+                      display:flex;
+                      align-items:center;
+                      justify-content:center;
+                      transform:${done ? 'rotate(180deg) scale(0.92)' : `rotate(${c.rot})`};
+                      transition:transform 0.35s ease;
+                    ">
+                      ${done
+                        ? '<span style="font-size:11px;color:#22c55e;font-weight:bold">OPEN</span>'
+                        : '<div style="width:28px;height:5px;background:#0f172a;border-radius:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,0.9)"></div>'}
+                    </div>
+                    <span class="mono" style="font-size:12px;font-weight:700;color:${done ? '#4ade80' : '#e2e8f0'}">
+                      ${c.label}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="mono" style="margin-top:16px;padding:6px;background:rgba(245,158,11,0.12);border:1px dashed rgba(245,158,11,0.45);border-radius:6px;text-align:center;font-size:11px;color:#fbbf24">
+              ⚠️ MAGNETIC INTERLOCK PANEL · 해제 진행: ${state.ventScrewsUnscrewed.length} / 4
+            </div>
+          </div>
+
+          <div id="ventMsg" style="margin-top:8px"></div>
         </div>
       `;
 
       body.querySelectorAll('[data-screw]').forEach((btn) => {
         btn.onclick = () => {
           const msg = body.querySelector('#ventMsg');
-          if (!canSolve) {
+          if (!hasDriver) {
+            msg.innerHTML = `<div class="err-msg">🔒 나사를 풀려면 [🪛 일자 드라이버] 가 필요합니다.</div>`;
+            return;
+          }
+          if (!hasOrderClue) {
             showMissingClue(msg);
             return;
           }
+
           const cid = btn.dataset.screw;
-          const expected = SCENES_DATA.answers.ventScrewOrder[state.ventScrewsUnscrewed.length];
-          if (cid === expected) {
-            FX.click();
-            state.ventScrewsUnscrewed.push(cid);
-            if (state.ventScrewsUnscrewed.length === 4) {
-              FX.success();
-              state.ventOpened = true;
-              addItem('b1_keycard');
-              cleanupUsedItems();
-              renderHotspots();
-              renderInventory();
-              saveProgress();
-              closeModal();
-              say('4개의 나사를 정확한 순서로 풀어 [💳 B1 비밀 서버실 마스터 키카드] 를 회수했다! 1층 개인금고실 바닥 해치로 내려가자!');
-            } else {
-              render(body);
-            }
-          } else {
-            FX.error();
+          if (state.ventScrewsUnscrewed.includes(cid)) return;
+
+          const expectedOrder = SCENES_DATA.answers.ventScrewOrder;
+          const expectedNext = expectedOrder[state.ventScrewsUnscrewed.length];
+
+          if (cid !== expectedNext) {
             state.ventScrewsUnscrewed = [];
+            FX.error();
             render(body);
-            body.querySelector('#ventMsg').innerHTML = `<div class="err-msg">❌ 찰칵! 자석 걸쇠가 작동해 나사가 다시 잠겼습니다. (경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL})</div>`;
+            body.querySelector('#ventMsg').innerHTML = `<div class="err-msg">❌ 자석 인터록 순서가 어긋나 나사가 다시 잠겼습니다! (경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL})</div>`;
+            return;
+          }
+
+          FX.click();
+          state.ventScrewsUnscrewed.push(cid);
+          if (state.ventScrewsUnscrewed.length === 4) {
+            FX.success();
+            state.ventOpened = true;
+            addItem('b1_keycard');
+            cleanupUsedItems();
+            renderHotspots();
+            renderInventory();
+            saveProgress();
+            closeModal();
+            say('4개의 나사를 마모 순서대로 모두 풀어 배전함을 열고 [💳 B1 비밀 서버실 마스터 키카드] 를 회수했다! 1층 개인금고실 바닥 해치로 내려가자!');
+          } else {
+            render(body);
           }
         };
       });
     };
-    openModal('🌬️ 좌측 작업대 보안 배전함', '', render, '일자 드라이버를 보유한 상태에서 [훼손된 출입증] 에 표시된 모서리 마모 순서대로 나사 4개를 푸세요.');
+    openModal('🌬️ 좌측 작업대 보안 배전함', '', render, '정밀 일자 드라이버를 소지한 상태로, 1F 포스터 메모와 2F 아카이브 박스에서 얻은 마모 순서대로 모서리 나사 4개를 푸세요.');
   }
 
   /* =========================================================
@@ -2725,25 +3321,81 @@
       return;
     }
     const caps = [12, 7, 5, 3];
-    const names = ['A 탱크 (12L)', 'B 탱크 (7L)', 'C 탱크 (5L)', 'D 탱크 (3L)'];
+    const names = ['TANK-A', 'TANK-B', 'TANK-C', 'TANK-D'];
     let selectedTank = null;
     const canSolve = state.corkboardInspected;
 
     const render = (body) => {
       const hasTen = state.jugs.includes(10);
       body.innerHTML = `
-        <div class="card-box">
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0 14px">
-            ${state.jugs.map((vol, i) => `
-              <button class="breaker${selectedTank === i ? ' on' : ''}" data-tank="${i}">
-                <span>${names[i]}</span>
-                <b style="font-size:20px">${vol}L / ${caps[i]}L</b>
-              </button>
-            `).join('')}
+        <div class="card-box" style="background:#070c18;border-color:#1e293b;padding:16px">
+          <div style="text-align:center;font-size:12.5px;color:#94a3b8;margin-bottom:14px">
+            ${selectedTank === null
+              ? '냉각수를 보낼 탱크를 먼저 클릭한 뒤, 받을 탱크를 클릭해 정확히 <b>10L</b> 를 계량하세요.'
+              : `<span style="color:#38bdf8;font-weight:bold">💧 [${names[selectedTank]}] 선택됨 — 냉각수를 부을 대상 탱크를 클릭하세요!</span>`}
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn-ghost" id="resetJugBtn">↺ 초기 상태(12, 0, 0, 0)</button>
-            <button class="btn-primary" id="applyJugBtn" style="flex:1">밸브 압력 고정 (10L 달성 시)</button>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end;background:#020617;padding:18px 14px 12px;border-radius:10px;border:1px solid #1e293b">
+            ${state.jugs.map((vol, i) => {
+              const cap = caps[i];
+              const isSel = selectedTank === i;
+              const isTarget = vol === 10;
+              const tankHeight = 65 + cap * 10;
+              const fillPct = Math.round((vol / cap) * 100);
+
+              return `
+                <button data-tank="${i}" style="
+                  display:flex;
+                  flex-direction:column;
+                  align-items:center;
+                  background:transparent;
+                  border:none;
+                  cursor:pointer;
+                  padding:4px;
+                ">
+                  <div style="
+                    position:relative;
+                    width:100%;
+                    max-width:86px;
+                    height:${tankHeight}px;
+                    border-radius:8px 8px 12px 12px;
+                    border:2px solid ${isSel ? '#38bdf8' : (isTarget ? '#22c55e' : '#475569')};
+                    background:linear-gradient(90deg, rgba(255,255,255,0.06) 0%, rgba(15,23,42,0.85) 30%, rgba(255,255,255,0.04) 100%);
+                    box-shadow:${isSel ? '0 0 18px rgba(56,189,248,0.6)' : (isTarget ? '0 0 18px rgba(34,197,94,0.55)' : 'inset 0 0 12px rgba(0,0,0,0.8)')};
+                    overflow:hidden;
+                    display:flex;
+                    align-items:flex-end;
+                    transition:all 0.2s ease;
+                  ">
+                    <div style="
+                      width:100%;
+                      height:${fillPct}%;
+                      background:${isTarget
+                        ? 'linear-gradient(180deg, #4ade80 0%, #15803d 100%)'
+                        : 'linear-gradient(180deg, #38bdf8 0%, #0369a1 100%)'};
+                      border-top:${vol > 0 ? '2px solid rgba(255,255,255,0.75)' : 'none'};
+                      transition:height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+                    "></div>
+
+                    <div style="position:absolute;inset:0;background:repeating-linear-gradient(to top, transparent, transparent 14px, rgba(255,255,255,0.12) 15px);pointer-events:none"></div>
+
+                    <div class="mono" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#ffffff;text-shadow:0 1px 4px rgba(0,0,0,0.95)">
+                      ${vol}L
+                    </div>
+                  </div>
+
+                  <div class="mono" style="margin-top:8px;font-size:11.5px;font-weight:700;color:${isSel ? '#38bdf8' : (isTarget ? '#4ade80' : '#cbd5e1')}">
+                    ${names[i]}
+                  </div>
+                  <div class="mono" style="font-size:10.5px;color:#64748b">MAX ${cap}L</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button class="btn-ghost" id="resetJugBtn">↺ 초기화 (12L)</button>
+            <button class="btn-primary" id="applyJugBtn" style="flex:1">🔒 유압 밸브 고정 (10L 달성 시)</button>
           </div>
           <div id="jugMsg" style="margin-top:8px"></div>
         </div>
@@ -2870,15 +3522,30 @@
       say('레버가 UP 위치로 올라가 정면 메인 서버 코어의 물리적 방화벽이 해제되어 있다.');
       return;
     }
-    if (state.coolantSet && state.wiringFixed) {
-      FX.success();
-      state.leverUp = true;
-      renderHotspots();
-      saveProgress();
-      say('콰앙— 레버를 UP 위치로 당겨 정면 메인 서버 코어의 물리적 방화벽 잠금을 해제했다!');
-      return;
-    }
-    say('냉각수 유압 계량(10L)과 3상 논리 회로 복구를 먼저 완료해야 레버를 당길 수 있다.');
+    const canPull = state.corkboardInspected && state.coolantSet && state.wiringFixed;
+    openModal('🕹️ B1 제어실 — 수동 오버라이드 레버', `
+      <div class="card-box" style="text-align:center">
+        <div class="mono" style="font-size:12px;color:#94a3b8;margin-bottom:10px">
+          MANUAL FIREWALL OVERRIDE LEVER · 현재 상태: <b style="color:#ef4444">DOWN (잠금)</b>
+        </div>
+        <button class="btn-primary" id="pullLeverBtn" style="width:100%">⬆️ 수동 오버라이드 레버 [UP] 으로 당기기</button>
+        <div id="leverMsg" style="margin-top:8px"></div>
+      </div>
+    `, (body) => {
+      body.querySelector('#pullLeverBtn').onclick = () => {
+        const msg = body.querySelector('#leverMsg');
+        if (!canPull) {
+          showMissingClue(msg);
+          return;
+        }
+        FX.success();
+        state.leverUp = true;
+        renderHotspots();
+        saveProgress();
+        closeModal();
+        say('콰앙— 레버를 UP 위치로 당겨 정면 메인 서버 코어의 물리적 방화벽 잠금을 해제했다!');
+      };
+    }, '2F 벽면 B1 설계도 메모를 확인한 뒤 냉각수 유압 계량(10L)과 3상 논리 회로 복구를 모두 완료해야 레버를 올릴 수 있습니다.');
   }
 
   function openB1Cables() {
@@ -2992,6 +3659,7 @@
           state.pursuitActive = true;
           state.timeLeft = 2100;
           renderTimer();
+          showPursuitBanner();
           addItem('raw_hash_log');
           state.zeroChatLog.push({
             role: 'zero',
@@ -3013,16 +3681,17 @@
     openModal('🧬 GATE-4-Tech 심층 코어 — 5×5 주파수 마방진', '', render, '1부터 25까지 숫자를 중복 없이 한 번씩만 사용해 가로 5줄과 세로 5줄의 합이 모두 65가 되도록 빈칸을 채우세요.');
   }
 
-  /* ---------- 단서 노트 (힌트 전용 + 사용 완료 자동 표시) & 전체 흐름 힌트 ---------- */
+  /* ---------- 단서 노트 (🔥 활성 단서 상단 자동 정렬 + ✅ 사용 완료 하단 정렬) & 전체 흐름 힌트 ---------- */
   function openNotes() {
-    openModal('📋 수집한 단서 노트 (퍼즐 힌트)', state.notes.length
-      ? state.notes.map((n) => {
+    const sortedNotes = [...state.notes].sort((a, b) => Number(isNoteUsed(a.key)) - Number(isNoteUsed(b.key)));
+    openModal('📋 수집한 단서 노트 (퍼즐 힌트)', sortedNotes.length
+      ? sortedNotes.map((n) => {
           const used = isNoteUsed(n.key);
-          return `<div class="card-box" style="${used ? 'opacity:0.55;border-color:#334155' : 'border-color:rgba(56,189,248,0.45)'}">
+          return `<div class="card-box" style="${used ? 'opacity:0.55;border-color:#334155' : 'border-color:rgba(56,189,248,0.55);box-shadow:0 0 14px rgba(56,189,248,0.12)'}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-              <h3 style="margin:0;${used ? 'text-decoration:line-through;color:#94a3b8' : ''}">📌 ${n.title}</h3>
-              <span class="mono" style="font-size:11px;padding:2px 7px;border-radius:4px;background:${used ? 'rgba(34,197,94,0.16)' : 'rgba(245,158,11,0.16)'};color:${used ? '#4ade80' : '#fbbf24'}">
-                ${used ? '✅ 사용 완료' : '미사용 단서'}
+              <h3 style="margin:0;${used ? 'text-decoration:line-through;color:#94a3b8' : 'color:#f8fafc'}">${used ? '📌' : '🔥'} ${n.title}</h3>
+              <span class="mono" style="font-size:11px;padding:2px 7px;border-radius:4px;background:${used ? 'rgba(34,197,94,0.16)' : 'rgba(245,158,11,0.2)'};color:${used ? '#4ade80' : '#fbbf24'};font-weight:700">
+                ${used ? '✅ 사용 완료' : '🔥 활성 단서'}
               </span>
             </div>
             <p style="margin:0;${used ? 'text-decoration:line-through;color:#94a3b8' : ''}">${n.detail}</p>
@@ -3031,25 +3700,26 @@
       : '<p class="muted">아직 발견한 퍼즐 힌트가 없습니다. 주변 사물과 메모를 조사해 보세요.</p>');
   }
 
+  /* ✅ [수정 완료] 직접적인 정답 숫자 없이 조사 위치와 추리 방향만 안내 */
   function openHint() {
     let h = '';
-    if (!state.tabletUnlocked) h = '1) 1F 북쪽 보드 메모(+15분), 1F 동쪽 영수증(02:14)과 GHT 머그컵(+3시간)을 합산한 0529 로 트리플 모니터 PC에 로그인하세요.';
-    else if (!state.rgbBiosUnlocked) h = '2) 1F 북쪽 [광학 회로 노트] 를 조사한 뒤 우측 RGB 본체의 7×5 광학 거울 타일을 회전시켜 레이저가 S자로 왕복하며 코어 6개를 모두 거쳐 수신기에 닿게 만드세요.';
-    else if (!state.deskSafeOpened) h = '3) 1F 북쪽 하단 파형 자물쇠 칸에서 주파수(7Hz)·위상(4) 파형을 동기화해 방전된 UV 손전등을 얻으세요.';
-    else if (!hasItem('uv_light')) h = '4) 하단 인벤토리에서 [방전된 UV 손전등] 과 [건전지] 를 조합하세요.';
-    else if (!state.uvBoardScanned) h = '5) 1F 북쪽에서 [UV 손전등] 을 켜면 2F 다락방 해치 자물쇠 번호(7419)와 서재 책장 열쇠 문양 힌트가 나타납니다.';
-    else if (!state.atticUnlocked) h = '6) 1F 남쪽 우측 대형 책장 뒤 보관함에서 [접이식 나무 사다리] 를 회수해 천장 해치에 설치하고 7419 를 입력하세요.';
-    else if (!state.vaultUnlocked) h = '7) 1F 서쪽 슬라이딩 책장에서 책등의 황금 열쇠 그림(1/5 → 5/5)이 이어지도록 책을 맞바꾸어 개인금고실을 여세요.';
-    else if (!state.tapeRestored) h = '8) 1F 동쪽 [도수 안경] 으로 2F 북쪽 수식 보드(1.5x / 104.7 MHz)를 읽고, 2F 서쪽 라디오 수신기 무전을 복조하세요.';
-    else if (!state.cabinetOpened) h = '9) 무전 번호(14 - 28 - 09)로 2F 동쪽 로터리 다이얼 공구함을 열어 [PHANTOM 관리자 루트 문서(유죄 증거②)] 를 회수하세요.';
-    else if (!hasEverObtained('override_key')) h = '10) 2F 서쪽 화이트보드에 [UV 손전등] 을 비춘 뒤 좌측 선반의 7×5 회로 파이프 타일을 회전시켜 전원(⚡IN)부터 출구(OUT)까지 연결하세요.';
-    else if (!state.vaultBioOpened) h = '11) 1F 쓰레기통 파쇄 메모, 1F 금고실 기밀 계약서, 2F 서쪽 침대 매트리스 검증표의 3가지 조건을 모두 만족하는 노드를 PC [네트워크 노드 추적기] 에서 골라 PIN(4829)을 얻으세요.';
-    else if (!hasEverObtained('b1_keycard')) h = '12) 2F 아카이브 박스의 [훼손된 출입증] 마모 순서(좌하→우상→좌상→우하)대로 [일자 드라이버] 로 2F 남쪽 작업대 보안 배전함 나사를 푸세요.';
-    else if (!state.leverUp) h = '13) 2F 동쪽 [철제 스패너] 로 1F 금고실 바닥 해치 볼트를 풀고 마스터 키카드로 B1에 진입한 뒤, 4개 유압 탱크(12L·7L·5L·3L)에서 10L 계량·G2 회로([물리적 패치 로그 시트])·레버 UP을 완료하세요.';
-    else if (!state.deepCoreReassembled) h = '14) B1 정면 터미널에 [해독된 코어 USB] 를 꽂으면 심층 코어 격리실이 열립니다! 1~25 숫자를 중복 없이 채워 가로·세로 합이 모두 65가 되도록 5×5 마방진을 완성하세요.';
-    else if (!state.emergencyOtpIssued) h = '15) [긴급 역추적 발동] 2F 다락방 서쪽의 [라디오 수신기] 로 올라가 비상 백업 복구 OTP 6자리(892410)를 발급받으세요!';
-    else if (!state.snifferDone) h = '16) 1F 북쪽 워크스테이션 PC [탈출 코드 발급기] 에 OTP 892410 을 입력해 동결을 풀고, 정상 보안 채널 3단계를 선택해 최종 패스코드(PHANTOM-0419)를 추출하세요.';
-    else h = '17) 하단 [⚖️ 증거품] 탭에 4대 증거가 모두 모였는지 확인한 뒤 1F 남쪽 차단기함(ON-OFF-ON-ON) 복구 후 PHANTOM-0419 로 탈출해 경찰서 유도 심문을 돌파하세요!';
+    if (!state.tabletUnlocked) h = '1) 1F 동쪽 테이블의 영수증 결제 시각과 머그컵 바닥 타임존 오차, 그리고 1F 북쪽 수사 보드 메모의 시계 오차를 합산해 워크스테이션 PC에 로그인하세요.';
+    else if (!state.rgbBiosUnlocked) h = '2) 1F 북쪽 [광학 회로 노트] 를 먼저 확인한 뒤, 우측 RGB 본체의 거울 반사판을 회전시켜 레이저가 6개의 다이아몬드 코어를 모두 거쳐 수신기에 닿게 만드세요.';
+    else if (!state.deskSafeOpened) h = '3) 1F 북쪽 책상 하단 파형 자물쇠 칸에서 두 파형의 주파수와 위상이 100% 겹치도록 동기화해 방전된 UV 손전등을 얻으세요.';
+    else if (!hasItem('uv_light')) h = '4) 하단 인벤토리에서 [방전된 UV 손전등] 과 책상 서랍의 [알카라인 건전지] 를 조합해 전원을 켜세요.';
+    else if (!state.uvBoardScanned) h = '5) 1F 북쪽 붉은 실 수사 코르크 보드에 [UV 손전등] 을 켜서 비추면 숨겨진 형광 잉크 메모가 드러납니다.';
+    else if (!state.atticUnlocked) h = '6) 1F 남쪽 우측 책장 옆 틈새에서 [접이식 나무 사다리] 를 찾아 천장 해치 아래 설치하고, UV 스캔으로 알아낸 4자리 자물쇠 번호를 입력하세요.';
+    else if (!state.vaultUnlocked) h = '7) 1F 서쪽 슬라이딩 책장에서 책등의 황금 열쇠 그림이 좌에서 우로 자연스럽게 이어지도록 책 순서를 맞바꾸어 개인금고실을 여세요.';
+    else if (!state.tapeRestored) h = '8) 1F 동쪽 테이블의 [도수 안경] 을 챙긴 뒤, 2F 북쪽 대형 수식 화이트보드 구석의 미세 수식을 해독해 2F 서쪽 라디오 수신기의 배속과 주파수를 맞추세요.';
+    else if (!state.cabinetOpened) h = '9) 라디오 수신기에서 복조된 감청 무전 녹음 속 3단 번호로 2F 동쪽 바닥 로터리 다이얼 공구함을 열어 [PHANTOM 관리자 루트 문서] 를 회수하세요.';
+    else if (!hasEverObtained('override_key')) h = '10) 2F 서쪽 벽면 화이트보드에 [UV 손전등] 을 비춘 뒤, 좌측 선반의 7×5 회로 파이프 타일을 회전시켜 전원(⚡IN)부터 출구(OUT)까지 끊김 없이 연결하세요.';
+    else if (!state.vaultBioOpened) h = '11) 1F 쓰레기통 파쇄 메모, 1F 금고실 기밀 계약서, 2F 매트리스 밑 검증표의 3가지 조건을 모두 만족하는 노드를 1F PC [네트워크 노드 추적기] 에서 선별해 금고 2차 PIN을 얻으세요.';
+    else if (!hasEverObtained('b1_keycard')) h = '12) 1F 서쪽 영화 포스터 메모와 2F 아카이브 박스의 [훼손된 출입증] 마모 순서를 확인한 뒤, [일자 드라이버] 로 2F 남쪽 작업대 보안 배전함의 나사 4개를 순서대로 푸세요.';
+    else if (!state.leverUp) h = '13) 2F 동쪽 테이블의 [철제 스패너] 로 1F 금고실 바닥 해치 볼트를 풀고 마스터 키카드로 B1에 진입한 뒤, 2F 동쪽 설계도 규격대로 유압 탱크 계량·3상 논리 회로·수동 레버를 완료하세요.';
+    else if (!state.deepCoreReassembled) h = '14) B1 정면 터미널에 조합한 [해독된 코어 USB] 를 꽂으면 심층 코어 격리실이 열립니다! 1~25 숫자를 중복 없이 채워 가로·세로 5줄의 합이 모두 같아지도록 5×5 마방진을 완성하세요.';
+    else if (!state.emergencyOtpIssued) h = '15) [긴급 역추적 발동] PHANTOM이 1F PC 세션을 동결했습니다! 2F 다락방 서쪽 [라디오 수신기] 로 올라가 비상 백업 복구 OTP 6자리를 발급받으세요.';
+    else if (!state.snifferDone) h = '16) 1F 북쪽 워크스테이션 PC [탈출 코드 발급기] 에 비상 복구 OTP를 입력해 동결을 풀고, 채증한 로그와 일치하는 정상 보안 채널 3단계를 선택해 최종 패스코드를 추출하세요.';
+    else h = '17) 하단 [⚖️ 증거품] 탭에 4대 핵심 증거가 모두 모였는지 확인한 뒤, 1F 남쪽 투명 차단기함을 [물리적 패치 로그 시트] 배열대로 복구하고 최종 패스코드로 탈출해 경찰서 심문을 돌파하세요!';
 
     openModal('💡 수사 진행 힌트', `<div class="card-box"><p style="margin:0;font-size:15px">${h}</p></div>`);
   }
@@ -3075,33 +3745,19 @@
     if (sc.backScene) goScene(sc.backScene);
   };
 
-  $('floorTabs').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b || !b.dataset.floor) return;
-    FX.click();
-    const f = b.dataset.floor;
-    if (f === 'f1') goScene('f1_north');
-    else if (f === 'f2') goScene('f2_north');
-    else if (f === 'b1') goScene('b1_back');
-  });
-
-  $('compass').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (b && b.dataset.scene) {
-      FX.click();
-      goScene(b.dataset.scene);
-    }
-  });
-
   $('openOsBtn').onclick = () => { FX.click(); openZeroAssistant(); };
-  $('uvToggleBtn').onclick = toggleUV;
   $('notesBtn').onclick = () => { FX.click(); openNotes(); };
   $('hintBtn').onclick = () => { FX.click(); openHint(); };
+  $('pauseBtn')?.addEventListener('click', () => { FX.click(); pauseGame(false); });
+  $('resumeGameBtn')?.addEventListener('click', resumeGame);
+  $('toggleSoundBtn')?.addEventListener('click', toggleMute);
+  $('restartGameBtn')?.addEventListener('click', restartGame);
+
   $('modalClose').onclick = closeModal;
   $('modalBackdrop').onclick = (e) => { if (e.target === $('modalBackdrop')) closeModal(); };
 
   $('viewport').addEventListener('mousemove', (e) => {
-    if (!state.uvOn) return;
+    if (!state.uvOn || state.paused) return;
     const rect = $('viewport').getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
@@ -3110,17 +3766,38 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Escape') {
+      if (state.paused) {
+        resumeGame();
+      } else if (!$('modalBackdrop').classList.contains('hidden')) {
+        closeModal();
+      } else {
+        FX.click();
+        pauseGame(false);
+      }
+      return;
+    }
+    if (state.paused) return;
     if (!$('modalBackdrop').classList.contains('hidden')) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (SCENES_DATA.scenes[state.scene].isSingleView) return;
-    if (e.key === 'ArrowLeft') $('navLeft').click();
-    if (e.key === 'ArrowRight') $('navRight').click();
+
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      $('navLeft')?.click();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      $('navRight')?.click();
+    }
   });
 
   /* 시작 */
   renderTimer();
+  updateSoundBtnUI();
   if (loadProgress()) {
     goScene(state.scene, '이전 수사 기록을 불러왔습니다. 상단 [🎙️ 파트너 AI ZERO] 가 언제든 분석을 돕습니다!');
+    pauseGame(true);
   } else {
     goScene('f1_south', '주 출입 보안문이 잠겼다… 상단 [🎙️ 파트너 AI ZERO] 에게 상황을 브리핑받고 탈출과 무죄·유죄 증거 채증을 시작하자!');
   }

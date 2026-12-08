@@ -133,35 +133,6 @@ html, body, #gameApp {
   50% { opacity: 0.55; }
 }
 
-.floor-tabs, .compass-tabs {
-  display: flex;
-  gap: 4px;
-}
-.floor-tabs button, .compass-tabs button {
-  padding: 5px 10px;
-  border-radius: 7px;
-  background: #0f172a;
-  border: 1px solid #334155;
-  color: #cbd5e1;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.floor-tabs button.on, .compass-tabs button.on {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: var(--cyan);
-  color: var(--cyan);
-}
-.compass-tabs button.vault-tab {
-  border-color: rgba(245, 158, 11, 0.55);
-  color: #fcd34d;
-}
-#uvToggleBtn.uv-on {
-  background: rgba(168, 85, 247, 0.25);
-  border-color: #c084fc;
-  color: #e9d5ff;
-}
-
 /* 메인 뷰포트 */
 #viewport {
   position: relative;
@@ -349,7 +320,7 @@ html, body, #gameApp {
 #inventoryBar {
   position: relative;
   height: 54px;
-  padding-right: 135px; /* 우측 하단 채팅 플로팅 버튼 겹침 방지 */
+  padding-right: 135px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -667,9 +638,120 @@ html, body, #gameApp {
   box-shadow: 0 0 8px var(--ok);
 }
 
-/* 상단 UV 토글 버튼 및 층/방위 빠른 이동 탭 숨김 */
-#uvToggleBtn,
-.floor-tabs,
-.compass-tabs {
-  display: none !important;
+/* 일시중지 및 시스템 메뉴 오버레이 */
+.pause-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 15, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 120;
+}
+
+.pause-box {
+  width: min(420px, 92vw);
+  background: #0b1324;
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  border-radius: 16px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9);
+}
+
+.pause-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: var(--cyan);
+  margin-bottom: 10px;
+}
+
+.pause-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-bottom: 8px;
+}
+
+.pause-summary {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 20px;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pause-btn-lg {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+
+.pause-btn-danger {
+  width: 100%;
+  padding: 11px 16px;
+  font-size: 13.5px;
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.pause-btn-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fecaca;
+}
+
+.pause-foot {
+  margin-top: 16px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+/* 긴급 역추적 발동 경고 배너 */
+.pursuit-alert-banner {
+  position: fixed;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 110;
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.96), rgba(220, 38, 38, 0.94));
+  border: 2px solid #fca5a5;
+  border-radius: 12px;
+  padding: 14px 24px;
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(239, 68, 68, 0.65);
+  animation: pulseWarn 0.7s infinite;
+  pointer-events: none;
+}
+.pursuit-alert-banner .pa-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #fecaca;
+  margin-bottom: 4px;
+}
+.pursuit-alert-banner .pa-desc {
+  font-size: 13.5px;
+  font-weight: 700;
 }

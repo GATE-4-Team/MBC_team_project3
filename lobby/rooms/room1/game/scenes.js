@@ -122,7 +122,8 @@ window.ROOM1_SCENES = {
         { id: 'f1_breaker',         icon: '⚡', label: '문 좌측 투명 차단기함', x: 35, y: 41, w: 6, h: 12 },
         { id: 'f1_south_blueprint', icon: '📄', label: '벽면 배선 설계도', x: 26, y: 34, w: 9, h: 20 },
         { id: 'f1_south_sofa',      icon: '🛋️', label: '좌측 가죽 소파', x: 0, y: 63, w: 15, h: 36 },
-        { id: 'f1_south_shelf',     icon: '🗂️', label: '우측 대형 책장 & 보관함', x: 65, y: 5, w: 34, h: 90 }
+        { id: 'f1_south_shelf',  icon: '🪜', label: '우측 대형 책장 옆 틈새 보관함', x: 74, y: 42, w: 18, h: 24 },
+        { id: 'f1_south_binder', icon: '🗂️', label: '우측 책장 위 서버 백업 바인더', x: 74, y: 24, w: 18, h: 16 },
       ]
     },
     f1_north: {
@@ -213,7 +214,8 @@ window.ROOM1_SCENES = {
       fallback: 'fallback-f2-west',
       introLine: '라디오 수신기 2대와 선반, 그리고 화이트보드가 놓여 있다.',
       hotspots: [
-        { id: 'f2_pcb_shelf',  icon: '🔌', label: '좌측 선반 (점퍼 & 7×5 회로 금고)', x: 3, y: 53, w: 19, h: 34 },
+        { id: 'f2_pcb_shelf',    icon: '🔌', label: '선반 위 고전압 점퍼 케이블', x: 10, y: 46, w: 18, h: 16 },
+        { id: 'f2_circuit_safe', icon: '🎡', label: '좌측 선반 7×5 회로 파이프 금고', x: 10, y: 64, w: 18, h: 18 },
         { id: 'f2_cassette',   icon: '📻', label: '우측 라디오 수신기 2대', x: 70, y: 53, w: 19, h: 21 },
         { id: 'f2_chalkboard', icon: '🧮', label: '우측 벽면 화이트보드', x: 91, y: 19, w: 9, h: 46 },
         { id: 'f2_mattress',   icon: '🛏️', label: '매트리스 베개 밑', x: 8, y: 69, w: 47, h: 24 }
