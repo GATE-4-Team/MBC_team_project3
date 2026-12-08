@@ -139,6 +139,14 @@ assert.ok(!miss.talk);   // 못 알아들은 말은 3번째마다 힌트 안내�
 });
 assert.ok(!Y.reply(Y.newState(), '부엌으로 가 줘').talk);   // 이동·조사는 대본 그대로
 { const O = Y.newState(); O.stage = 'open'; assert.ok(!Y.reply(O, '어멈 말이 수상하지 않아?').chat); }
+// 사랑채 달래기: "같이 가 주겠소"(추천 단추 포함) 또는 지도로 짚어 시작했으면 함께 감(together), 그냥 "괜찮아"면 아씨 혼자
+{ const truthAt = () => Object.assign(Y.newState(), { stage: 'truth' });
+  const A1 = truthAt(); Y.reply(A1, '사랑채로 가 줘'); Y.reply(A1, '괜찮소, 곁에 있겠소'); const a = Y.reply(A1, '무서우면 같이 갑시다');
+  assert.strictEqual(A1.at, 'sarang'); assert.ok(a.together); assert.match(txt(a), /이쪽이오/);
+  const A2 = truthAt(); Y.reply(A2, '사랑채로 가 줘', { map: true }); Y.reply(A2, '괜찮아'); const b = Y.reply(A2, '걱정 마'); assert.ok(b.together, '지도로 시작');
+  const A3 = truthAt(); Y.reply(A3, '사랑채로 가 줘'); Y.reply(A3, '괜찮아'); const c = Y.reply(A3, '걱정 마');
+  assert.strictEqual(A3.at, 'sarang'); assert.ok(!c.together); assert.match(txt(c), /다녀오리다/);
+  const A4 = Y.newState(); Y.reply(A4, '사당으로 가 줘'); const d = Y.reply(A4, '같이 가자, 괜찮아'); assert.strictEqual(A4.at, 'shrine'); assert.ok(!d.together, '자물쇠 전엔 따라갈 수 없음'); }
 // 하인 되묻기: 이 장에서 처음 듣는 증언은 대본, 이미 들은 하인에게 다시 물으면 servant 로 AI 에게 (대본 증언이 바탕·실패 시 대본)
 { const D = Y.newState(); D.stage = 'open';
   const r1 = Y.reply(D, '돌쇠한테 물어봐 줘'); assert.ok(!r1.chat); assert.match(txt(r1), /해시에 순이/); assert.strictEqual(D.told.dolsoe, 'open');

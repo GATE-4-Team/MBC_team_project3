@@ -102,7 +102,8 @@ const HINTS = {
 // 흐림: 진실에 다가갈 때 연화가 잠시 넋을 놓음 (죽음을 받아들이지 못해서). 다정하게 부르면 깨어남
 const HAZE = ['…비가 언제 그치려나.', '거긴 가지 않겠소. 가지 말라 하셨소.', '혼례 옷감이 참 곱지요. 붉은빛이…', '당신은 누구요? 왜 자꾸 그런 걸 묻는 게요?', '아무것도 없었소. 정말이오. 아무것도.'];
 const WAKE = /괜찮|진정|정신|여기 ?있|걱정|천천히|쉬어|숨 ?(을 )?(쉬|돌|골)|심호흡|곁에/;   // '숨'만 보면 "숨기는 거야?"에도 깨어나서 숨 쉬기만   // '아씨'라고 부르기만 해선 안 깨어남: 달래는 말이 있어야 함
-const WAKE_LINE = '…미안하오. 잠시 정신이 아득했소. 어디까지 했지요?';
+const WITH = /같이|함께|데려|따라|곁에/;   // 달랠 때 "같이 가 주겠소" → 독자도 함께 감
+const WAKE_LINE ='…미안하오. 잠시 정신이 아득했소. 어디까지 했지요?';
 const PERSUADE = /괜찮|무섭|같이|함께|용기|부탁|걱정|지켜|믿어|곁에|할 ?수 ?있|힘내|쪽지.*(거기|그곳|가리키|말하)/;   // "쪽지의 위치가 거기를 말하는 거 같아"도
 
 // 갈 수 있는 곳 (사랑채는 2장 진실 뒤에야 갈 까닭이 생김)
@@ -431,10 +432,14 @@ function reply(S, raw, o = {}) {
 
   // 꺼리는 곳(사당·사랑채) 앞에서 무서워할 때: 달래 주면 들어감
   if (S.fear > 0 && PERSUADE.test(t) && [undefined, S.fearAt].includes(findPlace(t))) {   // "괜찮아, 부엌으로 가자"는 부엌으로
+    if (WITH.test(t)) S.fearWith = true;   // 두 번 달래는 사랑채: 앞에서 한 번이라도 "같이 가자"고 했으면 함께
     if (--S.fear > 0) return { lines: ['…고맙소. 그래도 조금만, 조금만 더 말해 주시오.'] };
     const p = S.fearAt; S[p + 'Ok'] = true; S.at = p;
+    // 함께 감: 지도로 짚어 가자 했거나 "같이 가 주겠소" 하고 달램 (자물쇠를 연 뒤에만 독자가 따라 나설 수 있음) → main.js 가 큰 그림을 띄움
+    if (S.fearWith && S.stage !== 'locked')
+      return { lines: ['…알겠소. 당신이 함께 간다 하니, 가 보리다.', goSay(S, p, { map: true }), '무엇부터 살펴보리까? 눈에 띄는 곳을 짚어 주시오.'], together: true };
     // 처음(자물쇠 전)엔 독자가 별당 안에 갇혀 있어 '곁에 있겠다'가 안 맞음
-    return { lines: [p === 'shrine' && S.stage === 'locked' ? '…알겠소. 당신 말을 믿고 가 보리다.' : '…알겠소. 당신이 곁에 있다 하니, 가 보리다.', `${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`, describe(S)] };   // 달래기는 채팅 = 혼자 감 → 둘러본 것을 바로 말함
+    return { lines: [p === 'shrine' && S.stage === 'locked' ? '…알겠소. 당신 말을 믿고 가 보리다.' : '…알겠소. 당신이 곁에 있다 하니, 가 보리다.', `${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`, describe(S)] };   // 혼자 감 → 둘러본 것을 바로 말함
   }
 
   if (/영모|永慕/.test(t) && !/사당|현판/.test(t))
@@ -509,7 +514,7 @@ function reply(S, raw, o = {}) {
   // 1장: 사당엔 새 위패(이름 빈 자리)가 있어 처음엔 머뭇거림 → 한 번 달래야 감
   if (target === 'shrine' && S.at !== 'shrine' && !S.shrineOk) {
     if (S.fear) return { lines: [(/현판/.test(t) ? '현판을 보려면 사당에 가야 하는데… ' : '…') + '그래도 내키지 않소. 당신이 괜찮다고 말해 주면 모를까.'] };
-    S.fear = 1; S.fearAt = 'shrine';
+    S.fear = 1; S.fearAt = 'shrine'; S.fearWith = !!o.map || WITH.test(t);
     return { lines: ['…사당이오?', '요 며칠 그쪽엔 발길이 내키지 않소. 새 위패가 하나 놓였다는데… 왠지 보고 싶지 않구려.'] };
   }
   if (target === 'well' && !reached(S, 'truth')) return { lines: ['우물가엔… 이상하게 발이 떨어지지 않소. 가고 싶지 않구려.'] };
@@ -517,7 +522,7 @@ function reply(S, raw, o = {}) {
     if (!reached(S, 'truth')) return { lines: ['아버님 방엔 아무도 들이지 않으시오. 지금은 갈 까닭이 없소.'] };
     if (!S.sarangOk) {
       if (S.fear) return { lines: ['…아직은 발이 떨어지지 않소. 조금만 더 곁에 있어 주시오.'] };
-      S.fear = 2; S.fearAt = 'sarang';
+      S.fear = 2; S.fearAt = 'sarang'; S.fearWith = !!o.map || WITH.test(t);   // 지도로 짚었거나 "같이 가자"로 시작했으면, 달래고 나서도 함께 감
       return { lines: ['…아버님 방에?', '아버님은 그 밤 이후 아무도 들이지 않으시오. 병풍 뒤에서… 나를 보실까 봐 무섭소.'] };
     }
   }

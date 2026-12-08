@@ -104,7 +104,7 @@ function send(text, o) {
   bubble(text, 'me'); goPick = false;
   const from = S.at, lidWas = S.lid, r = reply(S, text, o);
   const moved = S.at !== from, lidNow = S.lid && !lidWas;   // lidNow: 박 서방이 방금 뚜껑을 엶 → 우물가로 옮겨 닫힌 그림에서 열린 그림으로
-  const together = moved && o?.map && viewable(S);   // 지도로 짚어 함께 감 → 큰 그림. 채팅으로 보내면 아씨 혼자 가고 나는 별채에 남음
+  const together = moved && (o?.map || r.together) && viewable(S);   // 지도로 짚었거나 "같이 가 주겠소" 하고 달래서 함께 감 → 큰 그림. 그냥 채팅으로 보내면 아씨 혼자 가고 나는 별채에 남음
   const pre = lidNow ? (from === 'gate' ? [] : [{ src: 'img/place-gate.jpg', alt: PLACES.gate.name }])   // 다른 곳에서 부탁하면 먼저 대문간에 들름 → 대문간 그림부터
     : moved && !together ? [{ src: placeSrc(), alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳을 대화창 그림으로
   if (lidNow) { const i = r.lines.indexOf(LID_ASK); r.lines.splice(i, 0, { src: 'img/place-well.jpg', alt: '우물가', lid: true }); }
