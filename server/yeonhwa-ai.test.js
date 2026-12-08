@@ -13,4 +13,17 @@ assert.strictEqual(tidy(undefined), null);
 assert.ok(tidy('가'.repeat(150)).length <= 80);   // 너무 길면 자름
 assert.strictEqual(tidy('첫 줄\n둘째 줄'), '첫 줄 둘째 줄');   // 줄바꿈은 공백으로
 
-console.log('yeonhwa-ai OK');
+// Claude 응답에서 대사 글자만 꺼냄 (생각 블록은 건너뜀, 거절이면 대본 대사로)
+const { textOf, askClaude } = require('./yeonhwa-claude');
+assert.strictEqual(textOf({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '비가 그치지 않소.' }] }), '비가 그치지 않소.');
+assert.strictEqual(textOf({ stop_reason: 'refusal', content: [{ type: 'text', text: '…' }] }), null);
+assert.strictEqual(textOf({ stop_reason: 'end_turn', content: [] }), null);
+assert.strictEqual(textOf(undefined), null);
+
+// 키가 비어 있어도 서버가 죽지 않고 null (→ 대본 대사)
+const saved = process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_API_KEY;
+askClaude('시험', '안녕').then((line) => {
+  assert.strictEqual(line, null);
+  if (saved !== undefined) process.env.ANTHROPIC_API_KEY = saved;
+  console.log('yeonhwa-ai OK');
+});

@@ -1,15 +1,18 @@
 /**
- * 3번 방 「붉은 댕기」 — 연화 아씨의 '흐림' 대사와 대본이 못 알아들은 말의 대답을 OpenAI 로 만들기
+ * 3번 방 「붉은 댕기」 — 연화 아씨의 '흐림' 대사와 대본이 못 알아들은 말의 대답을 AI 로 만들기
+ *   ANTHROPIC_API_KEY 가 있으면 Claude (yeonhwa-claude.js), 없고 OPENAI_API_KEY 가 있으면 OpenAI
  *   POST /ai/yeonhwa-haze  { why, place, said, recent[] }                    →  { line }   흐림 대사
  *                          { kind:'chat', place, said, recent[] }  →  { line }   못 알아들은 말
  *   (line 이 null 이면 게임이 대본 대사를 씀)
  *
- *   환경 변수:  OPENAI_API_KEY  (없으면 늘 line:null → 게임은 대본 대사로 그대로 진행)
+ *   환경 변수:  ANTHROPIC_API_KEY · ANTHROPIC_MODEL  (yeonhwa-claude.js 참고)
+ *              OPENAI_API_KEY  (두 키가 다 없으면 늘 line:null → 게임은 대본 대사로 그대로 진행)
  *              OPENAI_MODEL    (기본 gpt-4o-mini: 실제 키로 시험한 모델)   OPENAI_BASE_URL (기본 https://api.openai.com/v1)
  *   ※ 정답 판정은 게임 코드가 함. 여기는 분위기 대사만 만들고, 정답 단어가 섞이면 버림.
  *     키는 서버에만 있음 (브라우저로 절대 보내지 않음)
  */
 const { clean, readJSON, json } = require('./http-utils');
+const { askClaude } = require('./yeonhwa-claude');
 
 const MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 const BASE = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
@@ -84,16 +87,21 @@ async function ask(b) {
     ? `[상황] ${where}`
     : `[상황] ${WHY[b.why] || '무언가에 크게 놀라 정신이 아득하다'}. ${where}`;
   const user = `${situation}\n[최근 대화]\n${recent || '(없음)'}\n[독자가 방금 한 말] ${said}`;
+  const system = chat ? SYSTEM_CHAT : SYSTEM;
+  return tidy(process.env.ANTHROPIC_API_KEY ? await askClaude(system, user) : await askOpenAI(system, user));
+}
+
+async function askOpenAI(system, user) {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 8000);
   try {
     const r = await fetch(`${BASE}/chat/completions`, {
       method: 'POST', signal: ctl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: MODEL, messages: [{ role: 'system', content: chat ? SYSTEM_CHAT : SYSTEM }, { role: 'user', content: user }], max_completion_tokens: 400 }),
+      body: JSON.stringify({ model: MODEL, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_completion_tokens: 400 }),
     });
     if (!r.ok) { console.warn(`[yeonhwa-ai] OpenAI ${r.status}`); return null; }
     const data = await r.json();
-    return tidy(data.choices?.[0]?.message?.content);
+    return data.choices?.[0]?.message?.content;
   } catch (e) { console.warn(`[yeonhwa-ai] ${e.name}`); return null; }
   finally { clearTimeout(timer); }
 }
@@ -101,7 +109,7 @@ async function ask(b) {
 function handleYeonhwaAI(req, res, url) {
   if (url.pathname !== '/ai/yeonhwa-haze') return false;
   if (req.method !== 'POST') { json(res, 405, { error: 'POST only' }); return true; }
-  if (!process.env.OPENAI_API_KEY) { json(res, 200, { line: null }); return true; }   // 키 없음 → 대본 대사
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.OPENAI_API_KEY) { json(res, 200, { line: null }); return true; }   // 키 없음 → 대본 대사
   if (limited(req.socket.remoteAddress)) { json(res, 429, { line: null }); return true; }
   readJSON(req).then(ask, () => null).then((line) => json(res, 200, { line }));
   return true;
