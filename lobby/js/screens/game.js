@@ -7,7 +7,7 @@ async function enterRoom(i) {
   const run = savedRun(i);   // 하다 나간 판이 있으면 입장 연출 없이 그 자리로
   if (!run) {
     if (settings.anim === 'short') await r.enter(r);
-    else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, '그날, 나는 아무것도 몰랐다.'], keep: true });
+    else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, r.subtitle || '그날, 나는 아무것도 몰랐다.'], keep: true });   // 부제는 방 config 의 subtitle (없으면 공통 문구)
     if (r.lockIn) await r.lockIn(r);   // 방마다 갇히는 연출을 따로 둘 수 있음 (공통 철창 lockIn 은 쓰지 않음)
   }
   startGame(i, run);
@@ -137,3 +137,5 @@ async function failRoom(why = 'time') {
 }
 // 팀원 게임(iframe)에서 클리어 신호를 보내면 탈출 처리
 addEventListener('message', (e) => { if (e.data && e.data.type === 'escape-clear' && G && !G.done) clearRoom(); });
+// 임시 테스트용 [테스트 클리어] (index.html): 방 클리어 메시지를 받은 것과 똑같이 처리. 나중에 단추와 함께 지울 것
+$('testClearBtn').onclick = () => { if (G && !G.done) clearRoom(); };

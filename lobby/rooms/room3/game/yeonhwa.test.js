@@ -132,6 +132,34 @@ const F = Y.newState(); Y.reply(F, '사당으로 가 줘'); Y.reply(F, '괜찮�
 
 /* ---------- 그 밖 ---------- */
 const miss = Y.reply(Y.newState(), 'ㅁㄴㅇㄹ'); assert.match(txt(miss), /갈 곳을 말해/); assert.ok(miss.chat);   // 못 알아들은 말 → main.js 가 LLM 대답으로 바꿈
+assert.ok(!miss.talk);   // 못 알아들은 말은 3번째마다 힌트 안내가 붙음 (talk 아님)
+// 마음·사연·인사 물음 → 대본 대답을 그대로 두되 main.js 가 AI 말로 풀 수 있게 (talk). 진행 상태는 바뀌지 않음
+['안녕', '고마워', '혼례는 언제야?', '아버지는 어떤 분이야?', '박 서방은 누구야?', '무서워?'].forEach((q) => {
+  const T = Y.newState(), r = Y.reply(T, q); assert.ok(r.chat && r.talk, q); assert.strictEqual(r.lines.length, 1, q); assert.strictEqual(T.at, 'byeol', q);
+});
+assert.ok(!Y.reply(Y.newState(), '부엌으로 가 줘').talk);   // 이동·조사는 대본 그대로
+{ const O = Y.newState(); O.stage = 'open'; assert.ok(!Y.reply(O, '어멈 말이 수상하지 않아?').chat); }
+// 사랑채 달래기: "같이 가 주겠소"(추천 단추 포함) 또는 지도로 짚어 시작했으면 함께 감(together), 그냥 "괜찮아"면 아씨 혼자
+{ const truthAt = () => Object.assign(Y.newState(), { stage: 'truth' });
+  const A1 = truthAt(); Y.reply(A1, '사랑채로 가 줘'); Y.reply(A1, '괜찮소, 곁에 있겠소'); const a = Y.reply(A1, '무서우면 같이 갑시다');
+  assert.strictEqual(A1.at, 'sarang'); assert.ok(a.together); assert.match(txt(a), /이쪽이오/);
+  const A2 = truthAt(); Y.reply(A2, '사랑채로 가 줘', { map: true }); Y.reply(A2, '괜찮아'); const b = Y.reply(A2, '걱정 마'); assert.ok(b.together, '지도로 시작');
+  const A3 = truthAt(); Y.reply(A3, '사랑채로 가 줘'); Y.reply(A3, '괜찮아'); const c = Y.reply(A3, '걱정 마');
+  assert.strictEqual(A3.at, 'sarang'); assert.ok(!c.together); assert.match(txt(c), /다녀오리다/);
+  const A4 = Y.newState(); Y.reply(A4, '사당으로 가 줘'); const d = Y.reply(A4, '같이 가자, 괜찮아'); assert.strictEqual(A4.at, 'shrine'); assert.ok(!d.together, '자물쇠 전엔 따라갈 수 없음'); }
+// 하인 되묻기: 이 장에서 처음 듣는 증언은 대본, 이미 들은 하인에게 다시 물으면 servant 로 AI 에게 (대본 증언이 바탕·실패 시 대본)
+{ const D = Y.newState(); D.stage = 'open';
+  const r1 = Y.reply(D, '돌쇠한테 물어봐 줘'); assert.ok(!r1.chat); assert.match(txt(r1), /해시에 순이/); assert.strictEqual(D.told.dolsoe, 'open');
+  const r2 = Y.reply(D, '돌쇠한테 순이가 평소에 어땠는지 물어봐 줘'); assert.strictEqual(r2.servant, 'dolsoe'); assert.ok(r2.chat && r2.talk);
+  assert.deepStrictEqual(r2.lines, [r1.lines[r1.lines.length - 1]], '이미 그 앞이면 "나 지금 ○○에 있소" 없이 증언 한 줄');
+  Y.reply(D, '부엌으로 가 줘');   // 어멈 증언 (처음)
+  const r3 = Y.reply(D, '돌쇠한테 다시 물어봐'); assert.strictEqual(r3.servant, 'dolsoe'); assert.match(r3.lines[0], /다녀오리다/);   // 다시 가서 되물음 → 앞줄은 이동
+  D.stage = 'truth'; D.at = 'byeol';
+  const r4 = Y.reply(D, '돌쇠한테 물어봐 줘'); assert.ok(!r4.chat); assert.match(txt(r4), /제 입을 막고/);   // 3장 첫 반응은 대본
+  assert.strictEqual(Y.reply(D, '돌쇠한테 그날 밤 어디 있었는지 물어봐').servant, 'dolsoe');
+  D.stage = 'page'; assert.ok(!Y.reply(D, '돌쇠한테 물어봐 줘').servant);   // 마지막 장(답을 쓰는 장)엔 AI 되묻기 없음
+  const old = Y.newState(); old.stage = 'open'; delete old.told; old.asked.park = true; old.at = 'gate';   // told 가 없는 예전 저장본
+  assert.ok(!Y.reply(old, '박 서방한테 물어봐').chat); assert.strictEqual(old.told.park, 'open'); }   // 2장 퍼즐 물음은 AI가 아니라 대본이 이끎
 assert.ok(!Y.reply(Y.newState(), '힌트').chat); assert.ok(Y.reply(Y.newState(), '힌트 줘').hint);   // 알아들은 말은 대본 그대로, 힌트는 로비 횟수에 셈
 const H = Y.newState(); const h1 = txt(Y.reply(H, '힌트')); Y.reply(H, '힌트'); const h3 = txt(Y.reply(H, '힌트'));
 assert.notStrictEqual(h1, h3); assert.match(h3, /창을 조사/);

@@ -5,8 +5,9 @@
    [전체] = 'lobby' 채널: 로그인해 있는 동안 로비·모든 방에서 늘 연결 (같은 대화가 어디서나 보임)
    [방]   = 'room-1' ~ 'room-4': 그 방에 있는 동안만 함께 연결, 입력칸 위 탭으로 골라 봄
    ========================================================== */
-const CHAT = { es: {}, room: null, tab: 'lobby', unread: 0, min: false, users: {}, total: 0 };
-const NICK_COLORS = ['#fbbf24', '#93c5fd', '#f472b6', '#4ade80', '#c4b5fd', '#fb923c', '#5eead4', '#fca5a5'];
+const CHAT = { es: {}, room: null, tab: 'lobby', unread: 0, min: true, users: {}, total: 0 };
+// 닉네임 색: 사람마다 다르되 금빛 패널에 어울리게 채도를 낮춘 색 (금·하늘·장미·쑥·연보라·주홍·옥·산호)
+const NICK_COLORS = ['#e0b65a', '#9fb8d6', '#d79aa8', '#9cc59a', '#b8a5d8', '#d9976a', '#86c2b8', '#d98f86'];
 const nickColor = (n) => NICK_COLORS[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % NICK_COLORS.length];
 const hhmm = (ts) => new Date(ts).toTimeString().slice(0, 5);
 
@@ -18,7 +19,7 @@ function chatRoute(screenId) {
   if (room !== CHAT.room) { if (CHAT.room) chatDrop(CHAT.room); CHAT.room = room; }
   $('chTabs').classList.toggle('hidden', !room);
   if (room) { chatOpen(room); $('chTabRoom').dataset.ch = room; $('chTabRoom').textContent = ROOMS[G.i].title; chatTab(room); chatMin(true); }
-  else { chatTab('lobby'); chatMin(screenId === 'scr-result'); }   // 클리어 결과 화면에선 접어 둠 (결과 창을 가리지 않게)
+  else { chatTab('lobby'); chatMin(true); }   // 어느 화면이든 처음엔 접어 둠 → 화살표를 눌러야 펼침
 }
 function chatOpen(ch) {
   if (CHAT.es[ch]) return;
@@ -52,7 +53,15 @@ function addMsg(m, live) {
   body.querySelector('.ch-off')?.remove();
   const el = document.createElement('div'), ch = m.ch || CHAT.tab;
   el.dataset.ch = ch;   // 보이는 탭이 아닌 채널의 줄은 chat.css 가 숨김
-  if (m.type === 'sys') { el.className = `m sys ${m.kind || ''}`; el.textContent = m.text; }
+  if (m.type === 'sys') {
+    el.className = `m sys ${m.kind || ''}`; el.textContent = m.text;
+    // 들어옴/나감 알림이 잇달아 오면 한 줄로 묶음: 앞 줄을 지우고 마지막 소식 + "외 N건"
+    if (!m.kind && /님이 (들어왔|나갔)어요$/.test(m.text)) {
+      el.classList.add('pres');
+      const last = body.lastElementChild;
+      if (last?.classList.contains('pres') && last.dataset.ch === ch) { el.dataset.more = +(last.dataset.more || 0) + 1; last.remove(); }
+    }
+  }
   else {
     el.className = 'm' + (m.nick === user ? ' me' : '');
     el.innerHTML = `<span class="n" style="color:${nickColor(m.nick)}">${esc(m.nick)}</span>${esc(m.text)}<span class="t">${hhmm(m.ts)}</span>`;
@@ -81,7 +90,11 @@ function setOnline(on, text) {
 }
 function updBadge() { $('chBadge').textContent = CHAT.unread; $('chBadge').classList.toggle('hidden', !CHAT.unread); }
 function chatMin(v) {
-  CHAT.min = v; $('chat').classList.toggle('min', v); $('chTog').textContent = v ? '▼' : '▲';   // 접힘 ▼(펼치기) / 펼침 ▲(접기)
+  CHAT.min = v; $('chat').classList.toggle('min', v);
+  // 화살표 = 누르면 창이 움직일 쪽. 게임 화면에선 위에 붙어 아래로 펼침, 그 밖엔 아래에 붙어 위로 펼침 (chat.css)
+  const top = $('scr-game').classList.contains('active');
+  $('chTog').textContent = v === top ? '▼' : '▲';
+  $('chTog').setAttribute('aria-label', v ? '채팅 펼치기' : '채팅 접기'); $('chTog').setAttribute('aria-expanded', !v);
   if (!v) { CHAT.unread = 0; updBadge(); $('chBody').scrollTop = $('chBody').scrollHeight; }
 }
 $('chHead').addEventListener('click', () => chatMin(!CHAT.min));

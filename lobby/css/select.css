@@ -1,45 +1,66 @@
 /* 2. 방 선택 화면 (카드) */
 
 /* ---------- 2. 방 선택 ---------- */
-#scr-select { flex-direction: column; padding: 28px 40px 30px; }
-.topbar { display: flex; align-items: center; gap: 14px; }
-.topbar .logo { font-size: 26px; letter-spacing: .14em; color: var(--gold-2); margin-right: auto; }
-.chip { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; background: var(--panel);
-  border: 1px solid var(--line); font-size: 15px; white-space: nowrap; }
-.chip-btn:hover { background: rgba(212,175,98,.15); }
-.sel-head { text-align: center; margin: 34px 0 30px; }
-.sel-head h2 { margin: 0; font-size: 40px; color: var(--gold-2); letter-spacing: .06em; }
-.sel-head p { margin: 10px 0 0; color: var(--mute); font-size: 16px; }
-.sel-head kbd, .kbd { display: inline-block; min-width: 26px; padding: 3px 8px 1px; border: 1px solid var(--gold); border-bottom-width: 3px;   /* 아래 테두리가 두꺼운 만큼 위 여백을 더 줘 숫자가 칸 가운데에 옴 */
-  border-radius: 6px; font: 700 14px/1.4 ui-monospace, monospace; color: var(--gold-2); }
+#scr-select { flex-direction: column; padding: 24px 40px 32px; }
+.topbar { display: flex; align-items: center; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--line-2); }
+.topbar .logo { font-size: 22px; font-weight: 900; letter-spacing: .24em; color: var(--gold-2); margin-right: auto; }
+.chip { display: flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 99px; background: rgba(0,0,0,.35);
+  border: 1px solid var(--line-2); font-size: 14px; white-space: nowrap; color: #d9ccb0; transition: border-color .2s, color .2s, background .2s; }
+.chip-btn:hover { border-color: var(--gold); color: var(--gold-2); background: rgba(201,164,92,.08); }
+.sel-head { text-align: center; margin: 30px 0 28px; }
+/* 제목 양옆 금빛 가는 줄 + 마름모 */
+.sel-head h2 { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 0; font-size: clamp(26px, 3vw, 38px); font-weight: 700;
+  color: var(--gold-2); letter-spacing: .08em; text-shadow: 0 0 30px rgba(201,164,92,.25); }
+.sel-head h2::before, .sel-head h2::after { content: ''; flex: 0 1 120px; height: 7px;
+  background: radial-gradient(circle, var(--gold) 0 2.5px, transparent 3px) right / 7px 7px no-repeat, linear-gradient(90deg, transparent, var(--gold)) left center / calc(100% - 12px) 1px no-repeat; }
+.sel-head h2::after { transform: scaleX(-1); }
+.sel-head p { margin: 12px 0 0; color: var(--mute); font-size: 14.5px; letter-spacing: .02em; }
+.sel-head kbd, .kbd { display: inline-block; min-width: 24px; padding: 2px 7px 0; border: 1px solid var(--line); border-bottom-width: 3px;   /* 아래 테두리가 두꺼운 만큼 위 여백을 더 줘 숫자가 칸 가운데에 옴 */
+  border-radius: 6px; background: rgba(0,0,0,.35); font: 700 13px/1.5 ui-monospace, monospace; color: var(--gold-2); }
 .cards { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; max-width: 1400px; width: 100%; margin: 0 auto; min-height: 0; }
-.card { position: relative; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,.1);
-  background: #15110d; text-align: left; padding: 0; transition: transform .25s, box-shadow .25s, border-color .25s; min-height: 0; flex: 1; min-width: 0; }
+.card { position: relative; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, #120e0b, #0b0807); text-align: left; padding: 0; min-height: 0; flex: 1; min-width: 0;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45); transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
 /* 카드 한 칸 = 카드 단추 + (있으면) [?] 단추. 떠오르는 등장·올렸을 때 들림은 칸 단위라 [?] 도 함께 움직임 */
-.cardbox { position: relative; display: flex; min-height: 0; animation: rise .6s backwards; }
+.cardbox { position: relative; display: flex; min-height: 0; animation: rise .7s var(--ease) backwards; }
 .cardbox:nth-child(2) { animation-delay: .08s; } .cardbox:nth-child(3) { animation-delay: .16s; } .cardbox:nth-child(4) { animation-delay: .24s; }
-@keyframes rise { from { transform: translateY(30px); opacity: 0; } }
-.cardbox:hover .card, .card:focus-visible { transform: translateY(-8px); border-color: var(--c); box-shadow: 0 20px 50px rgba(0,0,0,.6), 0 0 40px var(--glow); outline: none; }
-.cardbox:hover, .cardbox:has(.card:focus-visible) { --lift: -8px; }
+@keyframes rise { from { transform: translateY(26px); opacity: 0; } }
+/* --rx/--ry/--mx/--my 는 select.js 가 마우스 자리로 넣음 (기울기 + 빛 비침) */
+.cardbox:hover .card, .card:focus-visible { transform: perspective(900px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  border-color: var(--c); outline: none; box-shadow: 0 28px 60px rgba(0,0,0,.65), 0 0 0 1px var(--glow), 0 0 48px var(--glow); }
+.cardbox:hover .card { transition: transform .15s ease-out, box-shadow .35s var(--ease), border-color .35s; }
+.card::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,240,205,.13), transparent 50%); }
+.cardbox:hover .card::after { opacity: 1; }
+.cardbox:hover, .cardbox:has(.card:focus-visible) { --lift: -6px; }
 .card .art { position: relative; flex: 1; min-height: 160px; display: grid; place-items: center; font-size: 84px; background: var(--art); overflow: hidden; }
-.card .art .deco { position: absolute; font-size: 30px; opacity: .55; }
-.card .num { position: absolute; top: 14px; left: 16px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 14px;
-  background: rgba(0,0,0,.45); border: 2px solid var(--c); color: #fff; font: 800 30px/1 Georgia, serif; backdrop-filter: blur(4px);
+/* 그림 아래쪽을 카드 바탕색으로 녹여 글 부분과 이어지게 */
+.card .art::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,.25), transparent 30%, transparent 62%, #120e0b); }
+.card .art .deco { position: absolute; font-size: 30px; opacity: .5; }
+.card .num { position: absolute; z-index: 1; top: 14px; left: 16px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px;
+  background: rgba(10,7,6,.6); border: 1px solid var(--c); box-shadow: inset 0 0 0 3px rgba(0,0,0,.35), 0 0 18px var(--glow); color: #fff;
+  font: 700 25px/1 "Noto Serif KR", Georgia, serif; backdrop-filter: blur(4px);
   font-variant-numeric: lining-nums; }   /* Georgia 기본 숫자는 3·4 가 아래로 처지는 옛 모양 → 높이가 고른 숫자로 해서 상자 가운데에 */
-.card .type { position: absolute; top: 18px; right: 16px; padding: 5px 11px; border-radius: 99px; background: rgba(0,0,0,.5); font-size: 13px; font-weight: 700; }
+.card .type { position: absolute; z-index: 1; top: 18px; right: 16px; padding: 4px 11px; border-radius: 99px; background: rgba(0,0,0,.55);
+  border: 1px solid currentColor; font-size: 12px; font-weight: 700; letter-spacing: .06em; }
 /* 방 안내 [?] (2D/3D 표시 자리): 올리면 방 색으로 차오르며 커지고 빛남 */
-.cardbox .help { position: absolute; top: 16px; right: 16px; z-index: 2; width: 38px; height: 38px; padding: 0; display: grid; place-items: center; border-radius: 50%;
-  border: 1.5px solid var(--c); background: rgba(0,0,0,.55); color: var(--c); font: 800 19px/1 Georgia, serif; cursor: help;
-  transform: translateY(var(--lift, 0)); transition: transform .25s, background .2s, color .2s, box-shadow .2s; }
-.cardbox .help:hover, .cardbox .help:focus-visible { transform: translateY(var(--lift, 0)) scale(1.14) rotate(-8deg); background: var(--c); color: #111; outline: none;
+.cardbox .help { position: absolute; top: 16px; right: 16px; z-index: 2; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--c); background: rgba(0,0,0,.6); color: var(--c); font: 700 17px/1 "Noto Serif KR", Georgia, serif; cursor: help;
+  transform: translateY(var(--lift, 0)); transition: transform .35s var(--ease), background .2s, color .2s, box-shadow .2s; }
+.cardbox .help:hover, .cardbox .help:focus-visible { transform: translateY(var(--lift, 0)) scale(1.12) rotate(-8deg); background: var(--c); color: #111; outline: none;
   box-shadow: 0 0 0 4px var(--glow), 0 0 22px var(--c); }
-.card .info { padding: 18px 20px 20px; }
-.card h3 { margin: 0 0 4px; font-size: 21px; }
-.card .owner { color: var(--mute); font-size: 14px; }
+.card .info { padding: 16px 20px 20px; }
+.card h3 { margin: 0 0 4px; font-family: "Noto Serif KR", Georgia, serif; font-size: 20px; font-weight: 700; letter-spacing: .02em; color: #f3e9d2; }
+.card .owner { color: var(--mute); font-size: 13px; letter-spacing: .04em; }
 .card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.tag { padding: 4px 10px; border-radius: 99px; font-size: 12.5px; background: rgba(255,255,255,.07); color: #d7cbb0; }
-.card .best { margin-top: 12px; font-size: 13.5px; color: var(--mute); }
+.tag { padding: 3px 10px; border-radius: 99px; font-size: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: #cfc2a6; }
+.card .best { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: 13px; color: var(--mute); }
 .card .best b { color: var(--gold-2); }
-.card .go { margin-top: 14px; padding: 12px; text-align: center; border-radius: 11px; background: var(--c); color: #111; font-weight: 800; font-size: 15px; }
+/* 입장 단추: 평소엔 방 색 테두리만, 카드에 올리면 방 색으로 차오름 */
+.card .go { margin-top: 14px; padding: 11px; text-align: center; border-radius: 9px; border: 1px solid var(--c);
+  background: linear-gradient(180deg, var(--glow), transparent 160%); color: var(--ink); font-weight: 700; font-size: 14.5px; letter-spacing: .06em;
+  transition: background .3s, color .3s, box-shadow .3s; }
+.cardbox:hover .go, .card:focus-visible .go { background: var(--c); color: #111; box-shadow: 0 8px 24px var(--glow); }
 
-.card .tease { margin-top: 8px; font-size: 13.5px; font-style: italic; color: #cbbd9a; }
+.card .tease { margin-top: 8px; font-family: "Noto Serif KR", Georgia, serif; font-size: 13px; line-height: 1.55; color: #c8b993; word-break: keep-all; }

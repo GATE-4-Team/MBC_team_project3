@@ -4,17 +4,22 @@
 #scr-result { align-items: center; justify-content: center; overflow-y: auto; padding: 30px; }
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
 .result { position: relative; z-index: 3; width: min(980px, 96vw); display: grid; grid-template-columns: 1fr 1.15fr; gap: 26px; }
-.rbox { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 30px; backdrop-filter: blur(8px); }
-.hero { text-align: center; }
+.rbox { background: linear-gradient(180deg, rgba(22,16,12,.88), rgba(10,7,6,.92)); border: 1px solid var(--line); border-radius: 18px; padding: 30px;
+  backdrop-filter: blur(10px); box-shadow: 0 30px 80px rgba(0,0,0,.7), inset 0 1px 0 rgba(236,215,164,.08), inset 0 0 0 6px rgba(0,0,0,.18); }
+/* 오른쪽 랭킹 판 높이에 맞춰 늘어나므로 내용을 세로 가운데로 */
+.hero { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hero > .kpis, .hero > .ractions { align-self: stretch; }
 .hero .badge { display: inline-block; padding: 6px 14px; border-radius: 99px; background: rgba(212,175,98,.18); color: var(--gold-2); font-size: 14px; font-weight: 700; }
+/* 금빛 글자 위로 빛줄기가 처음에 한 번만 지나가고 멈춤 (brandShine 은 auth.css) */
 .hero h2 { margin: 14px 0 0; font-size: 58px; letter-spacing: .08em;
-  background: linear-gradient(100deg, #fbe7b0 20%, #fff 40%, #d4af62 60%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text;
-  color: transparent; animation: shine 3s linear infinite; }
-@keyframes shine { to { background-position: -200% 0; } }
+  background: linear-gradient(100deg, transparent 38%, #fffdf4 50%, transparent 62%) 100% 0 / 300% 100% no-repeat,
+              linear-gradient(180deg, #fbeec4 10%, #c9a45c 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: brandShine 2s .5s ease-in-out both; }
 .hero .room { color: var(--mute); margin: 6px 0 18px; }
-.stars { font-size: 50px; letter-spacing: 8px; margin-bottom: 18px; }
-.stars span { display: inline-block; filter: grayscale(1) brightness(.4); transform: scale(.5); transition: .45s cubic-bezier(.3,1.8,.5,1); }
-.stars span.on { filter: none; transform: scale(1); }
+/* 별: 금빛 선 아이콘(.ic-star). 아직 못 딴 별은 어두운 놋쇠색으로 작게 */
+.stars { display: flex; justify-content: center; gap: 14px; margin-bottom: 20px; filter: drop-shadow(0 0 12px rgba(236,215,164,.3)); }
+.stars span { width: 46px; height: 46px; background: #3a3024; transform: scale(.6); transition: transform .45s cubic-bezier(.3,1.8,.5,1), background .3s; }
+.stars span.on { background: linear-gradient(180deg, #fbeec4, #d8b56a 55%, #a07a35); transform: scale(1); }
 .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .kpi { padding: 16px 8px; border-radius: 14px; border: 1px solid var(--line); }
 .kpi b { display: block; font-size: 26px; color: var(--gold-2); font-variant-numeric: tabular-nums; }
@@ -29,7 +34,12 @@ th { color: var(--mute); font-weight: 500; font-size: 13px; }
 td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 tr.me td { color: var(--gold-2); font-weight: 800; background: rgba(212,175,98,.12); }
 tr.me td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
-.medal { font-size: 18px; }
+.medal { display: inline-grid; place-items: center; min-width: 26px; height: 26px; font: 700 14px/1 "Noto Serif KR", Georgia, serif; font-variant-numeric: lining-nums; }
+/* 1~3위: 금·은·동 동그란 패 */
+.medal.m1, .medal.m2, .medal.m3 { border-radius: 50%; color: #1c1408; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.25), 0 0 12px var(--mg); }
+.medal.m1 { background: linear-gradient(180deg, #f6e2a6, #c9a45c 60%, #9a7533); --mg: rgba(201,164,92,.45); }
+.medal.m2 { background: linear-gradient(180deg, #f1f1ee, #b9b9b4 60%, #85857f); --mg: rgba(200,200,195,.3); }
+.medal.m3 { background: linear-gradient(180deg, #f0c39a, #b87a4b 60%, #8a5430); --mg: rgba(184,122,75,.35); }
 tbody tr { animation: rowIn .4s backwards; }
 @keyframes rowIn { from { opacity: 0; transform: translateX(14px); } }
 .ractions { display: flex; gap: 10px; margin-top: 20px; }
