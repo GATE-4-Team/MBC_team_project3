@@ -32,9 +32,8 @@ function renderRank(box, kind) {
   } else {
     const rows = board(kind), me = rows.find((r) => r.me);
     const shown = rows.slice(0, 10); if (me.rank > 10) shown.push(me);
-    const medal = (n) => ['🥇', '🥈', '🥉'][n - 1] || n;
     body = `<table><thead><tr><th>순위</th><th>닉네임</th><th class="r">점수</th></tr></thead><tbody>${
-      shown.map((r, i) => `<tr class="${r.me ? 'me' : ''}" style="animation-delay:${i * 0.04}s"><td><span class="medal">${medal(r.rank)}</span></td><td>${esc(r.n)}${r.me ? ' (나)' : ''}</td><td class="r">${r.s.toLocaleString()}</td></tr>`).join('')
+      shown.map((r, i) => `<tr class="${r.me ? 'me' : ''}" style="animation-delay:${i * 0.04}s"><td><span class="medal${r.rank <= 3 ? ' m' + r.rank : ''}">${r.rank}</span></td><td>${esc(r.n)}${r.me ? ' (나)' : ''}</td><td class="r">${r.s.toLocaleString()}</td></tr>`).join('')
     }</tbody></table>`;
   }
   box.innerHTML = tabs + body;
@@ -58,7 +57,9 @@ function showResult(res) {
   $('kRank').textContent = '-'; setTimeout(() => ($('kRank').textContent = `#${wk}`), 1400);
   $('rNew').classList.toggle('hidden', !res.newBest);
   renderRank($('rankPanel'), 'week');
-  confetti();
+  document.querySelectorAll('#scr-result .room-extra').forEach((e) => e.remove());   // 앞 판에서 방이 붙인 버튼 치우기
+  r.afterResult?.(res);   // 방마다 결과 화면에 버튼을 더 붙일 수 있음 (붙일 땐 class="room-extra")
+  if (!r.noEscaped) confetti();   // noEscaped 방(3번)은 축하 색종이도 없이 결과 창만
 }
 $('retryBtn').onclick = () => enterRoom(lastResult.room);
 $('backBtn').onclick = () => { SFX.click(); renderCards(); show('scr-select'); };

@@ -1,0 +1,269 @@
+/* 3번 방 게임 — 붉은 댕기 (iframe 안에서만 쓰임) */
+:root { --rc: #dc2626; --hanji: #efe5cf; --wood: #3b2a1a; --ink: #f1e7d3; --mute: #a8997a; --panel: rgba(18,12,8,.94); --line: rgba(220,38,38,.35);
+  --gold: #c9a45c; --gold-2: #ecca83; --gold-dim: rgba(201,164,92,.28); }   /* 금박 테: 대화창·팝업 창이 같이 씀 */
+* { box-sizing: border-box; scrollbar-color: #333 transparent; }   /* 스크롤바: 막대·화살표 #333, 뒤 흰 바탕은 투명 */
+html, body { margin: 0; height: 100%; background: #070504; color: var(--ink);
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outline-offset: 2px; }
+.hidden { display: none !important; }
+.mute { color: var(--mute); font-size: 13px; }
+
+.app { display: flex; height: 100%; gap: 12px; padding: 12px; }
+
+/* ---------- 별당 ---------- */
+.room { position: relative; flex: 1.5; min-width: 0; display: flex; border-radius: 14px; overflow: hidden; background: #0d0906; container-type: size; }
+/* 별당 그림: bg.jpg(1920×1084) 비율 그대로 방 안에 꽉 차게. 아래 오브젝트 위치는 이 그림 기준 % */
+.stage { position: relative; margin: auto; aspect-ratio: 1920 / 1084; width: 100%; width: min(100cqw, 100cqh * 1920 / 1084);
+  background: url(img/bg.jpg) center / 100% 100%, linear-gradient(180deg, #2b1f15 0 6%, #4a3726 6% 76%, #2a1d12 76.3%, #3a2817); }
+/* 등잔 불빛 + 어둠: 패널(z 5) 아래에만 깔림 */
+.room::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: radial-gradient(ellipse at 77% 70%, rgba(255,170,80,.16), transparent 30%), radial-gradient(ellipse at 50% 55%, transparent 30%, rgba(0,0,0,.75) 95%);
+  animation: lampflick 3.2s infinite steps(1); }
+.room.late::before { background: radial-gradient(ellipse at 77% 70%, rgba(255,150,70,.1), transparent 24%), radial-gradient(ellipse at 50% 55%, transparent 18%, rgba(0,0,0,.88) 85%); }
+@keyframes lampflick { 0%, 100% { opacity: 1; } 47% { opacity: .86; } 49% { opacity: 1; } 83% { opacity: .92; } }
+.time { position: absolute; top: 10px; left: 12px; z-index: 4; padding: 6px 12px; border-radius: 2px; font: 600 13px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .1em;
+  background: linear-gradient(180deg, rgba(26,18,12,.88), rgba(13,9,6,.88)); border: 1px solid var(--gold-dim); color: var(--gold-2); box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+
+.obj { position: absolute; z-index: 2; border: 0; padding: 0; background: none; color: #f6efe0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.obj:hover { filter: brightness(1.18); }
+.obj .ico { font-size: 36px; font-size: clamp(24px, 4cqw, 52px); }
+.obj .art { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0,0,0,.7)); }
+.art + .ico { display: none; }   /* 그림을 못 불러오면 img 가 지워지고 이모지가 보임 */
+
+/* 벼락: 배경 그림 속 창호지 세 곳만 번쩍 (color-dodge 라 어두운 문살은 그대로, 밝은 종이만 하얗게). 어둠(z 3) 위, 패널(z 5) 아래 */
+.bolt { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; }
+.bolt.on { animation: bolt 1.6s ease-out; }
+/* 빛 모양은 ::before 가 그리고, 겉의 i 에 blur 를 줘서 가장자리를 퍼지게 함 (clip-path 모양까지 같이 번짐). cqw 라 화면 크기에 맞춰 번짐 */
+.bolt i { position: absolute; mix-blend-mode: color-dodge; filter: blur(12px); filter: blur(1.6cqw); }   /* 앞 값: cqw 를 모르는 예전 브라우저용 */
+.bolt i::before { content: ''; position: absolute; inset: 0; background: rgb(190,198,215); }
+.bolt .l { left: 2%; top: 27.2%; width: 6.3%; height: 46.6%; }
+.bolt .c { left: 44.2%; top: 40.9%; width: 11.3%; height: 28.9%; }
+.bolt .r { left: 83.3%; top: 27.2%; width: 10.9%; height: 47.5%; }
+.bolt .r::before { clip-path: polygon(0 13%, 100% 1%, 100% 99%, 0 94%); }   /* 비스듬한 오른쪽 벽 */
+.room:not([data-stage="locked"]) .bolt .c { display: none; }   /* 열린 문 너머는 어둠뿐 */
+@keyframes bolt { 0% { opacity: 0; } 4% { opacity: .9; } 8% { opacity: .15; } 13% { opacity: 1; } 30% { opacity: .35; } 100% { opacity: 0; } }
+
+/* 그림 속 창·문 자리 */
+.win { left: 2%; top: 27%; width: 6.5%; height: 47%; }
+.door { left: 44.2%; top: 40.6%; width: 11.5%; height: 36%; }
+.lattice { position: absolute; inset: 0; border: 6px solid var(--wood); border-radius: 2px; transition: background .8s;
+  background: repeating-linear-gradient(90deg, transparent 0 18px, var(--wood) 18px 21px), repeating-linear-gradient(180deg, var(--hanji) 0 18px, var(--wood) 18px 21px); }
+.room.art .lattice { border-color: transparent; background: none; }   /* 배경 그림에 이미 문살이 있음 */
+.room:not([data-stage="locked"]) .door .lattice { border-color: transparent; background: linear-gradient(#050302, #0b0805 70%, #1a120b); }   /* 열린 문: 바깥은 어둠뿐 */
+/* 열린 문 너머로 흐르는 빗줄기 (위아래가 이어지는 타일을 문 폭·높이의 절반 크기로 바둑판처럼 깔고, 문 높이만큼(타일 두 장) 내림) */
+.door .lattice { overflow: hidden; }
+.door .lattice::after { content: ''; position: absolute; left: 0; right: 0; top: -100%; height: 200%; opacity: 0;
+  background: url(img/rain.jpg) 0 0 / 50% 25% repeat; mix-blend-mode: screen; transition: opacity 1.2s; }
+.room:not([data-stage="locked"]) .door .lattice::after { opacity: .35; animation: r3rain 1.4s linear infinite; }
+@keyframes r3rain { to { transform: translateY(50%); } }
+/* 결말에 문가에 잠깐 비치는 아씨 */
+.door .ghost { position: absolute; bottom: 0; left: 50%; height: 94%; transform: translateX(-50%); opacity: 0; pointer-events: none;
+  filter: grayscale(.5) brightness(.75) blur(.6px); transition: opacity 1.8s; }
+.door .ghost.on { opacity: .6; }
+.door .bar { position: relative; z-index: 1; width: 17%; aspect-ratio: 111 / 144; display: grid; place-items: center; filter: drop-shadow(0 0 6px #000); }
+.door .bar[hidden] { display: none; }
+.door .bar .ico { font-size: 24px; font-size: clamp(18px, 2.6cqw, 30px); }
+/* 바닥에 놓인 것 */
+.mirror { left: 15%; top: 57%; width: 14%; height: 31%; }
+.mirror .art { transform: scaleX(-1); }   /* 경대 그림 좌우 반전 */
+.desk { left: 36%; top: 71%; width: 28%; height: 27%; z-index: 3; }
+.lamp { left: 75.2%; top: 67.5%; width: 4.2%; height: 12.5%; border-radius: 40%; transition: background .3s; }   /* 그림 없이 배경 속 등롱 자리만 누르는 곳 */
+.lamp:hover, .lamp:focus-visible { background: radial-gradient(closest-side, rgba(255,190,110,.4), transparent); }
+.room:not(.art) .mirror { border-radius: 8px; background: linear-gradient(#5c3b22, #3a2414); box-shadow: inset 0 0 0 5px #7a5332; }
+.room:not(.art) .desk { border-radius: 6px; background: linear-gradient(#6b4628, #4a2f18); }
+/* 알림 점(#bookDot, #clueDot)은 main.js 가 .on 만 켜고 끄는 상태 표시 — 화면엔 안 그리고, 서책 외곽선·단서 단추 테두리가 대신 반짝임 */
+.dot { display: none; }
+/* 서책 안쪽 빛: 책만 오려 낸 그림(서안 그림과 같은 640×348 판)을 같은 contain 으로 겹치고, index.html 의 #glowIn 필터로 책 테두리 안쪽 10px 까지 번지게 */
+.desk::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: url(img/desk-book-only.png) center/contain no-repeat;
+  filter: url(#glowIn); }
+.desk:has(.dot.on)::after { animation: twinkle 1.6s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+
+/* 장소 그림 (어둠 z 3 위, 패널 z 5 아래). .pic 은 장소 그림 비율(--ar, main.js 가 넣음) 그대로라 누를 자리 % 가 그림과 맞음 */
+.place { position: absolute; inset: 0; z-index: 4; display: flex; background: #0d0906; animation: in .4s; }
+.place[hidden], .peek[hidden] { display: none; }
+.place .pic { --ar: 1.328; position: relative; margin: auto; aspect-ratio: var(--ar); width: 100%; width: min(100cqw, 100cqh * var(--ar)); }
+.place img { display: block; width: 100%; height: 100%; filter: brightness(.82) sepia(.15); }
+.spot { position: absolute; border: 0; padding: 0; border-radius: 10px; background: none; cursor: pointer; transition: background .25s, box-shadow .25s; }
+.spot::after { content: ''; position: absolute; inset: -8px; }   /* 누르는 범위만 사방 8px 넓힘 (휴대폰에서 작은 자리) */
+.place img { transition: filter 1.2s; }
+.place.haze img { filter: blur(2px) grayscale(.8) brightness(.55); }   /* 넋을 놓았을 때 */
+/* 우물 뚜껑이 열릴 때 닫힌 그림 위에 겹쳐 떠오르는 열린 그림 (main.js lidFade) */
+.pic img.lidOpen, .msg img.lidOpen { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 2.4s ease, filter 1.2s; }
+.msg img.lidOpen { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+.pic img.lidOpen.go, .msg img.lidOpen.go { opacity: 1; }
+.spot.used { cursor: default; }
+.spot.used:hover { background: none; box-shadow: none; }   /* 이미 다 살펴본 자리 */
+.spot:hover, .spot:focus-visible { background: radial-gradient(closest-side, rgba(255,214,150,.28), transparent); box-shadow: 0 0 0 1px rgba(255,214,150,.35); }
+.place .back, .peek { position: absolute; top: 10px; right: 12px; z-index: 4; padding: 7px 14px; border-radius: 2px; font: 600 13px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .08em;
+  background: linear-gradient(180deg, rgba(26,18,12,.9), rgba(13,9,6,.9)); border: 1px solid var(--gold-dim); color: var(--gold-2); box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+.place .back:hover, .peek:hover { border-color: var(--gold); background: linear-gradient(180deg, rgba(60,42,22,.92), rgba(26,18,12,.92)); }
+/* 팝업 창: 대화창과 같은 옻칠 판 + 금테 두 겹 (안쪽 금선은 inset 그림자: 스크롤해도 제자리) */
+.panel { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(94%, 500px); max-height: calc(100% - 24px); overflow-y: auto; z-index: 5;
+  padding: 20px 22px; border-radius: 4px; border: 1px solid var(--gold-dim); scrollbar-width: thin; scrollbar-color: rgba(201,164,92,.35) transparent;
+  background: radial-gradient(120% 50% at 50% 0%, rgba(201,164,92,.10), transparent 60%), linear-gradient(180deg, rgba(26,18,12,.97), rgba(13,9,6,.97));
+  box-shadow: inset 0 0 0 5px rgba(13,9,6,.6), inset 0 0 0 6px rgba(201,164,92,.12), 0 0 0 4px #0b0705, 0 0 0 5px rgba(201,164,92,.18), 0 18px 50px rgba(0,0,0,.75); }
+.panel:focus { outline: none; }   /* 창이 뜰 때 스크립트로 포커스만 옮김 */
+.panel h3 { margin: 0 0 10px; padding: 0 28px 9px 0; border-bottom: 1px solid var(--gold-dim); color: var(--gold-2);
+  font: 700 17px/1.3 "Noto Serif KR", "Batang", serif; letter-spacing: .1em; text-shadow: 0 0 14px rgba(236,202,131,.2); }
+.panel p { margin: 6px 0; line-height: 1.7; }
+.panel .x { position: absolute; top: 10px; right: 10px; z-index: 1; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 50%;   /* 둥근 어두운 받침: 한지 책장 위에서도 보이게 */
+  border: 1px solid var(--gold-dim); background: rgba(13,9,6,.88); font-size: 13px; line-height: 1; color: var(--gold); }
+.panel .x:hover { color: var(--gold-2); border-color: var(--gold); }
+/* 열린 문 → 고택 지도 (그림 1200×904). 자리 % 는 yeonhwa.js MAP_SPOTS */
+.map { position: relative; aspect-ratio: 1200 / 904; margin: 8px 0 4px; }   /* 바깥은 투명(찢긴 종이 모양) → 패널 바탕이 비침 */
+.map img { display: block; width: 100%; height: 100%; filter: brightness(.85) sepia(.2); }
+.mspot { position: absolute; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 3px; border: 1px dashed transparent; border-radius: 8px; background: none; cursor: pointer; transition: background .25s, border-color .25s; }
+.mspot span { padding: 1px 7px; border-radius: 2px; border: 1px solid var(--gold-dim); background: rgba(13,9,6,.78); color: #fde6c8; font-size: 12px; white-space: nowrap; }
+.mspot:hover, .mspot:focus-visible { border-color: rgba(255,214,150,.6); background: rgba(255,214,150,.14); outline: none; }
+.mspot.here span { color: #fca5a5; box-shadow: 0 0 0 1px rgba(220,38,38,.6); }
+.shot { display: block; width: 100%; height: 150px; object-fit: cover; object-position: 50% 62%; border-radius: 3px; border: 1px solid var(--gold-dim); margin-bottom: 10px; }
+.page { padding: 14px 16px; border-radius: 3px; box-shadow: 0 6px 18px rgba(0,0,0,.45); background: linear-gradient(rgba(239,229,207,.55), rgba(224,209,174,.6)), url(img/hanji.jpg) center/cover, linear-gradient(#efe5cf, #e0d1ae);   /* 한지 결 (그림이 없으면 단색) */ color: #2a1d10; font-family: "Noto Serif KR", "Batang", serif; }
+.page h3 { color: #7f1d1d; border-bottom-color: rgba(127,29,29,.3); text-shadow: none; }   /* 한지 위: 먹빛 붉은 제목 */
+.page .text { white-space: pre-line; }
+.page .margin { margin-top: 10px; padding-left: 10px; border-left: 3px solid #b91c1c; color: #7f1d1d; font-style: italic; font-size: 14px; transform: rotate(-.6deg); }
+.ask { color: #fca5a5; }
+.act { margin-top: 8px; padding: 10px 16px; border-radius: 2px; border: 1px solid var(--gold); background: linear-gradient(180deg, rgba(201,164,92,.2), rgba(201,164,92,.06));
+  color: var(--gold-2); font: 600 14px/1.2 "Noto Serif KR", "Batang", serif; letter-spacing: .06em; }
+.act:hover { background: rgba(201,164,92,.28); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.row input { flex: 1; min-width: 120px; padding: 9px 4px; border: 0; border-bottom: 1px solid rgba(201,164,92,.35); border-radius: 0; background: transparent; color: var(--ink);
+  font: 16px "Noto Serif KR", "Batang", serif; letter-spacing: .03em; }
+.row input:focus-visible { outline: none; border-bottom-color: var(--gold); box-shadow: 0 1px 0 var(--gold); }
+.row input::placeholder { color: #6f6250; }
+.lock { display: flex; gap: 12px; justify-content: center; align-items: center; margin: 10px 0 4px; }
+.lockimg { width: 64px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.7)); }
+/* 시각 카드 · 증거 맞추기 */
+.cards { display: grid; gap: 6px; margin: 8px 0; }
+.card { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 3px;
+  background: linear-gradient(180deg, rgba(239,229,207,.06), rgba(239,229,207,.025)); border: 1px solid rgba(201,164,92,.22); font-size: 14px; line-height: 1.55; }
+.card select { flex: none; padding: 6px; border-radius: 2px; background: #140e09; color: var(--gold-2); border: 1px solid var(--gold-dim); font: 14px "Noto Serif KR", "Batang", serif; }
+/* 가진 물건 */
+.bag { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--gold-dim); font-size: 13px; color: var(--mute); }
+.bag .item { padding: 5px 10px; border-radius: 2px; border: 1px solid rgba(201,164,92,.3); background: rgba(201,164,92,.05); color: #d9c69c; font-size: 13px; }
+.bag .item:hover { border-color: var(--gold); background: rgba(201,164,92,.16); }
+.got { color: #fcd34d; }
+/* 물건 아이콘 그림 */
+.ii { width: 1.8em; height: 1.8em; object-fit: contain; vertical-align: middle; margin: -.3em .1em -.2em 0; }
+.panel h3 .ii { width: 2.2em; height: 2.2em; filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); }
+.itemimg { display: block; max-width: 200px; max-height: 160px; margin: 0 auto 8px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.7)); }
+/* 쪽지 (손글씨, 빗물에 번진 글자) · 족보 */
+.note p { margin: 4px 0; font-size: 17px; }
+.note .sign { text-align: right; }
+.blot { font-style: normal; color: rgba(42,29,16,.35); filter: blur(1.5px); }
+.scratch { color: #7f1d1d; text-decoration: line-through; }
+/* 아씨 이름 가림: 단계(body[data-nm])에 따라 검은 줄 → 짙게 가림 → 흐릿하게 → 또렷하게 */
+.nm { display: inline-block; padding: 0 .15em; border-radius: 2px; line-height: 1.2; transition: color 1.6s, background-color 1.6s, filter 1.6s, opacity 1.6s; }
+body:not([data-nm]) .nm, body[data-nm="0"] .nm { color: transparent; background: #050302; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); user-select: none; }
+body[data-nm="1"] .nm { color: rgba(240,220,200,.12); background: rgba(5,3,2,.85); filter: blur(2px); user-select: none; }
+body[data-nm="2"] .nm { color: #f87171; background: rgba(5,3,2,.4); filter: blur(3.2px); opacity: .45; user-select: none; }   /* 흐릿하게: 붉은 형체로 이름 자리임은 알되 읽히진 않게 */
+body[data-nm="3"] .nm { color: #f87171; background: transparent; }
+.page .nm { font-weight: 700; }
+body[data-nm="2"] .page .nm, body[data-nm="3"] .page .nm { color: #991b1b; }
+.red { color: #b91c1c; }
+.msg.sys { align-self: center; max-width: 92%; padding: 4px 12px; background: none; border: 1px dashed var(--gold-dim); color: var(--gold-2); font: 12px/1.6 "Noto Serif KR", "Batang", serif; letter-spacing: .04em; }
+.ring { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ring .ch { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 8px; background: #2b1d12; border: 2px solid #8b6b2e;
+  font: 700 28px "Noto Serif KR", "Batang", serif; color: #f1d79a; }
+.rb { width: 40px; padding: 2px 0; border-radius: 2px; border: 1px solid var(--gold-dim); background: rgba(201,164,92,.06); color: var(--gold-2); font-size: 12px; }
+.rb:hover { border-color: var(--gold); background: rgba(201,164,92,.16); }
+
+.shake { animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+
+/* ---------- 대화 ---------- */
+/* 옻칠한 나무판 + 금박 테 두 겹(바깥 box-shadow, 안쪽 ::before) */
+.chat { position: relative; flex: 1; min-width: 280px; max-width: 420px; display: flex; flex-direction: column; border-radius: 4px; overflow: hidden;
+  border: 1px solid var(--gold-dim); background: radial-gradient(120% 60% at 50% 0%, rgba(201,164,92,.10), transparent 60%), linear-gradient(180deg, #1a120c, #120c08 55%, #0d0906);
+  box-shadow: 0 0 0 4px #0b0705, 0 0 0 5px rgba(201,164,92,.18), 0 24px 60px rgba(0,0,0,.7), inset 0 1px 0 rgba(236,202,131,.12); }
+.chat::before { content: ''; position: absolute; inset: 6px; border: 1px solid rgba(201,164,92,.12); border-radius: 2px; pointer-events: none; }
+.chat header { position: relative; display: flex; align-items: center; gap: 12px; padding: 18px 18px 16px; }
+.chat header::after { content: ''; position: absolute; left: 18px; right: 18px; bottom: 0; height: 9px;   /* 가운데 마름모가 박힌 금선 */
+  background: linear-gradient(90deg, transparent, var(--gold-dim) 18%, var(--gold) 50%, var(--gold-dim) 82%, transparent) center/100% 1px no-repeat,
+    linear-gradient(45deg, transparent 42%, var(--gold) 42% 58%, transparent 58%) center/9px 9px no-repeat; }
+.chat header .ava { flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  font-size: 30px; box-shadow: 0 0 0 1px var(--gold), 0 0 0 4px #120c08, 0 0 0 5px var(--gold-dim), 0 6px 16px rgba(0,0,0,.6); }
+.chat header .ava .art { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.15); }
+.chat header .ava .ico { filter: grayscale(.4); }
+/* 모은 단서 단추·창 */
+.clueBtn { flex: none; margin-left: auto; padding: 8px 12px; border-radius: 2px; border: 1px solid var(--gold-dim); background: linear-gradient(180deg, rgba(201,164,92,.14), rgba(201,164,92,.04));
+  color: var(--gold-2); font: 600 12.5px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .08em; }
+.clueBtn:hover { background: rgba(201,164,92,.22); border-color: var(--gold); }
+.clueBtn { position: relative; }
+/* 새 단서가 있으면 단추 테두리 안쪽으로 3px 연두빛이 번지며 반짝 */
+.clueBtn:has(.dot.on) { animation: edge 1.6s ease-in-out infinite; }
+@keyframes edge { 0%, 100% { box-shadow: inset 0 0 3px 1px rgba(240,252,211,.15); } 50% { box-shadow: inset 0 0 3px 1px rgba(240,252,211,.95); } }
+.clues h4 { margin: 14px 0 6px; font: 600 12.5px/1.4 "Noto Serif KR", "Batang", serif; letter-spacing: .14em; color: var(--gold); }
+.clues ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.clues li { padding: 9px 12px; border: 1px solid rgba(201,164,92,.2); border-left: 2px solid rgba(185,28,28,.75); border-radius: 3px;
+  background: linear-gradient(180deg, rgba(239,229,207,.06), rgba(239,229,207,.025)); font-size: 14px; line-height: 1.6; }
+.clues li b { color: #fde6c8; }
+.clues li em { color: #fca5a5; font-style: normal; }
+/* 그림 말풍선: 장소 삽화 / 건진 물건 */
+.msg.pic { position: relative; padding: 4px; max-width: 80%; }
+.msg.pic img { display: block; width: 100%; border-radius: 8px; }
+.msg.pic.item { padding: 2px 0; background: none; border: 0; }
+.msg.pic.item img { width: auto; max-width: 100%; max-height: 150px; border-radius: 0; filter: drop-shadow(0 8px 12px rgba(0,0,0,.7)); }
+.chat header b { display: block; font: 700 18px/1.2 "Noto Serif KR", "Batang", serif; letter-spacing: .12em; color: var(--gold-2); text-shadow: 0 0 14px rgba(236,202,131,.25); }
+.chat header small { font: 12px/1.6 "Noto Serif KR", "Batang", serif; letter-spacing: .06em; color: #8f7f62; }
+.log { flex: 1; overflow-y: auto; padding: 20px 18px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: rgba(201,164,92,.35) transparent; }
+.msg { max-width: 86%; padding: 6px 14px; border-radius: 3px; line-height: 1.65; font-size: 14.5px; white-space: pre-wrap; animation: in .3s; }
+/* 아씨: 어두운 한지 + 왼쪽 붉은 실 / 나: 금빛 도는 반투명 + 오른쪽 금실 */
+.msg.ai { align-self: flex-start; background: linear-gradient(180deg, rgba(239,229,207,.075), rgba(239,229,207,.035)); border: 1px solid rgba(201,164,92,.22);
+  border-left: 2px solid rgba(185,28,28,.75); color: #eadfc8; letter-spacing: .02em; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-family: "Noto Serif KR", "Batang", serif; }
+.msg.me { align-self: flex-end; background: linear-gradient(180deg, rgba(201,164,92,.16), rgba(201,164,92,.08)); border: 1px solid rgba(201,164,92,.35);
+  border-right: 2px solid var(--gold); color: #f3e6c8; box-sizing: border-box; min-height: 38px; flex-shrink: 0; }   /* 한 줄이면 애기씨 말풍선과 같은 38px */
+.msg.typing { color: var(--mute); letter-spacing: .2em; }
+/* 대화 대본: 아씨 말풍선 왼쪽 세로 가운데에 얼굴(몇 줄이든), 위에 이름표. .face 는 main.js 가 대화가 끊긴 뒤 첫 말·표정이 바뀐 말에 붙임 */
+.msg.ai:not(.pic) { position: relative; margin-left: 56px; max-width: calc(94% - 56px); padding: 6px 14px; box-sizing: border-box; min-height: 38px; flex-shrink: 0; }   /* 한 줄이면 얼굴 원과 같은 38px (flex 줄 안에서 눌리지 않게 shrink 0) */
+.msg.ai.face { margin-top: 20px; }
+.msg.ai.face::before {
+  content: ''; position: absolute; left: -56px; top: calc(50% - 19px); width: 38px; height: 38px; border-radius: 50%;
+  background: #2a1d12 url(img/face-yeonhwa-calm.png) center 20%/cover; border: 1px solid var(--gold); box-shadow: 0 0 0 3px #120c08, 0 0 0 4px var(--gold-dim), 0 4px 10px rgba(0,0,0,.6); }
+.msg.ai.face[data-face="sad"]::before { background-image: url(img/face-yeonhwa-sad.png); }
+.msg.ai.face[data-face="surprised"]::before { background-image: url(img/face-yeonhwa-surprised.png); }
+.msg.ai.face[data-face="dazed"]::before { background-image: url(img/face-yeonhwa-dazed.png); filter: grayscale(.5); }
+.msg.ai.face::after {
+  content: attr(data-who); position: absolute; left: 2px; top: -19px; font: 600 11.5px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .2em; color: var(--gold); }
+/* 증언 머리: 누구의 말인지 얼굴과 함께 */
+.msg .wit { display: flex; align-items: center; gap: 8px; margin: 0 0 7px; padding-bottom: 7px; border-bottom: 1px dashed rgba(201,164,92,.2);
+  font: 600 12px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .06em; color: #a8956f; white-space: normal; }
+.msg .wit img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: center 20%; background: #2a1d12; border: 1px solid rgba(239,229,207,.25); }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 4px 16px 12px; }
+.chips button { padding: 8px 11px; border-radius: 2px; border: 1px solid rgba(201,164,92,.3); background: rgba(201,164,92,.04); color: #d9c69c;
+  font: 12.5px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .04em; transition: background .2s, border-color .2s, color .2s; }
+.chips button:hover { border-color: var(--gold); color: var(--gold-2); background: rgba(201,164,92,.14); }
+.chips button.go { border-color: rgba(201,164,92,.5); color: var(--gold-2); }   /* [다른 곳으로 가 줘] 뒤 갈 곳 단추 */
+/* 입력: 금빛 밑줄 하나 + 붉은 낙관 같은 보내기 */
+.send { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 16px 18px; }
+.send::before { content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-dim) 20%, var(--gold-dim) 80%, transparent); }
+.send input { flex: 1; min-width: 0; padding: 10px 4px; border: 0; border-bottom: 1px solid rgba(201,164,92,.35); border-radius: 0; background: transparent; color: var(--ink);
+  font: 16px "Noto Serif KR", "Batang", serif; letter-spacing: .03em; }
+.send input:focus-visible { outline: none; border-bottom-color: var(--gold); box-shadow: 0 1px 0 var(--gold); }
+.send input::placeholder { color: #6f6250; }
+.send button { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 4px; border: 1px solid rgba(255,220,180,.25);
+  background: radial-gradient(circle at 35% 30%, #c0392b, #9b1c1c 60%, #6b1010); color: #fbe9d0; font: 700 13px/1.15 "Noto Serif KR", "Batang", serif; letter-spacing: .1em;
+  box-shadow: inset 0 0 0 3px rgba(0,0,0,.18), 0 4px 12px rgba(0,0,0,.5); }
+.send button:hover { filter: brightness(1.12); }
+
+/* ---------- 좁은 화면: 위 별당 / 아래 대화 ---------- */
+@media (max-width: 760px) {
+  .app { flex-direction: column; padding: 8px; gap: 8px; }
+  .room { flex: none; height: 48%; }
+  .chat { max-width: none; min-width: 0; flex: 1; min-height: 0; }
+  .lattice { border-width: 4px; }
+}
+/* 휴대폰 가로: 높이가 낮아 대화 칸이 좁음 → 머리말·빠른 답변을 한 줄로 줄임 */
+@media (max-height: 480px) and (orientation: landscape) {
+  .chat header { padding: 6px 12px; }
+  .chat header .ava { width: 30px; height: 30px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  .chips button { flex: none; padding: 4px 9px; }
+}
+@media (pointer: coarse) {
+  .chips button { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+  .spot::after { inset: -14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

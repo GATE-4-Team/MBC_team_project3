@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>붉은 댕기 — 세책본 괴담</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 서책 안쪽 빛 (style.css .desk::after): 모양 바깥을 흐리게 번져 모양 안에만 남김 → 테두리 안쪽 약 10px 까지 번짐 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="glowIn" color-interpolation-filters="sRGB">
+    <feComponentTransfer in="SourceAlpha"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+    <feGaussianBlur stdDeviation="5"/><feComponentTransfer result="band"><feFuncA type="linear" slope="2"/></feComponentTransfer>
+    <feFlood flood-color="#f0fcd3"/><feComposite in2="band" operator="in"/><feComposite in2="SourceAlpha" operator="in"/>
+  </filter></svg>
+<div class="app">
+  <section class="room" id="room" aria-label="윤 진사 댁 별당">
+    <div class="time" id="time">해시(亥時)</div>
+    <!-- 배경 그림 위 자리(%)에 맞춰 둠. 그림이 없으면 문살·이모지로 대신 보임 -->
+    <div class="stage">
+      <div class="bolt" id="bolt" aria-hidden="true"><i class="l"></i><i class="c"></i><i class="r"></i></div>   <!-- 창호지 세 곳에 치는 벼락 -->
+      <button class="obj win" id="win" aria-label="창"><span class="lattice"></span></button>
+      <button class="obj door" id="door" aria-label="창호지 문"><span class="lattice"></span><img class="ghost" id="ghost" src="img/yeonhwa-ghost.png" alt="" onerror="this.remove()"><span class="bar" id="bar"><img class="art" src="img/door-lock.png" alt="" onerror="this.remove()"><span class="ico">🔒</span></span></button>
+      <button class="obj mirror" id="mirror" aria-label="경대"><img class="art" src="img/mirror.png" alt="" onerror="this.remove()"><span class="ico">🪞</span></button>
+      <button class="obj desk" id="book" aria-label="세책본"><img class="art" src="img/desk-book.png" alt="" onerror="this.remove()"><span class="ico">📖</span><span class="dot" id="bookDot" aria-hidden="true"></span></button>
+      <button class="obj lamp" id="lamp" aria-label="등잔"></button>   <!-- 배경 그림 속 등롱 자리를 그대로 누름 -->
+    </div>
+    <!-- 애기씨가 간 곳: 그림을 띄우고 그 위 자리를 짚음 (SPOTS 가 있는 장소만) -->
+    <div class="place" id="place" role="region" hidden><div class="pic"><img id="placeImg" alt=""><div id="spots"></div></div>
+      <button class="back" id="placeBack">지도 보기</button></div>
+    <button class="peek" id="peek" hidden>지도 보기</button>
+    <div class="panel hidden" id="panel" role="dialog" tabindex="-1">
+      <button class="x" id="panelX" aria-label="닫기">✕</button>
+      <div id="panelBody"></div>
+    </div>
+  </section>
+
+  <aside class="chat" aria-label="애기씨와의 대화">
+    <header><span class="ava"><img class="art" id="ava" src="img/face-yeonhwa-calm.png" alt="" onerror="this.remove()"><span class="ico">👧</span></span><div><b id="who">애기씨</b><small id="where"></small></div>
+      <button class="clueBtn" id="clueBtn" type="button" aria-label="모은 단서 보기">📜 단서<span class="dot" id="clueDot" aria-hidden="true"></span></button></header>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form class="send" id="form">
+      <input id="msg" placeholder="애기씨에게 말 걸기…" autocomplete="off" maxlength="120" aria-label="애기씨에게 보낼 말" />
+      <button>보내기</button>
+    </form>
+  </aside>
+</div>
+<script src="yeonhwa.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

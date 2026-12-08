@@ -1,9 +1,10 @@
 /* 1. 로그인 / 회원가입 / 설정 */
 
 /* ==========================================================
-   1. 로그인 / 회원가입 / 설정
+   1. 로그인 / 회원가입 / 설정 (MySQL 서버 인증 연동)
    ========================================================== */
-const users = () => JSON.parse(localStorage.getItem('esc_users') || '{}');
+let authUser = null;
+
 $('authTabs').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; SFX.click();
   document.querySelectorAll('#authTabs button').forEach((x) => x.classList.toggle('on', x === b));
@@ -15,24 +16,74 @@ $('authTabs').addEventListener('click', (e) => {
   $('authErr').textContent = '';
   if (t === 'settings') renderSettings($('pSettings'));
 });
-const authErr = (m) => { $('authErr').textContent = m; SFX.error(); };
-$('fLogin').addEventListener('submit', (e) => {
+const authErr = (m) => { const el = $('authErr'); el.textContent = m; el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); SFX.error(); };
+
+async function authPost(url, payload, btn) {
+  $('authErr').textContent = '';
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { authErr(data.error || '요청을 처리하지 못했어요.'); return null; }
+    return data;
+  } catch {
+    authErr('서버에 연결할 수 없어요. node server.js 가 실행 중인지 확인해 주세요.');
+    return null;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+$('fLogin').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const id = $('lid').value.trim();
-  if (!id || !$('lpw').value) return authErr('아이디와 비밀번호를 입력해 주세요.');
-  const u = users()[id]; if (!u) return authErr('등록되지 않은 아이디예요. 회원가입을 먼저 해 주세요.');
-  login(u.nick);
+  const userid = $('lid').value.trim();
+  const password = $('lpw').value;
+  if (!userid || !password) return authErr('아이디와 비밀번호를 입력해 주세요.');
+  const btn = e.target.querySelector('button[type="submit"]');
+  const data = await authPost('/api/auth/login', { userid, password }, btn);
+  if (!data) return;
+  $('lpw').value = '';
+  login(data.user.nickname, data.user);
 });
-$('fSignup').addEventListener('submit', (e) => {
+
+const USERID_RE = /^[a-zA-Z0-9]{6,50}$/;
+const PASSWORD_RE = /^[a-zA-Z0-9]{10,100}$/;
+const NAME_RE = /^[가-힣a-zA-Z0-9 ]{1,50}$/;
+const NICK_RE = /^[가-힣a-zA-Z0-9]{1,30}$/;
+const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+$('fSignup').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const id = $('sid').value.trim(), nick = $('snick').value.trim();
-  if (!id || !nick || !$('spw').value) return authErr('모든 항목을 입력해 주세요.');
-  if ($('spw').value !== $('spw2').value) return authErr('비밀번호가 서로 달라요.');
-  const all = users(); if (all[id]) return authErr('이미 사용 중인 아이디예요.');
-  all[id] = { nick }; localStorage.setItem('esc_users', JSON.stringify(all));
-  login(nick);
+  const userid = $('sid').value.trim();
+  const name = $('sname').value.trim();
+  const email = $('semail').value.trim();
+  const nickname = $('snick').value.trim();
+  const password = $('spw').value;
+  const password2 = $('spw2').value;
+  if (!userid || !name || !email || !nickname || !password || !password2) return authErr('모든 항목을 입력해 주세요.');
+  if (!USERID_RE.test(userid)) return authErr('아이디는 영문과 숫자만 사용하여 6~50자로 입력해 주세요.');
+  if (!NAME_RE.test(name)) return authErr('이름은 한글, 영문, 숫자만 입력해 주세요.');
+  if (!EMAIL_RE.test(email)) return authErr('올바른 이메일 형식(영문·숫자)으로 입력해 주세요.');
+  if (!NICK_RE.test(nickname)) return authErr('닉네임은 한글, 영문, 숫자만 사용하여 1~30자로 입력해 주세요.');
+  if (!PASSWORD_RE.test(password)) return authErr('비밀번호는 영문과 숫자만 사용하여 10자 이상 입력해 주세요.');
+  if (password !== password2) return authErr('비밀번호와 비밀번호 확인이 서로 달라요.');
+  const btn = e.target.querySelector('button[type="submit"]');
+  const data = await authPost('/api/auth/signup', { userid, name, email, nickname, password, password2 }, btn);
+  if (!data) return;
+  $('spw').value = ''; $('spw2').value = '';
+  login(data.user.nickname, data.user);
 });
-$('guestBtn').addEventListener('click', () => login('게스트' + Math.floor(100 + Math.random() * 900)));
+
+// 같은 탭에선 같은 게스트 이름 → 다른 페이지에 갔다 와도 하던 판을 이어 감 (game.js savedRun)
+$('guestBtn').addEventListener('click', () => {
+  const nick = sessionStorage.getItem('esc_guest') || '게스트' + Math.floor(100 + Math.random() * 900);
+  try { sessionStorage.setItem('esc_guest', nick); } catch {}
+  login(nick, null);
+});
 
 function renderSettings(box) {
   box.innerHTML = `
@@ -54,9 +105,29 @@ function renderSettings(box) {
   });
 }
 
-function login(nick) {
-  audio(); SFX.select();
+function login(nick, account = null, silent = false) {
+  if (!silent) { audio(); SFX.select(); }
+  authUser = account;
   user = nick; $('nick').textContent = nick;
   renderCards(); show('scr-select');
+  loadSaves().then(() => { if ($('scr-select').classList.contains('active')) renderCards(); });   // 계정 중간 저장이 있으면 카드에 [하던 곳에서 이어 하기]
 }
-$('logoutBtn').addEventListener('click', () => { SFX.click(); user = null; $('lpw').value = ''; show('scr-auth'); });
+
+async function restoreSession() {
+  try {
+    const res = await fetch('/api/auth/me');
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok && data.user) {
+      login(data.user.nickname, data.user, true);
+      return;
+    }
+  } catch { /* 서버 미연결 시 기본 로그인 화면 표시 */ }
+  show('scr-auth');
+}
+
+$('logoutBtn').addEventListener('click', () => {
+  SFX.click();
+  fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  authUser = null; user = null; SAVES = {}; $('lpw').value = '';
+  show('scr-auth');
+});

@@ -1,7 +1,38 @@
 /* 작은 화면 대응 */
 
 @media (max-width: 1000px) {
-  .cards { grid-template-columns: repeat(2, 1fr); overflow-y: auto; }
+  /* 카드 칸 안이 아니라 화면 전체가 스크롤 → 올렸을 때 들리는 카드가 잘리지 않음 */
+  #scr-select { overflow-y: auto; }
+  .cards { flex: none; grid-template-columns: repeat(2, 1fr); }
+  .card .art { min-height: 200px; }
   .result { grid-template-columns: 1fr; }
   #scr-result { align-items: flex-start; }
+}
+
+@media (max-width: 640px) {
+  #scr-select { padding: 16px 14px 92px; }   /* 아래는 접힌 채팅 자리 */
+  .topbar { flex-wrap: wrap; gap: 6px; padding-bottom: 14px; }
+  .topbar .logo { flex-basis: 100%; margin-bottom: 6px; font-size: 20px; }
+  .topbar .chip { flex: 1 1 auto; justify-content: center; gap: 4px; min-width: 0; padding: 7px 8px; font-size: 12.5px; overflow: hidden; }
+  .topbar .chip span { overflow: hidden; text-overflow: ellipsis; }   /* 긴 닉네임은 말줄임 */
+  .sel-head { margin: 22px 0 18px; }
+  .sel-head h2 { gap: 10px; font-size: 21px; letter-spacing: .04em; white-space: nowrap; }
+  .sel-head h2::before, .sel-head h2::after { flex-basis: 28px; }
+  .sel-head p { display: none; }   /* 숫자 키 안내는 키보드 없는 폰에선 필요 없음 */
+  .cards { grid-template-columns: 1fr; gap: 16px; }
+  .card .art { min-height: 180px; }
+
+  /* 방 안 머리줄: 방 이름은 윗줄(오른쪽은 접힌 채팅 자리), 버튼·시계는 아랫줄 */
+  #scr-game .ghud { flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
+  #scr-game .ghud .title { flex-basis: 100%; min-height: 46px; display: flex; align-items: center; padding-right: 110px; font-size: 16px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #scr-game .timer { flex: 1; font-size: 20px; padding: 7px 10px; text-align: center; }
+  #scr-game .gbtn { padding: 8px 10px; font-size: 13px; }
+
+  #scr-auth { padding: 14px 0; }
+  .auth { padding: 30px 22px 24px; }
+  .brand h1 { font-size: 38px; }
+  #scr-result { padding: 16px 14px 92px; }   /* 아래는 접힌 채팅 자리 (내 순위 줄을 가리지 않게) */
+  .rbox, #modal .rbox { padding: 22px 18px; }
+  .hero h2 { font-size: 44px; }
 }

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프로토콜 제로-데이 — PROTOCOL ZERO-DAY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="gameApp">
+    <!-- 상단 HUD -->
+    <header id="topHud">
+      <div class="hud-group">
+        <span id="stageBadge" class="hud-pill stage">1막: 은신처 정밀 조사</span>
+        <span id="sceneBadge" class="hud-pill scene">1F · 남쪽 출입구</span>
+      </div>
+
+      <div class="hud-group">
+        <span id="policeTimer" class="hud-pill timer">🔍 수사 경과 00:00 | ⚠️ 경계 LV.0/3</span>
+        <button type="button" id="openOsBtn" class="btn-primary">🎙️ 파트너 AI ZERO</button>
+        <button type="button" id="notesBtn" class="btn-ghost">📋 단서 (<span id="noteCnt">0</span>)</button>
+        <button type="button" id="hintBtn" class="btn-ghost">💡 힌트</button>
+        <button type="button" id="pauseBtn" class="btn-ghost" title="일시정지 (ESC)">⏸️ 일시정지</button>
+      </div>
+    </header>
+
+    <!-- 메인 뷰포트 -->
+    <main id="viewport">
+      <div id="sceneBg" class="scene-bg"></div>
+
+      <!-- UV 손전등 오버레이 -->
+      <div id="uvLayer" class="uv-layer hidden">
+        <div id="uvBg" class="uv-bg"></div>
+        <div id="uvClues" class="uv-clues"></div>
+      </div>
+
+      <!-- 핫스팟 레이어 -->
+      <div id="hotspots" class="hotspots-layer"></div>
+
+      <!-- 잠금 오버레이 -->
+      <div id="doorLockOverlay" class="hidden"></div>
+
+      <!-- 좌우 시점 전환 & 뒤로가기 버튼 -->
+      <button type="button" id="navLeft" class="nav-arrow left" title="이전 시점 (←)">◀</button>
+      <button type="button" id="navRight" class="nav-arrow right" title="다음 시점 (→)">▶</button>
+      <button type="button" id="navBack" class="nav-back hidden">↩ 나가기</button>
+    </main>
+
+    <!-- 하단 대사창 + 분리형 인벤토리 독 -->
+    <footer id="bottomDock">
+      <div id="dialogueBox">
+        <span id="speakerName" class="speaker-tag">나</span>
+        <p id="dialogueLine">주 출입 보안문이 잠겼다…</p>
+      </div>
+
+      <div id="inventoryBar">
+        <div class="inv-tabs">
+          <button type="button" id="invTabTools" class="btn-primary">🧰 도구</button>
+          <button type="button" id="invTabEvidence" class="btn-ghost">⚖️ 증거품 (<span id="evBadgeCnt">0/4</span>)</button>
+        </div>
+
+        <div class="inv-slots-wrap">
+          <button type="button" id="invPrevBtn" class="inv-page-btn" title="이전 페이지">◀</button>
+          <div id="invGrid" class="inv-grid"></div>
+          <button type="button" id="invNextBtn" class="inv-page-btn" title="다음 페이지">▶</button>
+        </div>
+
+        <div id="invHoverName" class="inv-hover-name hidden"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 공통 모달 -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div id="modalTitle" class="modal-title">조사</div>
+        <button type="button" id="modalClose" class="modal-close">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 시스템 일시중지 및 이어서 하기 오버레이 -->
+  <div id="pauseOverlay" class="pause-backdrop hidden">
+    <div class="pause-box">
+      <div class="pause-badge">SYSTEM PAUSED</div>
+      <h2 id="pauseTitle" class="pause-title">게임 일시중지</h2>
+      <p id="pauseSummary" class="pause-summary">수사 진행 상황이 안전하게 자동 저장되었습니다.</p>
+
+      <div class="pause-actions">
+        <button type="button" id="resumeGameBtn" class="btn-primary pause-btn-lg">▶️ 이어서 하기</button>
+        <button type="button" id="toggleSoundBtn" class="btn-ghost pause-btn-lg">🔊 효과음: ON</button>
+        <button type="button" id="restartGameBtn" class="btn-ghost pause-btn-danger">🔄 처음부터 다시 시작</button>
+      </div>
+
+      <div class="pause-foot">단축키: <span class="mono">ESC</span> 일시정지 / 해제 · 진행도는 자동 저장됩니다</div>
+    </div>
+  </div>
+
+  <script src="items.js"></script>
+  <script src="scenes.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

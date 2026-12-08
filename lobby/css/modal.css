@@ -1,7 +1,23 @@
 /* 모달 (설정 / 랭킹 보기 / 포기 확인) */
 
 /* 모달 (설정 / 랭킹 보기 / 실패) */
-#modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.6); }
-#modal .rbox { width: min(560px, 94vw); max-height: 90vh; overflow-y: auto; position: relative; }
-#modal .x { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: none; }
-#modal h3 { margin: 0 0 16px; font-size: 26px; color: var(--gold-2); }
+#modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4,3,2,.66); backdrop-filter: blur(5px);
+  animation: fadeIn .3s var(--ease); }
+/* openModal 이 내용을 매번 새로 넣으므로 열 때마다 다시 재생됨 */
+#modal .rbox { width: min(560px, 94vw); max-height: 90vh; overflow-y: auto; position: relative; animation: pop .4s var(--ease);
+  scrollbar-color: #3a3024 transparent; }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+#modal .x { position: absolute; z-index: 1; top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.3);
+  color: var(--mute); transition: color .2s, border-color .2s, transform .3s var(--ease); }
+#modal .x:hover { color: var(--gold-2); border-color: var(--gold); transform: rotate(90deg); }
+#modal h3 { margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line-2); font-family: "Noto Serif KR", Georgia, serif;
+  font-size: 24px; font-weight: 700; letter-spacing: .04em; color: var(--gold-2); }
+/* 방 안내 창 (select.js openInfo) */
+.rinfo .story { margin: 0 0 6px; line-height: 1.75; color: #e7dcc4; word-break: keep-all; }
+.rinfo h4 { margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 15px; letter-spacing: .06em; color: var(--c); }
+.rinfo ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; font-size: 14.5px; word-break: keep-all; }
+.rinfo .ends { padding: 0; list-style: none; }
+.rinfo .ends li { padding: 9px 12px; border-left: 3px solid var(--c); border-radius: 4px; background: rgba(255,255,255,.04); }
+.rinfo .ends b { display: block; margin-bottom: 2px; color: #f4ead2; }
+.rinfo .meta { margin: 18px 0 0; font-size: 13px; color: var(--mute); }
