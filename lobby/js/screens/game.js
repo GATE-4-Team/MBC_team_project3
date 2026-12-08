@@ -137,3 +137,5 @@ async function failRoom(why = 'time') {
 }
 // 팀원 게임(iframe)에서 클리어 신호를 보내면 탈출 처리
 addEventListener('message', (e) => { if (e.data && e.data.type === 'escape-clear' && G && !G.done) clearRoom(); });
+// 임시 테스트용 [테스트 클리어] (index.html): 방 클리어 메시지를 받은 것과 똑같이 처리. 나중에 단추와 함께 지울 것
+$('testClearBtn').onclick = () => { if (G && !G.done) clearRoom(); };
