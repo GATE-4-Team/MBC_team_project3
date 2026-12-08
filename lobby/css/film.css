@@ -24,7 +24,7 @@
 .film .lb.t { top: 0; } .film .lb.b { bottom: 0; }
 .film.on .lb { height: 11vh; }
 .film .sub { position: absolute; left: 8%; right: 8%; bottom: calc(11vh + 22px); z-index: 41; text-align: center; font-size: clamp(18px, 2vw, 26px);
-  line-height: 1.55; color: #fff; text-shadow: 0 2px 6px #000, 0 0 2px #000; white-space: pre-line; }
+  line-height: 1.55; color: #fff; text-shadow: 0 2px 6px #000, 0 0 2px #000; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }   /* 한글 낱말 중간에서 줄바꿈 안 함 (띄어쓰기 없는 아주 긴 덩어리만 끊음) */
 .film .sub .who { display: block; margin-bottom: 4px; font-size: .62em; font-weight: 700; letter-spacing: .18em; color: var(--gold-2); }
 .film .sub.thought { font-style: italic; color: #e7e5e4; }
 .film .skip { position: absolute; right: 22px; top: calc(11vh + 14px); z-index: 45; padding: 8px 16px; border-radius: 99px;

@@ -262,10 +262,12 @@ const MAP_SPOTS = {
 };
 const goLine = (k) => `${PLACES[k].name}${PLACES[k].ro} 가 줘`;
 const viewable = (S) => !!SPOTS[S.at] && S.stage !== 'locked' && S.stage !== 'done';
-// 대문간 박 서방에게 우물 뚜껑을 부탁 (채팅·그림 짚기 둘 다)
+// 대문간 박 서방에게 우물 뚜껑을 부탁 (채팅·그림 짚기 둘 다). 박 서방을 따라 우물가로 옮겨 감
+// LID_ASK: main.js 가 이 줄 바로 앞에 닫힌→열린 우물 그림을 끼움 (lidFade)
+const LID_ASK = '박 서방에게 청했소. 박 서방이 "예, 예이, 아씨!" 하고 허둥지둥 앞장서 우물가로 가더니, 끙 소리를 내며 우물 돌 뚜껑을 밀어 열었소.';
 function openLid(S) {
-  S.lid = true; startHaze(S, 2, 'well');
-  return ['박 서방에게 청했소. 박 서방이 "예, 예이, 아씨!" 하고 허둥지둥 달려와, 끙 소리를 내며 우물 돌 뚜껑을 밀어 열었소.', '…싫소. 저 안은 들여다보고 싶지 않소. 가지 말라 하셨소.'];
+  S.lid = true; S.at = 'well'; startHaze(S, 2, 'well');
+  return [LID_ASK, '…싫소. 저 안은 들여다보고 싶지 않소. 가지 말라 하셨소.'];
 }
 // 그림 속 한 곳을 짚으면 애기씨가 그 자리를 살펴보고 말함. 넋을 놓았을 땐(dazed) 대답 없음 → 말로 깨워야 함
 function inspect(S, k) {
@@ -366,8 +368,11 @@ const noteLine = (S) => !S.items.note ? '쪽지라니요? 나는 모르는 일�
   : S.stage === 'locked' ? '쪽지엔 "놋쇠 자물쇠 글자는 ▒당 현판 그대로"라 했지요. 끝 글자가 "당"인 현판을 찾아야 하오.'
   : '그 쪽지의 글씨… 자꾸 마음이 저리오. 누가 쓴 것일까.';
 
-/* 플레이어 채팅 → { lines, give?, event? } */
-function reply(S, raw) {
+/* 길 떠나는 말: 채팅으로 보내면 혼자 "다녀오리다", 지도로 짚으면(o.map, 자물쇠를 연 뒤 함께 나섬) 앞장서 "이쪽이오" */
+const goSay = (S, p, o) => !o.map || S.stage === 'locked' ? `${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`
+  : p === 'byeol' ? '별당으로 돌아가십시다. 이쪽이오…' : `${PLACES[p].name}${PLACES[p].ro === '으로' ? '은' : '는'} 이쪽이오…`;   // 받침 있으면 '으로'·'은'
+/* 플레이어 채팅 → { lines, give?, event? }. o.map: 고택 지도에서 짚어 보낸 말 */
+function reply(S, raw, o = {}) {
   const t = raw.trim().toLowerCase();
   if (!t) return { lines: ['…?'] };
 
@@ -420,7 +425,7 @@ function reply(S, raw) {
     if (--S.fear > 0) return { lines: ['…고맙소. 그래도 조금만, 조금만 더 말해 주시오.'] };
     const p = S.fearAt; S[p + 'Ok'] = true; S.at = p;
     // 처음(자물쇠 전)엔 독자가 별당 안에 갇혀 있어 '곁에 있겠다'가 안 맞음
-    return { lines: [p === 'shrine' && S.stage === 'locked' ? '…알겠소. 당신 말을 믿고 가 보리다.' : '…알겠소. 당신이 곁에 있다 하니, 가 보리다.', `${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`, viewable(S) ? '무엇부터 살펴보리까? 눈에 띄는 곳을 짚어 주시오.' : describe(S)] };
+    return { lines: [p === 'shrine' && S.stage === 'locked' ? '…알겠소. 당신 말을 믿고 가 보리다.' : '…알겠소. 당신이 곁에 있다 하니, 가 보리다.', `${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`, describe(S)] };   // 달래기는 채팅 = 혼자 감 → 둘러본 것을 바로 말함
   }
 
   if (/영모|永慕/.test(t) && !/사당|현판/.test(t))
@@ -489,7 +494,7 @@ function reply(S, raw) {
       : `${PLACES[target].name} 일은 가 봐야 알겠소. 보내 주면 다녀오리다.`] };
   }
   if (!target && !wantAsk && !wantSearch && !wantLid && !/모르겠|막혔|힌트/.test(t) && /다른 ?곳|다른 ?데|가 ?봐|가 ?줘|가 ?주시오|다녀|이동|옮겨|어디로|어디 ?갈|갈 ?수 ?있|갈 ?곳/.test(t))
-    return { lines: [`어디로 가리까? ${placeList(S)}`] };
+    return { lines: [`어디로 가리까? ${placeList(S)}`], pick: true };   // pick: main.js 가 이 말 뒤에 갈 곳 단추(placeList 순서)를 띄움
 
   if (target && S.fear && target !== S.fearAt) S.fear = 0;   // 다른 곳으로 가자 하면 무서움은 접어 둠
   // 1장: 사당엔 새 위패(이름 빈 자리)가 있어 처음엔 머뭇거림 → 한 번 달래야 감
@@ -507,7 +512,7 @@ function reply(S, raw) {
       return { lines: ['…아버님 방에?', '아버님은 그 밤 이후 아무도 들이지 않으시오. 병풍 뒤에서… 나를 보실까 봐 무섭소.'] };
     }
   }
-  if (target && target !== S.at) { S.at = target; out.push(`${PLACES[target].name}${PLACES[target].ro} 다녀오리다…`); }
+  if (target && target !== S.at) { S.at = target; out.push(goSay(S, target, o)); }
   else if (target) out.push(`나 지금 ${PLACES[target].name}에 있소.`);
   // 2장 "사람들한테 물어봐 줘": 사람이 없거나 이미 들은 곳이면 아직 못 들은 이에게 감
   if (wantAsk && !target && S.stage === 'open' && (!WITNESS[S.at] || S.asked[WITNESS[S.at]])) {
@@ -526,7 +531,7 @@ function reply(S, raw) {
   if (wantSearch) { const r = search(S); out.push(...r.line.split('\n')); gave = r.give; }
   else if (wantAsk && (S.at === 'sarang' || /아버|진사/.test(t))) out.push('아버님께 감히 여쭐 수 없소. 병풍 너머에서 마른기침 소리만 나오.');
   else if (wantAsk && !WITNESS[S.at]) out.push('여기엔 물어볼 사람이 없소. 행랑채, 부엌, 대문간에 사람이 있소.');
-  else if (target && !wantLook && !wantAsk && viewable(S)) out.push('무엇부터 살펴보리까? 눈에 띄는 곳을 짚어 주시오.');   // 함께 와서 그림이 뜨는 곳: 바로 다 말하지 않음
+  else if (target && !wantLook && !wantAsk && viewable(S) && o.map) out.push('무엇부터 살펴보리까? 눈에 띄는 곳을 짚어 주시오.');   // 지도로 함께 와서 그림이 뜨는 곳: 바로 다 말하지 않음
   else if (target || wantLook || wantAsk) out.push(describe(S));
   if (out.length) return { lines: out, give: gave };
 
@@ -548,7 +553,7 @@ function reply(S, raw) {
       : '나는 윤 진사 댁 막내요. 다들 애기씨라고만 부르니… 이상하오, 내 이름이 도무지 떠오르지 않소.'] };
   if (/왜|무슨 ?일|순이|사라|기억|사건|패물/.test(t))
     return { lines: [reached(S, 'truth') ? '순이는 그날 밤 우물가에서 무언가를 보았소. 그런데… 순이는 어디로 갔을까.'
-      : '하녀 순이가 사흘 전 밤에 사라졌소. 패물을 훔쳤다 하는데… 순이는 그럴 아이가 아니오.'] };
+      : '몸종 순이가 사흘 전 밤에 사라졌소. 패물을 훔쳤다 하는데… 순이는 그럴 아이가 아니오.'] };
   if (/안녕|반가|처음/.test(t)) return { lines: ['이 밤에 인사라니, 반갑구려.'] };
   if (/고마|감사/.test(t)) return { lines: ['고맙기는. 오히려 내가 고맙소.'] };
   if (/미안/.test(t)) return { lines: ['미안할 것 없소. 당신 덕에 여기까지 왔소.'] };

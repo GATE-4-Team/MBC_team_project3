@@ -78,7 +78,12 @@ $('fSignup').addEventListener('submit', async (e) => {
   login(data.user.nickname, data.user);
 });
 
-$('guestBtn').addEventListener('click', () => login('게스트' + Math.floor(100 + Math.random() * 900), null));
+// 같은 탭에선 같은 게스트 이름 → 다른 페이지에 갔다 와도 하던 판을 이어 감 (game.js savedRun)
+$('guestBtn').addEventListener('click', () => {
+  const nick = sessionStorage.getItem('esc_guest') || '게스트' + Math.floor(100 + Math.random() * 900);
+  try { sessionStorage.setItem('esc_guest', nick); } catch {}
+  login(nick, null);
+});
 
 function renderSettings(box) {
   box.innerHTML = `
@@ -105,6 +110,7 @@ function login(nick, account = null, silent = false) {
   authUser = account;
   user = nick; $('nick').textContent = nick;
   renderCards(); show('scr-select');
+  loadSaves().then(() => { if ($('scr-select').classList.contains('active')) renderCards(); });   // 계정 중간 저장이 있으면 카드에 [하던 곳에서 이어 하기]
 }
 
 async function restoreSession() {
@@ -122,6 +128,6 @@ async function restoreSession() {
 $('logoutBtn').addEventListener('click', () => {
   SFX.click();
   fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-  authUser = null; user = null; $('lpw').value = '';
+  authUser = null; user = null; SAVES = {}; $('lpw').value = '';
   show('scr-auth');
 });
