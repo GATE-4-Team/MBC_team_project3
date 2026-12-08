@@ -136,12 +136,12 @@ async function aiLines(lines, said, chat, talk, servant) {
 let goPick = false;
 const pickPlaces = () => ['shrine', 'haeng', 'kitchen', 'gate', ...(reached(S, 'truth') ? ['well', 'sarang'] : []), 'wall'].filter((k) => k !== S.at);   // yeonhwa.js placeList 와 같은 순서
 const CHIPS = {
-  locked: ['누구세요?', '거기 뭐가 보여요?', '다른 곳으로 가 줘', '힌트 줘'],
-  open: ['사람들한테 물어봐 줘', '다른 곳으로 가 줘', '힌트 줘'],
-  truth: ['사랑채로 가 줘', '다른 곳으로 가 줘', '힌트 줘'],
-  page: ['붉은 댕기는 누구 거야?', '넌 누구야?', '힌트 줘'],
-  pageSuni: ['그날 밤 사라진 사람은?', '넌 누구야?', '힌트 줘'],   // 족보 탁본·순이 쪽지를 덜 찾았을 때
-  page2: ['그 쪽지, 누가 썼을까?', '힌트 줘'],
+  locked: ['누구세요?', '거기 뭐가 보여요?', '다른 곳으로 가 주세요', '힌트 주세요'],
+  open: ['사람들한테 물어봐 주세요', '다른 곳으로 가 주세요', '힌트 주세요'],
+  truth: ['사랑채로 가 주세요', '다른 곳으로 가 주세요', '힌트 주세요'],
+  page: ['붉은 댕기는 누구 거예요?', '당신은 누구세요?', '힌트 주세요'],   // '아씨는 누구세요?'는 빈칸 물음으로 읽혀서 '당신'
+  pageSuni: ['그날 밤 사라진 사람은요?', '당신은 누구세요?', '힌트 주세요'],   // 족보 탁본·순이 쪽지를 덜 찾았을 때
+  page2: ['그 쪽지, 누가 썼을까요?', '힌트 주세요'],
   done: [],
 };
 let sentStage = null;   // 로비에 마지막으로 알린 장
@@ -172,8 +172,8 @@ function refresh() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = PLACES[k].name; b.onclick = () => send(goLine(k));
     $('chips').append(b);
   });
-  else (S.haze ? ['아씨, 괜찮소?', '천천히 하시오'] : S.fear ? (S.fearAt === 'shrine' && S.stage === 'locked' ? ['쪽지의 위치가 거기를 말하는 거 같아', '아무 일 없을 거야, 걱정하지 마.'] : ['괜찮소, 곁에 있겠소', '무서우면 같이 갑시다']) : CHIPS[S.stage === 'page' && !(S.t1 && S.t2) ? 'pageSuni' : S.stage])
-    .map((c) => (c === '사랑채로 가 줘' && S.sarangOk ? '우물가로 가 줘' : c)).forEach((c) => {   // 사랑채에 한 번 들어간 뒤엔 다음 갈 곳
+  else (S.haze ? ['아씨, 괜찮아요?', '천천히 하세요'] : S.fear ? (S.fearAt === 'shrine' && S.stage === 'locked' ? ['쪽지가 가리키는 곳이 거기 같아요', '아무 일 없을 거예요, 걱정 마세요.'] : ['괜찮아요, 곁에 있을게요', '무서우면 같이 가요']) : CHIPS[S.stage === 'page' && !(S.t1 && S.t2) ? 'pageSuni' : S.stage])
+    .map((c) => (c === '사랑채로 가 주세요' && S.sarangOk ? '우물가로 가 주세요' : c)).forEach((c) => {   // 사랑채에 한 번 들어간 뒤엔 다음 갈 곳
     const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => send(c);
     $('chips').append(b);
   });
@@ -185,7 +185,7 @@ function refresh() {
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.type !== 'r3-ask-hint' || S.stage === 'done') return;   // 책이 덮이는 동안엔 힌트를 세지 않음
   if (S.haze) return queue = queue.then(() => bubble('애기씨는 넋을 놓은 듯 대답이 없다. 먼저 말을 걸어 깨우자.', 'sys'));   // 엉뚱한 대답만 나와 고장처럼 보이지 않게
-  send('힌트 줘');
+  send('힌트 주세요');
 });
 
 /* ---------- 장소 그림 (애기씨가 간 곳을 보고 짚음) ---------- */
@@ -368,7 +368,7 @@ function showItem(k, back = openBook) {
       ? '<b class="red">연화</b> — <b class="red">집안의 수치로 이 이름을 지운다.</b>' : '<span class="scratch">(칼로 깊게 긁혀 있다)</span>'}</p></div>
       ${S.t1 ? '' : '<button class="act" id="rub">서안의 먹으로 문질러 본다</button>'}`,
     suni: () => '<div class="page note"><p>우리 아씨 미안..</p><p>나리가 아씨를 미..</p></div><p>삐뚤빼뚤한 언문. 글을 다 배우지 못한 손이다. 끝이 급하게 끊겼다.</p>',
-    honseo: () => '<h3>' + itemIcon('honseo') + ' 혼서지</h3><p>한양 권씨 댁과의 혼인 문서. 혼례 날짜는 바로 열흘 뒤다.</p>',
+    honseo: () => '<h3>' + itemIcon('honseo') + ' 혼서지</h3><p>한양 권씨 댁과의 혼인 문서. 혼례 날짜는 바로 이레 뒤다.</p>',
     diary: () => `<h3>${itemIcon('diary')} 진사의 일기</h3><p>"…그 아이 이름을 다시는 입에 올리지 말라 일렀다."</p>${S.items.rope ? '<p class="margin">"내 손이 그 아이를 놓쳤다. 줄은 끊어졌고, 나는 등롱을 껐다."</p>' : '<p>마지막 장은 먹이 번져 있다.</p>'}`,
     piece: () => '<h3>' + itemIcon('piece') + ' 댕기 조각</h3><p>붉은 비단 조각. 끝이 거칠게 뜯겨 있다.</p>',
     rope: () => '<h3>' + itemIcon('rope') + ' 두레박 줄</h3><p>끊겨 나간 두레박 줄 한 토막. 끝이 아직 젖어 있다.</p>',
@@ -418,7 +418,7 @@ $('door').onclick = () => {
 };
 
 $('mirror').onclick = () => panel(`<h3>경대</h3><p>${S.stage === 'page' || S.stage === 'page2' || S.stage === 'done'
-  ? (S.at === 'byeol' ? '거울엔 당신 얼굴만 비친다. 애기씨는 분명 등 뒤 문 앞에 서 있다고 했는데.' : `거울엔 당신 얼굴만 비친다. 애기씨는 ${PLACES[S.at].name}에 가 있다는데… 등 뒤가 서늘하다.`)
+  ? (S.at === 'byeol' ? '거울엔 내 얼굴만 비친다. 애기씨는 분명 등 뒤 문 앞에 서 있다고 했는데.' : `거울엔 내 얼굴만 비친다. 애기씨는 ${PLACES[S.at].name}에 가 있다는데… 등 뒤가 서늘하다.`)
   : '애기씨의 경대다. 빗과 분첩이 가지런한데, 댕기를 두던 자리만 비어 있다.'}</p>`);
 // 창: 문살 틈에 끼워진 빈 쪽지
 $('win').onclick = () => {

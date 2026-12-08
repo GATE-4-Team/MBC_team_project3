@@ -43,13 +43,13 @@ let lastHover = null, busy = false;
 // 카드 기울기: 마우스 자리를 따라 살짝 기울고 그 자리에 빛이 비침 (마우스일 때만, 움직임 줄이기 설정이면 끔)
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 $('cards').addEventListener('pointermove', (e) => {
-  const c = e.pointerType === 'mouse' && !calm.matches && e.target.closest('.card'); if (!c) return;
+  const c = e.pointerType === 'mouse' && !calm.matches && e.target.closest('.cardbox'); if (!c) return;   // 칸 단위 → [?] 위에서도 이어서 기욺
   const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
   c.style.setProperty('--rx', `${((0.5 - y) * 6).toFixed(2)}deg`); c.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
   c.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`); c.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
 });
 $('cards').addEventListener('pointerout', (e) => {
-  const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); }
+  const c = e.target.closest('.cardbox'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); }
 });
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;

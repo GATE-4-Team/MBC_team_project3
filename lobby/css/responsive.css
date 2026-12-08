@@ -4,7 +4,7 @@
   /* 카드 칸 안이 아니라 화면 전체가 스크롤 → 올렸을 때 들리는 카드가 잘리지 않음 */
   #scr-select { overflow-y: auto; }
   .cards { flex: none; grid-template-columns: repeat(2, 1fr); }
-  .card .art { min-height: 200px; }
+  .card .art { height: 220px; }
   .result { grid-template-columns: 1fr; }
   #scr-result { align-items: flex-start; }
 }
@@ -20,7 +20,7 @@
   .sel-head h2::before, .sel-head h2::after { flex-basis: 28px; }
   .sel-head p { display: none; }   /* 숫자 키 안내는 키보드 없는 폰에선 필요 없음 */
   .cards { grid-template-columns: 1fr; gap: 16px; }
-  .card .art { min-height: 180px; }
+  .card .art { height: 200px; }
 
   /* 방 안 머리줄: 방 이름은 윗줄(오른쪽은 접힌 채팅 자리), 버튼·시계는 아랫줄 */
   #scr-game .ghud { flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
