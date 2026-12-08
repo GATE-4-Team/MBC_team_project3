@@ -144,7 +144,9 @@ const CHIPS = {
   page2: ['그 쪽지, 누가 썼을까?', '힌트 줘'],
   done: [],
 };
+let sentStage = null;   // 로비에 마지막으로 알린 장
 function refresh() {
+  if (S.stage !== sentStage && window.parent !== window) { sentStage = S.stage; window.parent.postMessage({ type: 'r3-stage', stage: S.stage }, '*'); }   // 로비 story.js 가 실패 결말에서 어디까지 갔는지에 맞춰 주인 대사를 고름
   if (S.stage === 'done') $('place').hidden = true;   // 결말이 나면 장소 그림을 더 짚지 못하게
   document.querySelector('.stage').inert = !$('place').hidden;   // 그림이 덮은 방 물건엔 Tab 이 가지 않게
   $('room').dataset.stage = S.stage;
