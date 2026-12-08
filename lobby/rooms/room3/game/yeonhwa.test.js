@@ -122,6 +122,9 @@ Object.entries(Y.MAP_SPOTS).forEach(([k, at]) => {
 const Q = Y.newState(); Object.assign(Q, { stage: 'truth', at: 'gate' });
 assert.doesNotMatch(Y.inspect(Q, 'park').lines.join(' '), /뚜껑/);
 Q.at = 'well'; Y.inspect(Q, 'well'); assert.ok(Q.lidSeen);
+// 돌쇠는 뚜껑을 못 밈: 떨며 사과만, 뚜껑은 닫힌 채 (짚기·채팅 둘 다)
+Q.at = 'haeng'; assert.match(Y.inspect(Q, 'dolsoe').lines.join(' '), /죄송해요.*박 서방/); assert.ok(!Q.lid);
+assert.match(txt(Y.reply(Q, '돌쇠한테 뚜껑 밀어 달라고 해')), /죄송해요/); assert.ok(!Q.lid); assert.strictEqual(Q.at, 'haeng');
 Q.at = 'gate'; assert.match(Y.inspect(Q, 'park').lines.join(' '), /뚜껑/); assert.ok(Q.lid); assert.ok(Q.haze > 0); assert.strictEqual(Q.at, 'well');
 
 // 무서워할 때 달래는 말 + 다른 장소 → 그 장소로 감
