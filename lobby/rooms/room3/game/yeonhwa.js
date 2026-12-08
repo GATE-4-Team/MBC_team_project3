@@ -366,7 +366,7 @@ function onEvent(S, name) {
 
 // 거짓말한 이 짚기 (책·채팅 둘 다). 2장: 어멈을 짚으면 처음 한 번은 애기씨가 감싸며 막아섬
 function accuse(S, who) {
-  if (who !== LIAR) return { lines: onEvent(S, 'wrongLiar') };
+  if (who !== LIAR) return { lines: onEvent(S, 'wrongLiar') };   // AI 로 안 넘김: 2장은 퍼즐 실마리를 막으려 '거짓'이 든 AI 대답을 버려서, 이 반응은 늘 대본으로 돌아옴
   if (!S.defended) { S.defended = true;
     return { lines: ['…어멈을 짚으시오? 아니오, 어멈은 날 젖 먹여 키운 사람이오. 어멈이 날 속였을 리 없소.', '…붓을 거두시오. 다시 생각해 보시오.'] }; }
   return { lines: ['…시각이 그렇게 말한다면, 할 수 없구려.', ...onEvent(S, 'truth')], event: 'truth' };

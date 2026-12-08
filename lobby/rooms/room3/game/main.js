@@ -330,15 +330,17 @@ function openBook() {
     const v = $('nameIn').value;
     if (checkSuni(v)) { closePanel(); sayEnd(onEvent(S, 'suniEnd')); }   // 첫 결말
     else if (checkName(v) && S.t1 && S.t2) { closePanel(); sayEnd(onEvent(S, 'end')); }   // 단서를 다 모았으면 두 번째 빈칸으로
-    else { shake(); cool($('nameForm').querySelector('button')); $('nameIn').value = ''; say(onEvent(S, checkName(v) ? 'end' : /돌쇠/.test(v) ? 'notDolsoe' : 'wrongName')); }   // 'end'는 단서가 모자라면 받지 않고 안내만
+    else { shake(); cool($('nameForm').querySelector('button')); $('nameIn').value = ''; const ev = checkName(v) ? 'end' : /돌쇠/.test(v) ? 'notDolsoe' : 'wrongName'; say(ev === 'wrongName' ? wrongLines(ev, v) : onEvent(S, ev)); }   // 'end'는 단서가 모자라면 받지 않고 안내만. 단서가 담긴 notDolsoe·end 는 늘 대본
   };
   if ($('loverForm')) $('loverForm').onsubmit = (e) => {
     e.preventDefault();
     if (cooling()) return;
     if (checkLover($('loverIn').value)) { closePanel(); sayEnd(onEvent(S, 'trueEnd')); }
-    else { shake(); cool($('loverForm').querySelector('button')); $('loverIn').value = ''; say(onEvent(S, 'wrongLover')); }
+    else { shake(); cool($('loverForm').querySelector('button')); const v = $('loverIn').value; $('loverIn').value = ''; say(wrongLines('wrongLover', v)); }
   };
 }
+// 빈칸에 틀린 이름을 썼을 때: 판정은 대본, 애기씨의 반응만 AI가 쓴 이름에 맞춰 바꿈 (실패하면 대본 대사). 정답 이름은 서버가 그 장에서 거름
+const wrongLines = (ev, v) => aiLines(onEvent(S, ev), `세책본 빈칸에 「${v.trim().slice(0, 20)}」라고 써 넣었는데 책이 받아들이지 않았다`, true, true);
 $('book').onclick = openBook;
 // 틀리면 3초 동안 다시 못 함 (자물쇠·시각·증거·이름을 마구 눌러 맞히지 못하게). 창을 닫았다 열어도 같음
 let coolUntil = 0;
