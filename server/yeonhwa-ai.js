@@ -36,6 +36,26 @@ const SAID = {   // 하인들이 포도청에 한 말 (세책본 2장에 그대�
   park: '문지기 박 서방: 대문은 밤새 잠겨 있었다, 아무도 대문으로 나가지 않았다',
 };
 
+// 이미 증언을 들은 하인에게 되물을 때 (2장 open·3장 truth 에서만). 애기씨가 하인의 대답을 독자에게 전함
+// 하인 셋 다 진실을 알기 때문에, 장마다 말해도 되는 것과 끝내 말하지 않는 것(secret), 그 하인 대답에서 거를 말(ban)을 따로 둠
+const SERVANT = {
+  dolsoe: { name: '머슴 돌쇠',
+    open: '해시에 순이가 보따리를 안고 부엌에서 나오는 걸 봤다. 그 말을 했다가 매를 맞아 등에 멍이 들었다. 순이는 착하고 성실한 아이였다. 그 밤 자기는 행랑채에 있었다고만 하고 말끝을 흐린다. 아씨 앞에서 고개를 못 들고 떤다.',
+    truth: '아씨를 보면 "아씨…" 하고 부르려다 제 입을 막고 운다. 무엇을 물어도 "쇤네가 죽일 놈입니다, 죄송합니다"만 되풀이하며 떤다. 우물 쪽은 쳐다보지도 못한다.',
+    secret: '아씨와의 사이, 그 밤 아씨를 기다린 일, 뒷담에서 있었던 일, 아씨에게 일어난 일.',
+    ban: /연모|정인|좋아|사랑(해|했|하)|만나|기다|약조|뒷담/ },
+  eommeom: { name: '찬모 꽃순 어멈',
+    open: '해시 전에 잠들어 아무것도 모른다고 우긴다. 순이는 부엌에 오지 않았다고 한다. 목소리가 떨리고 아씨 눈을 피한다. 아무도 먹지 않는 밥을 매일 짓는다. 아씨를 젖 먹여 키웠고 아씨를 끔찍이 아낀다.',
+    truth: '바닥에 이마를 대고 울며 "아씨를 살리려 했습니다, 죽을죄를 지었습니다"라고만 한다. 진사 어른께 무언가 아뢴 것은 인정하지만, 무엇을 아뢰었는지는 끝내 말하지 못한다. 우물 일은 입에 올리지 못한다.',
+    secret: '그 밤 본 보따리, 사랑채에 간 일, 진사에게 아뢴 내용, 아씨가 누구를 만나러 가려 했는지, 우물에서 있었던 일.',
+    ban: /보따리|사랑채|등불|만나|연모|정인|돌쇠|우물|달아나|도망/ },
+  park: { name: '문지기 박 서방',
+    open: '대문은 밤새 잠겨 있었고 아무도 대문으로 나가지 않았다. 해시 끝 무렵 어멈이 등불도 없이 사랑채 쪽으로 가는 걸 봤다. 자시 종 칠 무렵 별당 쪽에서 놋쇠 자물쇠 풀리는 소리, 조금 뒤 뒷담 쪽에서 기왓장 떨어지는 소리를 들었다. 그 뒤로는 빗소리뿐이었다. 힘이 장사지만 아씨 앞에선 몸을 움츠린다.',
+    truth: '대문은 밤새 잠겨 있었다. 해시 끝 무렵 어멈이 등불도 없이 사랑채 쪽으로 갔고, 자시엔 별당 자물쇠 소리와 뒷담 기왓장 소리가 났다. 다음 날 진사 어른 분부로 우물을 돌로 덮었다는 것만 안다. 아씨가 청하면 무거운 것도 들어 드리겠다고 한다.',
+    secret: '우물 속 일, 아씨에게 일어난 일, 누가 무엇을 했는지 짐작하는 말.',
+    ban: /우물 ?속|아씨가 ?(그날|그 ?밤)|누가 ?했/ },
+};
+
 // 대사에 이 말이 섞이면 버림 (정답·결말 누설 방지). 이름은 그 장에서 이미 드러난 것만 허용
 const BANNED = /영모|永慕|연화|죽었|죽은|죽음|죽어|시체|우물에 빠|빠졌|빠진|잠든|가라앉|밀었|떠밀/;
 function banned(line, stage) {
@@ -117,9 +137,10 @@ function limited(ip) {
 }
 
 // 모델 대답 정리: 따옴표 벗기기, 그 장에서 아직 드러나지 않은 이름·정답 단어가 섞이면 버림, 너무 길면 자름
-function tidy(text, stage) {
+// extra: 하인에게 되물을 때 그 하인 대답에서 더 거를 말 (SERVANT[].ban)
+function tidy(text, stage, extra) {
   const line = clean(text, 300).replace(/^(아씨|독자)\s*[:：]\s*/, '').replace(/^["'“”‘’「」]+|["'“”‘’「」]+$/g, '').trim();   // 최근 대화 형식을 흉내 낸 '아씨:' 머리말 제거
-  if (!line || banned(line, stage)) return null;
+  if (!line || banned(line, stage) || extra?.test(line)) return null;
   return line.length > 130 ? `${line.slice(0, 129)}…` : line;
 }
 
@@ -128,14 +149,21 @@ async function ask(b) {
   const recent = (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((s) => clean(s, 160)).filter(Boolean).join('\n');
   const chat = b.kind === 'chat';
   const know = knows(b);
-  const base = chat && clean(b.base, 200);   // 대본이 준비한 대답 (마음·사연 물음일 때). 이 사실을 벗어나지 않게
+  const base = chat && clean(b.base, 300);   // 대본이 준비한 대답 (마음·사연 물음일 때). 이 사실을 벗어나지 않게
+  const sv = chat && SERVANT[b.servant] && (know.stage === 'open' || know.stage === 'truth') ? SERVANT[b.servant] : null;
   const where = `아씨가 있는 곳: ${PLACE[b.place] || '집 안 어딘가'}.`;
   const situation = chat
     ? `[상황] ${where}`
     : `[상황] ${WHY[b.why] || '무언가에 크게 놀라 정신이 아득하다'}. ${where}`;
-  const user = `${situation}\n[아씨가 아는 것]\n${know.text}\n${base ? `[대본의 대답] ${base}\n` : ''}[최근 대화]\n${recent || '(없음)'}\n[독자가 방금 한 말] ${said}`;
+  const answer = sv ? [
+    `[하인에게 되물음] 너는 방금 ${sv.name} 앞에서 독자의 물음을 대신 물었다. ${sv.name}의 대답을 독자에게 전한다 (…라 하오, …하는구려). 하인은 아씨 앞에서 떨며 짧게 아뢴다.`,
+    `[${sv.name}이 말할 수 있는 것] ${sv[know.stage]}`,
+    `[${sv.name}이 끝내 말하지 않는 것] ${sv.secret} 이런 물음엔 고개를 숙이고 말을 흐리거나 떨기만 한다. 하인이 모르는 일은 모른다고 한다.`,
+    base ? `[${sv.name}이 전에 한 말] ${base}` : '',
+  ].filter(Boolean).join('\n') : base ? `[대본의 대답] ${base}` : '';
+  const user = `${situation}\n[아씨가 아는 것]\n${know.text}\n${answer ? `${answer}\n` : ''}[최근 대화]\n${recent || '(없음)'}\n[독자가 방금 한 말] ${said}`;
   const system = chat ? SYSTEM_CHAT : SYSTEM;
-  return tidy(process.env.ANTHROPIC_API_KEY ? await askClaude(system, user) : await askOpenAI(system, user), know.stage);
+  return tidy(process.env.ANTHROPIC_API_KEY ? await askClaude(system, user) : await askOpenAI(system, user), know.stage, sv?.ban);
 }
 
 async function askOpenAI(system, user, maxTokens = 400) {
@@ -240,4 +268,4 @@ function handleYeonhwaAI(req, res, url) {
   return true;
 }
 
-module.exports = { handleYeonhwaAI, tidy, knows, epiCheck };
+module.exports = { handleYeonhwaAI, tidy, knows, epiCheck, SERVANT };

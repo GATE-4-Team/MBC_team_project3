@@ -111,23 +111,24 @@ function send(text, o) {
   if (moved) { if (together) showPlace(); else hidePlace(); steps(); }
   if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'r3-hint' }, '*');   // '*': file:// 로 열면 origin 이 'null' 이라 주소를 지정하면 오류. 받는 쪽(story.js)이 origin 을 확인함   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
   refresh();
-  say(r.haze || r.chat ? aiLines(r.lines, text, r.chat, r.talk) : r.lines, () => { if (r.pick) { goPick = true; refresh(); } if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
+  say(r.haze || r.chat ? aiLines(r.lines, text, r.chat, r.talk, r.servant) : r.lines, () => { if (r.pick) { goPick = true; refresh(); } if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
 }
 // 흐림 중 대사·못 알아들은 말·마음/사연 물음(talk): 서버(Claude/OpenAI)가 만든 한 줄로 첫 줄을 바꿈. 키가 없거나 실패·지연되면 대본 대사 그대로
-async function aiLines(lines, said, chat, talk) {
+// servant: 이미 증언을 들은 하인에게 되물음 → 마지막 줄(그 하인의 증언)을 AI가 전하는 하인의 대답으로 바꿈. 앞줄("○○로 다녀오리다…")은 그대로
+async function aiLines(lines, said, chat, talk, servant) {
   const recent = [...$('log').querySelectorAll('.msg.me, .msg.ai:not(.typing):not(.pic)')].slice(-7, -1)   // 방금 한 말은 said 로 따로 감
     .map((d) => `${d.classList.contains('me') ? '독자' : '아씨'}: ${[...d.childNodes].map((n) => n.classList?.contains('nm') ? '▒' : n.textContent).join('')}`.slice(0, 160));   // 가린 이름은 서버(LLM)에도 안 보냄
   // 애기씨가 지금 아는 것: 서버가 장별로 정리함 (정답·결말은 서버도 넣지 않음)
   const now = { stage: S.stage, met: Object.keys(S.asked), items: Object.keys(S.items), lid: S.lid, t1: S.t1, t2: S.t2 };
   const body = chat
-    ? { kind: 'chat', place: S.at, said, recent, base: talk ? lines[0] : undefined, ...now }   // base: 대본의 대답. AI는 이 사실 안에서 제 말로 풀어 답함
+    ? { kind: 'chat', place: S.at, said, recent, base: talk ? lines[lines.length - 1] : undefined, servant, ...now }   // base: 대본의 대답. AI는 이 사실 안에서 제 말로 풀어 답함
     : { why: S.hazeWhy, place: S.at, said, recent, ...now };
   try {
     const r = await fetch('/ai/yeonhwa-haze', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body), signal: AbortSignal.timeout(6000) });
     const { line } = r.ok ? await r.json() : {};
     if (!line) return lines;
-    return chat ? (talk || S.miss % 3 ? [line] : [line, '막혔거든 "힌트"라고 하시오.']) : [line, ...lines.slice(1)];   // 대화: LLM은 말만, 길 안내는 대본 힌트가 맡음
+    return chat ? (talk ? [...lines.slice(0, -1), line] : S.miss % 3 ? [line] : [line, '막혔거든 "힌트"라고 하시오.']) : [line, ...lines.slice(1)];   // 대화: LLM은 말만, 길 안내는 대본 힌트가 맡음
   } catch { return lines; }
 }
 

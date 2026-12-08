@@ -119,7 +119,7 @@ const FALLBACK = (S) => reached(S, 'page') ? [
 ];
 
 function newState() {
-  return { stage: 'locked', at: 'byeol', asked: {}, hintLv: {}, hints: 0, miss: 0, items: {},
+  return { stage: 'locked', at: 'byeol', asked: {}, told: {}, hintLv: {}, hints: 0, miss: 0, items: {},
     lit: false, dSolved: false, fear: 0, fearAt: null, shrineOk: false, sarangOk: false, defended: false, lid: false, lidSeen: false, t1: false, t2: false, haze: 0, hazeN: 0, hazeWhy: null, ending: null };
 }
 
@@ -170,6 +170,7 @@ function describe(S) {
 function testimony(S, who) {
   S.asked[who] = true;
   const after = reached(S, 'truth');
+  (S.told ??= {})[who] = after ? 'truth' : 'open';   // 이 장에서 증언을 들었음 → 다음에 되물으면 AI가 하인의 대답을 전함 (reply 참고). 예전 저장본엔 told 가 없어 ??=
   return {
     dolsoe: after ? '돌쇠가 날 보고 "아씨…" 하고 부르려다 제 입을 막고, 무릎을 꿇은 채 떠는구려. 눈이 붉소. 어째서일까.'
       : '돌쇠가 엎드린 채 떨리는 목소리로 아뢰오. 해시에 순이가 보따리를 안고 부엌에서 나오는 걸 봤다 하오. 그 말을 했다가 매를 맞았다는구려. …"쇤네가 감히…" 하고는 끝내 고개를 들지 못하오.',
@@ -537,6 +538,12 @@ function reply(S, raw, o = {}) {
   if (wantLid && S.at === 'haeng' && S.stage === 'truth' && !S.lid) { out.push(...DOLSOE_LID); return { lines: out }; }
   if (wantLid && S.at === 'well' && !S.lid && !wantSearch) { S.lidSeen = true; out.push('돌 뚜껑이 꿈쩍도 않소. 장정 손이 필요하오.'); return { lines: out }; }
 
+  // 이 장에서 이미 증언을 들은 하인에게 되물음 → 대본은 그 증언을 다시 말하고, main.js 가 AI로 하인의 대답을 전함 (2·3장만, 처음 듣는 증언과 3장 첫 반응은 늘 대본)
+  const sv = WITNESS[S.at];
+  if (wantAsk && !wantSearch && sv && (S.stage === 'open' || S.stage === 'truth') && S.told?.[sv] === (S.stage === 'truth' ? 'truth' : 'open')) {
+    if (out[out.length - 1] === `나 지금 ${PLACES[S.at].name}에 있소.`) out.pop();   // 이미 그 하인 앞이면 "나 지금 ○○에 있소" 없이 바로 대답
+    out.push(describe(S)); return { lines: out, chat: true, talk: true, servant: sv };
+  }
   if (wantSearch) { const r = search(S); out.push(...r.line.split('\n')); gave = r.give; }
   else if (wantAsk && (S.at === 'sarang' || /아버|진사/.test(t))) out.push('아버님께 감히 여쭐 수 없소. 병풍 너머에서 마른기침 소리만 나오.');
   else if (wantAsk && !WITNESS[S.at]) out.push('여기엔 물어볼 사람이 없소. 행랑채, 부엌, 대문간에 사람이 있소.');

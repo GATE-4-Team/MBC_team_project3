@@ -33,6 +33,14 @@ assert.doesNotMatch(k1.text, /거짓/);   // 2장엔 누가 거짓말했는지 �
 assert.match(knows({ stage: 'truth' }).text, /거짓/);
 [k0, k1, k4, knows({ stage: 'page', t1: true, t2: true })].forEach((k) => assert.doesNotMatch(k.text, /영모|연화|돌쇠를 만나|죽/));
 
+// 하인 되묻기: 하인마다 끝내 말하지 않는 것을 대답에서 거름
+const { SERVANT } = require('./yeonhwa-ai');
+assert.strictEqual(tidy('돌쇠가 아씨를 기다렸다 하오.', 'truth', SERVANT.dolsoe.ban), null);
+assert.strictEqual(tidy('어멈이 그 밤 사랑채에 갔다 하오.', 'open', SERVANT.eommeom.ban), null);
+assert.strictEqual(tidy('박 서방이 우물 속엔 무엇이 있는지 모른다 하오.', 'truth', SERVANT.park.ban), null);
+assert.strictEqual(tidy('돌쇠가 순이는 착한 아이였다 하오.', 'open', SERVANT.dolsoe.ban), '돌쇠가 순이는 착한 아이였다 하오.');
+Object.values(SERVANT).forEach((s) => [s.open, s.truth].forEach((t) => assert.doesNotMatch(t, /연화|죽었|돌쇠를 연모|만나러/)));   // 하인 표에도 정답 없음
+
 // 후일담 AI 대답 확인: 모양·말투·설정이 어긋나면 null (→ 대본)
 const { epiCheck } = require('./yeonhwa-ai');
 const E = (lines, choices) => JSON.stringify({ lines: lines.map(([who, text]) => ({ who, text })), choices });
