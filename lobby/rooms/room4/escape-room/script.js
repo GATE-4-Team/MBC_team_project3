@@ -2214,4 +2214,4 @@ setInterval(() => {
       appendTypewriterMessage('서진우 (귓속말)', pair.r);
     }
   }, 1600);
-}, 28000);
+}, 28000);s
