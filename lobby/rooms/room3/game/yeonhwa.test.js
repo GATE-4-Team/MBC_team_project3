@@ -10,7 +10,7 @@ const say = (t) => Y.reply(S, t);
 assert.strictEqual(Y.phase(S), 'locked-note');
 assert.match(txt(say('우물로 가 줘')), /발이 떨어지지/); assert.strictEqual(S.at, 'byeol');
 assert.match(txt(say('사랑채로 가 줘')), /갈 까닭이 없소/); assert.strictEqual(S.at, 'byeol');
-assert.match(txt(say('다른 곳으로 가 줘')), /어디로 가리까/);
+{ const r = say('다른 곳으로 가 줘'); assert.match(txt(r), /어디로 가리까/); assert.ok(r.pick); }   // 갈 곳 단추를 띄움
 S.items.note = 1; assert.strictEqual(Y.phase(S), 'locked-lit');   // 창에서 쪽지를 주움 (main.js)
 const lit = Y.onEvent(S, 'lit').join(' '); assert.match(lit, /▒당/); assert.doesNotMatch(lit, /사당/);   // 쪽지만으론 어디인지 모름 assert.strictEqual(Y.phase(S), 'locked-lock');
 assert.match(txt(say('사당에 가서 현판 읽어 줘')), /발길이 내키지/); assert.strictEqual(S.at, 'byeol');   // 1장 방해: 사당은 처음엔 머뭇거림
@@ -48,7 +48,7 @@ Y.onEvent(S, 'matchOk'); assert.ok(S.items.rope); assert.strictEqual(Y.phase(S),
 
 // 4. 우물: 뚜껑은 박 서방 → (흐림) → 줄로 찢긴 장
 assert.match(txt(say('우물가로 가서 찾아 줘')), /돌 뚜껑/); assert.strictEqual(S.stage, 'truth');
-say('대문간 박 서방한테 우물 뚜껑 열어 달라고 해'); assert.ok(S.lid); assert.strictEqual(S.haze, 2);
+say('대문간 박 서방한테 우물 뚜껑 열어 달라고 해'); assert.ok(S.lid); assert.strictEqual(S.haze, 2); assert.strictEqual(S.at, 'well');   // 박 서방을 따라 우물가로
 assert.strictEqual(S.hazeWhy, 'well');
 const hz = say('우물가로 가 줘'); assert.doesNotMatch(txt(hz), /다녀오리다/); assert.ok(hz.haze);   // 흐림: 엉뚱한 대답 (main.js 가 LLM 대사로 바꿈)
 assert.match(txt(say('아씨, 괜찮소?')), /정신이 아득/); assert.strictEqual(S.haze, 0);
@@ -91,8 +91,9 @@ N.stage = 'page2'; assert.match(txt(Y.reply(N, '넌 누구야?')), /\{연화\}/)
 const P = Y.newState(); P.items.note = 1; P.shrineOk = true; Y.onEvent(P, 'lit');
 assert.match(txt(Y.reply(P, '사당으로 가 줘')), /영모당/); assert.ok(!Y.viewable(P));
 assert.match(Y.onEvent(P, 'unlock').join(' '), /따라 나설/); assert.ok(Y.viewable(P));   // 문이 열리면 함께 나섬
-Y.reply(P, '부엌으로 가 줘'); assert.ok(!P.asked.eommeom);   // 함께 온 곳은 도착만 알림 (증언은 어멈을 짚거나 물어봐야)
-assert.doesNotMatch(txt(Y.reply(P, '사당으로 가 줘')), /영모당/); assert.match(txt(Y.reply(P, '현판 읽어 줘')), /영모당/);
+Y.reply(P, '부엌으로 가 줘', { map: true }); assert.ok(!P.asked.eommeom);   // 지도로 함께 온 곳은 도착만 알림 (증언은 어멈을 짚거나 물어봐야)
+{ const C = Y.newState(); C.stage = 'open'; Y.reply(C, '부엌으로 가 줘'); assert.ok(C.asked.eommeom); }   // 채팅으로 보내면 혼자 가서 본 것·들은 것을 바로 말함 (나는 별채에 남음)
+assert.doesNotMatch(txt(Y.reply(P, '사당으로 가 줘', { map: true })), /영모당/); assert.match(txt(Y.reply(P, '현판 읽어 줘')), /영모당/);
 assert.match(Y.inspect(P, 'board').lines.join(' '), /영모당/);
 assert.ok(!Y.inspect(P, 'inner').give && !Y.reply(P, '찾아 줘').give);   // 2장 진실 전엔 족보를 안 줌
 P.stage = 'truth';
@@ -113,11 +114,18 @@ Object.entries(Y.MAP_SPOTS).forEach(([k, at]) => {
   Y.reply(M, Y.goLine(k)); assert.strictEqual(M.at, k, 'map ' + k);
 });
 { const M = Y.newState(); M.stage = 'open'; Y.reply(M, Y.goLine('well')); assert.strictEqual(M.at, 'byeol'); }   // 2장엔 우물가에 안 감
+// 자물쇠를 연 뒤: 채팅은 "다녀오리다", 지도로 짚으면 함께 가는 말 (받침에 따라 은/는)
+{ const M = Y.newState(); M.stage = 'open'; assert.match(txt(Y.reply(M, Y.goLine('kitchen'))), /부엌으로 다녀오리다/);
+  assert.match(txt(Y.reply(M, Y.goLine('haeng'), { map: true })), /행랑채는 이쪽이오/); assert.doesNotMatch(txt(Y.reply(M, Y.goLine('wall'), { map: true })), /다녀오리다/);
+  assert.match(txt(Y.reply(M, Y.goLine('byeol'), { map: true })), /별당으로 돌아가십시다/); assert.strictEqual(M.at, 'byeol'); }
 // 우물 뚜껑을 본 뒤 박 서방을 짚으면 열어 달라 청함
 const Q = Y.newState(); Object.assign(Q, { stage: 'truth', at: 'gate' });
 assert.doesNotMatch(Y.inspect(Q, 'park').lines.join(' '), /뚜껑/);
 Q.at = 'well'; Y.inspect(Q, 'well'); assert.ok(Q.lidSeen);
-Q.at = 'gate'; assert.match(Y.inspect(Q, 'park').lines.join(' '), /뚜껑/); assert.ok(Q.lid); assert.ok(Q.haze > 0);
+// 돌쇠는 뚜껑을 못 밈: 떨며 사과만, 뚜껑은 닫힌 채 (짚기·채팅 둘 다)
+Q.at = 'haeng'; assert.match(Y.inspect(Q, 'dolsoe').lines.join(' '), /죄송해요.*박 서방/); assert.ok(!Q.lid);
+assert.match(txt(Y.reply(Q, '돌쇠한테 뚜껑 밀어 달라고 해')), /죄송해요/); assert.ok(!Q.lid); assert.strictEqual(Q.at, 'haeng');
+Q.at = 'gate'; assert.match(Y.inspect(Q, 'park').lines.join(' '), /뚜껑/); assert.ok(Q.lid); assert.ok(Q.haze > 0); assert.strictEqual(Q.at, 'well');
 
 // 무서워할 때 달래는 말 + 다른 장소 → 그 장소로 감
 const F = Y.newState(); Y.reply(F, '사당으로 가 줘'); Y.reply(F, '괜찮아, 부엌으로 가자'); assert.strictEqual(F.at, 'kitchen'); assert.strictEqual(F.fear, 0);

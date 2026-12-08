@@ -175,4 +175,4 @@ function handleAuth(req, res, url) {
   return false;
 }
 
-module.exports = { handleAuth };
+module.exports = { handleAuth, getSession };   // getSession: saves.js 가 로그인 계정 확인에 씀

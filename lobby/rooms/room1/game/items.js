@@ -63,7 +63,7 @@ window.ROOM1_ITEMS = {
     icon: '🧩',
     image: 'images/items/shredded_memo.png',
     category: 'tool',
-    desc: '쓰레기통 조각을 맞춰 복원한 메모. "응답 지연(Ping)이 50ms 미만인 고속 중계 노드만 통과시킬 것."'
+    desc: '쓰레기통 조각을 맞춰 복원한 메모. 고속 중계 노드의 응답 지연(Ping) 허용 기준이 적혀 있다.'
   },
   research_note: {
     id: 'research_note',
@@ -95,7 +95,7 @@ window.ROOM1_ITEMS = {
     icon: '☕',
     image: 'images/items/mug.png',
     category: 'tool',
-    desc: '바닥에 [단말기 타임존: UTC-3 (+3시간 보정)] 이라고 각인된 머그컵.'
+    desc: '바닥에 단말기 기준 타임존(UTC-3) 보정 규격이 레이저 각인된 머그컵.'
   },
   glasses: {
     id: 'glasses',
@@ -135,7 +135,7 @@ window.ROOM1_ITEMS = {
     icon: '📑',
     image: 'images/items/contract_copy.png',
     category: 'tool',
-    desc: '정식 계약된 중계 리전은 KR-SEOUL 및 JP-TOKYO 뿐이며 PROXY-ANON 은 위조 패킷임을 명시한 계약서.'
+    desc: '정식 계약이 체결된 허용 리전 대역과 차단해야 할 위조 우회 패킷 규정이 명시된 계약서.'
   },
   freq_memo: {
     id: 'freq_memo',
@@ -143,7 +143,7 @@ window.ROOM1_ITEMS = {
     icon: '📻',
     image: 'images/items/freq_memo.png',
     category: 'tool',
-    desc: '도수 안경으로 판독한 무전 복조 수치 메모: [복조 배속: 1.5x / 수신 주파수: 104.7 MHz].'
+    desc: '도수 안경으로 판독한 변조 무전 복조 배속 및 수신 주파수 대역이 기록된 메모.'
   },
   cipher_table: {
     id: 'cipher_table',
@@ -151,7 +151,7 @@ window.ROOM1_ITEMS = {
     icon: '📊',
     image: 'images/items/cipher_table.png',
     category: 'tool',
-    desc: '유효 서명 접두사는 SIG-0x9A 또는 SIG-0x4F 뿐이며 SIG-0x00 은 만료된 더미 키임을 기록한 검증표.'
+    desc: '정상 노드 인증에 사용되는 유효 서명 접두사와 만료된 더미 키 구분 기준이 적힌 검증표.'
   },
   cassette_tape: {
     id: 'cassette_tape',
@@ -159,7 +159,7 @@ window.ROOM1_ITEMS = {
     icon: '📼',
     image: 'images/items/cassette_tape.png',
     category: 'tool',
-    desc: '복조된 감청 테이프. 2F 동쪽 공구함 다이얼 번호가 [14 - 28 - 09] 로 변경되었다는 음성이 담겨 있다.'
+    desc: '복조된 감청 테이프. 2F 동쪽 공구함 로터리 다이얼의 변경된 3단 번호 음성이 녹음되어 있다.'
   },
   damaged_badge: {
     id: 'damaged_badge',
@@ -167,7 +167,7 @@ window.ROOM1_ITEMS = {
     icon: '🪪',
     image: 'images/items/damaged_badge.png',
     category: 'tool',
-    desc: '모서리 4곳 마모 순서 [1:좌하(BL) → 2:우상(TR) → 3:좌상(TL) → 4:우하(BR)] 가 표시된 출입증.'
+    desc: '모서리 4곳의 마모 흔적(좌하 → 우상 → 좌상 → 우하)이 선명하게 남아 있는 출입증.'
   },
   spanner: {
     id: 'spanner',
@@ -225,7 +225,7 @@ window.ROOM1_ITEMS = {
     icon: '📋',
     image: 'images/items/patch_sheet.png',
     category: 'evidence',
-    desc: '[김재윤 무죄 증거 ②] 사건 시각(05:29) B1 폐쇄망 콘솔 직접 입력 0건 기록 + 탈출 차단기 배열 [ON - OFF - ON - ON] 명세서.'
+    desc: '[김재윤 무죄 증거 ②] 사건 시각(05:29) B1 폐쇄망 콘솔 직접 입력 0건 기록과 남쪽 탈출구 차단기 스위치 배열이 적힌 명세서.'
   },
   film_reel: {
     id: 'film_reel',

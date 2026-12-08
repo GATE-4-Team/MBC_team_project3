@@ -86,10 +86,11 @@
 <section id="scr-game" class="screen">
   <div class="ghud">
     <div class="title" id="gTitle"></div>
-    <button class="gbtn" id="hintBtn">💡 힌트 <span id="hintCnt">0</span></button>
+    <button class="gbtn" id="hintBtn">힌트 <span id="hintCnt">0</span></button>
     <div class="timer" id="timer">10:00</div>
-    <button class="gbtn" id="cheatBtn" title="와이어프레임 테스트용">⚡ 테스트: 바로 클리어</button>
+    <button class="gbtn" id="saveBtn" title="회원 계정에 지금까지 한 것을 저장">중간 저장</button>
     <button class="gbtn" id="giveupBtn">포기</button>
+    <button class="gbtn" id="homeBtn" aria-label="로비로 나가기">로비</button>
   </div>
   <div class="stage" id="stage"></div>
 </section>
@@ -122,15 +123,19 @@
 <div id="fx"><div id="fxLayer"></div><canvas id="fxc"></canvas></div>
 <div id="modal" class="hidden"></div>
 
-<!-- 💬 실시간 채팅 (로비 / 방별) -->
+<!-- 실시간 채팅 (전체 = 로비 채널, 방 안에서는 [전체]/[방] 탭) -->
 <div id="chat" class="hidden">
   <div class="ch-head" id="chHead">
-    <span class="ch-title" id="chTitle">💬 로비 채팅</span>
+    <span class="ch-title" id="chTitle">채팅</span>
     <span class="ch-online" id="chOnline" title=""><span class="dot" id="chDot"></span>연결 중…</span>
     <span class="badge hidden" id="chBadge">0</span>
-    <button class="ch-tog" id="chTog" aria-label="채팅 접기/펼치기">▾</button>
+    <button class="ch-tog" id="chTog" aria-label="채팅 접기/펼치기">▲</button>
   </div>
   <div class="ch-body" id="chBody"></div>
+  <div class="ch-tabs hidden" id="chTabs" role="tablist">
+    <button type="button" role="tab" data-ch="lobby">전체</button>
+    <button type="button" role="tab" id="chTabRoom"></button>
+  </div>
   <form class="ch-form" id="chForm" autocomplete="off">
     <input type="text" id="chInput" maxlength="200" placeholder="메시지를 입력하세요 (Enter)" aria-label="채팅 메시지" />
     <button type="submit">전송</button>
@@ -156,6 +161,7 @@
 <script src="rooms/room2/story.js"></script>
 <script src="rooms/room2/enter.js"></script>
 <script src="rooms/room3/config.js"></script>
+<script src="rooms/room3/epilogue.js"></script>
 <script src="rooms/room3/story.js"></script>
 <script src="rooms/room3/enter.js"></script>
 <script src="rooms/room4/config.js"></script>
