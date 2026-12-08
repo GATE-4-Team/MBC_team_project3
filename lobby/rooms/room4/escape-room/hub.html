@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1910: 붉은 심판의 회랑 - 통합 허브</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top, #1f0a0d 0%, #050507 100%);
+      color: #e4e4e7;
+      font-family: 'Malgun Gothic', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    /* 헤더 & 진행률 바 */
+    .hub-header {
+      text-align: center;
+      max-width: 800px;
+      width: 100%;
+      margin-bottom: 36px;
+    }
+    .hub-header h1 {
+      font-size: 32px;
+      color: #ef4444;
+      text-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+    }
+    .hub-header p {
+      color: #a1a1aa;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .progress-wrap {
+      margin-top: 20px;
+      background: #18181b;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 14px 20px;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: bold;
+      color: #fca5a5;
+      margin-bottom: 8px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #09090b;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7f1d1d, #ef4444);
+      transition: width 0.5s ease;
+    }
+
+    /* 4개 방 카드 그리드 */
+    .room-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      max-width: 1120px;
+      width: 100%;
+    }
+    .room-card {
+      background: rgba(18, 14, 18, 0.92);
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+    .room-card.unlocked {
+      border-color: #991b1b;
+      box-shadow: 0 0 20px rgba(153, 27, 27, 0.2);
+    }
+    .room-card.unlocked:hover {
+      transform: translateY(-4px);
+      border-color: #ef4444;
+      box-shadow: 0 8px 28px rgba(220, 38, 38, 0.35);
+    }
+    .room-card.cleared {
+      border-color: #dc2626;
+      background: rgba(35, 10, 14, 0.92);
+    }
+    .room-card.locked {
+      opacity: 0.55;
+      filter: grayscale(80%);
+    }
+
+    .room-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+    .badge-unlocked { background: rgba(153, 27, 27, 0.4); color: #fca5a5; border: 1px solid #dc2626; }
+    .badge-cleared { background: rgba(127, 29, 29, 0.7); color: #fde047; border: 1px solid #fbbf24; }
+    .badge-locked { background: #27272a; color: #a1a1aa; border: 1px solid #52525b; }
+
+    .room-card h3 {
+      font-size: 19px;
+      margin-bottom: 8px;
+      color: #f4f4f5;
+    }
+    .room-subtitle {
+      font-size: 12px;
+      color: #fca5a5;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    .room-card p {
+      font-size: 13px;
+      color: #a1a1aa;
+      line-height: 1.55;
+      margin-bottom: 20px;
+    }
+
+    button {
+      width: 100%;
+      padding: 11px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 1px solid #52525b;
+      background: #27272a;
+      color: #fff;
+      transition: all 0.2s;
+    }
+    button.btn-enter {
+      background: #7f1d1d;
+      border-color: #dc2626;
+    }
+    button.btn-enter:hover {
+      background: #991b1b;
+    }
+    button.btn-reenter {
+      background: #450a0a;
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    /* 하단 컨트롤 바 */
+    .hub-footer {
+      margin-top: 32px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-final {
+      width: auto;
+      padding: 12px 28px;
+      background: linear-gradient(90deg, #450a0a, #991b1b);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      box-shadow: 0 0 20px rgba(220, 38, 38, 0.45);
+    }
+    .btn-reset {
+      width: auto;
+      padding: 12px 20px;
+      font-size: 13px;
+    }
+
+    /* 게임 실행용 전체화면 Iframe 모달 */
+    .game-frame-modal {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+    .game-frame-modal.hidden { display: none; }
+    .frame-topbar {
+      height: 44px;
+      background: #120d10;
+      border-bottom: 1px solid #7f1d1d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 20px;
+      font-size: 13px;
+      color: #fca5a5;
+    }
+    .frame-topbar button {
+      width: auto;
+      padding: 5px 14px;
+      font-size: 12px;
+      background: #27272a;
+    }
+    iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+    }
+
+    /* 최종 비극 엔딩 모달 */
+    .ending-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 0, 0, 0.95);
+      z-index: 200;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .ending-modal.hidden { display: none; }
+    .ending-card {
+      background: #12090b;
+      border: 1px solid #dc2626;
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 540px;
+      width: 100%;
+      line-height: 1.75;
+      box-shadow: 0 0 50px rgba(220, 38, 38, 0.6);
+    }
+    .ending-card h2 {
+      color: #ef4444;
+      margin-bottom: 16px;
+      text-align: center;
+      font-size: 22px;
+    }
+    .ending-card p {
+      font-size: 14px;
+      color: #e4e4e7;
+      white-space: pre-line;
+      margin-bottom: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hub-header">
+    <h1>🩸 1910 : 붉은 심판의 회랑</h1>
+    <p>네 개의 격리 구역에 갇힌 공범들.<br>모든 봉인을 열고 이 저주받은 회랑에서 탈출하십시오.</p>
+
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span>⛓️ 해제된 봉인</span>
+        <span id="progress-text">0 / 4 구역 탈출</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+  </header>
+
+  <main id="room-grid" class="room-grid"></main>
+
+  <footer class="hub-footer">
+    <button id="final-ending-btn" class="btn-final" style="display:none;" onclick="openFinalEnding()">
+      💀 모든 문이 열렸다 — 최후의 결말 보기
+    </button>
+    <button class="btn-reset" onclick="resetProgress()">🔄 전체 진행 기록 초기화</button>
+  </footer>
+
+  <!-- 각 방 게임이 실행되는 전체화면 창 -->
+  <div id="game-frame-modal" class="game-frame-modal hidden">
+    <div class="frame-topbar">
+      <span id="current-room-title">구역 탐색 중...</span>
+      <button onclick="closeRoom()">🚪 회랑(허브)으로 돌아가기</button>
+    </div>
+    <iframe id="game-iframe" src=""></iframe>
+  </div>
+
+  <!-- 4개 방 모두 탈출 시 열리는 통합 비극 엔딩 모달 -->
+  <div id="final-ending-modal" class="ending-modal hidden">
+    <div class="ending-card">
+      <h2>💀 [최종 비극 엔딩] 네 개의 족쇄가 풀린 밤</h2>
+      <p>당신은 네 개의 밀실을 모두 돌파하고 마침내 회랑의 마지막 철문을 열어젖혔다.
+
+하지만 문 너머에 기다리고 있던 것은 해방의 빛이 아니었다.
+네 개의 자물쇠는 당신을 가두기 위한 것이 아니라, 1910년의 원혼들과 굶주린 심연을 봉인하던 마지막 족쇄였다.
+
+어둠 속에서 최효선과 세 명의 심판자가 피 묻은 미소를 지으며 걸어 나온다.
+"고마워요. 당신 손으로 직접 우리를 풀어주었군요. 이제 이 세상 전체가 우리의 수술대가 될 거예요."
+
+닫히는 철문 소리와 함께, 붉은 비명이 밤하늘을 집어삼켰다.</p>
+      <button class="btn-enter" onclick="document.getElementById('final-ending-modal').classList.add('hidden')">닫기</button>
+    </div>
+  </div>
+
+  <script>
+    // 팀원별 폴더 구조에 맞춰 경로 설정 (나중에 room2/index.html 등으로 변경 가능)
+    const ROOMS = [
+      {
+        id: 1,
+        title: '제1구역 : 경성 제2병원',
+        subtitle: '간호사 최효선 — 추리 & 혈투',
+        desc: '어둡고 축축한 격리 병실. 광기 어린 간호사의 심문을 견디고 숨겨진 진실의 번호를 찾아 탈출하라.',
+        file: 'index.html'
+      },
+      {
+        id: 2,
+        title: '제2구역 : 총독부 지하 문서고',
+        subtitle: '팀원 2 작업 구역',
+        desc: '불타버린 밀약서의 잿더미 속에서 조작된 장부를 복원하고 두 번째 봉인을 해제하라.',
+        file: 'room2/index.html'
+      },
+      {
+        id: 3,
+        title: '제3구역 : 종로 전당포 비밀 금고',
+        subtitle: '팀원 3 작업 구역',
+        desc: '피 묻은 금괴와 회계장부가 숨겨진 비밀 금고. 탐욕의 저울을 맞추고 세 번째 문을 열어라.',
+        file: 'room3/index.html'
+      },
+      {
+        id: 4,
+        title: '제4구역 : 경성역 귀빈 대합실',
+        subtitle: '팀원 4 작업 구역',
+        desc: '마지막 열차가 떠나기 직전, 네 번째 공범의 비밀을 파헤치고 최후의 문을 열어젖혀라.',
+        file: 'room4/index.html'
+      }
+    ];
+
+    const STORAGE_KEY = 'kyungsung_escape_cleared_rooms';
+    const savedRaw = localStorage.getItem(STORAGE_KEY);
+    const savedList = savedRaw ? JSON.parse(savedRaw) : new Array();
+    let clearedRooms = new Set(savedList);
+
+    // 1~4번 방에서 탈출 성공 시 보내는 신호 수신
+    window.addEventListener('message', function(event) {
+      if (event.data && event.data.type === 'escape-clear') {
+        const roomId = Number(event.data.roomId);
+        if (roomId && !clearedRooms.has(roomId)) {
+          clearedRooms.add(roomId);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(clearedRooms)));
+          renderHub();
+        }
+      }
+    });
+
+    function renderHub() {
+      const grid = document.getElementById('room-grid');
+      grid.innerHTML = '';
+
+      ROOMS.forEach(function(room) {
+        const isCleared = clearedRooms.has(room.id);
+        // 1번 방은 기본 오픈, 이후 방은 이전 방 탈출 시 오픈
+        const isUnlocked = room.id === 1 || clearedRooms.has(room.id - 1) || isCleared;
+
+        const card = document.createElement('div');
+        card.className = 'room-card ' + (isCleared ? 'cleared' : isUnlocked ? 'unlocked' : 'locked');
+
+        const badgeClass = isCleared ? 'badge-cleared' : isUnlocked ? 'badge-unlocked' : 'badge-locked';
+        const badgeText = isCleared ? '🩸 봉인 해제됨' : isUnlocked ? '🚪 입장 가능' : '🔒 잠겨 있음';
+        const btnClass = isCleared ? 'btn-reenter' : isUnlocked ? 'btn-enter' : '';
+const btnText = isCleared ? '다시 들어가기' : isUnlocked ? '구역 입장하기' : '이전 구역 탈출 필요';
+const topDiv = document.createElement('div');
+const badgeSpan = document.createElement('span');
+badgeSpan.className = 'room-badge ' + badgeClass;
+badgeSpan.innerText = badgeText;
+const titleH3 = document.createElement('h3');
+titleH3.innerText = room.title;
+const subDiv = document.createElement('div');
+subDiv.className = 'room-subtitle';
+subDiv.innerText = room.subtitle;
+const descP = document.createElement('p');
+descP.innerText = room.desc;
+topDiv.appendChild(badgeSpan);
+topDiv.appendChild(titleH3);
+topDiv.appendChild(subDiv);
+topDiv.appendChild(descP);
+const enterBtn = document.createElement('button');
+enterBtn.className = btnClass;
+enterBtn.innerText = btnText;
+enterBtn.disabled = !isUnlocked;
+enterBtn.onclick = function() {
+enterRoom(room.id);
+};
+card.appendChild(topDiv);
+card.appendChild(enterBtn);
+grid.appendChild(card);
+});
+const count = clearedRooms.size;
+document.getElementById('progress-text').innerText = count + ' / 4 구역 탈출';
+document.getElementById('progress-fill').style.width = ((count / 4) * 100) + '%';
+const finalBtn = document.getElementById('final-ending-btn');
+finalBtn.style.display = count >= 4 ? 'inline-block' : 'none';
+}
+function enterRoom(roomId) {
+const room = ROOMS.find(function(r) { return r.id === roomId; });
+if (!room) return;
+document.getElementById('current-room-title').innerText = room.title + ' — ' + room.subtitle;
+document.getElementById('game-iframe').src = room.file;
+document.getElementById('game-frame-modal').classList.remove('hidden');
+}
+function closeRoom() {
+document.getElementById('game-iframe').src = '';
+document.getElementById('game-frame-modal').classList.add('hidden');
+renderHub();
+// 4개 방을 모두 탈출하고 허브로 돌아오면 자동으로 최종 비극 엔딩 출력
+if (clearedRooms.size >= 4) {
+openFinalEnding();
+}
+}
+function openFinalEnding() {
+document.getElementById('final-ending-modal').classList.remove('hidden');
+}
+function resetProgress() {
+if (confirm('모든 구역의 진행 기록을 초기화하시겠습니까?')) {
+clearedRooms.clear();
+localStorage.removeItem(STORAGE_KEY);
+renderHub();
+}
+}
+renderHub();
+
