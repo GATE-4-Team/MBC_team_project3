@@ -519,6 +519,7 @@ function closeBook() {
   setTimeout(() => {
     if (window.parent === window) return;
     window.parent.postMessage({ type: 'r3-ending', ending: S.ending }, '*');   // 로비의 3번 방 story.js 가 결말 영상을 고름
+    window.parent.postMessage({ type: 'room-ending', id: S.ending }, '*');     // 로비 [?] 안내 창의 결말 공개 (normal/true)
     window.parent.postMessage({ type: 'escape-clear' }, '*');
   }, 2000);
 }

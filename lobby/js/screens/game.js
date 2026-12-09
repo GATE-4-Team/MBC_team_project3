@@ -128,6 +128,7 @@ $('giveupBtn').onclick = () => {
 async function failRoom(why = 'time') {
   if (!G || G.done || busy) return;
   G.done = true; clearInterval(G.tick); endRun(); busy = true; SFX.boom();
+  saveEnding(G.i, 'fail');   // 포기·시간 초과 (3번 방 실패 결말)
   chatEvent('fail', G.i);
   fxOpen();
   if (settings.anim !== 'short') await playFilm(ROOMS[G.i].story.fail, { keep: !!ROOMS[G.i].failEnd });   // 자기 끝 화면이 있는 방은 마지막 장면을 남겨 둠
@@ -136,6 +137,12 @@ async function failRoom(why = 'time') {
   if (choice === 'retry') enterRoom(G.i); else { renderCards(); show('scr-select'); }
 }
 // 팀원 게임(iframe)에서 클리어 신호를 보내면 탈출 처리
-addEventListener('message', (e) => { if (e.data && e.data.type === 'escape-clear' && G && !G.done) clearRoom(); });
+// 어떤 결말을 봤는지도 기록 ([?] 안내 창의 결말 공개용): room-ending 의 id, 1번 방은 escape-fail 의 reason, 탈출은 'clear'
+addEventListener('message', (e) => {
+  const d = e.data; if (!d || !G) return;
+  if (d.type === 'escape-clear') { saveEnding(G.i, 'clear'); if (!G.done) clearRoom(); }
+  else if (d.type === 'room-ending') saveEnding(G.i, d.id);
+  else if (d.type === 'escape-fail') saveEnding(G.i, d.reason);
+});
 // 임시 테스트용 [테스트 클리어] (index.html): 방 클리어 메시지를 받은 것과 똑같이 처리. 나중에 단추와 함께 지울 것
 $('testClearBtn').onclick = () => { if (G && !G.done) clearRoom(); };

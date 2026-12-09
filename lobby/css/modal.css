@@ -11,7 +11,7 @@
 #modal .x { position: absolute; z-index: 1; top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.3);
   color: var(--mute); transition: color .2s, border-color .2s, transform .3s var(--ease); }
 #modal .x:hover { color: var(--gold-2); border-color: var(--gold); transform: rotate(90deg); }
-#modal h3 { margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line-2); font-family: "Noto Serif KR", Georgia, serif;
+#modal h3 { margin: 0 0 18px; padding: 0 40px 14px 0;   /* 오른쪽 40px: 긴 제목이 닫기(✕) 단추에 가리지 않게 */ border-bottom: 1px solid var(--line-2); font-family: "Noto Serif KR", Georgia, serif;
   font-size: 24px; font-weight: 700; letter-spacing: .04em; color: var(--gold-2); }
 /* 방 안내 창 (select.js openInfo) */
 .rinfo .story { margin: 0 0 6px; line-height: 1.75; color: #e7dcc4; word-break: keep-all; }
@@ -20,4 +20,11 @@
 .rinfo .ends { padding: 0; list-style: none; }
 .rinfo .ends li { padding: 9px 12px; border-left: 3px solid var(--c); border-radius: 4px; background: rgba(255,255,255,.04); }
 .rinfo .ends b { display: block; margin-bottom: 2px; color: #f4ead2; }
+.rinfo h4 small { font-size: 12px; font-weight: 400; color: var(--mute); }
+/* 안 본 결말: 흐린 빈 줄 두 개 위에 ??? */
+.rinfo .ends li.unseen { position: relative; display: grid; gap: 7px; padding: 12px; border-left-color: var(--line); }
+.rinfo .ends li.unseen i { display: block; height: 11px; border-radius: 6px; background: rgba(244,234,210,.28); filter: blur(4px); }
+.rinfo .ends li.unseen i:first-child { width: 38%; } .rinfo .ends li.unseen i:nth-child(2) { width: 82%; }
+.rinfo .ends li.unseen em { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px/1 "Noto Serif KR", Georgia, serif;
+  font-style: normal; letter-spacing: .3em; color: #d8cbb0; text-shadow: 0 0 10px rgba(0,0,0,.9); }
 .rinfo .meta { margin: 18px 0 0; font-size: 13px; color: var(--mute); }
