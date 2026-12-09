@@ -10,7 +10,7 @@
  *   server/chat.js        실시간 채팅 (SSE + POST)
  *   server/saves.js       방 중간 저장 (로그인 계정, MySQL game_saves)
  *   server/static.js      lobby/ 화면 파일 제공
- *   server/yeonhwa-ai.js  3번 방 연화 '흐림' 대사 (OpenAI, 환경 변수 OPENAI_API_KEY)
+ *   server/yeonhwa-ai.js  3번 방 연화 '흐림' 대사 (ANTHROPIC_API_KEY 면 Claude, 아니면 OPENAI_API_KEY 로 OpenAI)
  *   server/http-utils.js  공통 도우미
  */
 const http = require('http');
@@ -20,7 +20,8 @@ const { handleAuth } = require('./server/auth');
 const { handleChat } = require('./server/chat');
 const { handleSaves } = require('./server/saves');
 const { serveStatic } = require('./server/static');
-const { handleYeonhwaAI } = require('./server/yeonhwa-ai');   // 3번 방 연화 '흐림' 대사 (OPENAI_API_KEY 있을 때만)
+const { handleYeonhwaAI } = require('./server/yeonhwa-ai');   // 3번 방 연화 '흐림' 대사 (ANTHROPIC_API_KEY 나 OPENAI_API_KEY 있을 때만)
+const { handleZeroAI } = require('./server/zero-ai');         // 1번 방 AI ZERO
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -28,6 +29,7 @@ const server = http.createServer((req, res) => {
   if (handleChat(req, res, url)) return;
   if (handleSaves(req, res, url)) return;
   if (handleYeonhwaAI(req, res, url)) return;
+  if (handleZeroAI(req, res, url)) return;
   serveStatic(url, res);
 });
 

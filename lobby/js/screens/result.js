@@ -23,7 +23,7 @@ async function clearRoom() {
     const dl = add(`<div class="door l"></div>`), dr = add(`<div class="door r"></div>`);
     const bars = add(`<div class="bars go">${'<div class="bar"></div>'.repeat(11)}</div>`);
     bars.querySelectorAll('.bar').forEach((b, i) => b.style.transitionDelay = `${(10 - i) * 0.03}s`);
-    add(`<div class="caption" style="z-index:25">🔓 잠금 해제!</div>`);
+    add(`<div class="caption" style="z-index:25">잠금 해제</div>`);
     SFX.unlock(); await wait(500);
     bars.classList.remove('go'); bars.classList.add('lift'); SFX.clang();
     await wait(900);
@@ -34,7 +34,7 @@ async function clearRoom() {
     const t = add(`<div class="escaped"><h2 class="serif">ESCAPED!</h2><p>${esc(ROOMS[G.i].title)} 탈출 성공 · ${fmt(time)}</p></div>`);
     await raf2(); t.classList.add('go'); FX.start(null); FX.burst(); SFX.fanfare();
     await wait(2000);
-    add(`<div class="caption" style="z-index:25;color:#3b2306;text-shadow:none">원래 세계로 돌아갑니다…</div>`);
+    add(`<div class="caption" style="z-index:25;color:#2a1d0a;text-shadow:none">원래 세계로 돌아갑니다…</div>`);
     await wait(700);
     const fl = add(`<div class="flash"></div>`); await raf2(); fl.classList.add('go');
     await wait(800);

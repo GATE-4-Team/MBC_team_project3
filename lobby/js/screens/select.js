@@ -40,13 +40,30 @@ function openInfo(i) {
 }
 $('cards').addEventListener('mouseover', (e) => { const c = e.target.closest('.card'); if (c && c !== lastHover) { lastHover = c; tone(420 + +c.dataset.i * 90, 0.06, { vol: 0.06 }); } });
 let lastHover = null, busy = false;
+// 카드 기울기: 마우스 자리를 따라 살짝 기울고 그 자리에 빛이 비침 (마우스일 때만, 움직임 줄이기 설정이면 끔)
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+$('cards').addEventListener('pointermove', (e) => {
+  const c = e.pointerType === 'mouse' && !calm.matches && e.target.closest('.cardbox'); if (!c) return;   // 칸 단위 → [?] 위에서도 이어서 기욺
+  const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+  c.style.setProperty('--rx', `${((0.5 - y) * 6).toFixed(2)}deg`); c.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
+  c.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`); c.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+});
+$('cards').addEventListener('pointerout', (e) => {
+  const c = e.target.closest('.cardbox'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); }
+});
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
-  if ($('scr-select').classList.contains('active') && !busy && /^[1-4]$/.test(e.key) && $('modal').classList.contains('hidden')) enterRoom(+e.key - 1);
+  if ($('scr-select').classList.contains('active') && !busy && /^[1-4]$/.test(e.key) && $('modal').classList.contains('hidden')) pickCard(+e.key - 1);
   if (e.key === 'Escape') closeModal();
 });
-$('setBtn').addEventListener('click', () => { SFX.click(); openModal('⚙ 설정', '<div id="mSet"></div>'); renderSettings($('mSet')); });
-$('rankBtn').addEventListener('click', () => { SFX.click(); openModal('🏆 랭킹', '<div id="mRank"></div>'); renderRank($('mRank'), 'week'); });
+// 숫자 키: 처음 누르면 그 카드를 고르기만(포커스 → 카드가 들리고 빛남), 같은 숫자를 한 번 더 누르면 입장
+function pickCard(i) {
+  const c = document.querySelector(`.card[data-i="${i}"]`); if (!c) return;
+  if (document.activeElement === c) return enterRoom(i);
+  c.focus(); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); tone(420 + i * 90, 0.06, { vol: 0.06 });
+}
+$('setBtn').addEventListener('click', () => { SFX.click(); openModal('<i class="ic ic-gear"></i> 설정','<div id="mSet"></div>'); renderSettings($('mSet')); });
+$('rankBtn').addEventListener('click', () => { SFX.click(); openModal('<i class="ic ic-trophy"></i> 랭킹','<div id="mRank"></div>'); renderRank($('mRank'), 'week'); });
 
 function openModal(title, html) {
   $('modal').innerHTML = `<div class="rbox"><button class="x" onclick="closeModal()">✕</button><h3>${title}</h3>${html}</div>`;

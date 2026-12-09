@@ -52,4 +52,22 @@ assert.strictEqual(all.filter(([w]) => w === '연화').length, 1);
 // 설정표를 뒤집는 말이 대본에 없음
 assert.ok(!all.some(([, t]) => /밀었|떠밀|돌쇠.*죽|순이.*(우물|죽)/.test(t)));
 
+// AI 가 쓴 대사·선택지 끼우기: 선택지는 문장만 바뀌고 고르는 번호의 뜻은 그대로, 모양이 틀리면 대본
+const { epiUseAI } = require('./epilogue.js');
+const A = { lines: [['헌책방 주인', '어서 오시오.'], ['', '(방울이 운다.)']], choices: ['가', '나', '다'] };
+const v0 = epiUseAI(epiNew(), epiView(epiNew()), A);
+assert.deepStrictEqual(v0.lines, A.lines); assert.deepStrictEqual(v0.choices, A.choices);
+assert.strictEqual(epiChoose(epiNew(), 2).kind, 'origin');   // AI 문장이어도 3번째는 '사연을 물음'
+const scr = epiView(epiNew());
+assert.strictEqual(epiUseAI(epiNew(), scr, null), scr);   // 키 없음·실패
+assert.strictEqual(epiUseAI(epiNew(), scr, { lines: [['돌쇠', '…'], ['', '(…)']] }), scr);   // 정해진 사람만 말함
+assert.deepStrictEqual(epiUseAI(epiNew(), scr, { ...A, choices: ['가'] }).choices, scr.choices);   // 선택지 수가 다르면 대본 선택지
+const led = epiChoose(epiChoose(epiNew(), 0), 0);   // 3단계 장부
+assert.deepStrictEqual(epiUseAI(led, epiView(led), A).lines, epiView(led).lines, '이름 떠오르는 지문이 없으면 대본');
+const ledAI = epiUseAI(led, epiView(led), { lines: [['헌책방 주인', '그렇소.'], ['', '(빈자리에 이름이 떠오른다.)']], choices: ['가', '나'] });
+assert.strictEqual(ledAI.reveal, 1);
+const blank = epiChoose(led, 0), blankAI = epiUseAI(blank, epiView(blank), { lines: A.lines, choices: ['가', '나', '다'] });
+assert.deepStrictEqual(blankAI.choices, epiView(blank).choices, '끝 갈래 선택지는 늘 대본');
+const endV = epiView(epiChoose(blank, 2)); assert.strictEqual(epiUseAI(epiChoose(blank, 2), endV, A), endV, '끝 장면은 늘 대본');
+
 console.log('epilogue OK');

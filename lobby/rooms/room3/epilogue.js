@@ -15,7 +15,8 @@ const EPI_STEPS = [
       origin: [['헌책방 주인', '집안에 대대로 내려온 책이라 했었소. 끝이 났으니, 이제는 내력을 말해도 되겠구려.']] },
     lines: [['헌책방 주인', '내 할머니의 할머니가 그 댁 찬모, 꽃순 어멈이었소. 아씨를 젖 먹여 키운 이였지.'],
       ['헌책방 주인', '그 밤, 순이가 싸던 보따리를 보고 사랑채로 달려간 게 어멈이었소. 아씨를 붙잡아 두려던 것이… 아씨를 잃게 했지.'],
-      ['헌책방 주인', '늘그막에 그 밤 일을 동화처럼 고쳐 남겼지만, 자기가 알린 일만은 끝내 쓰지 못했소. 마지막 장도 찢어 버렸다 하오.']],
+      ['헌책방 주인', '늘그막에 그 밤 일을 동화처럼 고쳐 남겼지만, 자기가 알린 일만은 끝내 쓰지 못했소. 마지막 장도 찢어 버렸다 하오.'],
+      ['헌책방 주인', '찢은 장은 그 우물에 띄워 보냈다 하오. 아씨 곁에 두면, 언젠가 누가 건져 올려 끝을 맺어 줄 거라 믿었던 게지.']],   // 게임에서 찢긴 장이 우물 바닥에서 나오는 까닭
     choices: [{ text: '그분 때문에 아씨가…', kind: 'blame' }, { text: '아씨를 지키려던 거잖아요.', kind: 'forgive' }, { text: '왜 끝까지 말하지 못했을까요?', kind: 'ask' }] },
   { id: 'ledger', scene: 'ledger',
     first: {   // 2단계에서 고른 마음에 따라 첫마디가 달라짐
@@ -59,4 +60,17 @@ function epiChoose(st, i) {
   return { step: c.end ? st.step : st.step + 1, kind: c.kind || st.kind, end: c.end || null };
 }
 
-if (typeof module !== 'undefined') module.exports = { EPI_STEPS, EPI_ENDS, epiNew, epiView, epiChoose };
+// 서버 AI(/ai/r3-epilogue)가 쓴 대사·선택지를 이 단계의 대본 자리에 끼움. 모양이 틀리면 대본 그대로
+// 선택지는 문장만 바뀌고 순서·뜻(kind)은 대본 그대로 (epiChoose 가 번호로 고름). 끝 갈래가 걸린 4단계 선택지와 끝 장면은 늘 대본
+function epiUseAI(st, v, ai) {
+  if (v.done || !ai || !Array.isArray(ai.lines) || ai.lines.length < 2) return v;
+  const ok = (l) => Array.isArray(l) && (l[0] === '' || l[0] === '헌책방 주인') && typeof l[1] === 'string' && l[1].length <= 80;
+  if (!ai.lines.every(ok)) return v;
+  const reveal = v.reveal < 0 ? -1 : ai.lines.findIndex(([w, t]) => !w && /떠오/.test(t));   // 장부 이름이 떠오르는 지문
+  if (v.reveal >= 0 && reveal < 0) return v;
+  const fixed = EPI_STEPS[st.step].choices.some((c) => c.end);
+  const choices = !fixed && Array.isArray(ai.choices) && ai.choices.length === v.choices.length && ai.choices.every((c) => typeof c === 'string' && c) ? ai.choices : v.choices;
+  return { ...v, lines: ai.lines, choices, reveal };
+}
+
+if (typeof module !== 'undefined') module.exports = { EPI_STEPS, EPI_ENDS, epiNew, epiView, epiChoose, epiUseAI };

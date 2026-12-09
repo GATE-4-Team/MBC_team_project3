@@ -57,13 +57,13 @@ const R3_INTRO = [
     cam: [{ z: -80, rz: -2 }, { z: 200 }], ease: 'ease-out',
     // 눈 뜨기 대신: 검은 화면에서 흐릿하게 나타나 점점 선명해짐 (커튼이 걷히기 전에 흐림을 걸어 둠)
     cues: [[0, C.filter('blur(16px) brightness(.55)', 0)], [250, C.filter('blur(0px) brightness(1)', 4200)], [700, C.sfx('heart')]],
-    subs: [['', '(…낯선 방. 한지 문, 흔들리는 등잔불, 끝없는 빗소리.)'], ['', '(문은 안에서 놋쇠 자물쇠로 잠겨져 있다.)'], ['문밖의 목소리', '못 보던 이인데… 어찌 내 방에 계시오?']] },
+    subs: [['', '(…낯선 방. 한지 문, 흔들리는 등잔불, 끝없는 빗소리.)'], ['', '(문은 안에서 놋쇠 자물쇠로 잠겨 있다.)'], ['문밖의 목소리', '못 보던 이인데… 어찌 내 방에 계시오?']] },
 ];
 
 // 첫 결말: 애기씨가 우물에 잠든 이를 순이로 짐작함(실은 떠났음). 책은 받아 주지 않고 아씨의 이름도 끝내 불리지 않음 (다시 해 볼 이유)
 const R3_CLEAR = [
   { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
-    subs: [['', '(빈칸에 순이의 이름을 쓰자, 책장이 희미하게 빛나다 이내 잦아들었다.)']] },
+    subs: [['', '(빈칸에 순이의 이름이 떠오르자, 책장이 희미하게 빛나다 이내 잦아들었다.)']] },
   { dur: 6500, out: 'white', tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()],
     cam: [{ z: -80 }, { z: 200 }], cues: [[4200, fadeOut('r3yh')]],
     subs: [['애기씨', '순이야… 이제야 너를 찾았구나.'], ['애기씨', '그런데… 나는 누구였을까. 내 이름은, 끝내 떠오르지 않는구려.']] },
@@ -75,7 +75,7 @@ const R3_CLEAR = [
 // 트루 결말: 그날 밤의 진짜 일 (연모한 이 = 돌쇠, 아버지와의 실랑이)
 const R3_TRUE = [
   { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
-    subs: [['', '(두 번째 빈칸을 채우자, 동화 같던 글자들이 하나씩 지워지고 다시 쓰였다.)']] },
+    subs: [['', '(마지막 빈칸까지 이름이 채워지자, 동화 같던 글자들이 하나씩 지워지고 다시 쓰였다.)']] },
   { dur: 9000, amb: 'wind', tint: 'rgba(10,20,50,.55)',
     layers: [r3Well()],
     cam: [{ z: -60 }, { z: 260, rz: -2 }], cues: [[5200, C.sfx('heart')], [6400, C.cls('flicker')]],   // 시작은 기울이지 않음: 무대 바닥 그림(r3Back)과 첫 화면이 딱 겹치게
@@ -115,8 +115,18 @@ const R3_FAIL = [
   { dur: 2600, in: 'cut', out: 'hold', bg: '#000', layers: [r3DarkBook(true)], cam: [{ z: 0 }],   // 문구가 사라진 자리에 세책본이 떠오름
     cues: [[200, C.anim('r3bk', [{ opacity: 0 }, { opacity: 1 }], { duration: 2400 })]] },
   { dur: 8000, in: 'cut', out: 'hold', bg: '#000', layers: [r3DarkBook()], cam: [{ z: 0 }, { z: 160 }], cues: [[4400, C.sfx('whisper')]],   // 암전하지 않고 이 장면에 머묾 → r3FailEnd 가 버튼을 올림
-    subs: [['헌책방 주인', '이번에도 끝을 맺지 못했구려…'], ['헌책방 주인', '다음 손님은…\n부디 진실을 밝혀낼 수 있기를.']] },
+    subs: [] },   // 자막은 어디까지 갔는지에 따라 r3FailSubs 가 채움
 ];
+// 실패 결말 주인의 말: 게임이 알려 준 장(r3-stage)에 따라 가운데 한 줄이 달라짐 (지난 독자가 어디서 멈췄는지 아는 듯이)
+const R3_FAIL_AT = {
+  locked: '문 하나 열지 못했구려. 그 아씨는 아직 문 밖에 서 있을 게요.',
+  open: '하인들 말까지는 들었구려. 누가 거짓을 말했는지는 끝내 가리지 못했지만.',
+  truth: '그 집의 진실 가까이까지는 갔구려. 찢긴 장은 아직 우물 속에 있소.',
+  page: '찢긴 장까지는 찾았구려. 그런데 그 빈칸은… 끝내 채우지 못했소.',
+  page2: '아씨의 이름까지 불러 주었구려. 그 밤 아씨가 누구에게 가던 길이었는지만 남았는데.',
+};
+let r3Stage = 'locked';
+const r3FailSubs = () => [['헌책방 주인', '이번에도 끝을 맺지 못했구려…'], ['헌책방 주인', R3_FAIL_AT[r3Stage] || R3_FAIL_AT.locked], ['헌책방 주인', '다음 손님은…\n부디 진실을 밝혀낼 수 있기를.']];
 
 // 게임(iframe)이 클리어 직전에 어느 결말인지 알려 줌 → 탈출 영상이 그 결말로 나옴
 let r3Ending = 'normal';
@@ -124,6 +134,7 @@ let r3Ending = 'normal';
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !e.data) return;
   if (e.data.type === 'r3-ending') r3Ending = e.data.ending;
+  if (e.data.type === 'r3-stage' && R3_FAIL_AT[e.data.stage]) r3Stage = e.data.stage;   // 'done'(결말)은 실패 결말이 없어 그대로 둠
   if (e.data.type === 'r3-hint' && G && !G.done) { G.hints++; $('hintCnt').textContent = G.hints; }
 });
 // 로비 상단 "힌트" 버튼: iframe 게임엔 공통 처리가 없어서, 3번 방일 땐 애기씨에게 힌트를 묻게 함 (공통 onclick 은 그대로 둠)
@@ -160,23 +171,33 @@ function r3EpiAsk(texts) {
   const box = film.el.lastElementChild; raf2().then(() => box.classList.add('go'));
   return new Promise((res) => box.querySelectorAll('button').forEach((b) => (b.onclick = () => { SFX.click(); box.remove(); res(+b.dataset.i); })));
 }
+// 서버 AI 가 이 단계 대사·선택지를 씀 (키가 없거나 실패·지연되면 null → 대본 그대로)
+async function r3EpiAI(st, picked, prev) {
+  try {
+    const r = await fetch('/ai/r3-epilogue', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step: st.step, kind: st.kind, picked, prev, hints: G?.hints }), signal: AbortSignal.timeout(13000) });   // 서버가 12초까지 기다림
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
 async function r3Epilogue() {
   if (busy) return; busy = true; SFX.select(); fxOpen();
   L().insertAdjacentHTML('beforeend', FILM_HTML); film.el = L().lastElementChild; film.el.querySelector('.skip').remove(); film.skip = false;
   await raf2(); film.el.classList.add('on');
-  let st = epiNew(), shown = null;
+  let st = epiNew(), shown = null, picked = '', prev = [];
   for (;;) {
-    const v = epiView(st);
-    if (v.scene !== shown) {   // 장면이 바뀔 때만 암전 → 새 장면
+    const base = epiView(st), ai = base.done ? null : r3EpiAI(st, picked, prev);   // 장면을 바꾸는 동안 함께 기다림
+    if (base.scene !== shown) {   // 장면이 바뀔 때만 암전 → 새 장면
       if (shown) await transOut('fade');
-      const sc = R3_EPI_SCENE[v.scene], layers = sc.layers();
+      const sc = R3_EPI_SCENE[base.scene], layers = sc.layers();
       setupScene({ dur: 14000, amb: 'room', bg: r3Back({ bg: '#1d140c', layers, cam: sc.cam }), tint: 'rgba(255,200,140,.06)', layers, cam: sc.cam });
-      await transIn('fade'); shown = v.scene;
+      await transIn('fade'); shown = base.scene;
     }
+    const v = epiUseAI(st, base, await ai);
     for (const [k, [who, text]] of v.lines.entries()) { if (k === v.reveal) film.el.classList.add('r3-revealed'); await say(who, text); }
     const pick = await r3EpiAsk(v.done ? ['책을 덮는다'] : v.choices);
     film.el.querySelector('.sub').innerHTML = '';
     if (v.done) break;
+    picked = v.choices[pick]; prev = v.lines.filter(([w]) => w).map(([, t]) => t);   // 다음 단계 AI 에게: 고른 말, 방금 주인이 한 말 (되풀이 막기)
     st = epiChoose(st, pick);
   }
   await transOut('fade'); film.stopAmb?.(); film.stopAmb = null; film.ambKind = null;
@@ -189,4 +210,4 @@ function r3AfterResult() {
   $('r3EpiBtn').onclick = r3Epilogue;
 }
 [R3_INTRO, R3_CLEAR, R3_TRUE, R3_FAIL].flat().forEach((s) => { s.bg = r3Back(s); });   // 큰 그림 장면의 무대 바닥에 같은 그림 (r3Back)
-defineRoom(3, { noEscaped: true, failEnd: r3FailEnd, afterResult: r3AfterResult, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, fail: R3_FAIL } });
+defineRoom(3, { noEscaped: true, failEnd: r3FailEnd, afterResult: r3AfterResult, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, get fail() { R3_FAIL[R3_FAIL.length - 1].subs = r3FailSubs(); return R3_FAIL; } } });
