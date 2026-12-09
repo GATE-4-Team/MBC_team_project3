@@ -24,11 +24,12 @@ const bagCount = () => Object.keys(S.items).length;
 /* ---------- 대화 ---------- */
 let queue = Promise.resolve();
 // 아씨가 전해 주는 증언: 말풍선 머리에 그 사람 얼굴 (얼굴 그림이 있는 사람만)
-const WIT_FACE = [[/^돌쇠[가는]/, 'dolsoe', '돌쇠'], [/^(꽃순 )?어멈[이은]/, 'eomeom', '꽃순 어멈']];
-// 아씨 표정 (img/face-yeonhwa-○.png): 참 결말(dazed) > 놀람·의문 > 슬픔 > 평온. dazed 얼굴은 참 결말에 이른 뒤에만 (넋을 놓았을 때도 안 씀)
+const WIT_FACE = [[/^돌쇠[가는]/, 'dolsoe', '돌쇠'], [/^(꽃순 )?어멈[이은]/, 'eomeom', '꽃순 어멈'], [/^박 서방[이은] /, 'park', '박 서방']];
+// 아씨 표정 (img/face-yeonhwa-○.png): 참 결말(dazed) > 넋 놓음(cold) > 놀람·의문 > 슬픔 > 평온. dazed 얼굴은 참 결말에 이른 뒤에만
 // shortcut: 낱말로만 고름, 대사마다 표정을 정해 두고 싶으면 yeonhwa.js 대사에 표시를 달 것
 function moodOf(t) {
   if (S.ending === 'true') return 'dazed';
+  if (S.haze) return 'cold';   // 넋을 놓은 동안: 잿빛 얼굴로 외면
   if (/…[^.。\n]*\?|어째서|무슨 뜻|설마|이상하|그럴 리/.test(t)) return 'surprised';   // "…사당이오?", "…집안의 수치?"
   if (/미안|눈물|울며|울고|슬프|가엾|그리워|저리|아프|놓쳤|죽|잃/.test(t)) return 'sad';
   return 'calm';

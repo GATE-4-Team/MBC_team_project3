@@ -229,9 +229,9 @@ const SPOTS = {
     { k: 'jar', name: '장독', at: [33, 72, 7.5, 11] },
   ],
   gate: [
-    { k: 'park', name: '박 서방', at: [48, 41, 10, 29] },
-    { k: 'gateRoof', name: '대문', at: [32, 21, 36, 15] },
-    { k: 'puddle', name: '물웅덩이', at: [24, 72, 52, 18] },
+    { k: 'park', name: '박 서방', at: [47, 62, 9, 21] },
+    { k: 'gateRoof', name: '대문', at: [38, 53, 24, 9] },   // 박 서방 뒤로 보이는 닫힌 대문
+    { k: 'puddle', name: '물웅덩이', at: [20, 84, 60, 15] },
   ],
   well: [
     { k: 'well', name: '우물', at: [47, 58, 39, 29] },

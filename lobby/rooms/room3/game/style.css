@@ -223,6 +223,7 @@ body[data-nm="2"] .page .nm, body[data-nm="3"] .page .nm { color: #991b1b; }
   background: #2a1d12 url(img/face-yeonhwa-calm.png) center 20%/cover; border: 1px solid var(--gold); box-shadow: 0 0 0 3px #120c08, 0 0 0 4px var(--gold-dim), 0 4px 10px rgba(0,0,0,.6); }
 .msg.ai.face[data-face="sad"]::before { background-image: url(img/face-yeonhwa-sad.png); }
 .msg.ai.face[data-face="surprised"]::before { background-image: url(img/face-yeonhwa-surprised.png); }
+.msg.ai.face[data-face="cold"]::before { background-image: url(img/face-yeonhwa-cold.png); }
 .msg.ai.face[data-face="dazed"]::before { background-image: url(img/face-yeonhwa-dazed.png); filter: grayscale(.5); }
 .msg.ai.face::after {
   content: attr(data-who); position: absolute; left: 2px; top: -19px; font: 600 11.5px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .2em; color: var(--gold); }
