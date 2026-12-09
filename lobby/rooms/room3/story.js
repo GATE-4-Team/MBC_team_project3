@@ -82,6 +82,10 @@ function r3Thunder() {
 }
 addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'r3-thunder' && r3RainStop) r3Thunder(); });
 
+// 글자비 속삭임: 공통 SFX.whisper 는 빗소리보다 30배쯤 커서 글자비 때 확 튐 → 3번 방은 1/3 크기로 (입장 lockIn·실패 영상)
+// 영상 배경음도 3번 방은 '바람'(쉬익 소리가 빗소리처럼 들리고 빗소리의 4~5배) 대신 낮은 '방 안'(room)만 씀
+const r3Whisper = () => noise(1.8, { type: 'bandpass', freq: 2600, sweep: 1400, vol: 0.1, attack: 0.6 });
+
 /* ---------- 대본 ---------- */
 const R3_INTRO = [
   { dur: 7000, amb: 'room', bg: '#0d0906', tint: 'rgba(255,150,60,.08)', cues: [[0, () => r3RainSound(true)]],
@@ -97,7 +101,7 @@ const R3_INTRO = [
     cam: [{ z: 0, rz: -1 }, { z: 220, rz: 1 }], cues: [[3800, C.sfx('whisper')], [3800, C.cls('flicker')]],
     subs: [['', '(여백에, 서툰 붉은 글씨.)'], ['???', '…거기, 누구 있소?']] },
   { dur: 2600, in: 'cut', out: 'fade', layers: [], cues: [[300, C.sfx('swirl')], [1400, C.sfx('heart')]], subs: [['', '(책장이… 저절로 넘어간다…?)']] },
-  { dur: 9000, in: 'fade', out: 'hold', amb: 'wind', tint: 'rgba(10,15,40,.45)', layers: r3Room({ locked: true }),
+  { dur: 9000, in: 'fade', out: 'hold', amb: 'room', tint: 'rgba(10,15,40,.45)', layers: r3Room({ locked: true }),
     cam: [{ z: -80, rz: -2 }, { z: 200 }], ease: 'ease-out',
     // 눈 뜨기 대신: 검은 화면에서 흐릿하게 나타나 점점 선명해짐 (커튼이 걷히기 전에 흐림을 걸어 둠)
     cues: [[0, C.filter('blur(16px) brightness(.55)', 0)], [250, C.filter('blur(0px) brightness(1)', 4200)], [700, C.sfx('heart')]],
@@ -106,7 +110,7 @@ const R3_INTRO = [
 
 // 첫 결말: 애기씨가 우물에 잠든 이를 순이로 짐작함(실은 떠났음). 책은 받아 주지 않고 아씨의 이름도 끝내 불리지 않음 (다시 해 볼 이유)
 const R3_CLEAR = [
-  { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
+  { dur: 5000, amb: 'room', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
     subs: [['', '(빈칸에 순이의 이름이 떠오르자, 책장이 희미하게 빛나다 이내 잦아들었다.)']] },
   { dur: 6500, out: 'white', tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()],
     cam: [{ z: -80 }, { z: 200 }], cues: [[4200, fadeOut('r3yh')]],
@@ -118,9 +122,9 @@ const R3_CLEAR = [
 
 // 트루 결말: 그날 밤의 진짜 일 (연모한 이 = 돌쇠, 아버지와의 실랑이)
 const R3_TRUE = [
-  { dur: 5000, amb: 'wind', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
+  { dur: 5000, amb: 'room', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
     subs: [['', '(마지막 빈칸까지 이름이 채워지자, 동화 같던 글자들이 하나씩 지워지고 다시 쓰였다.)']] },
-  { dur: 9000, amb: 'wind', tint: 'rgba(10,20,50,.55)',
+  { dur: 9000, amb: 'room', tint: 'rgba(10,20,50,.55)',
     layers: [r3Well()],
     cam: [{ z: -60 }, { z: 260, rz: -2 }], cues: [[5200, C.sfx('heart')], [6400, C.cls('flicker')]],   // 시작은 기울이지 않음: 무대 바닥 그림(r3Back)과 첫 화면이 딱 겹치게
     subs: [['윤 진사', '머슴 놈과 달아나겠다는 게냐!'], ['연화', '아버님의 딸로 갇혀 사느니, 차라리…'], ['', '(댕기를 움켜쥔 손. 젖은 우물돌. 끊어지는 두레박 줄.)']] },
@@ -129,7 +133,7 @@ const R3_TRUE = [
     subs: [['연화', '순이야, 미안해하지 마라. 네 잘못이 아니다.']] },
   { dur: 6500, tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()], cam: [{ z: -80 }, { z: 200 }], cues: [[4800, fadeOut('r3yh')]],
     subs: [['윤 진사', '(병풍 뒤에서, 처음으로) …연화야.'], ['연화', '…안녕히 계셔요, 아버님.']] },
-  { dur: 6000, out: 'white', amb: 'wind', tint: 'rgba(10,20,50,.5)',
+  { dur: 6000, out: 'white', amb: 'room', tint: 'rgba(10,20,50,.5)',
     layers: [r3Well()],
     cam: [{ z: 0 }, { z: 220 }],
     subs: [['', '(뒷담 밖, 빗속에 오래 서 있던 그림자 하나.)'], ['연화', '…기다렸소?']] },
@@ -148,9 +152,9 @@ const r3RainIn = (w, F) => { const cv = r3Rain(F, R3_GRUDGE); raf2().then(() => 
 const r3RainDim = (w, F) => F.querySelector('.r3-rain')?.classList.add('dim');
 const r3RainOff = (w, F) => F.querySelector('.r3-rain')?.remove();
 const R3_FAIL = [
-  { dur: 9000, amb: 'wind', tint: 'rgba(90,0,0,.22)', layers: r3Room({ locked: true }),
+  { dur: 9000, amb: 'room', tint: 'rgba(90,0,0,.22)', layers: r3Room({ locked: true }),
     cam: [{ z: -80 }, { z: 240, rz: 3 }], ease: 'ease-in',
-    cues: [[0, () => r3RainSound(false)], [0, r3RainIn], [200, C.sfx('whisper')], [3200, C.sfx('heart')], [6000, r3RainDim], [6200, C.sfx('heart')]],   // 뒤가 까매지고(5초) 끝무렵 글자도 어둠에 묻힘
+    cues: [[0, () => r3RainSound(false)], [0, r3RainIn], [200, r3Whisper], [3200, C.sfx('heart')], [6000, r3RainDim], [6200, C.sfx('heart')]],   // 뒤가 까매지고(5초) 끝무렵 글자도 어둠에 묻힘
     subs: [['???', '너도 알아내지 못했구나.'], ['???', '우리랑 같이 여기 있자.'], ['???', '다음 사람은… 알아낼 수 있을까.']] },
   { dur: 5200, in: 'cut', out: 'hold', amb: null, bg: '#000', cam: [{ z: 0 }, { z: 60 }],
     layers: [D(0, 0, -200, 1000, 240, 'display:grid;place-items:center;text-align:center;color:#e8dcc4;font:600 38px/1.9 "Noto Serif KR","Batang",serif;letter-spacing:.06em;text-shadow:0 0 22px rgba(185,28,28,.55);opacity:0',
