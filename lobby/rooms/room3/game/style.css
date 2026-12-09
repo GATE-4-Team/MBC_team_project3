@@ -163,8 +163,6 @@ body[data-nm="3"] .nm { color: #f87171; background: transparent; }
 body[data-nm="2"] .page .nm, body[data-nm="3"] .page .nm { color: #991b1b; }
 .red { color: #b91c1c; }
 .msg.sys { align-self: center; max-width: 92%; padding: 4px 12px; background: none; border: 1px dashed var(--gold-dim); color: var(--gold-2); font: 12px/1.6 "Noto Serif KR", "Batang", serif; letter-spacing: .04em; }
-/* 나레이션 (narration.js): 테두리 없이 가운데, 기울인 글씨로 이야기의 해설처럼 */
-.msg.sys.narr { max-width: 96%; padding: 6px 4px; border: 0; color: var(--gold); font-size: 13.5px; font-style: italic; text-align: center; opacity: .92; }
 .ring { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .ring .ch { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 8px; background: #2b1d12; border: 2px solid #8b6b2e;
   font: 700 28px "Noto Serif KR", "Batang", serif; color: #f1d79a; }

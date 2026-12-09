@@ -38,9 +38,30 @@ function r3Back(s) {
 const r3DarkBook = (hidden) => D(0, 0, -200, 800, 450, `background:url(${R3_IMG}end-morning.jpg) -136px -162px/1005px 517px no-repeat;`
   + `-webkit-mask-image:radial-gradient(closest-side,#000 25%,transparent 80%);mask-image:radial-gradient(closest-side,#000 25%,transparent 80%);filter:brightness(.55) sepia(.35);${hidden ? 'opacity:0' : ''}`, { id: 'r3bk' });
 
+/* ---------- 빗소리 배경음: 게임 시작(입장 영상 첫 장면)부터 별당 게임 내내. 방 고르는 화면에선 조용히 ---------- */
+// 로비 공용 audio()·master 를 씀 → 로비 소리 설정(켜기·볼륨)을 그대로 따름. 게임(iframe)은 로비 안에선 제 빗소리를 내지 않음 (game/main.js startRain)
+let r3RainStop = null;
+function r3RainSound(on) {
+  if (!on) { r3RainStop?.(); r3RainStop = null; return; }
+  if (r3RainStop) return;
+  const a = audio(), t = a.currentTime, b = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.6;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.06, t + 2);   // 서서히 들어옴
+  s.connect(f).connect(g).connect(master); s.start();
+  r3RainStop = () => { const t2 = a.currentTime; g.gain.cancelScheduledValues(t2); g.gain.setValueAtTime(g.gain.value, t2); g.gain.linearRampToValueAtTime(0, t2 + 0.3); s.stop(t2 + 0.35); };   // 결말에서 툭 끊기게 (딸깍 소리만 안 나게 0.3초)
+}
+// 게임 화면에 3번 방이 떠 있는 동안 켬 (이어 하기·'간단히' 설정처럼 입장 영상이 없을 때도), 화면을 떠나면 끔
+new MutationObserver(() => {
+  const g = $('scr-game');
+  r3RainSound(g.classList.contains('active') && g.dataset.room === '3' && G && !G.done);
+}).observe($('scr-game'), { attributes: true, attributeFilter: ['class'] });
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'escape-clear') r3RainSound(false); });   // 결말 장면(보통·참)으로 가면 비가 끊김. 실패 결말은 R3_FAIL 첫 장면·r3FailEnd 에서
+
 /* ---------- 대본 ---------- */
 const R3_INTRO = [
-  { dur: 7000, amb: 'room', bg: '#0d0906', tint: 'rgba(255,150,60,.08)',
+  { dur: 7000, amb: 'room', bg: '#0d0906', tint: 'rgba(255,150,60,.08)', cues: [[0, () => r3RainSound(true)]],
     layers: [r3Desk()],
     cam: [{ z: 0, y: -40 }, { z: 260, y: 0 }],
     subs: [['헌책방 주인', '집안에 대대로 내려오던 세책본이오. 마지막 장이 없어서… 값은 안 받겠소.'], ['', '(이상하게, 그 책을 두고 나올 수가 없었다.)']] },
@@ -106,7 +127,7 @@ const r3RainOff = (w, F) => F.querySelector('.r3-rain')?.remove();
 const R3_FAIL = [
   { dur: 9000, amb: 'wind', tint: 'rgba(90,0,0,.22)', layers: r3Room({ locked: true }),
     cam: [{ z: -80 }, { z: 240, rz: 3 }], ease: 'ease-in',
-    cues: [[0, r3RainIn], [200, C.sfx('whisper')], [3200, C.sfx('heart')], [6000, r3RainDim], [6200, C.sfx('heart')]],   // 뒤가 까매지고(5초) 끝무렵 글자도 어둠에 묻힘
+    cues: [[0, () => r3RainSound(false)], [0, r3RainIn], [200, C.sfx('whisper')], [3200, C.sfx('heart')], [6000, r3RainDim], [6200, C.sfx('heart')]],   // 뒤가 까매지고(5초) 끝무렵 글자도 어둠에 묻힘
     subs: [['???', '너도 알아내지 못했구나.'], ['???', '우리랑 같이 여기 있자.'], ['???', '다음 사람은… 알아낼 수 있을까.']] },
   { dur: 5200, in: 'cut', out: 'hold', amb: null, bg: '#000', cam: [{ z: 0 }, { z: 60 }],
     layers: [D(0, 0, -200, 1000, 240, 'display:grid;place-items:center;text-align:center;color:#e8dcc4;font:600 38px/1.9 "Noto Serif KR","Batang",serif;letter-spacing:.06em;text-shadow:0 0 22px rgba(185,28,28,.55);opacity:0',
@@ -144,6 +165,7 @@ document.addEventListener('click', (e) => {
 });
 // 실패(포기·시간 초과): 공통 미궁 없이, 배드 엔딩 마지막 장면(어둠 속 세책본)을 그대로 둔 채 버튼만 올림
 async function r3FailEnd() {
+  r3RainSound(false);   // '간단히' 설정이라 실패 영상 없이 바로 왔을 때도 비를 끊음
   film.el?.querySelector('.r3-rain')?.remove();   // 첫 장면에서 건너뛰면 둘째 장면의 r3RainOff 가 안 불려 글자비가 끝 화면 뒤에서 계속 내림 → 여기서 치움
   if (!film.el?.isConnected) {   // '간단히' 설정이라 영상이 없었으면 마지막 장면만 띄움
     L().insertAdjacentHTML('beforeend', FILM_HTML); film.el = L().lastElementChild; film.el.querySelector('.skip').remove();

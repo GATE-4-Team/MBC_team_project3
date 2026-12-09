@@ -66,7 +66,7 @@ function picBubble({ src, alt, cls = '', lid }) {
 function lidFade(img) {
   img.src = 'img/place-well.jpg';
   const o = Object.assign(new Image(), { src: 'img/place-well-open.jpg', alt: '', className: 'lidOpen' });
-  img.after(o); narrate('lid');
+  img.after(o);
   setTimeout(() => { o.classList.add('go'); scrape(); }, 1600);
   o.addEventListener('transitionend', (e) => { if (e.propertyName === 'opacity') { img.src = o.src; o.remove(); } });
 }
@@ -146,10 +146,8 @@ const CHIPS = {
   done: [],
 };
 let sentStage = null;   // 로비에 마지막으로 알린 장
-let narrStage = S.stage;   // 나레이션을 읽은 장 (이어 하기면 지금 장은 이미 들었으니 다시 읽지 않음)
 function refresh() {
   if (S.stage !== sentStage && window.parent !== window) { sentStage = S.stage; window.parent.postMessage({ type: 'r3-stage', stage: S.stage }, '*'); }   // 로비 story.js 가 실패 결말에서 어디까지 갔는지에 맞춰 주인 대사를 고름
-  if (S.stage !== narrStage) { narrStage = S.stage; setTimeout(() => narrate(narrStage)); }   // 장이 바뀌면 그 장의 나레이션 (setTimeout: 같은 순간 쌓이는 대사 뒤에 오게. done 은 로비 결말 영상이 맡음)
   if (S.stage === 'done') $('place').hidden = true;   // 결말이 나면 장소 그림을 더 짚지 못하게
   document.querySelector('.stage').inert = !$('place').hidden;   // 그림이 덮은 방 물건엔 Tab 이 가지 않게
   $('room').dataset.stage = S.stage;
@@ -437,7 +435,7 @@ $('lamp').onclick = () => {
     ${can ? '<button class="act" id="lightNote">쪽지를 불빛에 비춰 본다</button>' : ''}`);
   if (can) $('lightNote').onclick = () => {
     panel(`<p>불빛에 가까이 대자, 누런 글자가 천천히 떠올랐다.</p>${nameHtml(noteHtml())}`);
-    whoosh(); narrate('lit'); say(onEvent(S, 'lit'));
+    whoosh(); say(onEvent(S, 'lit'));
   };
 };
 
@@ -479,9 +477,10 @@ const soundOn = () => ac && ac.state === 'running' && sfxVol() > 0;
 let rain;
 // 책이 덮였거나 로비가 다른 화면으로 넘어가면(iframe 은 남아 있음) 빗소리·벼락을 멈춤
 let quiet = false;
-const hush = () => { quiet = true; rain?.stop(); hushNarr(); };
+const hush = () => { quiet = true; rain?.stop(); };
 const offStage = () => window.frameElement && !window.frameElement.closest('.screen.active');
 function startRain() {
+  if (window.parent !== window) return;   // 로비 안에선 로비(room3/story.js r3RainSound)가 입장 영상부터 빗소리를 깔아 줌 → 이 빗소리는 게임만 따로 열었을 때
   const v = sfxVol(); if (rain || !v || quiet) return;
   rain = ac.createBufferSource(); rain.buffer = noiseBuf(3); rain.loop = true;
   const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.6; g.gain.value = 0.05 * v;
@@ -495,7 +494,11 @@ addEventListener('storage', (e) => {
 // 발소리: 애기씨가 다른 곳으로 갈 때 저벅저벅 세 걸음
 function steps() {
   if (!soundOn()) return; const v = sfxVol();
-  for (let i = 0; i < 3; i++) playNoise(noiseBuf(0.14), { type: 'lowpass', freq: 420, sweep: 120, at: i * 0.32, dur: 0.14 }, env(0.5 * v, 0.01, 0.14));
+  // 노트북 스피커에서도 들리게: 젖은 마루를 밟는 '저벅'(중간 음 노이즈) + 짧은 '쿵'(낮은 음)
+  for (let i = 0; i < 3; i++) {
+    playNoise(noiseBuf(0.2), { type: 'lowpass', freq: 1400, sweep: 300, at: i * 0.36, dur: 0.2 }, env(1.1 * v, 0.008, 0.2));
+    tone(110, i * 0.36, 0.13, 0.3 * v);
+  }
 }
 // 책장 소리: 세책본에 새 내용이 생겨 알림 점이 켜질 때
 function pageTurn() {
@@ -549,7 +552,7 @@ function whisper() {
 let hour = null;   // 처음 재는 시각은 조용히 (이어 하기로 자시부터 시작해도 종이 울리지 않게)
 setInterval(() => {
   const s = (Date.now() - T0) / 1000, h = s < 400 ? '해시(亥時)' : s < 800 ? '자시(子時)' : '축시(丑時)';
-  if (hour && h !== hour && S.stage !== 'done') { toll(); narrate(h[0] === '자' ? 'ja' : 'chuk'); }
+  if (hour && h !== hour && S.stage !== 'done') toll();
   $('time').textContent = hour = h;
   $('room').classList.toggle('late', s >= 800);
   if (offStage()) hush();
@@ -569,5 +572,5 @@ function closeBook() {
 
 refresh();
 if (saved) { placeTold = true; bubble('(읽던 자리에서 이어 읽는다.)', 'sys'); say(['…다시 오셨구려. 어디까지 했지요?']); }   // 새로 고쳤거나 다른 페이지에 갔다 왔을 때
-else { narrate('start'); say(OPENING); }
+else say(OPENING);
 if (window.parent !== window && !saved) window.parent.postMessage({ type: 'r3-ending', ending: 'normal' }, '*');   // 지난 판의 결말 값이 로비에 남지 않게
