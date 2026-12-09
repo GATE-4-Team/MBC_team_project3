@@ -66,8 +66,8 @@ function picBubble({ src, alt, cls = '', lid }) {
 function lidFade(img) {
   img.src = 'img/place-well.jpg';
   const o = Object.assign(new Image(), { src: 'img/place-well-open.jpg', alt: '', className: 'lidOpen' });
-  img.after(o);
-  setTimeout(() => o.classList.add('go'), 1600);
+  img.after(o); narrate('lid');
+  setTimeout(() => { o.classList.add('go'); scrape(); }, 1600);
   o.addEventListener('transitionend', (e) => { if (e.propertyName === 'opacity') { img.src = o.src; o.remove(); } });
 }
 // 받은 물건: 그림이 있으면 그림, 없으면 이모지 한 줄
@@ -76,6 +76,7 @@ const ITEM_IMG = { page: 'img/page-torn.png', daenggi: 'img/daenggi.png' };
 const itemIcon = (k) => `<img class="ii art" src="img/icon-${k}.png" alt="" onerror="this.remove()"><span class="ico">${ITEMS[k].icon}</span>`;
 function itemBubble(k) {
   if (ITEM_IMG[k]) picBubble({ src: ITEM_IMG[k], alt: ITEMS[k].name, cls: 'item' });
+  chime();
   bubble(` ${ITEMS[k].name} — 세책본 옆에 놓였다`, 'sys').insertAdjacentHTML('afterbegin', itemIcon(k));
 }
 // 아씨 대사는 순서대로, "…" 뒤에 하나씩. pre 그림은 대사 앞, post 물건은 대사 뒤
@@ -145,8 +146,10 @@ const CHIPS = {
   done: [],
 };
 let sentStage = null;   // 로비에 마지막으로 알린 장
+let narrStage = S.stage;   // 나레이션을 읽은 장 (이어 하기면 지금 장은 이미 들었으니 다시 읽지 않음)
 function refresh() {
   if (S.stage !== sentStage && window.parent !== window) { sentStage = S.stage; window.parent.postMessage({ type: 'r3-stage', stage: S.stage }, '*'); }   // 로비 story.js 가 실패 결말에서 어디까지 갔는지에 맞춰 주인 대사를 고름
+  if (S.stage !== narrStage) { narrStage = S.stage; setTimeout(() => narrate(narrStage)); }   // 장이 바뀌면 그 장의 나레이션 (setTimeout: 같은 순간 쌓이는 대사 뒤에 오게. done 은 로비 결말 영상이 맡음)
   if (S.stage === 'done') $('place').hidden = true;   // 결말이 나면 장소 그림을 더 짚지 못하게
   document.querySelector('.stage').inert = !$('place').hidden;   // 그림이 덮은 방 물건엔 Tab 이 가지 않게
   $('room').dataset.stage = S.stage;
@@ -278,7 +281,7 @@ function openClues() {
   document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => showItem(b.dataset.item, openClues));   // 물건 정보 → '← 단서로' 돌아옴
 }
 $('clueBtn').onclick = openClues;
-function shake() { if (lobbySettings().shake === false) return; $('room').classList.remove('shake'); void $('room').offsetWidth; $('room').classList.add('shake'); }
+function shake() { thud(); if (lobbySettings().shake === false) return; $('room').classList.remove('shake'); void $('room').offsetWidth; $('room').classList.add('shake'); }   // 틀렸을 때마다 불림 → 둔탁한 소리도 여기서
 const pick = (sel, key) => Object.fromEntries([...document.querySelectorAll(sel)].map((s) => [s.dataset[key], s.value]));
 
 // 돌쇠의 쪽지 (밥물로 써서 불에 비춰야 보임). 빗물에 번진 곳은 ▒
@@ -318,12 +321,12 @@ function openBook() {
   document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => showItem(b.dataset.item));
   if ($('dTry')) $('dTry').onclick = () => {
     if (cooling()) return;
-    if (checkTimes(pick('[data-card]', 'card'))) { say(onEvent(S, 'dOk')); openBook(); } else { shake(); cool($('dTry')); say(onEvent(S, 'dBad')); }
+    if (checkTimes(pick('[data-card]', 'card'))) { bell(); say(onEvent(S, 'dOk')); openBook(); } else { shake(); cool($('dTry')); say(onEvent(S, 'dBad')); }
   };
   if ($('evTry')) $('evTry').onclick = () => {
     if (cooling()) return;
     const p = pick('[data-ev]', 'ev');
-    if (checkMatch(EVIDENCE.map((_, i) => p[i]))) { closePanel(); say(onEvent(S, 'matchOk'), null, { post: ['rope'] }); }
+    if (checkMatch(EVIDENCE.map((_, i) => p[i]))) { closePanel(); bell(); say(onEvent(S, 'matchOk'), null, { post: ['rope'] }); }
     else { shake(); cool($('evTry')); say(onEvent(S, 'matchBad')); }
   };
   if ($('nameForm')) $('nameForm').onsubmit = (e) => {
@@ -357,6 +360,7 @@ function pickLiar(k, btn) {
   if (cooling()) return;
   const r = accuse(S, k);   // 어멈을 처음 짚으면 애기씨가 막아섬
   if (!r.event) { if (k !== LIAR) { shake(); cool(btn); } return say(r.lines); }   // 어멈을 감싸는 첫 번째는 틀린 게 아님 (흔들지도 않음)
+  if (r.event === 'truth') bell();
   closePanel(); say(r.lines); refresh();
 }
 
@@ -377,7 +381,7 @@ function showItem(k, back = openBook) {
   }[k];
   panel(`${nameHtml(view())}<button class="act" id="backBook">${back === openClues ? '← 단서로' : '← 세책본으로'}</button>`);
   $('backBook').onclick = back;
-  if ($('rub')) $('rub').onclick = () => { say(onEvent(S, 'rubbed')); showItem('jokbo', back); };
+  if ($('rub')) $('rub').onclick = () => { rubbing(); say(onEvent(S, 'rubbed')); showItem('jokbo', back); };
 }
 
 // 창호지 문: 글자 자물쇠 세 고리
@@ -412,7 +416,7 @@ $('door').onclick = () => {
   });
   $('tryLock').onclick = () => {
     if (cooling()) return;
-    if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); say(onEvent(S, 'unlock'), noteClearer); refresh(); }
+    if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); clank(); say(onEvent(S, 'unlock'), noteClearer); refresh(); }
     else { shake(); cool($('tryLock')); say(onEvent(S, 'lockFail')); }
   };
 };
@@ -423,7 +427,7 @@ $('mirror').onclick = () => panel(`<h3>경대</h3><p>${S.stage === 'page' || S.s
 // 창: 문살 틈에 끼워진 빈 쪽지
 $('win').onclick = () => {
   if (S.items.note) return panel('<h3>창</h3><p>빗줄기가 창호지를 두드린다. 멀리 우물가 쪽은 칠흑같이 어둡다.</p>');
-  S.items.note = 1; refresh();
+  S.items.note = 1; refresh(); chime();
   panel('<h3>창</h3><p>빗줄기가 창호지를 두드린다.</p><p>…문살 틈에 접힌 종이가 끼워져 있다. 펼쳐 보니 <b>아무 글씨도 없다.</b> 빗물에 젖었는데도 종이가 이상하게 빳빳하다.</p><p class="got">' + itemIcon('note') + ' 빈 쪽지를 얻었다.</p>');
 };
 // 등잔: 빈 쪽지를 비추면 글자가 떠오름
@@ -433,7 +437,7 @@ $('lamp').onclick = () => {
     ${can ? '<button class="act" id="lightNote">쪽지를 불빛에 비춰 본다</button>' : ''}`);
   if (can) $('lightNote').onclick = () => {
     panel(`<p>불빛에 가까이 대자, 누런 글자가 천천히 떠올랐다.</p>${nameHtml(noteHtml())}`);
-    say(onEvent(S, 'lit'));
+    whoosh(); narrate('lit'); say(onEvent(S, 'lit'));
   };
 };
 
@@ -475,7 +479,7 @@ const soundOn = () => ac && ac.state === 'running' && sfxVol() > 0;
 let rain;
 // 책이 덮였거나 로비가 다른 화면으로 넘어가면(iframe 은 남아 있음) 빗소리·벼락을 멈춤
 let quiet = false;
-const hush = () => { quiet = true; rain?.stop(); };
+const hush = () => { quiet = true; rain?.stop(); hushNarr(); };
 const offStage = () => window.frameElement && !window.frameElement.closest('.screen.active');
 function startRain() {
   const v = sfxVol(); if (rain || !v || quiet) return;
@@ -498,6 +502,43 @@ function pageTurn() {
   if (!soundOn()) return;
   playNoise(noiseBuf(0.4), { type: 'highpass', freq: 1800, sweep: 4200, at: 0, dur: 0.4 }, env(0.18 * sfxVol(), 0.12, 0.4));
 }
+// 맑은 음 하나 (종·방울 소리의 재료)
+function tone(freq, at, dur, peak, type = 'sine') {
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+  o.type = type; o.frequency.value = freq; env(peak, 0.01, dur)(g.gain, t);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+}
+// 물건을 얻음: 작은 방울 두 번
+function chime() { if (!soundOn()) return; const v = sfxVol(); tone(1319, 0, 0.9, 0.1 * v); tone(1760, 0.12, 1.1, 0.08 * v); }
+// 틀림: 둔탁하게 쿵
+function thud() {
+  if (!soundOn()) return; const v = sfxVol();
+  tone(80, 0, 0.4, 0.5 * v); playNoise(noiseBuf(0.25, true), { type: 'lowpass', freq: 300, sweep: 80, at: 0, dur: 0.25 }, env(0.8 * v, 0.005, 0.25));
+}
+// 풀었음(시각 맞추기·거짓말한 이·증거 맞추기): 작은 풍경 같은 종소리
+function bell() { if (!soundOn()) return; const v = sfxVol(); tone(330, 0, 2.6, 0.16 * v); tone(663, 0, 1.8, 0.07 * v); tone(997, 0, 1.1, 0.04 * v); }
+// 시각이 바뀜: 멀리서 낮게 울리는 범종
+function toll() { if (!soundOn()) return; const v = sfxVol(); tone(98, 0, 6, 0.3 * v); tone(197, 0, 4.5, 0.12 * v); tone(265, 0, 3, 0.05 * v); }
+// 놋쇠 자물쇠가 풀림: 철컥 두 번
+function clank() {
+  if (!soundOn()) return; const v = sfxVol();
+  [0, 0.18].forEach((at) => { playNoise(noiseBuf(0.08), { type: 'bandpass', freq: 3200, sweep: 1800, at, dur: 0.08 }, env(0.45 * v, 0.002, 0.08)); tone(1150, at, 0.25, 0.06 * v, 'triangle'); });
+}
+// 우물 돌 뚜껑이 밀림: 묵직하게 긁히는 소리
+function scrape() { if (!soundOn()) return; playNoise(noiseBuf(1.6, true), { type: 'lowpass', freq: 520, sweep: 180, at: 0, dur: 1.6 }, env(1.1 * sfxVol(), 0.3, 1.6)); }
+// 등잔 불꽃이 확 일어남
+function whoosh() { if (!soundOn()) return; playNoise(noiseBuf(0.7), { type: 'bandpass', freq: 400, sweep: 1800, at: 0, dur: 0.7 }, env(0.25 * sfxVol(), 0.2, 0.7)); }
+// 족보를 먹으로 문지름: 사각사각 네 번
+function rubbing() {
+  if (!soundOn()) return; const v = sfxVol();
+  for (let i = 0; i < 4; i++) playNoise(noiseBuf(0.25), { type: 'highpass', freq: 2600, sweep: 1500, at: i * 0.3, dur: 0.25 }, env(0.12 * v, 0.08, 0.25));
+}
+// 책이 덮이며 아씨가 비침: 숨결 같은 속삭임
+function whisper() {
+  if (!soundOn()) return; const v = sfxVol();
+  playNoise(noiseBuf(1.8), { type: 'bandpass', freq: 900, sweep: 2400, at: 0, dur: 1.8 }, env(0.12 * v, 0.6, 1.8));
+  playNoise(noiseBuf(1.6), { type: 'bandpass', freq: 1600, sweep: 700, at: 0.7, dur: 1.6 }, env(0.1 * v, 0.5, 1.6));
+}
 
 // 벼락: 처음엔 5초 뒤, 그 뒤로 12~30초마다 창호지 세 곳이 번쩍 + 천둥 (움직임 줄이기 설정이면 번쩍임만 CSS 에서 꺼짐)
 (function bolt(ms) {
@@ -505,15 +546,17 @@ function pageTurn() {
 })(5000);
 
 // 밤이 깊어 감: 해시 → 자시 → 축시 (제한 시간 20분에 맞춤)
+let hour = null;   // 처음 재는 시각은 조용히 (이어 하기로 자시부터 시작해도 종이 울리지 않게)
 setInterval(() => {
-  const s = (Date.now() - T0) / 1000;
-  $('time').textContent = s < 400 ? '해시(亥時)' : s < 800 ? '자시(子時)' : '축시(丑時)';
+  const s = (Date.now() - T0) / 1000, h = s < 400 ? '해시(亥時)' : s < 800 ? '자시(子時)' : '축시(丑時)';
+  if (hour && h !== hour && S.stage !== 'done') { toll(); narrate(h[0] === '자' ? 'ja' : 'chuk'); }
+  $('time').textContent = hour = h;
   $('room').classList.toggle('late', s >= 800);
   if (offStage()) hush();
 }, 5000);
 
 function closeBook() {
-  closePanel(); $('place').hidden = true; hush();
+  closePanel(); $('place').hidden = true; hush(); whisper();
   $('ghost')?.classList.add('on');   // 문 앞에 서 있던 아씨가 잠깐 비침
   // 어두운 '책이 덮였다' 가림막 없이 바로 로비의 결말 영상으로 (보통 결말의 "다른 결말이 있다"는 영상 끝 쪽지가 알림)
   setTimeout(() => {
@@ -526,5 +569,5 @@ function closeBook() {
 
 refresh();
 if (saved) { placeTold = true; bubble('(읽던 자리에서 이어 읽는다.)', 'sys'); say(['…다시 오셨구려. 어디까지 했지요?']); }   // 새로 고쳤거나 다른 페이지에 갔다 왔을 때
-else say(OPENING);
+else { narrate('start'); say(OPENING); }
 if (window.parent !== window && !saved) window.parent.postMessage({ type: 'r3-ending', ending: 'normal' }, '*');   // 지난 판의 결말 값이 로비에 남지 않게
