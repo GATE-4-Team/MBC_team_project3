@@ -500,13 +500,16 @@ function reply(S, raw, o = {}) {
   const wantLook = /보여|보이|봐|살펴|둘러|뭐가|뭐 ?있|어때|읽어/.test(t);   // '어떤'은 뺌: "아버지는 어떤 분?"이 둘러보기로 새지 않게
   const wantLid = /뚜껑|들어 ?올|밀어|열어|장정/.test(t) || (S.stage === 'truth' && S.lidSeen && !S.lid && target === 'gate' && /불러|도와|부탁|청/.test(t));   // 우물을 본 뒤 "박 서방 불러 줘"는 뚜껑 부탁
   // 사람·장소 이름이 들어 있어도 마음·사연을 묻는 말이면 가지 않고 대답 ("돌쇠 좋아했어?", "우물에서 무슨 일 있었어?")
-  if (target && /좋아|사랑(해|했|하)|미워|미운|싫어|용서|무슨 ?일|어떻게 ?(됐|된|되었|지내)|왜|불쌍|안됐/.test(t) && !wantAsk && !wantSearch && !wantLid
-    && !/가 ?(줘|자|봐|보|서|요|라|시오|주시오|겠)|가[?!.~…]*$|다녀|이동|옮겨|와 ?줘|돌아와|들러|들어가/.test(t)) {
-    const p = PEOPLE.find(([re]) => re.test(t));
+  const goes = /가 ?(줘|자|봐|보|서|요|라|시오|주시오|겠)|가[?!.~…]*$|다녀|이동|옮겨|와 ?줘|돌아와|들러|들어가/.test(t);
+  const p = PEOPLE.find(([re]) => re.test(t));
+  if (target && /좋아|사랑(해|했|하)|미워|미운|싫어|용서|무슨 ?일|어떻게 ?(됐|된|되었|지내)|왜|불쌍|안됐/.test(t) && !wantAsk && !wantSearch && !wantLid && !goes) {
     return talk(p ? (p[0].test('어멈') && reached(S, 'truth') ? '…어멈을 미워할 수가 없소. 날 젖 먹여 키운 사람이오. 무슨 까닭이 있었을 게요.' : p[1])
       : target === 'well' && reached(S, 'truth') ? '…우물가 일은 떠올리려 하면 머리가 아득해지오. 가 보라 하면 다녀오리다.'
       : `${PLACES[target].name} 일은 가 봐야 알겠소. 보내 주면 다녀오리다.`);
   }
+  // 사람에 대해 묻는 말("돌쇠랑 무슨 관계야?", "어멈 어때?")도 그 사람한테 가지 않고 대답 → main.js 가 LLM 대답으로 바꿈. 증언을 듣는 말(했어·봤어·말)은 그대로 찾아감
+  if (p && !wantAsk && !wantSearch && !wantLid && !goes && !/(했|봤|들었|잤|갔|있었)(어|니|냐|나|소|대)|말/.test(t)
+    && /\?|관계|사이|어때|어떤|알아|아는|생각|친해|친하|믿|가까|정체|성격|궁금|몇|무슨|뭐야|뭐니|누구/.test(t)) return talk(p[1]);
   if (!target && !wantAsk && !wantSearch && !wantLid && !/모르겠|막혔|힌트/.test(t) && /다른 ?곳|다른 ?데|가 ?봐|가 ?줘|가 ?주시오|다녀|이동|옮겨|어디로|어디 ?갈|갈 ?수 ?있|갈 ?곳/.test(t))
     return { lines: [`어디로 가리까? ${placeList(S)}`], pick: true };   // pick: main.js 가 이 말 뒤에 갈 곳 단추(placeList 순서)를 띄움
 

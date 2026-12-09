@@ -138,6 +138,9 @@ assert.ok(!miss.talk);   // 못 알아들은 말은 3번째마다 힌트 안내�
   const T = Y.newState(), r = Y.reply(T, q); assert.ok(r.chat && r.talk, q); assert.strictEqual(r.lines.length, 1, q); assert.strictEqual(T.at, 'byeol', q);
 });
 assert.ok(!Y.reply(Y.newState(), '부엌으로 가 줘').talk);   // 이동·조사는 대본 그대로
+// 사람에 대해 묻는 말은 가지 않고 대화(AI 대답), 증언을 듣는 말·가자는 말은 찾아감
+['돌쇠랑 무슨 관계야?', '돌쇠랑 무슨 관계야', '어멈은 어때?', '꽃순 어멈은 몇 살이야?'].forEach((q) => { const T = Y.newState(), r = Y.reply(T, q); assert.ok(r.chat && r.talk, q); assert.strictEqual(T.at, 'byeol', q); });
+[['돌쇠한테 가 줘', 'haeng'], ['돌쇠한테 물어봐 줘', 'haeng'], ['어멈은 뭐 봤어?', 'kitchen'], ['박 서방 불러 줘', 'gate']].forEach(([q, at]) => { const T = Y.newState(); Y.reply(T, q); assert.strictEqual(T.at, at, q); });
 { const O = Y.newState(); O.stage = 'open'; assert.ok(!Y.reply(O, '어멈 말이 수상하지 않아?').chat); }
 // 사랑채 달래기: "같이 가 주겠소"(추천 단추 포함) 또는 지도로 짚어 시작했으면 함께 감(together), 그냥 "괜찮아"면 아씨 혼자
 { const truthAt = () => Object.assign(Y.newState(), { stage: 'truth' });
