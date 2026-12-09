@@ -38,26 +38,49 @@ function r3Back(s) {
 const r3DarkBook = (hidden) => D(0, 0, -200, 800, 450, `background:url(${R3_IMG}end-morning.jpg) -136px -162px/1005px 517px no-repeat;`
   + `-webkit-mask-image:radial-gradient(closest-side,#000 25%,transparent 80%);mask-image:radial-gradient(closest-side,#000 25%,transparent 80%);filter:brightness(.55) sepia(.35);${hidden ? 'opacity:0' : ''}`, { id: 'r3bk' });
 
-/* ---------- 빗소리 배경음: 게임 시작(입장 영상 첫 장면)부터 별당 게임 내내. 방 고르는 화면에선 조용히 ---------- */
-// 로비 공용 audio()·master 를 씀 → 로비 소리 설정(켜기·볼륨)을 그대로 따름. 게임(iframe)은 로비 안에선 제 빗소리를 내지 않음 (game/main.js startRain)
-let r3RainStop = null;
+/* ---------- 3번 방 소리 (빗소리·천둥): 게임 시작(입장 영상 첫 장면)부터 별당 게임 내내만. 로비에선 하나도 안 들림 ---------- */
+// 모든 소리는 3번 방 전용 통로(r3Bus) → 로비 master 로 → 로비 소리 설정(켜기·볼륨)을 따르고, 게임 화면을 떠나면 통로째 0 (남은 천둥 울림까지 바로 끊김)
+// 게임(iframe) 안의 소리는 게임 화면이 떠 있을 때만 남 (game/main.js soundOn). 게임은 로비 안에선 제 빗소리·천둥을 내지 않고 여기에 맡김
+let r3Bus = null, r3RainStop = null;
+function r3Out() { if (!r3Bus) { r3Bus = audio().createGain(); r3Bus.connect(master); } return r3Bus; }
 function r3RainSound(on) {
-  if (!on) { r3RainStop?.(); r3RainStop = null; return; }
+  const a = audio(), t = a.currentTime, bus = r3Out();
+  bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t);
+  if (!on) { bus.gain.linearRampToValueAtTime(0, t + 0.15); r3RainStop?.(); r3RainStop = null; return; }   // 0.15초: 딸깍 소리만 안 나게
+  bus.gain.linearRampToValueAtTime(1, t + 0.05);
   if (r3RainStop) return;
-  const a = audio(), t = a.currentTime, b = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = b.getChannelData(0);
+  const b = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.6;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.06, t + 2);   // 서서히 들어옴
-  s.connect(f).connect(g).connect(master); s.start();
-  r3RainStop = () => { const t2 = a.currentTime; g.gain.cancelScheduledValues(t2); g.gain.setValueAtTime(g.gain.value, t2); g.gain.linearRampToValueAtTime(0, t2 + 0.3); s.stop(t2 + 0.35); };   // 결말에서 툭 끊기게 (딸깍 소리만 안 나게 0.3초)
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03, t + 2);   // 서서히 들어옴
+  s.connect(f).connect(g).connect(bus); s.start();
+  r3RainStop = () => s.stop(a.currentTime + 0.2);
 }
-// 게임 화면에 3번 방이 떠 있는 동안 켬 (이어 하기·'간단히' 설정처럼 입장 영상이 없을 때도), 화면을 떠나면 끔
+// 게임 화면에 3번 방이 떠 있는 동안 켬 (이어 하기·'간단히' 설정처럼 입장 영상이 없을 때도), 화면을 떠나면(로비 버튼·결과 화면) 끔
 new MutationObserver(() => {
   const g = $('scr-game');
   r3RainSound(g.classList.contains('active') && g.dataset.room === '3' && G && !G.done);
 }).observe($('scr-game'), { attributes: true, attributeFilter: ['class'] });
-addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'escape-clear') r3RainSound(false); });   // 결말 장면(보통·참)으로 가면 비가 끊김. 실패 결말은 R3_FAIL 첫 장면·r3FailEnd 에서
+// 결말 장면(보통·참)으로 가면 끔. 실패 결말은 R3_FAIL 첫 장면·r3FailEnd 에서
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'escape-clear') r3RainSound(false); });
+// 천둥: 게임이 창호지를 번쩍일 때마다 보내는 r3-thunder 를 받아 그 순간 냄 (빗소리가 깔린 동안만 = 게임 중, 결말 전)
+// 번쩍임 두 번(game/style.css @keyframes bolt 4%·13%)에 맞춰 쩍, 쩌억 → 들리는 중간 음 + 낮은 음으로 우르릉
+function r3Noise(dur, { type = 'lowpass', freq, sweep, vol, attack, at }) {
+  const a = audio(), t = a.currentTime + at, b = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = b; f.type = type; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(sweep, t + dur);
+  g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  s.connect(f).connect(g).connect(r3Out()); s.start(t);
+}
+function r3Thunder() {
+  r3Noise(0.4, { type: 'bandpass', freq: 2600, sweep: 600, vol: 0.4, attack: 0.008, at: 0.05 });
+  r3Noise(0.4, { type: 'bandpass', freq: 2600, sweep: 600, vol: 0.5, attack: 0.008, at: 0.19 });
+  r3Noise(3.5, { freq: 800, sweep: 150, vol: 0.45, attack: 0.25, at: 0.15 });
+  r3Noise(4, { freq: 200, sweep: 60, vol: 0.9, attack: 0.3, at: 0.2 });
+}
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'r3-thunder' && r3RainStop) r3Thunder(); });
 
 /* ---------- 대본 ---------- */
 const R3_INTRO = [

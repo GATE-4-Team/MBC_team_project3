@@ -458,21 +458,18 @@ function playNoise(buf, { type, freq, sweep, at, dur }, gainAt) {
   gainAt(g.gain, t); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + dur);
 }
 function thunder() {
+  if (window.parent !== window) return window.parent.postMessage({ type: 'r3-thunder' }, '*');   // 로비 안: 로비(room3/story.js r3Thunder)가 냄 → 게임 화면을 클릭하기 전에도 번쩍임과 함께 들림
   const v = sfxVol(); if (!ac || ac.state !== 'running' || !v) return;
-  // 1) 번쩍과 함께 쩍 갈라지는 소리
-  playNoise(noiseBuf(0.5), { type: 'bandpass', freq: 2200, sweep: 500, at: 0, dur: 0.5 }, (g, t) => {
-    g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(0.35 * v, t + 0.01); g.exponentialRampToValueAtTime(0.0001, t + 0.5); });
-  // 2) 조금 늦게 낮게 굴러가는 우르릉 (몇 번 출렁이다 잦아듦)
-  const dur = 4.5;
-  playNoise(noiseBuf(dur, true), { type: 'lowpass', freq: 260, sweep: 60, at: 0.15, dur }, (g, t) => {
-    g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(1.2 * v, t + 0.25);
-    for (let k = 1; k <= 3; k++) g.linearRampToValueAtTime((0.5 + Math.random() * 0.6) * v, t + 0.25 + k * 0.7);
-    g.exponentialRampToValueAtTime(0.0001, t + dur); });
+  // 창호지가 두 번 번쩍이는 때(style.css @keyframes bolt 4%·13% = 0.06·0.2초)에 맞춰 쩍, 쩌억
+  [[0.05, 0.4], [0.19, 0.5]].forEach(([at, p]) => playNoise(noiseBuf(0.4), { type: 'bandpass', freq: 2600, sweep: 600, at, dur: 0.4 }, env(p * v, 0.008, 0.4)));
+  // 이어서 우르릉: 노트북 스피커에서도 들리는 중간 음 + 낮은 음이 번쩍임이 잦아드는 동안 굴러가다 사라짐
+  playNoise(noiseBuf(3.5, true), { type: 'lowpass', freq: 800, sweep: 150, at: 0.15, dur: 3.5 }, env(1.4 * v, 0.25, 3.5));
+  playNoise(noiseBuf(4, true), { type: 'lowpass', freq: 200, sweep: 60, at: 0.2, dur: 4 }, env(1.2 * v, 0.3, 4));
 }
 
 // 짧은 소리용 음량 곡선: atk 초 만에 peak 까지 올랐다가 dur 초에 잦아듦
 const env = (peak, atk, dur) => (g, t) => { g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(peak, t + atk); g.exponentialRampToValueAtTime(0.0001, t + dur); };
-const soundOn = () => ac && ac.state === 'running' && sfxVol() > 0;
+const soundOn = () => ac && ac.state === 'running' && sfxVol() > 0 && !quiet && !offStage();   // 로비가 다른 화면이거나 책이 덮였으면 게임 소리를 내지 않음
 // 빗소리: 첫 클릭 뒤부터 낮게 계속 깔림 (한 번만 시작)
 let rain;
 // 책이 덮였거나 로비가 다른 화면으로 넘어가면(iframe 은 남아 있음) 빗소리·벼락을 멈춤
@@ -483,13 +480,13 @@ function startRain() {
   if (window.parent !== window) return;   // 로비 안에선 로비(room3/story.js r3RainSound)가 입장 영상부터 빗소리를 깔아 줌 → 이 빗소리는 게임만 따로 열었을 때
   const v = sfxVol(); if (rain || !v || quiet) return;
   rain = ac.createBufferSource(); rain.buffer = noiseBuf(3); rain.loop = true;
-  const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.6; g.gain.value = 0.05 * v;
+  const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.6; g.gain.value = 0.03 * v;
   rain.connect(f).connect(g).connect(ac.destination); rain.start(); rain.g = g;
 }
 // 로비(다른 문서)에서 소리 설정을 바꾸면 storage 이벤트가 옴 → 빗소리 크기도 맞춤 (꺼져 있다 켜지면 그때 시작)
 addEventListener('storage', (e) => {
   if (e.key !== 'esc_settings' || !ac || ac.state !== 'running') return;
-  if (rain) rain.g.gain.value = 0.05 * sfxVol(); else startRain();
+  if (rain) rain.g.gain.value = 0.03 * sfxVol(); else startRain();
 });
 // 발소리: 애기씨가 다른 곳으로 갈 때 저벅저벅 세 걸음
 function steps() {
@@ -543,9 +540,9 @@ function whisper() {
   playNoise(noiseBuf(1.6), { type: 'bandpass', freq: 1600, sweep: 700, at: 0.7, dur: 1.6 }, env(0.1 * v, 0.5, 1.6));
 }
 
-// 벼락: 처음엔 5초 뒤, 그 뒤로 12~30초마다 창호지 세 곳이 번쩍 + 천둥 (움직임 줄이기 설정이면 번쩍임만 CSS 에서 꺼짐)
+// 벼락: 처음엔 5초 뒤, 그 뒤로 10~24초마다 게임 내내 창호지 세 곳이 번쩍 + 천둥 (움직임 줄이기 설정이면 번쩍임만 CSS 에서 꺼짐)
 (function bolt(ms) {
-  setTimeout(() => { if (quiet || offStage()) return hush(); const b = $('bolt'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); thunder(); bolt(12000 + Math.random() * 18000); }, ms);
+  setTimeout(() => { if (quiet || offStage()) return hush(); const b = $('bolt'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); thunder(); bolt(10000 + Math.random() * 14000); }, ms);
 })(5000);
 
 // 밤이 깊어 감: 해시 → 자시 → 축시 (제한 시간 20분에 맞춤)
@@ -559,7 +556,7 @@ setInterval(() => {
 }, 5000);
 
 function closeBook() {
-  closePanel(); $('place').hidden = true; hush(); whisper();
+  closePanel(); $('place').hidden = true; whisper(); hush();   // 속삭임을 먼저: hush 뒤엔 soundOn 이 소리를 막음
   $('ghost')?.classList.add('on');   // 문 앞에 서 있던 아씨가 잠깐 비침
   // 어두운 '책이 덮였다' 가림막 없이 바로 로비의 결말 영상으로 (보통 결말의 "다른 결말이 있다"는 영상 끝 쪽지가 알림)
   setTimeout(() => {
