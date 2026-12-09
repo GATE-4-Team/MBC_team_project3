@@ -1,15 +1,17 @@
-/* 1번 방 입장 연출 스타일 (여름) */
-.sum-sky { background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 45%, #fde68a 75%); }
-.sun { position: absolute; left: 50%; top: 60%; width: 180px; height: 180px; margin-left: -90px; border-radius: 50%;
-  background: radial-gradient(circle, #fff7c2, #fbbf24 60%, #f59e0b); box-shadow: 0 0 120px 40px rgba(251,191,36,.6); animation: sunUp 2.2s ease-out forwards; }
-@keyframes sunUp { to { top: 16%; } }
-.sea { position: absolute; left: -10%; right: -10%; height: 42%; bottom: 0; background: linear-gradient(180deg, #0ea5e9, #0369a1); }
-.sea::before { content: ''; position: absolute; left: 0; right: 0; top: -22px; height: 44px;
-  background: radial-gradient(circle at 30px 0, transparent 22px, #0ea5e9 23px) 0 0 / 60px 44px repeat-x; animation: waveX 1.4s linear infinite; }
-@keyframes waveX { to { background-position: 60px 0; } }
-.sand { position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: linear-gradient(180deg, #fcd34d, #d97706); }
-.palm { position: absolute; bottom: 10%; font-size: 140px; }
-.flood { position: absolute; left: -10%; right: -10%; bottom: -120%; height: 120%; background: linear-gradient(180deg, #38bdf8, #0c4a6e 40%, #082f49);
-  border-radius: 50% 50% 0 0 / 60px 60px 0 0; z-index: 7; transition: bottom 1s cubic-bezier(.6,0,.4,1); }
-.flood.go { bottom: 0; }
+/* 1번 방 입장 연출 스타일 (프로토콜: 제로-데이 사이버 테마) */
+.flood {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -120%;
+  height: 120%;
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.35), rgba(2, 6, 23, 0.96));
+  border-top: 2px solid #ef4444;
+  box-shadow: 0 -16px 40px rgba(239, 68, 68, 0.45);
+  z-index: 7;
+  transition: bottom 1s cubic-bezier(0.6, 0, 0.4, 1);
+}
 
+.flood.go {
+  bottom: 0;
+}

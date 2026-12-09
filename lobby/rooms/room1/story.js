@@ -1,5 +1,8 @@
 /* 1번 방 스토리 영상 — 프로토콜: 제로-데이
-   흐름: ① 해커 친구의 부탁 → ② 걱정하며 은신처 진입 → ③ 보안 시스템 발동·감금 → ④ 주인공 당황 → ⑤ 증거 확보 및 탈출 결심 */
+   흐름:
+   - intro: ① 재윤과 약속 잡고 집에 먼저 와서 대기 → ② 연락 두절·폰 방전 → ③ 보안 AI ZERO 락다운 발동 → ④ 문 봉쇄·당황 → ⑤ 단서 탐색 결심
+   - clear: ① 락다운 해제 코드 승인 및 현관 개방 → ② 문 밖 사이버수사대 조우 → ③ 심문 통과·재윤의 정체 판명 → ④ 무사 탈출
+   - fail : ① 제한 시간 초과·자동 파기 / 영구 락다운 → ② 시스템 봉쇄 완료 */
 
 const fullImg = (name, fallback, filter = 'none') => {
   const paths = [
@@ -9,7 +12,7 @@ const fullImg = (name, fallback, filter = 'none') => {
     `rooms/room1/game/images/${name}.jpg`,
     `../rooms/room1/game/images/${fallback}.jpg`,
     `../rooms/room1/game/images/${fallback}.png`,
-    `rooms/room1/game/images/${fallback}.jpg`,
+    `../rooms/room1/game/images/${fallback}.jpg`,
   ];
   const onErr = `const p=${JSON.stringify(paths)};let i=(+this.dataset.i||0)+1;if(i<p.length){this.dataset.i=i;this.src=p[i];}`;
   return D(0, 0, -260, 1280, 720, 'overflow:hidden;background:#090d16', {
@@ -17,7 +20,6 @@ const fullImg = (name, fallback, filter = 'none') => {
   });
 };
 
-/* 배경 프레임(1280x720) 안쪽에 쏙 들어오는 고정형 일괄 자막 박스 */
 /* 배경 프레임(1280x720) 안쪽에 여백을 두고 정확히 들어오는 고정형 자막 박스 */
 const bigSub = (speaker, htmlText, accent = '#38bdf8') =>
   D(0, 222, -240, 1040, 175, 'pointer-events:none', {
@@ -42,12 +44,12 @@ defineRoom(1, { story: {
   /* ==================== 1. 입장 인트로 (5컷 서사 흐름) ==================== */
   intro: [
     {
-      dur: 6200, amb: 'room',
+      dur: 6000, amb: 'room',
       layers: [
         fullImg('cut_intro_request', 'f1_north'),
         bigSub(
-          '김재윤 (해커 친구)',
-          '“미안해, 믿고 부탁할 사람이 너밖에 없어. 국가 기간망 해킹 누명을 썼는데… 아직 경찰은 내 비밀 작업실 위치는 몰라.<br>이 출입 키를 받아줘. 내 작업실 안에 내가 범인이 아니라는 결정적 증거가 있어. 꼭 좀 찾아줘!”',
+          '김재윤 (친구)',
+          '“오늘 저녁에 내 오피스텔에서 보자. 내가 조금 늦을 수도 있으니까, 먼저 도착하면 비밀번호 누르고 들어가서 집에서 기다리고 있어!”',
           '#38bdf8'
         ),
       ],
@@ -55,26 +57,26 @@ defineRoom(1, { story: {
       subs: [],
     },
     {
-      dur: 5800, in: 'cut',
+      dur: 6200, in: 'cut',
       layers: [
         fullImg('cut_intro_alarm', 'f1_north'),
         bigSub(
-          '나 (조력자)',
-          '(무사해야 할 텐데… 걱정스러운 마음으로 재윤이가 건넨 출입 키를 대고 은신처 문을 열고 들어섰다.)<br><span style="color:#fca5a5;font-size:20px">삐빅— 경고. 미등록 생체 신호 감지. 주인 김재윤 외 외부인의 보안 구역 침입을 감지했습니다.</span>',
-          '#f87171'
+          '나 (방문자)',
+          '(약속 시간이 한참 지났는데도 재윤이가 오지 않는다. 설상가상으로 내 휴대폰 배터리마저 완전히 나가 꺼져버렸다…)<br><span style="color:#fbbf24;font-size:20px">“재윤이 녀석, 왜 이렇게 안 오지… 일단 충전기부터 찾아야겠어.”</span>',
+          '#fbbf24'
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[1800, C.sfx('boom')], [2200, C.tint('rgba(239,68,68,0.22)', 2600)]],
+      cues: [[1800, C.sfx('whisper')]],
       subs: [],
     },
     {
-      dur: 5600, in: 'cut',
+      dur: 5800, in: 'cut',
       layers: [
         fullImg('cut_intro_trapped', 'f1_south'),
         bigSub(
           'AI ZERO · 보안 시스템',
-          '침입자 격리 프로토콜 [ZERO-DAY] 자동 발동. 전 층 주 출입 보안문과 외부 통신 회선을 즉시 봉쇄합니다.<br><span style="color:#cbd5e1;font-size:19.5px">(철컥— 육중한 강철 빗장과 붉은 레이저 격자가 내려앉으며 현관 보안문이 완전히 잠겨버렸다!)</span>',
+          '거주자 김재윤 부재중 비상 프로토콜 [ZERO-DAY] 자동 발동. 주 출입 보안문과 외부 통신망을 즉시 락다운합니다.<br><span style="color:#cbd5e1;font-size:19.5px">(철컥— 육중한 강철 빗장이 내려앉으며 현관 보안문이 굳게 잠겨버렸다!)</span>',
           '#f87171'
         ),
       ],
@@ -87,8 +89,8 @@ defineRoom(1, { story: {
       layers: [
         fullImg('cut_intro_trapped', 'f1_south', 'brightness(0.82) contrast(1.08)'),
         bigSub(
-          '나 (조력자)',
-          '뭐, 뭐야?! 분명 재윤이한테 받은 정식 출입 키로 들어왔는데 왜 보안 시스템이 폭주해서 문이 잠긴 거지?!<br><span style="color:#cbd5e1;font-size:19.5px">(손에 쥔 출입 키도, 벽면 키패드도 먹통이 되었다. 완전히 이 집 안에 갇혀버렸어…!)</span>',
+          '나 (방문자)',
+          '뭐, 뭐야?! 재윤이가 집에서 기다리라고 해서 왔을 뿐인데 갑자기 왜 문이 잠기는 거지?!<br><span style="color:#cbd5e1;font-size:19.5px">(도어락도, 외부 전화도 전부 먹통이 되었다. 완전히 이 오피스텔 안에 갇혀버렸어…!)</span>',
           '#fbbf24'
         ),
       ],
@@ -101,8 +103,8 @@ defineRoom(1, { story: {
       layers: [
         fullImg('f1_south', 'cut_intro_trapped', 'brightness(0.9)'),
         bigSub(
-          '나 (조력자)',
-          '진정하자… 당황해 봤자 해결되는 건 없어. 어차피 빠져나가려면 이 집의 보안 시스템을 해제해야 해.<br>경찰이 이곳까지 추적해 오기 전에 재윤이의 결백 증거를 모으면서 탈출할 방법을 찾아보자!',
+          '나 (방문자)',
+          '우선 책상 쪽에서 휴대폰 충전기부터 찾아야 해. 그리고 이 집 보안 시스템을 풀어야 밖으로 나갈 수 있어.<br>재윤이에게 대체 무슨 일이 생긴 건지 단서들을 모으면서 탈출할 방법을 찾아보자!',
           '#38bdf8'
         ),
       ],
@@ -111,15 +113,15 @@ defineRoom(1, { story: {
     },
   ],
 
-  /* ==================== 2. 클리어 엔딩 (4컷) ==================== */
-  clear: [
+/* ==================== 2-A. 엔딩 A 컷신 (화이트 해커 & 친구 누명 벗기기) ==================== */
+  clear_defend: [
     {
       dur: 5400, amb: 'room',
       layers: [
-        fullImg('b1_front', 'darkweb_os'),
+        fullImg('f1_south', 'b1_front'),
         bigSub(
-          '나 (조력자)',
-          '(삐빅— 최종 오버라이드 코드 PHANTOM-0419 승인.<br>B1 서버실의 원본 해시 로그와 자금 세탁 내역이 수사국 메인 서버로 직송되었다.)',
+          '나 (방문자)',
+          '(삐빅— 최종 오버라이드 코드 ZERO-EXIT-0419 승인.<br>전 구역 락다운이 해제되며 굳게 닫혀 있던 주 출입 보안문이 열렸다!)',
           '#4ade80'
         ),
       ],
@@ -130,18 +132,18 @@ defineRoom(1, { story: {
     {
       dur: 6400,
       layers: [
-        fullImg('darkweb_os', 'b1_front', 'brightness(0.55)'),
+        fullImg('cut_clear_dawn', 'f1_south', 'brightness(0.6)'),
         centerCard(`
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
-            <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[CYBER INVESTIGATION BUREAU · VERIFIED]</div>
-            <div style="font-size:26px;font-weight:800;color:#4ade80;margin:8px 0">용의자 김재윤 혐의 없음 (INNOCENT)</div>
-            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">ORIGINAL SHA-256 : 0x9F4A-ZERO (20:29 UTC)</div>
-            <div style="font-size:19px">“김재윤 알리바이 조작 입증 및 수배 해제.<br>진범 <span style="color:#f87171;font-weight:700">PHANTOM (198.51.100.42)</span> 긴급 체포 영장 발부.”</div>
+            <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[ENDING A · WHITE HACKER CLEARED]</div>
+            <div style="font-size:25px;font-weight:800;color:#4ade80;margin:8px 0">비밀 수사 협조자 김재윤의 무죄 입증</div>
+            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 4 / 4 EXHIBITS</div>
+            <div style="font-size:18.5px">“끝까지 친구를 믿고 제시한 알리바이와 역침입 백업 필름을 통해<br>김재윤이 해킹 조직을 역추적하던 화이트 해커였음이 밝혀졌다.”</div>
           </div>
         `),
         bigSub(
-          'AI ZERO · 권한 복원',
-          '논리 모순 검증 완료. 주인 김재윤의 무고함을 확인했으며,<br>외부 하이재커 PHANTOM의 제어권을 영구 파기합니다.',
+          '사이버수사대 형사',
+          '“본청 특수수사팀과 대조가 끝났습니다. 김재윤 씨는 비공식 공조원이 맞았습니다. 결정적 물증을 지켜주셔서 감사합니다.”',
           '#4ade80'
         ),
       ],
@@ -153,8 +155,8 @@ defineRoom(1, { story: {
       layers: [
         fullImg('cut_clear_dawn', 'f1_south'),
         bigSub(
-          'AI ZERO · 봉쇄 해제',
-          '전 구역 보안 봉쇄를 해제합니다. 주인의 친구분, 신속히 현장을 이탈하십시오.',
+          'AI ZERO · 프로토콜 종료',
+          '비상 격리 프로토콜 [ZERO-DAY]를 공식 종료합니다. 무사히 귀가하시길 바랍니다.',
           '#38bdf8'
         ),
       ],
@@ -167,8 +169,8 @@ defineRoom(1, { story: {
       layers: [
         fullImg('cut_clear_dawn', 'f1_south', 'brightness(1.06)'),
         bigSub(
-          '나 (조력자)',
-          '(굳게 닫혀 있던 주 출입 보안문이 열리고 따스한 새벽 햇살이 밀려 들어왔다.<br>친구의 누명은 벗겨졌고, 경찰이 들이닥치기 전에 무사히 탈출할 수 있게 됐다.)',
+          '나 (방문자)',
+          '(차가운 새벽 공기가 밀려 들어왔다. 친구의 누명을 벗기고 진실을 지켜낸 채, 나는 무사히 오피스텔을 빠져나왔다.)',
           '#4ade80'
         ),
       ],
@@ -177,41 +179,69 @@ defineRoom(1, { story: {
     },
   ],
 
-  /* ==================== 3. 실패 엔딩 (2컷) ==================== */
-  fail: [
+  /* ==================== 2-B. 엔딩 B 컷신 (가면 뒤의 진범 검거) ==================== */
+  clear_accuse: [
     {
-      dur: 6000, amb: 'room',
+      dur: 5400, amb: 'room',
       layers: [
-        fullImg('cut_fail_lockdown', 'f1_south', 'brightness(0.85)'),
+        fullImg('f1_south', 'b1_front'),
         bigSub(
-          'PHANTOM',
-          '“시간이 끝났다. 결국 경찰 추적팀까지 이 은신처의 좌표를 찾아냈고,<br>조작된 로그는 수사국 서버에 영구 박제되었어.”',
-          '#f87171'
+          '나 (방문자)',
+          '(삐빅— 최종 오버라이드 코드 ZERO-EXIT-0419 승인.<br>전 구역 락다운이 해제되며 굳게 닫혀 있던 주 출입 보안문이 열렸다!)',
+          '#fbbf24'
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[300, C.shake()], [500, C.sfx('boom')], [600, C.tint('rgba(185,28,28,0.35)', 4800)]],
+      cues: [[500, C.sfx('unlock')]],
       subs: [],
     },
     {
-      dur: 6000,
+      dur: 6400,
       layers: [
-        fullImg('cut_intro_trapped', 'f1_south', 'brightness(0.55)'),
+        fullImg('cut_clear_dawn', 'f1_south', 'brightness(0.6)'),
         centerCard(`
-          <div style="font-family:monospace;text-align:center">
-            <div style="color:#f87171;font-size:30px;font-weight:800;letter-spacing:.08em">PROTOCOL : ZERO-DAY</div>
-            <div style="color:#fca5a5;font-size:19px;margin-top:12px">SYSTEM LOCKDOWN COMPLETE · SUSPECT CONTAINED</div>
+          <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
+            <div style="color:#fbbf24;font-size:16px;letter-spacing:.1em">[ENDING B · CULPRIT APPREHENDED]</div>
+            <div style="font-size:25px;font-weight:800;color:#fbbf24;margin:8px 0">기간망 해킹 주범 김재윤 검거 완료</div>
+            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 4 / 4 EXHIBITS</div>
+            <div style="font-size:18.5px">“오피스텔 지하 비밀 서버실과 서명된 코어 접근 지시서를 제출하여<br>치밀하게 범행을 설계한 진범을 검거하고 참고인으로 석방되었다.”</div>
           </div>
         `),
         bigSub(
-          'AI ZERO',
-          '…보안 프로토콜 영구 동결. 수사국 인계 대기…<br><span style="color:#cbd5e1;font-size:19.5px">(복도 너머로 들이닥치는 경찰의 발소리와 붉은 경고등만이 어둠을 채우고 있다.)</span>',
-          '#f87171'
+          '사이버수사대 형사',
+          '“제보해 주신 물증 덕분에 주범 김재윤의 체포 영장이 즉시 발부됐습니다. 수사에 협조해 주셔서 감사합니다.”',
+          '#fbbf24'
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[1200, C.sfx('whisper')]],
+      subs: [],
+    },
+    {
+      dur: 5400, out: 'white', amb: 'room',
+      layers: [
+        fullImg('cut_clear_dawn', 'f1_south'),
+        bigSub(
+          'AI ZERO · 프로토콜 종료',
+          '비상 격리 프로토콜 [ZERO-DAY]를 공식 종료합니다. 무사히 귀가하시길 바랍니다.',
+          '#38bdf8'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[600, C.sfx('creak')]],
+      subs: [],
+    },
+    {
+      dur: 5600,
+      layers: [
+        fullImg('cut_clear_dawn', 'f1_south', 'brightness(0.95)'),
+        bigSub(
+          '나 (방문자)',
+          '(가장 믿었던 친구가 사건의 배후였다는 씁쓸한 진실을 뒤로한 채, 나는 무사히 오피스텔을 빠져나왔다.)',
+          '#fbbf24'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
       subs: [],
     },
   ],
-} });
+  }});

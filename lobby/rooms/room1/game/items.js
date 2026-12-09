@@ -1,4 +1,4 @@
-/* 프로토콜 제로-데이 : 도구/증거품 아이템 및 조합 레시피 정의 */
+/* 프로토콜 제로-데이 : 도구/단서 아이템 및 조합 레시피 정의 */
 window.ROOM1_ITEMS = {
   /* === 조합 재료 & 도구 === */
   battery: {
@@ -35,7 +35,7 @@ window.ROOM1_ITEMS = {
     image: 'images/items/encrypted_usb.png',
     category: 'tool',
     combinable: true,
-    desc: '1F 개인금고실에서 확보한 암호화 저장장치. 전용 하드웨어 복호화 동글과 결합해야 코어 인증 키가 활성화된다.'
+    desc: '1F 비밀 개인금고실에서 확보한 암호화 저장장치. 전용 하드웨어 복호화 동글과 결합해야 코어 인증 키가 활성화된다.'
   },
   decrypt_dongle: {
     id: 'decrypt_dongle',
@@ -71,7 +71,7 @@ window.ROOM1_ITEMS = {
     icon: '📖',
     image: 'images/items/research_note.png',
     category: 'tool',
-    desc: 'RGB 본체 7×5 광학 인터록 규칙이 적힌 연구 노트. 거울을 회전시켜 코어 6개를 모두 관통시켜야 한다.'
+    desc: 'RGB 본체 7×5 광학 인터록 규칙이 적힌 노트. 거울을 회전시켜 코어 6개를 모두 관통시켜야 한다.'
   },
   bios_dongle: {
     id: 'bios_dongle',
@@ -87,7 +87,7 @@ window.ROOM1_ITEMS = {
     icon: '🧾',
     image: 'images/items/receipts.png',
     category: 'tool',
-    desc: '단말기 기준 02:14(강남역 카페), 02:17(홍대입구 카페)로 찍힌 결제 영수증. 해외 타임존 오류로 시각이 밀려 있다.'
+    desc: '강남역 카페, 홍대입구 카페에서 결제된 영수증 2장. 해외 타임존 오류로 시각이 밀려 있다.'
   },
   mug: {
     id: 'mug',
@@ -167,7 +167,7 @@ window.ROOM1_ITEMS = {
     icon: '🪪',
     image: 'images/items/damaged_badge.png',
     category: 'tool',
-    desc: '모서리 4곳의 마모 흔적(좌하 → 우상 → 좌상 → 우하)이 선명하게 남아 있는 출입증.'
+    desc: '모서리 4곳의 마모 흔적 순서가 선명하게 남아 있는 출입증.'
   },
   spanner: {
     id: 'spanner',
@@ -210,14 +210,14 @@ window.ROOM1_ITEMS = {
     desc: 'B1 심층 코어 5×5 마방진을 안정화해 추출한 무결성 해시 로그. 1F 워크스테이션 PC에서 탈출 코드를 생성할 때 필요하다.'
   },
 
-  /* === ⚖️ 경찰서 유도 심문 돌파용 4대 핵심 증거품 === */
+  /* === 📁 집 안 곳곳에서 발견한 의문의 핵심 단서 4종 === */
   crumpled_alibi: {
     id: 'crumpled_alibi',
     name: '구겨진 택시 호출 내역서',
     icon: '🗞️',
     image: 'images/items/crumpled_alibi.png',
     category: 'evidence',
-    desc: '[김재윤 무죄 증거 ①] 05:25 KST 기준 오피스텔에서 12km 떨어진 강변북로를 이동 중이던 GPS 택시 호출 영수증.'
+    desc: '[의문의 단서 ①] 오늘 새벽 05:25 KST 기준 오피스텔에서 12km 떨어진 강변북로를 이동 중이던 재윤이의 GPS 택시 호출 영수증.'
   },
   patch_sheet: {
     id: 'patch_sheet',
@@ -225,7 +225,7 @@ window.ROOM1_ITEMS = {
     icon: '📋',
     image: 'images/items/patch_sheet.png',
     category: 'evidence',
-    desc: '[김재윤 무죄 증거 ②] 사건 시각(05:29) B1 폐쇄망 콘솔 직접 입력 0건 기록과 남쪽 탈출구 차단기 스위치 배열이 적힌 명세서.'
+    desc: '[의문의 단서 ②] 새벽 05:29 B1 폐쇄망 콘솔 직접 입력 0건 기록과 남쪽 출입문 차단기 스위치 배열이 적힌 하드웨어 명세서.'
   },
   film_reel: {
     id: 'film_reel',
@@ -233,15 +233,15 @@ window.ROOM1_ITEMS = {
     icon: '🎞️',
     image: 'images/items/film_reel.png',
     category: 'evidence',
-    desc: '[PHANTOM 유죄 증거 ①] 05:29:44 KST에 외부 발신 노드 [PHANTOM-NODE-04] 가 원격 침입한 아날로그 백업 필름.'
+    desc: '[의문의 단서 ③] 05:29:44 KST에 외부 노드 [EXT-NODE-04] 가 원격으로 이 집 서버에 접속한 아날로그 백업 필름.'
   },
   zero_discard_order: {
     id: 'zero_discard_order',
-    name: 'PHANTOM 관리자 루트 문서',
+    name: '비인가 코어 접근 지시서',
     icon: '📄',
     image: 'images/items/zero_discard_order.png',
     category: 'evidence',
-    desc: '[PHANTOM 유죄 증거 ②] 해커 PHANTOM 이 단독으로 관리자 권한을 탈취하고 김재윤에게 누명을 씌우려 작성한 서명 지시서.'
+    desc: '[의문의 단서 ④] 국가 기간망 코어 관리자 권한 탈취 및 데이터 추출 절차가 적힌 서명 문서. 재윤이 대체 무슨 일에 얽힌 걸까?'
   }
 };
 
