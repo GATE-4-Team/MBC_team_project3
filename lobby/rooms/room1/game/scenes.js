@@ -1,17 +1,126 @@
 /* 프로토콜 제로-데이 : 실제 배경 일러스트 좌표 정밀 보정 완료 버전 */
-window.ROOM1_SCENES = {
-  answers: {
-    tabletTimeCode: '0529',
-    atticHatchPin: '7419',
-    tapeSpeed: '1.5x',
-    tapeFreq: '104.7',
-    dialCombo: [14, 28, 9],
-    ventScrewOrder: ['BL', 'TR', 'TL', 'BR'],
-    vaultSecondPin: '4829',
-    breakerPattern: [true, false, true, true],
-    recoveryOtp: '892410',
-    finalPasscode: 'PHANTOM-0419'
-  },
+window.ROOM1_SCENES = (() => {
+  /* 클라이언트 평문 노출 방지용 해시 함수 */
+  function hashCode(str) {
+    let h = 2166136261;
+    const salted = `ZERODAY_SALT_2026::${String(str).trim().toUpperCase()}`;
+    for (let i = 0; i < salted.length; i++) {
+      h ^= salted.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  /* 다회차 플레이용 3가지 시드 데이터 */
+  const SEEDS = [
+    {
+      id: 0,
+      receipt1Time: '02:14',
+      receipt2Time: '02:17',
+      atticPinText: '7419',
+      tapeSpeed: '1.5x',
+      tapeFreq: '104.7',
+      dialText: '14 - 28 - 09',
+      ventOrder: ['BL', 'TR', 'TL', 'BR'],
+      ventOrderText: '1:좌하(BL) → 2:우상(TR) → 3:좌상(TL) → 4:우하(BR)',
+      hopDigits: [4, 8, 2, 9],
+      vaultPinText: '4829',
+      otpText: '892410',
+      passcodeText: 'ZERO-EXIT-0419',
+      magicGrid: [
+        { val: 17, locked: true },  { val: 0, locked: false },  { val: 1, locked: true },   { val: 8, locked: true },   { val: 0, locked: false },
+        { val: 0, locked: false },  { val: 5, locked: true },   { val: 7, locked: true },   { val: 0, locked: false },  { val: 16, locked: true },
+        { val: 4, locked: true },   { val: 0, locked: false },  { val: 13, locked: true },  { val: 20, locked: true },  { val: 0, locked: false },
+        { val: 10, locked: true },  { val: 12, locked: true },  { val: 0, locked: false },  { val: 21, locked: true },  { val: 3, locked: true },
+        { val: 0, locked: false },  { val: 18, locked: true },  { val: 25, locked: true },  { val: 0, locked: false },  { val: 9, locked: true },
+      ],
+      magicHint: '1행: 24, 15 / 2행: 23, 14 / 3행: 6, 22 / 4행: 19 / 5행: 11, 2',
+      hashes: {
+        tablet: hashCode('0529'),
+        attic: hashCode('7419'),
+        tape: hashCode('1.5X|104.7'),
+        dial: hashCode('14-28-9'),
+        vault: hashCode('4829'),
+        breaker: hashCode('1,0,1,1'),
+        otp: hashCode('892410'),
+        passcode: hashCode('ZERO-EXIT-0419'),
+      }
+    },
+    {
+      id: 1,
+      receipt1Time: '03:29',
+      receipt2Time: '03:34',
+      atticPinText: '3862',
+      tapeSpeed: '2.0x',
+      tapeFreq: '96.3',
+      dialText: '07 - 33 - 19',
+      ventOrder: ['TR', 'BL', 'BR', 'TL'],
+      ventOrderText: '1:우상(TR) → 2:좌하(BL) → 3:우하(BR) → 4:좌상(TL)',
+      hopDigits: [7, 3, 9, 1],
+      vaultPinText: '7391',
+      otpText: '547192',
+      passcodeText: 'ZERO-EXIT-0827',
+      magicGrid: [
+        { val: 0, locked: false },  { val: 24, locked: true },  { val: 1, locked: true },   { val: 8, locked: true },   { val: 15, locked: true },
+        { val: 23, locked: true },  { val: 0, locked: false },  { val: 7, locked: true },   { val: 14, locked: true },  { val: 0, locked: false },
+        { val: 4, locked: true },   { val: 6, locked: true },   { val: 0, locked: false },  { val: 20, locked: true },  { val: 22, locked: true },
+        { val: 0, locked: false },  { val: 12, locked: true },  { val: 19, locked: true },  { val: 0, locked: false },  { val: 3, locked: true },
+        { val: 11, locked: true },  { val: 0, locked: false },  { val: 25, locked: true },  { val: 2, locked: true },   { val: 0, locked: false },
+      ],
+      magicHint: '1행: 17 / 2행: 5, 16 / 3행: 13 / 4행: 10, 21 / 5행: 18, 9',
+      hashes: {
+        tablet: hashCode('0644'),
+        attic: hashCode('3862'),
+        tape: hashCode('2.0X|96.3'),
+        dial: hashCode('7-33-19'),
+        vault: hashCode('7391'),
+        breaker: hashCode('1,0,1,1'),
+        otp: hashCode('547192'),
+        passcode: hashCode('ZERO-EXIT-0827'),
+      }
+    },
+    {
+      id: 2,
+      receipt1Time: '01:36',
+      receipt2Time: '01:41',
+      atticPinText: '9154',
+      tapeSpeed: '0.5x',
+      tapeFreq: '101.9',
+      dialText: '22 - 11 - 36',
+      ventOrder: ['TL', 'BR', 'BL', 'TR'],
+      ventOrderText: '1:좌상(TL) → 2:우하(BR) → 3:좌하(BL) → 4:우상(TR)',
+      hopDigits: [6, 1, 8, 5],
+      vaultPinText: '6185',
+      otpText: '318604',
+      passcodeText: 'ZERO-EXIT-0913',
+      magicGrid: [
+        { val: 17, locked: true },  { val: 24, locked: true },  { val: 0, locked: false },  { val: 8, locked: true },   { val: 15, locked: true },
+        { val: 0, locked: false },  { val: 5, locked: true },   { val: 7, locked: true },   { val: 14, locked: true },  { val: 0, locked: false },
+        { val: 4, locked: true },   { val: 0, locked: false },  { val: 13, locked: true },  { val: 0, locked: false },  { val: 22, locked: true },
+        { val: 10, locked: true },  { val: 0, locked: false },  { val: 19, locked: true },  { val: 21, locked: true },  { val: 0, locked: false },
+        { val: 0, locked: false },  { val: 18, locked: true },  { val: 25, locked: true },  { val: 0, locked: false },  { val: 9, locked: true },
+      ],
+      magicHint: '1행: 1 / 2행: 23, 16 / 3행: 6, 20 / 4행: 12, 3 / 5행: 11, 2',
+      hashes: {
+        tablet: hashCode('0451'),
+        attic: hashCode('9154'),
+        tape: hashCode('0.5X|101.9'),
+        dial: hashCode('22-11-36'),
+        vault: hashCode('6185'),
+        breaker: hashCode('1,0,1,1'),
+        otp: hashCode('318604'),
+        passcode: hashCode('ZERO-EXIT-0913'),
+      }
+    }
+  ];
+
+  const getSeed = (seedId) => SEEDS[seedId] || SEEDS[0];
+  const verify = (seedId, key, rawInput) => getSeed(seedId).hashes[key] === hashCode(rawInput);
+
+  return {
+    SEEDS,
+    getSeed,
+    verify,
 
   memoPieces: [
     { tag: '조각 A', text: '[보안 라우팅 규칙 #1] 외부 우회 프록시를 차단하고' },
@@ -76,27 +185,27 @@ window.ROOM1_SCENES = {
       title: '1단계: 무결성 해시 서명 검증',
       cluePrompt: 'B1 심층 코어에서 추출한 [원본 서버 해시 로그] 의 암호화 규격과 일치하는 서명 채널을 선택하세요.',
       options: [
-        { id: 'p1_bad1', label: '⚠️ [PHANTOM-SPOOF-HASH] — 외부 프록시 강제 덮어쓰기 패킷', safe: false },
+        { id: 'p1_bad1', label: '⚠️ [WIPE-SPOOF-HASH] — 비상 데이터 파기 덮어쓰기 패킷', safe: false },
         { id: 'p1_ok',   label: '🛡️ [RAW-CORE-SHA256] — 심층 코어 원본 무결성 해시 검증 채널', safe: true },
         { id: 'p1_bad2', label: '⚠️ [BYPASS-NULL-SIG] — 서명 검증 생략 고속 통과', safe: false }
       ]
     },
     {
       title: '2단계: 타임스탬프 체인 동기화',
-      cluePrompt: '1F 개인금고실 [원형 보안 필름 릴] 에 기록된 진범의 실제 원격 침입 시각(KST)과 일치하는 체인을 선택하세요.',
+      cluePrompt: '1F 개인금고실 [원형 보안 필름 릴] 에 기록된 외부 원격 접속 시각(KST)과 일치하는 체인을 선택하세요.',
       options: [
-        { id: 'p2_ok',   label: '🛡️ [KST-05:29:44-CHAIN] — 한국 표준시(KST) 기준 원격 침입 타임스탬프 고정', safe: true },
+        { id: 'p2_ok',   label: '🛡️ [KST-05:29:44-CHAIN] — 한국 표준시(KST) 기준 코어 접속 타임스탬프 고정', safe: true },
         { id: 'p2_bad1', label: '⚠️ [UTC-3-DRIFT] — 오차가 보정되지 않은 단말기 로컬 시각(02:29:44) 동기화', safe: false },
-        { id: 'p2_bad2', label: '⚠️ [PHANTOM-LOOP] — 역추적 타이머 리셋 위장 루프 패킷', safe: false }
+        { id: 'p2_bad2', label: '⚠️ [LOCKDOWN-LOOP] — 자동 파기 타이머 리셋 위장 루프 패킷', safe: false }
       ]
     },
     {
-      title: '3단계: 외부 탈출 프로토콜 송출',
-      cluePrompt: 'B1 심층 코어 우측 광통신 중계 서버 랙에 대기 중이던 직통 회선과 연결할 송출 채널을 선택하세요.',
+      title: '3단계: 보안 락다운 해제 프로토콜 송출',
+      cluePrompt: 'B1 심층 코어 우측 광통신 중계 서버 랙의 외부 연동 회선과 연결해 출입문 잠금을 해제할 채널을 선택하세요.',
       options: [
         { id: 'p3_bad1', label: '⚠️ [PUBLIC-RELAY-OPEN] — 불특정 외부 공용 중계 포트로 평문 전송', safe: false },
-        { id: 'p3_bad2', label: '⚠️ [SELF-WIPE-EXEC] — 로컬 락다운과 함께 저장장치 초기화 실행', safe: false },
-        { id: 'p3_ok',   label: '🛡️ [CYBER-BUREAU-DIRECT] — 서울지방경찰청 사이버수사대 직통 암호화 회선 개방', safe: true }
+        { id: 'p3_bad2', label: '⚠️ [SELF-WIPE-EXEC] — 영구 봉쇄와 함께 로컬 저장장치 초기화 실행', safe: false },
+        { id: 'p3_ok',   label: '🛡️ [DOOR-OVERRIDE-DIRECT] — 주 출입 보안문 락다운 해제 직통 회선 개방', safe: true }
       ]
     }
   ],
@@ -108,22 +217,22 @@ window.ROOM1_SCENES = {
   },
 
   scenes: {
-    /* ================= 1F (실제 이미지 좌표 적용) ================= */
+    /* ================= 1F ================= */
     f1_south: {
       floor: 'f1',
       dir: '남쪽 (출입구)',
       badge: '1F · 남쪽 출입구',
       image: 'images/f1_south.jpg',
       fallback: 'fallback-f1-south',
-      introLine: '1F 남쪽 주 출입구다. 굳게 잠긴 보안문과 천장 높은 곳의 다락방 해치가 보인다.',
+      introLine: '1F 남쪽 현관 쪽이다. 육중한 철제 출입문과 천장 높은 곳의 다락방 해치가 보인다.',
       hotspots: [
         { id: 'f1_attic_hatch',     icon: '🔒', label: '천장 2F 다락방 해치', x: 43, y: 3, w: 15, h: 13 },
         { id: 'f1_exit_door',       icon: '🚪', label: '주 출입 보안문', x: 41, y: 19, w: 19, h: 63 },
         { id: 'f1_breaker',         icon: '⚡', label: '문 좌측 투명 차단기함', x: 35, y: 41, w: 6, h: 12 },
         { id: 'f1_south_blueprint', icon: '📄', label: '벽면 배선 설계도', x: 26, y: 34, w: 9, h: 20 },
         { id: 'f1_south_sofa',      icon: '🛋️', label: '좌측 가죽 소파', x: 0, y: 63, w: 15, h: 36 },
-        { id: 'f1_south_shelf',  icon: '🪜', label: '우측 대형 책장 옆 틈새 보관함', x: 74, y: 42, w: 18, h: 24 },
-        { id: 'f1_south_binder', icon: '🗂️', label: '우측 책장 위 서버 백업 바인더', x: 74, y: 24, w: 18, h: 16 },
+        { id: 'f1_south_shelf',     icon: '🪜', label: '우측 대형 책장 옆 틈새 보관함', x: 74, y: 42, w: 18, h: 24 },
+        { id: 'f1_south_binder',    icon: '🗂️', label: '우측 책장 위 서버 백업 바인더', x: 74, y: 24, w: 18, h: 16 },
       ]
     },
     f1_north: {
@@ -133,12 +242,13 @@ window.ROOM1_SCENES = {
       image: 'images/f1_north.jpg',
       uvImage: 'images/f1_north_uv.jpg',
       fallback: 'fallback-f1-north',
-      introLine: '트리플 모니터 워크스테이션과 RGB 수랭 본체, 붉은 실이 얽힌 수사 보드가 놓여 있다.',
+      introLine: '트리플 모니터 워크스테이션과 RGB 수랭 본체, 붉은 실이 얽힌 코르크 보드가 놓여 있다.',
       hotspots: [
-        { id: 'f1_board',     icon: '🗓️', label: '붉은 실 수사 코르크 보드', x: 16, y: 7, w: 32, h: 44 },
+        { id: 'f1_board',     icon: '🗓️', label: '붉은 실 코르크 보드', x: 16, y: 7, w: 32, h: 44 },
         { id: 'f1_tablet',    icon: '🖥️', label: '트리플 모니터 PC', x: 50, y: 34, w: 34, h: 23 },
+        { id: 'f1_charger',   icon: '🔌', label: '키보드 옆 휴대폰 충전 케이블', x: 61, y: 58, w: 18, h: 7 },
         { id: 'f1_rgb_pc',    icon: '🖲️', label: '우측 RGB 수랭 본체', x: 85, y: 40, w: 11, h: 22 },
-        { id: 'f1_note_book', icon: '📖', label: '책상 위 광학 회로 노트', x: 49, y: 57, w: 13, h: 6 },
+        { id: 'f1_note_book', icon: '📖', label: '책상 위 광학 회로 노트', x: 49, y: 57, w: 12, h: 6 },
         { id: 'f1_drawer',    icon: '🗄️', label: '책상 상단 서랍', x: 49, y: 68, w: 15, h: 9 },
         { id: 'f1_desk_safe', icon: '🔒', label: '하단 파형 자물쇠 칸', x: 49, y: 78, w: 16, h: 16 },
         { id: 'f1_trash',     icon: '🗑️', label: '철망 쓰레기통', x: 36, y: 72, w: 10, h: 24 }
@@ -150,9 +260,9 @@ window.ROOM1_SCENES = {
       badge: '1F · 동쪽 라운지',
       image: 'images/f1_east.jpg',
       fallback: 'fallback-f1-east',
-      introLine: '원형 테이블과 개인 사물함이 있는 동쪽 공간이다. 바닥에 종이 뭉치가 흩어져 있다.',
+      introLine: '원형 테이블과 개인 사물함이 있는 동쪽 공간이다. 테이블 위에 충전 케이블과 소지품이 보인다.',
       hotspots: [
-        { id: 'f1_receipts',     icon: '🧾', label: '테이블 위 영수증 2장', x: 45, y: 67, w: 8, h: 7 },
+        { id: 'f1_receipts',     icon: '🧾', label: '테이블 위 영수증 2장', x: 46, y: 67, w: 7, h: 7 },
         { id: 'f1_mug',          icon: '☕', label: 'GHT 머그컵', x: 52, y: 64, w: 4, h: 6 },
         { id: 'f1_glasses',      icon: '👓', label: '테이블 위 도수 안경', x: 52, y: 70, w: 5, h: 5 },
         { id: 'f1_floor_papers', icon: '🗞️', label: '바닥 구겨진 종이 뭉치', x: 78, y: 84, w: 8, h: 10 },
@@ -173,7 +283,7 @@ window.ROOM1_SCENES = {
       ]
     },
 
-    /* 1F 비밀 개인금고실 (실제 이미지 좌표 적용) */
+    /* 1F 비밀 개인금고실 */
     f1_vault: {
       floor: 'f1',
       dir: '개인금고실',
@@ -183,7 +293,7 @@ window.ROOM1_SCENES = {
       isSingleView: true,
       backScene: 'f1_west',
       backLabel: '↩ 1F 서쪽 서재로 나가기',
-      introLine: '슬라이딩 책장 너머 숨겨진 개인금고실이다. 디지털 금고와 지하 해치가 보인다.',
+      introLine: '슬라이딩 책장 너머 숨겨진 비밀 금고실이다. 재윤이 집에 대체 이런 공간이 왜 있는 거지…?',
       hotspots: [
         { id: 'vault_bio_safe',  icon: '🔐', label: '좌측 이중 디지털 금고', x: 12, y: 51, w: 22, h: 45 },
         { id: 'vault_locker',    icon: '💾', label: '중앙 보안 보관함', x: 46, y: 34, w: 26, h: 34 },
@@ -192,7 +302,7 @@ window.ROOM1_SCENES = {
       ]
     },
 
-    /* ================= 2F 다락방 (실제 이미지 좌표 적용) ================= */
+    /* ================= 2F 다락방 ================= */
     f2_south: {
       floor: 'f2',
       dir: '남쪽 (배전함)',
@@ -268,14 +378,14 @@ window.ROOM1_SCENES = {
       badge: 'B1 · 정면 메인 서버 콘솔',
       image: 'images/b1_front.jpg',
       fallback: 'fallback-b1-front',
-      introLine: '홀로그램 파형이 일렁이는 메인 서버 콘솔이 정면에 서 있다. 하단 USB 인증 포트가 대기 중이다.',
+      introLine: '홀로그램 파형이 일렁이는 메인 서버 콘솔이 정면에 서 있다. 일반 오피스텔 지하에 이런 시설이 있을 리가 없는데…',
       hotspots: [
         { id: 'b1_terminal', icon: '💿', label: '중앙 홀로그램 메인 콘솔', x: 37, y: 40, w: 26, h: 49 },
         { id: 'b1_cables',   icon: '🪢', label: '좌우 서버 랙 & 바닥 광케이블', x: 6, y: 25, w: 27, h: 63 }
       ]
     },
 
-    /* B1 심층 코어 격리실 (secret.png 적용) */
+    /* B1 심층 코어 격리실 */
     b1_core: {
       floor: 'b1',
       dir: '심층코어',
@@ -294,3 +404,4 @@ window.ROOM1_SCENES = {
     }
   }
 };
+})();

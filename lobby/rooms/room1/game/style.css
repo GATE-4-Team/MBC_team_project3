@@ -20,13 +20,38 @@
   user-select: none;
 }
 
-html, body, #gameApp {
+html, body {
   width: 100%;
   height: 100%;
-  background: var(--bg);
+  background: #02040a;
   color: var(--text);
   font-family: var(--sans);
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#gameApp {
+  width: 100%;
+  height: 100%;
+  max-width: 1600px;
+  max-height: 100vh;
+  background: var(--bg);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.95);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#viewport {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  background: #050a14;
+  touch-action: none;
 }
 
 .hidden { display: none !important; }
@@ -34,11 +59,6 @@ html, body, #gameApp {
 .muted { color: var(--muted); }
 .err-msg { color: var(--danger); font-size: 13px; margin-top: 6px; font-weight: 600; }
 .ok-msg { color: var(--ok); font-size: 13px; margin-top: 6px; font-weight: 600; }
-
-#gameApp {
-  display: flex;
-  flex-direction: column;
-}
 
 /* 버튼 공통 */
 .btn-primary, .btn-ghost {
@@ -133,18 +153,10 @@ html, body, #gameApp {
   50% { opacity: 0.55; }
 }
 
-/* 메인 뷰포트 */
-#viewport {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-  background: #050a14;
-}
-
 .scene-bg, .uv-bg {
   position: absolute;
   inset: 0;
-  background-size: cover;
+  background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
   transition: background-image 0.25s ease;
@@ -755,3 +767,158 @@ html, body, #gameApp {
   font-size: 13.5px;
   font-weight: 700;
 }
+
+/* AI ZERO 우측 하단 구석 플로팅 채팅 위젯 */
+.zero-widget {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.zero-floating-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(10, 18, 34, 0.92);
+  border: 1.5px solid #38bdf8;
+  color: #f8fafc;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.zero-floating-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(56, 189, 248, 0.7);
+}
+.zero-unread {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pulseWarn 0.9s infinite;
+}
+
+.zero-chat-panel {
+  width: 480px;                        
+  max-width: calc(100vw - 32px);
+  height: 520px;                       
+  max-height: calc(100vh - 180px);     
+  background: rgba(8, 14, 28, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.zero-chat-head {
+  padding: 9px 12px;
+  background: #0f192d;
+  border-bottom: 1px solid #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.zero-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+.zero-ev-bar {
+  padding: 6px 10px;
+  background: #050a14;
+  border-bottom: 1px solid #1e293b;
+  font-size: 11px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+.zero-chat-msgs {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: text;
+}
+.zero-msg {
+  max-width: 86%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.zero-msg.zero {
+  align-self: flex-start;
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: #f1f5f9;
+}
+.zero-msg.user {
+  align-self: flex-end;
+  background: #1d4ed8;
+  border: 1px solid #3b82f6;
+  color: #fff;
+}
+.zero-quick-chips {
+  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;                   
+  gap: 6px;
+  border-top: 1px solid #1e293b;
+  background: #070d19;
+}
+.zero-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: #38bdf8;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.zero-chip:hover { border-color: #38bdf8; }
+.zero-chat-form {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: #0b1324;
+  border-top: 1px solid #1e293b;
+}
+.zero-chat-form input {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #020617;
+  border: 1px solid #334155;
+  color: #f8fafc;
+  font-size: 12.5px;
+  user-select: text;
+}
+.zero-chat-form input:focus { outline: none; border-color: #38bdf8; }
