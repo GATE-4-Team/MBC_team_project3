@@ -192,7 +192,7 @@ addEventListener('message', (e) => {
 
 /* ---------- 장소 그림 (애기씨가 간 곳을 보고 짚음) ---------- */
 // 우물가는 박 서방이 돌 뚜껑을 열기 전·후 그림이 다름
-const placeSrc = () => S.at === 'well' && S.lid ? 'img/place-well-open.jpg' : `img/place-${S.at}.jpg`;
+const placeSrc = () => S.at === 'well' && S.lid ? 'img/place-well-open.jpg' : S.at === 'byeol' ? 'img/place-byeol.webp' : `img/place-${S.at}.jpg`;   // 별당은 종이 바탕을 지운 투명 그림
 let placeTold = false;
 function showPlace() {
   const spots = SPOTS[S.at];

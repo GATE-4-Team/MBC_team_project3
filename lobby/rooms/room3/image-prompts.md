@@ -96,7 +96,7 @@ Wide shot from a low distance, edges dissolving into blank paper as if half-reme
 ```
 | 파일 | `[장소]` |
 |---|---|
-| `place-byeol.jpg` | the small byeoldang pavilion seen from its courtyard, one paper door glowing faintly |
+| `place-byeol.webp` | the small byeoldang pavilion seen from its courtyard, one paper door glowing faintly |
 | `place-shrine.jpg` | an ancestral shrine hall with a dark wooden name board above the door and rows of spirit tablets inside, one new tablet standing apart |
 | `place-haeng.jpg` | the servants' quarters by the outer wall, a lone male servant crouched under the eaves as a distant silhouette |
 | `place-kitchen.jpg` | a hanok kitchen with a clay stove and iron cauldron, embers glowing, an old woman's silhouette hunched by the fire |
