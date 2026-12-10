@@ -1,0 +1,309 @@
+/* =========================================================
+   💾 게임 상태(state), 세이브/로드, 타이머, 단서 관리 모듈 (core/state.js)
+   ========================================================= */
+window.ZDState = (() => {
+  const ITEMS = window.ROOM1_ITEMS;
+  const SCENES_DATA = window.ROOM1_SCENES;
+  const FX = window.ZDAudio.FX;
+  const { say, openModal, closeModal } = window.ZDUI;
+  const $ = (id) => document.getElementById(id);
+
+  const INV_PAGE_SIZE = 7;
+  const MAX_ALERT_LEVEL = 3;
+  const PURSUIT_DURATION_SEC = 720;
+  const WRONG_TIME_PENALTY_SEC = 60;
+  const LOCKED_CLUE_MSG = '아직 관련 단서를 찾지 못한 것 같아… 집 안을 더 조사해 보자.';
+  const EVIDENCE_IDS = ['crumpled_alibi', 'patch_sheet', 'film_reel', 'zero_discard_order'];
+  const MUTE_KEY = 'protocol_zeroday_muted';
+  const SAVE_KEY = 'protocol_zeroday_v17_extended';
+
+  const initialSeedId = Math.floor(Math.random() * SCENES_DATA.SEEDS.length);
+
+  const state = {
+    seedId: initialSeedId,
+    scene: 'f1_south',
+    uvOn: false,
+    paused: false,
+    muted: localStorage.getItem(MUTE_KEY) === '1',
+    items: [],
+    consumedItems: new Set(),
+    selectedItem: null,
+    invTab: 'tool',
+    invPage: 0,
+    notes: [],
+
+    zeroAwakened: false,
+    elapsedSec: 0,
+    pursuitActive: false,
+    timeLeft: PURSUIT_DURATION_SEC,
+    alertLevel: 0,
+    hintsLeft: 5,
+    gameOver: false,
+
+    /* 교차 퍼즐 & 단서 복원 진행 상태 */
+    f1SubBreakerSolved: false,
+    f2RelayAligned: false,
+    b1DiagRestored: false,
+    restoredEvidence: {
+      crumpled_alibi: false,
+      patch_sheet: false,
+      film_reel: false,
+      zero_discard_order: false,
+    },
+
+    /* 1F 진행 */
+    memoOrder: [2, 0, 3, 1],
+    memoSolved: false,
+    clockInspected: false,
+    posterInspected: false,
+    tabletUnlocked: false,
+    rgbBiosUnlocked: false,
+    deskSafeOpened: false,
+    uvBoardScanned: false,
+    ladderPlaced: false,
+    atticUnlocked: false,
+    booksOrder: SCENES_DATA.booksInitial.map((b) => ({ ...b })),
+    vaultUnlocked: false,
+
+    /* AI ZERO & 워크스테이션 PC */
+    zeroChatLog: [
+      {
+        role: 'zero',
+        text: '충전 단말기 연결 감지 — 오피스텔 전담 AI [ZERO] 가 활성화되었습니다.\n현재 부재중인 거주자 김재윤 님의 비상 프로토콜에 따라 주 출입 보안문이 락다운 상태입니다. 외부로 나가시려면 집 내부의 보안 해제 코드를 확보해 락다운을 해제하셔야 합니다.',
+      },
+    ],
+    zeroRootUnlocked: false,
+    financeHopChoices: [null, null, null, null],
+    financeTraced: false,
+    phantomHijacked: false,
+    emergencyOtpIssued: false,
+    pcLockdownBypassed: false,
+    packetStage: 0,
+    snifferDone: false,
+
+    /* 1F 금고실 & B1 진입 */
+    vaultKeyUsed: false,
+    vaultBioOpened: false,
+    hatchBoltLoosened: false,
+    b1Unlocked: false,
+
+    /* 2F 다락방 진행 */
+    tapeSpeed: '1.0x',
+    tapeFreq: '98.5',
+    tapeRestored: false,
+    dialValues: [0, 0, 0],
+    cabinetOpened: false,
+    corkboardInspected: false,
+    uvChalkScanned: false,
+    atticDialOpened: false,
+    ventScrewsUnscrewed: [],
+    ventOpened: false,
+
+    /* B1 서버실 */
+    jugs: [12, 0, 0, 0],
+    coolantSet: false,
+    wiringFixed: false,
+    leverUp: false,
+    coreUsbInserted: false,
+    deepCoreUnlocked: false,
+    magicGrid: SCENES_DATA.getSeed(initialSeedId).magicGrid.map((c) => ({ ...c })),
+    deepCoreReassembled: false,
+
+    /* 1F 남쪽 탈출구 & 경찰서 멀티 엔딩 */
+    breakers: [false, false, false, false],
+    powerRestored: false,
+    doorOpened: false,
+    policeRound: 0,
+    policeMistakes: 0,
+    endingStance: null,
+    cleared: false,
+  };
+
+  const getCurSeed = () => SCENES_DATA.getSeed(state.seedId);
+
+  function addNote(key, title, detail) {
+    if (state.notes.some((n) => n.key === key)) return;
+    state.notes.push({ key, title, detail });
+    const el = $('noteCnt');
+    if (el) el.textContent = state.notes.length;
+  }
+
+  function isNoteUsed(key) {
+    switch (key) {
+      case 'clue_board_time':
+      case 'clue_receipt_time':
+      case 'clue_mug_timezone':
+        return state.tabletUnlocked;
+      case 'clue_optical_note':
+        return state.rgbBiosUnlocked;
+      case 'clue_uv_attic':
+        return state.atticUnlocked;
+      case 'clue_uv_bookshelf':
+        return state.vaultUnlocked;
+      case 'clue_freq_board':
+        return state.tapeRestored;
+      case 'clue_tape_dial':
+        return state.cabinetOpened;
+      case 'clue_uv_circuit':
+        return state.atticDialOpened;
+      case 'clue_poster_note':
+      case 'clue_badge_screw':
+        return state.ventOpened;
+      case 'clue_node_ping':
+      case 'clue_node_region':
+      case 'clue_node_sig':
+        return state.financeTraced;
+      case 'clue_vault_pin':
+        return state.vaultBioOpened;
+      case 'clue_b1_blueprint':
+        return state.leverUp;
+      case 'clue_emergency_otp':
+        return state.pcLockdownBypassed;
+      case 'clue_patch_breaker':
+        return state.powerRestored;
+      case 'clue_final_passcode':
+        return state.doorOpened;
+      case 'clue_f1_sub_breaker':
+        return state.f1SubBreakerSolved;
+      case 'clue_f2_relay_offset':
+        return state.f2RelayAligned;
+      case 'clue_b1_diag_key':
+        return state.b1DiagRestored;
+      default:
+        return false;
+    }
+  }
+
+  function registerMistake() {
+  if (state.gameOver || state.cleared) return;
+  state.alertLevel = Math.min(MAX_ALERT_LEVEL, state.alertLevel + 1);
+  renderTimer();
+  saveProgress();
+  if (state.alertLevel >= MAX_ALERT_LEVEL) {
+    triggerBadEnding(
+      '보안 경계 레벨 임계치 초과 (LV.3)',
+      '반복된 비인가 조작 및 인증 실패로 AI [ZERO]가 침입자 영구 격리 프로토콜을 발동했습니다.'
+    );
+  }
+}
+
+  function triggerBadEnding(reasonTitle, reasonDesc) {
+    if (state.gameOver || state.cleared) return;
+    state.gameOver = true;
+    state.paused = false;
+    $('pauseOverlay')?.classList.add('hidden');
+    localStorage.removeItem(SAVE_KEY);
+    FX.alarm();
+    closeModal();
+    say(`🚨 [BAD ENDING: ${reasonTitle}] ${reasonDesc}`, 'SYSTEM');
+    openModal(`🚨 BAD ENDING — ${reasonTitle}`, `
+      <div class="card-box" style="border-color:var(--danger)">
+        <h3 style="color:var(--danger)">탈출 및 소명 실패: ${reasonTitle}</h3>
+        <p>${reasonDesc}</p>
+        <button class="btn-primary" id="retryBadEndBtn" style="width:100%;margin-top:12px">↺ 처음부터 다시 플레이</button>
+      </div>
+    `, (body) => {
+      body.querySelector('#retryBadEndBtn').onclick = () => location.reload();
+    });
+    setTimeout(() => {
+      window.parent.postMessage({ type: 'escape-fail', reason: reasonTitle }, '*');
+    }, 2000);
+  }
+
+  function renderTimer() {
+    const el = $('policeTimer');
+    if (!el) return;
+    if (!state.pursuitActive) {
+      const m = String(Math.floor(state.elapsedSec / 60)).padStart(2, '0');
+      const s = String(state.elapsedSec % 60).padStart(2, '0');
+      el.textContent = `🔍 경과 ${m}:${s} | ⚠️ 경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL}`;
+      el.classList.toggle('urgent', state.alertLevel >= 2);
+    } else {
+      const m = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+      const s = String(state.timeLeft % 60).padStart(2, '0');
+      el.textContent = `🚨 파기 카운트다운: ${m}:${s} | ⚠️ LV.${state.alertLevel}/${MAX_ALERT_LEVEL}`;
+      el.classList.add('urgent');
+    }
+  }
+
+  setInterval(() => {
+    if (state.paused || state.cleared || state.gameOver || state.doorOpened) return;
+    if (!state.pursuitActive) {
+      state.elapsedSec++;
+      renderTimer();
+    } else if (state.timeLeft > 0) {
+      state.timeLeft--;
+      renderTimer();
+      if (state.timeLeft === 0) {
+        triggerBadEnding(
+          '보안 시스템 자동 파기 및 영구 봉쇄',
+          '제한 시간이 초과되어 오피스텔 서버 데이터가 전소되고 모든 출입문이 영구 봉쇄되었습니다.'
+        );
+      }
+    }
+  }, 1000);
+
+  function computeSaveSig(payloadStr) {
+    let h = 0x811c9dc5;
+    const salted = `ZD_SAVE_GUARD_${payloadStr}`;
+    for (let i = 0; i < salted.length; i++) {
+      h ^= salted.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function saveProgress() {
+    if (state.gameOver || state.cleared) return;
+    try {
+      const { paused, muted, ...rest } = state;
+      const serializable = { ...rest, consumedItems: Array.from(state.consumedItems) };
+      const payload = JSON.stringify(serializable);
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ payload, sig: computeSaveSig(payload) }));
+    } catch (e) {}
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed.payload || parsed.sig !== computeSaveSig(parsed.payload)) {
+        localStorage.removeItem(SAVE_KEY);
+        return false;
+      }
+      const saved = JSON.parse(parsed.payload);
+      if (saved.cleared || saved.gameOver || (saved.pursuitActive && saved.timeLeft <= 0)) return false;
+      Object.assign(state, saved, {
+        paused: false,
+        muted: localStorage.getItem(MUTE_KEY) === '1',
+        consumedItems: new Set(saved.consumedItems || []),
+      });
+      $('noteCnt').textContent = state.notes.length;
+      renderTimer();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  return {
+    ITEMS,
+    SCENES_DATA,
+    INV_PAGE_SIZE,
+    MAX_ALERT_LEVEL,
+    PURSUIT_DURATION_SEC,
+    WRONG_TIME_PENALTY_SEC,
+    LOCKED_CLUE_MSG,
+    EVIDENCE_IDS,
+    MUTE_KEY,
+    SAVE_KEY,
+    state,
+    getCurSeed,
+    addNote,
+    isNoteUsed,
+    registerMistake,
+    triggerBadEnding,
+    renderTimer,
+    saveProgress,
+    loadProgress,
+  };
+})();
