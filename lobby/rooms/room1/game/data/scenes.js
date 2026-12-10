@@ -17,6 +17,7 @@ window.ROOM1_SCENES = (() => {
       id: 0,
       receipt1Time: '02:14',
       receipt2Time: '02:17',
+      tabletPinText: '0529',
       atticPinText: '7419',
       tapeSpeed: '1.5x',
       tapeFreq: '104.7',
@@ -27,6 +28,9 @@ window.ROOM1_SCENES = (() => {
       vaultPinText: '4829',
       otpText: '892410',
       passcodeText: 'ZERO-EXIT-0419',
+      f1SubCircuitText: '3-1-4-2',
+      f2RelayOffsetText: '42',
+      b1DiagCodeText: '774',
       magicGrid: [
         { val: 17, locked: true },  { val: 0, locked: false },  { val: 1, locked: true },   { val: 8, locked: true },   { val: 0, locked: false },
         { val: 0, locked: false },  { val: 5, locked: true },   { val: 7, locked: true },   { val: 0, locked: false },  { val: 16, locked: true },
@@ -50,6 +54,7 @@ window.ROOM1_SCENES = (() => {
       id: 1,
       receipt1Time: '03:29',
       receipt2Time: '03:34',
+      tabletPinText: '0644',
       atticPinText: '3862',
       tapeSpeed: '2.0x',
       tapeFreq: '96.3',
@@ -60,6 +65,9 @@ window.ROOM1_SCENES = (() => {
       vaultPinText: '7391',
       otpText: '547192',
       passcodeText: 'ZERO-EXIT-0827',
+      f1SubCircuitText: '2-4-1-3',
+      f2RelayOffsetText: '68',
+      b1DiagCodeText: '519',
       magicGrid: [
         { val: 0, locked: false },  { val: 24, locked: true },  { val: 1, locked: true },   { val: 8, locked: true },   { val: 15, locked: true },
         { val: 23, locked: true },  { val: 0, locked: false },  { val: 7, locked: true },   { val: 14, locked: true },  { val: 0, locked: false },
@@ -83,6 +91,7 @@ window.ROOM1_SCENES = (() => {
       id: 2,
       receipt1Time: '01:36',
       receipt2Time: '01:41',
+      tabletPinText: '0451',
       atticPinText: '9154',
       tapeSpeed: '0.5x',
       tapeFreq: '101.9',
@@ -93,6 +102,9 @@ window.ROOM1_SCENES = (() => {
       vaultPinText: '6185',
       otpText: '318604',
       passcodeText: 'ZERO-EXIT-0913',
+      f1SubCircuitText: '4-2-3-1',
+      f2RelayOffsetText: '85',
+      b1DiagCodeText: '903',
       magicGrid: [
         { val: 17, locked: true },  { val: 24, locked: true },  { val: 0, locked: false },  { val: 8, locked: true },   { val: 15, locked: true },
         { val: 0, locked: false },  { val: 5, locked: true },   { val: 7, locked: true },   { val: 14, locked: true },  { val: 0, locked: false },
@@ -240,7 +252,6 @@ window.ROOM1_SCENES = (() => {
       dir: '북쪽 (워크스테이션)',
       badge: '1F · 북쪽 워크스테이션',
       image: 'images/f1_north.jpg',
-      uvImage: 'images/f1_north_uv.jpg',
       fallback: 'fallback-f1-north',
       introLine: '트리플 모니터 워크스테이션과 RGB 수랭 본체, 붉은 실이 얽힌 코르크 보드가 놓여 있다.',
       hotspots: [
@@ -260,7 +271,7 @@ window.ROOM1_SCENES = (() => {
       badge: '1F · 동쪽 라운지',
       image: 'images/f1_east.jpg',
       fallback: 'fallback-f1-east',
-      introLine: '원형 테이블과 개인 사물함이 있는 동쪽 공간이다. 테이블 위에 충전 케이블과 소지품이 보인다.',
+      introLine: '원형 테이블과 개인 사물함이 있는 동쪽 공간이다. 영수증과 머그컵 등 소지품이 놓여 있다.',
       hotspots: [
         { id: 'f1_receipts',     icon: '🧾', label: '테이블 위 영수증 2장', x: 46, y: 67, w: 7, h: 7 },
         { id: 'f1_mug',          icon: '☕', label: 'GHT 머그컵', x: 52, y: 64, w: 4, h: 6 },
@@ -320,7 +331,6 @@ window.ROOM1_SCENES = (() => {
       dir: '서쪽 (통신·회로)',
       badge: '2F 다락방 · 서쪽',
       image: 'images/f2_west.jpg',
-      uvImage: 'images/f2_west_uv.jpg',
       fallback: 'fallback-f2-west',
       introLine: '라디오 수신기 2대와 선반, 그리고 화이트보드가 놓여 있다.',
       hotspots: [
@@ -352,8 +362,8 @@ window.ROOM1_SCENES = (() => {
       introLine: '벽면 설계도 메모와 잠긴 로터리 다이얼 철제 공구함, 공구 테이블이 보인다.',
       hotspots: [
         { id: 'f2_corkboard',     icon: '📌', label: '벽면 B1 설계도 메모', x: 30, y: 34, w: 41, h: 29 },
-        { id: 'f2_cabinet',       icon: '🧰', label: '우측 바닥 잠긴 철제 공구함', x: 84, y: 86, w: 9, h: 8 },
-        { id: 'f2_spanner_table', icon: '🔧', label: '우측 낮은 공구 테이블', x: 59, y: 73, w: 36, h: 19 }
+        { id: 'f2_spanner_table', icon: '🔧', label: '우측 낮은 공구 테이블', x: 59, y: 72, w: 36, h: 12 },
+        { id: 'f2_cabinet',       icon: '🧰', label: '우측 바닥 잠긴 철제 공구함', x: 80, y: 83, w: 16, h: 16 }
       ]
     },
 

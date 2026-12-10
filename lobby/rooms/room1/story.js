@@ -10,7 +10,6 @@ const fullImg = (name, fallback, filter = 'none') => {
     `../rooms/room1/game/images/${name}.jpg`,
     `rooms/room1/game/images/${name}.png`,
     `rooms/room1/game/images/${name}.jpg`,
-    `../rooms/room1/game/images/${fallback}.jpg`,
     `../rooms/room1/game/images/${fallback}.png`,
     `../rooms/room1/game/images/${fallback}.jpg`,
   ];
@@ -121,8 +120,8 @@ defineRoom(1, { story: {
         fullImg('f1_south', 'b1_front'),
         bigSub(
           '나 (방문자)',
-          '(삐빅— 최종 오버라이드 코드 ZERO-EXIT-0419 승인.<br>전 구역 락다운이 해제되며 굳게 닫혀 있던 주 출입 보안문이 열렸다!)',
-          '#4ade80'
+  '(삐빅— 최종 오버라이드 코드 승인 완료.<br>전 구역 락다운이 해제되며 굳게 닫혀 있던 주 출입 보안문이 열렸다!)',
+  '#4ade80'
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
@@ -165,7 +164,7 @@ defineRoom(1, { story: {
       subs: [],
     },
     {
-      dur: 5600, fx: 'sparkle',
+      dur: 5600, out: 'white', fx: 'sparkle',
       layers: [
         fullImg('cut_clear_dawn', 'f1_south', 'brightness(1.06)'),
         bigSub(
@@ -187,7 +186,7 @@ defineRoom(1, { story: {
         fullImg('f1_south', 'b1_front'),
         bigSub(
           '나 (방문자)',
-          '(삐빅— 최종 오버라이드 코드 ZERO-EXIT-0419 승인.<br>전 구역 락다운이 해제되며 굳게 닫혀 있던 주 출입 보안문이 열렸다!)',
+          '(삐빅— 최종 오버라이드 코드 승인 완료.<br>전 구역 락다운이 해제되며 굳게 닫혀 있던 주 출입 보안문이 열렸다!)',
           '#fbbf24'
         ),
       ],
@@ -231,13 +230,82 @@ defineRoom(1, { story: {
       subs: [],
     },
     {
-      dur: 5600,
+      dur: 5600, out: 'white',
       layers: [
         fullImg('cut_clear_dawn', 'f1_south', 'brightness(0.95)'),
         bigSub(
           '나 (방문자)',
           '(가장 믿었던 친구가 사건의 배후였다는 씁쓸한 진실을 뒤로한 채, 나는 무사히 오피스텔을 빠져나왔다.)',
           '#fbbf24'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      subs: [],
+    },
+  ],
+
+  /* ==================== 3. 배드 엔딩 컷신 (봉쇄·구속) ==================== */
+  fail: [
+    {
+      dur: 5400, amb: 'room',
+      layers: [
+        fullImg('cut_intro_trapped', 'f1_south', 'brightness(0.65) saturate(1.3)'),
+        bigSub(
+          'AI ZERO · 비상 격리 프로토콜',
+          '보안 임계치 초과 및 락다운 해제 실패. 전 구역 물리 차단막을 영구 봉쇄하고 외부 수사기관에 공범 신병을 인계합니다.<br><span style="color:#fca5a5;font-size:19.5px">(끼이익— 강철 격벽이 완전히 내려앉으며 모든 탈출 경로가 차단되었다…)</span>',
+          '#ef4444'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[200, C.sfx('boom')], [500, C.shake()], [600, C.tint('rgba(220,38,38,0.35)', 3000)]],
+      subs: [],
+    },
+    {
+      dur: 5600, out: 'hold',
+      layers: [
+        fullImg('f1_south', 'cut_intro_trapped', 'brightness(0.45) grayscale(0.4)'),
+        centerCard(`
+          <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
+            <div style="color:#ef4444;font-size:16px;letter-spacing:.1em">[BAD ENDING · PROTOCOL LOCKDOWN]</div>
+            <div style="font-size:25px;font-weight:800;color:#fca5a5;margin:8px 0">탈출 실패 및 사건 연루 구속</div>
+            <div style="font-size:18.5px;color:#cbd5e1">“제한 시간 내에 오피스텔 보안 시스템을 해제하지 못했거나,<br>일관된 물증을 입증하지 못해 사건의 공범으로 체포되었다.”</div>
+          </div>
+        `),
+        bigSub(
+          '나 (방문자)',
+          '(차가운 수갑이 손목에 채워졌다. 재윤이 남긴 진실은 어둠 속으로 영원히 묻혀버렸다…)',
+          '#ef4444'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      subs: [],
+    },
+  ],
+
+  /* 로비 엔진(result.js)이 기본으로 참조하는 story.clear fallback 연결 */
+  clear: [
+    {
+      dur: 5400, amb: 'room',
+      layers: [
+        fullImg('f1_south', 'b1_front'),
+        bigSub(
+          '나 (방문자)',
+          '(삐빅— 최종 오버라이드 코드 승인 완료.<br>전 구역 락다운이 해제되며 굳게 닫혀 있던 주 출입 보안문이 열렸다!)',
+          '#4ade80'
+        ),
+      ],
+      cam: [{ z: 0 }, { z: 0 }],
+      cues: [[500, C.sfx('unlock')]],
+      subs: [],
+    },
+    {
+      dur: 5600, out: 'white', fx: 'sparkle',
+      layers: [
+        fullImg('cut_clear_dawn', 'f1_south', 'brightness(1.06)'),
+        bigSub(
+          'AI ZERO · 프로토콜 종료',
+          '비상 격리 프로토콜 [ZERO-DAY]를 공식 종료합니다. 진실을 밝혀낸 당신은 무사히 오피스텔을 빠져나왔다.',
+          '#38bdf8'
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
