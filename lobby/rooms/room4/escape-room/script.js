@@ -627,6 +627,9 @@ function showEnding(titleText, bodyText, isClear = false) {
 document.getElementById('ending-title').innerText = titleText;
 document.getElementById('ending-text').innerText = bodyText;
 document.getElementById('ending-modal').classList.remove('hidden');
+// 로비 [?] 안내 창의 결말 공개: 제목의 [ ] 안 글자(예: '진 엔딩')를 결말 id 로 알림 (room4/config.js info.endings 세 번째 값과 같아야 함)
+const endingTag = (titleText.match(/\[(.+?)\]/) || [])[1];
+if (endingTag) window.parent.postMessage({ type: 'room-ending', id: endingTag }, '*');
 if (isClear) {
 window.parent.postMessage({ type: 'escape-clear', roomId: 1 }, '*');
 }

@@ -21,9 +21,9 @@
   - 단계: `locked`(놋쇠 자물쇠) → `open`(증언·시각) → `truth`(사랑채·우물) → `page`(이름) → [`page2`(만나러 가던 이)] → `done`
   - 트루 결말: 족보 탁본 + 순이의 쪽지를 모두 찾은 뒤 이름을 쓰면 `page2` 가 열림
   - 장소 그림 속 누를 자리는 `SPOTS` (그림 기준 %)
-- `main.js` — 별당 화면, 세책본, 장소 그림, 대화창, 소리(WebAudio 로 즉석 생성: 비·천둥·발소리·책장)
+- `main.js` — 별당 화면, 세책본, 장소 그림, 대화창, 소리(WebAudio 로 즉석 생성: 비·천둥·발소리·책장·방울·종·자물쇠·돌 뚜껑·불꽃·먹 문지르기·속삭임)
 - `img/` — 게임이 쓰는 그림만 (원본 Kling 그림은 워터마크가 있어 올리지 않음)
-  - 대화창 얼굴 `face-*.png`: 연화는 표정 4가지(`calm`·`sad`·`surprised`·`dazed`)를 `main.js` 의 `moodOf` 가 대사 낱말로 고름 (`dazed` 는 참 결말에 이른 뒤에만). 돌쇠·꽃순 어멈은 증언 말풍선 머리에 나옴
+  - 대화창 얼굴 `face-*.png`: 연화는 표정 5가지(`calm`·`sad`·`surprised`·`dazed`·`cold`)를 `main.js` 의 `moodOf` 가 고름 (`cold` 는 넋을 놓은 동안, `dazed` 는 참 결말에 이른 뒤에만, 나머지는 대사 낱말로). 돌쇠·꽃순 어멈·박 서방은 증언 말풍선 머리에 나옴
 
 시험: `node lobby/rooms/room3/game/yeonhwa.test.js` → `yeonhwa OK`, `node lobby/rooms/room3/epilogue.test.js` → `epilogue OK`
 
