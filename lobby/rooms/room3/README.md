@@ -13,8 +13,10 @@
 | `story-draft.md` | 이야기 설정표 (그날 밤의 진실, 퍼즐 목록) |
 | `epilogue-draft.md` | 후일담 뼈대 (설정표, 5단계, 끝 갈래 3가지, 나중에 붙일 AI 입출력) |
 | `image-prompts.md` | 그림 생성용 프롬프트 |
-| `img-draft/` | Kling 원본(워터마크 지움): 인물 시트·자른 얼굴, 문 뒤 연화 원본(`yeonhwa-ghost-sheet.jpg` → `game/img/yeonhwa-ghost.png`), 미리 보기. 게임은 읽지 않음 (배포 무게를 줄이려고 `game/` 밖에 둠) |
+| `img-draft/` | Kling 원본(워터마크 지움): 인물 시트·자른 얼굴, 문 뒤 연화 원본(`yeonhwa-ghost-sheet.jpg` → `game/img/yeonhwa-ghost.png`), 미리 보기. 게임은 읽지 않음 (배포 무게를 줄이려고 `game/` 밖에 둠). 단 결말 영상 말풍선 얼굴은 여기 `portrait-owner.png`·`portrait-jinsa.png` 를 씀 (`story.js` `R3_FACE`), `ending-talk-*.png` 는 그 미리 보기 |
 | `game/` | 게임 본체 |
+| `voice/` | 녹음 목소리(MP3, 모노 96k). 입장 영상 대사 5개는 `story.js` 장면의 `voice: [[자막 번호, 파일 이름]]`, 애기씨 추임새(`fear`·`gasp`·`sigh`)는 `game/main.js` `voxCue` 가 틂. 녹음할 대사 목록은 `voice-script.md` AI 가 새로 쓴 후일담 대사는 서버(`server/r3-voice.js`)가 ElevenLabs 로 같은 목소리를 만들어 대사 옆에 실어 보냄 (키·목소리 ID 는 `.env`, 없으면 자막만) |
+| `audio-raw/` | 받은 녹음 원본(MP4). 커밋하지 않음 (`.gitignore`) |
 
 ## 게임 구조 (`game/`)
 - `yeonhwa.js` — 대본형 AI와 정답 판정 (화면 코드 없음, node 에서 시험 가능)

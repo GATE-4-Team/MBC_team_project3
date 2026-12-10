@@ -32,6 +32,26 @@
 .r3-epi-ask button::before { content: '— '; opacity: .6; }
 .r3-epi-ask button:hover { background: none; color: #ecca83; }
 
+/* 결말 대화 (story.js r3Talk): 아래쪽에 말하는 사람 얼굴(왼쪽) + 그 사람에게서 나오는 말풍선. 얼굴은 film.el 의 --r3face, 얼굴 없는 화자는 말풍선만 */
+.film.r3-talk .sub { left: 50%; right: auto; width: min(680px, calc(86vw - 150px)); transform: translateX(calc(-50% + 75px)); box-sizing: border-box;
+  min-height: 92px; padding: 14px 24px 16px; text-align: left; font-size: clamp(16px, 1.6vw, 21px); line-height: 1.6; text-shadow: none; color: #f4ead2;
+  border: 1px solid rgba(201,164,92,.55); border-radius: 14px; background: linear-gradient(180deg, rgba(30,21,14,.94), rgba(12,8,6,.95));
+  box-shadow: 0 0 0 4px rgba(11,7,5,.8), 0 0 0 5px rgba(201,164,92,.18), 0 16px 40px rgba(0,0,0,.6); }
+.film.r3-talk .sub:empty { display: none; }   /* 장면 사이·선택지 고른 뒤: 빈 말풍선 안 보임 */
+.film.r3-talk .sub .who { margin-bottom: 2px; font: 700 .72em/1.4 "Noto Serif KR", "Batang", serif; letter-spacing: .14em; color: #ecca83; }
+.film.r3-talk .sub::before { content: ''; position: absolute; right: calc(100% + 22px); bottom: -6px; width: 128px; height: 128px; border-radius: 50%;   /* 얼굴: 금테 둥근 액자 */
+  background: var(--r3face) center 30%/112% no-repeat, radial-gradient(circle at 50% 40%, #3a2a1c, #120c08 75%);
+  box-shadow: 0 0 0 2px #c9a45c, 0 0 0 6px #0b0705, 0 0 0 7px rgba(201,164,92,.35), 0 10px 30px rgba(0,0,0,.7); }
+.film.r3-talk .sub::after { content: ''; position: absolute; left: -9px; bottom: 40px; width: 16px; height: 16px; transform: rotate(45deg);   /* 말풍선 꼬리: 얼굴 쪽 */
+  background: rgba(24,17,11,.95); border-left: 1px solid rgba(201,164,92,.55); border-bottom: 1px solid rgba(201,164,92,.55); }
+.film.r3-talk:not([data-face]) .sub { transform: translateX(-50%); }   /* 얼굴 없는 화자(???·AI 가 새로 쓴 화자): 가운데, 꼬리 없이 */
+.film.r3-talk:not([data-face]) .sub::before, .film.r3-talk:not([data-face]) .sub::after { display: none; }
+/* 나(생각): 얼굴·꼬리 없이 가운데, 옅은 점선 상자 + 기울임 */
+.film.r3-talk .sub.thought { transform: translateX(-50%); width: min(720px, 86vw); min-height: 0; text-align: center; font-style: italic; color: #e7e5e4;
+  border-style: dashed; border-color: rgba(201,164,92,.35); background: rgba(10,7,5,.72); }
+.film.r3-talk .sub.thought::before, .film.r3-talk .sub.thought::after { display: none; }
+.film.r3-talk .r3-epi-ask { bottom: calc(11vh + 150px); }   /* 후일담 선택지: 말풍선 위로 */
+
 /* 3번 방 안에 있을 때 로비 머리줄(제목·힌트·시간·클리어·포기)과 채팅: 게임 화면과 같은 옻칠 판 + 금박 테 (#scr-game[data-room] 은 js/screens/game.js 가 붙임) */
 /* 힌트·중간 저장·포기 112px, 시계 136px, 접힌 채팅 168px, 로비 80px, 사이는 모두 10px. 순서: … 포기 · 채팅 · 로비(맨 오른쪽)
    채팅은 position:fixed 라 로비 단추 왼쪽에 채팅 폭+사이(178px)만큼 자리를 비우고, 채팅을 right = 20 + 로비(80) + 사이(10) = 110px 에 둠 */
