@@ -14,7 +14,7 @@
     <!-- 상단 HUD -->
     <header id="topHud">
       <div class="hud-group">
-        <span id="stageBadge" class="hud-pill stage">프롤로그: 충전기 찾기</span>
+        <span id="stageBadge" class="hud-pill stage">휴대폰 충전기 찾기</span>
         <span id="sceneBadge" class="hud-pill scene">1F · 남쪽 출입구</span>
       </div>
 
@@ -50,16 +50,16 @@
       <!-- AI ZERO 구석 플로팅 위젯 & 채팅창 -->
       <div id="zeroWidget" class="zero-widget hidden">
         <div id="zeroChatPanel" class="zero-chat-panel hidden">
-          <div class="zero-chat-head">
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="zero-dot"></span>
-            <b>🎙️ AI ZERO</b>
-            <span id="zeroModeBadge" class="mono" style="font-size:11px;color:#38bdf8">ONLINE</span>
+          <div class="zero-chat-head" id="zeroChatHead">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="zero-dot" id="zeroStatusDot"></span>
+              <b>🎙️ AI ZERO</b>
+              <span id="zeroModeBadge" class="mono" style="font-size:11px;color:#38bdf8">ONLINE</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <button id="zeroCloseBtn" class="zero-close" title="채팅창 접기">✕</button>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:4px">
-            <button id="zeroCloseBtn" class="zero-close" title="채팅창 접기">✕</button>
-          </div>
-        </div>
           <div id="zeroEvidenceBar" class="zero-ev-bar"></div>
           <div id="zeroChatMessages" class="zero-chat-msgs"></div>
           <div id="zeroQuickChips" class="zero-quick-chips"></div>
@@ -129,9 +129,23 @@
     </div>
   </div>
 
-  <script src="items.js"></script>
-  <script src="scenes.js"></script>
-  <script src="zero_ai.js"></script>
-  <script src="game.js"></script>
+  <!-- 1) 순수 데이터 -->
+  <script src="data/items.js"></script>
+  <script src="data/scenes.js"></script>
+
+  <!-- 2) 코어 엔진 & UI -->
+  <script src="core/audio.js"></script>
+  <script src="core/ui_helpers.js"></script>
+  <script src="core/state.js"></script>
+  <script src="core/zero_ai.js"></script>
+
+  <!-- 3) 층별 퍼즐 & 경찰서 엔딩 -->
+  <script src="puzzles/floor1.js"></script>
+  <script src="puzzles/floor2.js"></script>
+  <script src="puzzles/floorB1.js"></script>
+  <script src="puzzles/interrogation.js"></script>
+
+  <!-- 4) 메인 진입점 -->
+  <script src="core/main.js"></script>
 </body>
 </html>

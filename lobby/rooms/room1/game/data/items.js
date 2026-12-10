@@ -210,14 +210,14 @@ window.ROOM1_ITEMS = {
     desc: 'B1 심층 코어 5×5 마방진을 안정화해 추출한 무결성 해시 로그. 1F 워크스테이션 PC에서 탈출 코드를 생성할 때 필요하다.'
   },
 
-  /* === 📁 집 안 곳곳에서 발견한 의문의 핵심 단서 4종 === */
+  /* === 📁 집 안 곳곳에서 발견한 의문의 핵심 단서 4종 (복원 전/후 상태 연동) === */
   crumpled_alibi: {
     id: 'crumpled_alibi',
     name: '구겨진 택시 호출 내역서',
     icon: '🗞️',
     image: 'images/items/crumpled_alibi.png',
     category: 'evidence',
-    desc: '[의문의 단서 ①] 오늘 새벽 05:25 KST 기준 오피스텔에서 12km 떨어진 강변북로를 이동 중이던 재윤이의 GPS 택시 호출 영수증.'
+    desc: '[의문의 단서 ①] 잉크가 번져 훼손된 택시 호출 내역서. 1F 워크스테이션 PC [단서 복원 스캐너]에서 명암 및 타임스탬프를 복원해야 한다.'
   },
   patch_sheet: {
     id: 'patch_sheet',
@@ -225,7 +225,7 @@ window.ROOM1_ITEMS = {
     icon: '📋',
     image: 'images/items/patch_sheet.png',
     category: 'evidence',
-    desc: '[의문의 단서 ②] 새벽 05:29 B1 폐쇄망 콘솔 직접 입력 0건 기록과 남쪽 출입문 차단기 스위치 배열이 적힌 하드웨어 명세서.'
+    desc: '[의문의 단서 ②] 열화로 일부 비트가 손실된 하드웨어 패치 로그. B1 정면 메인 콘솔 [로그 패리티 복구]를 거쳐야 해독된다.'
   },
   film_reel: {
     id: 'film_reel',
@@ -233,7 +233,7 @@ window.ROOM1_ITEMS = {
     icon: '🎞️',
     image: 'images/items/film_reel.png',
     category: 'evidence',
-    desc: '[의문의 단서 ③] 05:29:44 KST에 외부 노드 [EXT-NODE-04] 가 원격으로 이 집 서버에 접속한 아날로그 백업 필름.'
+    desc: '[의문의 단서 ③] 자기 노이즈가 낀 아날로그 백업 필름 릴. 2F 다락방 [라디오 복조기]에서 프레임 동기화 복원을 완료해야 한다.'
   },
   zero_discard_order: {
     id: 'zero_discard_order',
@@ -241,7 +241,7 @@ window.ROOM1_ITEMS = {
     icon: '📄',
     image: 'images/items/zero_discard_order.png',
     category: 'evidence',
-    desc: '[의문의 단서 ④] 국가 기간망 코어 관리자 권한 탈취 및 데이터 추출 절차가 적힌 서명 문서. 재윤이 대체 무슨 일에 얽힌 걸까?'
+    desc: '[의문의 단서 ④] 2중 암호 블록으로 봉인된 기밀 지시서. B1 심층 코어 좌측 [보조 백업 서버 랙]에서 암호 해시 복원을 완료해야 열람된다.'
   }
 };
 
