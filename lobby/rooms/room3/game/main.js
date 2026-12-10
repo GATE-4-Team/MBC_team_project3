@@ -83,6 +83,7 @@ function itemBubble(k) {
 // 아씨 대사는 순서대로, "…" 뒤에 하나씩. pre 그림은 대사 앞, post 물건은 대사 뒤
 // lines 가 Promise 면 (LLM 대사를 기다리는 중) "…" 를 띄워 두고 기다림
 function say(lines, after, { pre = [], post = [] } = {}) {
+  let cue = voxCue();   // 이 대사 묶음을 부른 일로 상태가 어떻게 바뀌었는지 → 추임새 (첫 말풍선과 함께)
   queue = queue.then(async () => {
     pre.forEach(picBubble);
     if (lines.then) { const t = bubble('…', 'ai typing'); lines = await lines; t.remove(); }
@@ -91,6 +92,8 @@ function say(lines, after, { pre = [], post = [] } = {}) {
       const typing = bubble('…', 'ai typing');
       await new Promise((r) => setTimeout(r, Math.min(1500, 400 + line.length * 18)));
       typing.remove(); bubble(line, 'ai');
+      if (/^…?\s*이건/.test(line)) vox('igeon');   // 애기씨가 "…이건" 하고 말을 꺼낼 때 (소반 짚기 등)
+      if (cue && (cue !== 'sigh' || line === WAKE_LINE || !lines.includes(WAKE_LINE))) { vox(cue); if (cue === 'fear') heartbeat(); cue = null; }   // 저절로 깨어날 땐 [엉뚱한 말, 깨는 말] → 한숨은 깨는 말에
     }
     post.forEach(itemBubble);
     refresh(); after && after();
@@ -198,7 +201,7 @@ function showPlace() {
   const spots = SPOTS[S.at];
   $('place').hidden = !viewable(S);   // 놋쇠 자물쇠를 열기 전엔 애기씨 혼자 다녀옴
   if ($('place').hidden) return refresh();
-  $('placeImg').src = placeSrc(); $('placeImg').alt = PLACES[S.at].name;
+  $('placeImg').src = placeSrc(); $('placeImg').alt = PLACES[S.at].name; placeCue();   // 처음 닿았을 때만 그곳 소리
   $('spots').innerHTML = spots.map((p, i) => p.hideOpen && S.lid ? '' : `<button class="spot" data-i="${i}" aria-label="${p.name}" style="left:${p.at[0]}%;top:${p.at[1]}%;width:${p.at[2]}%;height:${p.at[3]}%"></button>`).join('');
   $('spots').querySelectorAll('.spot').forEach((b) => b.onclick = () => touch(spots[+b.dataset.i]));
   $('place').setAttribute('aria-label', `${PLACES[S.at].name} 그림`);
@@ -218,7 +221,7 @@ $('peek').onclick = () => openMap();
 const touching = new Set();   // 같은 자리를 연달아 눌러도 대답이 끝나기 전엔 한 번만
 function touch(p) {
   if (touching.has(p.k)) return; touching.add(p.k);
-  goPick = false; const lidWas = S.lid, r = inspect(S, p.k);
+  goPick = false; tap(); const lidWas = S.lid, r = inspect(S, p.k);
   queue = queue.then(() => bubble(`${p.name}${(p.name.charCodeAt(p.name.length - 1) - 0xac00) % 28 ? '을' : '를'} 짚었다`, 'sys'));   // 앞 대사가 끝난 뒤에 끼움
   if (S.lid && !lidWas) queue = queue.then(() => { showPlace(); lidFade($('placeImg')); steps(); });   // 박 서방을 짚어 뚜껑을 엶: 함께 우물가로, 큰 그림에서 뚜껑이 사라짐
   if (r.dazed) return queue = queue.then(() => { bubble('애기씨는 넋을 놓은 듯 대답이 없다. 말을 걸어 깨워 보자.', 'sys'); touching.delete(p.k); });
@@ -275,7 +278,7 @@ function clueBody() {
   return html + (keys.length ? `<div class="bag"><span>가진 물건</span>${keys.map((k) => `<button class="item" data-item="${k}">${itemIcon(k)} ${itemName(k)}</button>`).join('')}</div>` : '');
 }
 function openClues() {
-  const body = clueBody(); clueSeen = body; refresh();
+  const body = clueBody(); clueSeen = body; refresh(); rustle();
   panel(`<div class="clues"><h3>📜 모은 단서</h3>${body || '<p class="mute">아직 모은 단서가 없다. 애기씨와 이야기하고, 방 안을 살펴보자.</p>'}</div>`);
   document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => showItem(b.dataset.item, openClues));   // 물건 정보 → '← 단서로' 돌아옴
 }
@@ -313,7 +316,7 @@ function bagHtml() {
 }
 function openBook() {
   const key = S.stage === 'done' ? (S.ending === 'true' ? 'page2' : 'page') : S.stage, B = BOOK[key];
-  bookSeen = S.stage; bagSeen = bagCount(); refresh();
+  bookSeen = S.stage; bagSeen = bagCount(); refresh(); rustle();
   panel(`<div class="page"><h3>「붉은 댕기」 ${B.title}</h3><p class="text">${nameHtml(B.text)}</p>
     ${B.margin.map((m) => `<p class="margin">${m}</p>`).join('')}</div>${bookAct()}${bagHtml()}`);
   document.querySelectorAll('[data-liar]').forEach((b) => b.onclick = () => pickLiar(b.dataset.liar, b));
@@ -331,7 +334,7 @@ function openBook() {
   if ($('nameForm')) $('nameForm').onsubmit = (e) => {
     e.preventDefault();
     if (cooling()) return;
-    const v = $('nameIn').value;
+    const v = $('nameIn').value; brush();
     if (checkSuni(v)) { closePanel(); sayEnd(onEvent(S, 'suniEnd')); }   // 첫 결말
     else if (checkName(v) && S.t1 && S.t2) { closePanel(); sayEnd(onEvent(S, 'end')); }   // 단서를 다 모았으면 두 번째 빈칸으로
     else { shake(); cool($('nameForm').querySelector('button')); $('nameIn').value = ''; const ev = checkName(v) ? 'end' : /돌쇠/.test(v) ? 'notDolsoe' : 'wrongName'; say(ev === 'wrongName' ? wrongLines(ev, v) : onEvent(S, ev)); }   // 'end'는 단서가 모자라면 받지 않고 안내만. 단서가 담긴 notDolsoe·end 는 늘 대본
@@ -339,6 +342,7 @@ function openBook() {
   if ($('loverForm')) $('loverForm').onsubmit = (e) => {
     e.preventDefault();
     if (cooling()) return;
+    brush();
     if (checkLover($('loverIn').value)) { closePanel(); sayEnd(onEvent(S, 'trueEnd')); }
     else { shake(); cool($('loverForm').querySelector('button')); const v = $('loverIn').value; $('loverIn').value = ''; say(wrongLines('wrongLover', v)); }
   };
@@ -390,6 +394,7 @@ const mapHtml = () => `<div class="map"><img src="img/map.webp" alt="" onerror="
   `<button class="mspot${k === S.at ? ' here' : ''}" data-go="${k}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%"><span>${PLACES[k].name}${k === S.at ? ' · 애기씨' : ''}</span></button>`).join('')}</div>`;
 // 지도 창: 문을 눌러도, 오른쪽 위 [지도 보기]를 눌러도 같은 창. 지도를 맨 위에 둬서 좁은 화면에서도 스크롤 없이 보임
 function openMap(more = '') {
+  rustle(true);
   panel(`<h3>고택 지도</h3>${mapHtml()}<p class="mute">애기씨를 보낼 곳을 짚거나, 채팅으로 말해도 된다.${viewable(S) ? ' 애기씨가 있는 곳을 짚으면 그곳을 내다본다.' : ''}</p>${more}`);
   document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
     closePanel();
@@ -411,7 +416,7 @@ $('door').onclick = () => {
     <button class="act" id="tryLock">놋쇠 자물쇠 당기기</button>`);
   document.querySelectorAll('.rb').forEach((b) => b.onclick = () => {
     const i = +b.dataset.r, n = LOCK_RINGS[i].length;
-    ringAt[i] = (ringAt[i] + +b.dataset.d + n) % n; $(`ch${i}`).textContent = LOCK_RINGS[i][ringAt[i]];
+    ringAt[i] = (ringAt[i] + +b.dataset.d + n) % n; $(`ch${i}`).textContent = LOCK_RINGS[i][ringAt[i]]; ringTick();
   });
   $('tryLock').onclick = () => {
     if (cooling()) return;
@@ -420,9 +425,9 @@ $('door').onclick = () => {
   };
 };
 
-$('mirror').onclick = () => panel(`<h3>경대</h3><p>${S.stage === 'page' || S.stage === 'page2' || S.stage === 'done'
+$('mirror').onclick = () => (/^(page|page2|done)$/.test(S.stage) && eerie(), panel(`<h3>경대</h3><p>${S.stage === 'page' || S.stage === 'page2' || S.stage === 'done'
   ? (S.at === 'byeol' ? '거울엔 내 얼굴만 비친다. 애기씨는 분명 등 뒤 문 앞에 서 있다고 했는데.' : `거울엔 내 얼굴만 비친다. 애기씨는 ${PLACES[S.at].name}에 가 있다는데… 등 뒤가 서늘하다.`)
-  : '애기씨의 경대다. 빗과 분첩이 가지런한데, 댕기를 두던 자리만 비어 있다.'}</p>`);
+  : '애기씨의 경대다. 빗과 분첩이 가지런한데, 댕기를 두던 자리만 비어 있다.'}</p>`));
 // 창: 문살 틈에 끼워진 빈 쪽지
 $('win').onclick = () => {
   if (S.items.note) return panel('<h3>창</h3><p>빗줄기가 창호지를 두드린다. 멀리 우물가 쪽은 칠흑같이 어둡다.</p>');
@@ -442,7 +447,7 @@ $('lamp').onclick = () => {
 
 // 천둥: WebAudio 로 즉석 생성. 로비의 소리 설정(esc_settings)을 따르고, 브라우저가 첫 클릭·입력 전엔 소리를 막으므로 그 전 벼락은 소리 없이 지나감
 let ac;
-const unlockAudio = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume().then(startRain); };
+const unlockAudio = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); loadVox(); ac.resume().then(startRain); };
 addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
 function sfxVol() {
   const st = lobbySettings();
@@ -489,15 +494,29 @@ addEventListener('storage', (e) => {
   if (e.key !== 'esc_settings' || !ac || ac.state !== 'running') return;
   if (rain) rain.g.gain.value = 0.03 * sfxVol(); else startRain();
 });
-// 발소리: 애기씨가 다른 곳으로 갈 때 저벅저벅 세 걸음
-function steps() {
-  if (!soundOn()) return; const v = sfxVol();
-  // 노트북 스피커에서도 들리게: 젖은 마루를 밟는 '저벅'(중간 음 노이즈) + 짧은 '쿵'(낮은 음)
-  for (let i = 0; i < 3; i++) {
-    playNoise(noiseBuf(0.2), { type: 'lowpass', freq: 1400, sweep: 300, at: i * 0.36, dur: 0.2 }, env(1.1 * v, 0.008, 0.2));
-    tone(110, i * 0.36, 0.13, 0.3 * v);
-  }
+// 애기씨 추임새 (녹음 ../voice/*.mp3): 넋을 놓기 시작 = 공포(fear), 댕기 조각·댕기를 찾음 = 놀람(gasp), 머뭇거리기 시작·넋에서 깨어남 = 한숨(sigh), "…이건"으로 시작하는 말 = igeon
+const VOX = {}, VOX_GAIN = 0.7;   // VOX_GAIN: 추임새 크기 (로비 효과음 볼륨에 곱함). 너무 크거나 작으면 이 값만 바꿈
+const loadVox = () => ['fear', 'gasp', 'sigh', 'igeon', 'step'].forEach((n) => { VOX[n] ||= fetch(`../voice/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).catch(() => null); });
+const moodMark = () => ({ haze: S.haze > 0, fear: S.fear > 0, piece: !!S.items.piece, daenggi: !!S.items.daenggi });
+let mark = moodMark();   // 이어 하기로 넋 놓은 채 돌아와도 처음부터 공포가 울리지 않게, 불러온 상태에서 시작
+function voxCue() {
+  const was = mark; mark = moodMark();
+  if (!was.haze && mark.haze) return 'fear';
+  if ((!was.piece && mark.piece) || (!was.daenggi && mark.daenggi)) return 'gasp';
+  if ((!was.fear && mark.fear) || (was.haze && !mark.haze)) return 'sigh';
+  return null;
 }
+function vox(n, gain = VOX_GAIN) {
+  if (!soundOn()) return;
+  VOX[n]?.then((buf) => {
+    if (!buf || !soundOn()) return;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = gain * sfxVol();
+    s.connect(g).connect(ac.destination); s.start();
+  });
+}
+// 발소리: 애기씨가 다른 곳으로 갈 때 저벅저벅 세 걸음 (녹음 ../voice/step.mp3 한 파일에 세 걸음, 1.5초)
+const STEP_GAIN = 1;   // 녹음이 대사보다 작게(최고 0.39) 들어 있어 그대로 틂
+function steps() { vox('step', STEP_GAIN); }
 // 책장 소리: 세책본에 새 내용이 생겨 알림 점이 켜질 때
 function pageTurn() {
   if (!soundOn()) return;
@@ -540,6 +559,40 @@ function whisper() {
   playNoise(noiseBuf(1.8), { type: 'bandpass', freq: 900, sweep: 2400, at: 0, dur: 1.8 }, env(0.12 * v, 0.6, 1.8));
   playNoise(noiseBuf(1.6), { type: 'bandpass', freq: 1600, sweep: 700, at: 0.7, dur: 1.6 }, env(0.1 * v, 0.5, 1.6));
 }
+// 한지 바스락: 세책본·단서 창을 펼칠 때 (지도는 더 낮고 길게 = 큰 종이를 펴는 소리)
+function rustle(big) {
+  if (!soundOn()) return; const v = sfxVol(), n = big ? 3 : 2;
+  for (let i = 0; i < n; i++) playNoise(noiseBuf(0.18), { type: 'bandpass', freq: big ? 1800 : 3200, sweep: big ? 900 : 2000, at: i * 0.11, dur: 0.18 }, env(0.14 * v, 0.02, 0.18));
+}
+// 놋쇠 고리를 한 칸 돌림: 작고 마른 '딸깍'
+function ringTick() {
+  if (!soundOn()) return; const v = sfxVol();
+  playNoise(noiseBuf(0.04), { type: 'bandpass', freq: 4200, sweep: 2600, at: 0, dur: 0.04 }, env(0.3 * v, 0.001, 0.04)); tone(2100, 0, 0.06, 0.04 * v, 'triangle');
+}
+// 그림 속 자리를 짚음: 나무를 손끝으로 '톡'
+function tap() { if (!soundOn()) return; const v = sfxVol(); tone(420, 0, 0.09, 0.12 * v, 'triangle'); playNoise(noiseBuf(0.05), { type: 'lowpass', freq: 1500, sweep: 500, at: 0, dur: 0.05 }, env(0.2 * v, 0.002, 0.05)); }
+// 세책본 빈칸에 붓으로 씀: 종이를 스치는 '스윽' 두 획
+function brush() {
+  if (!soundOn()) return; const v = sfxVol();
+  [0, 0.28].forEach((at) => playNoise(noiseBuf(0.32), { type: 'bandpass', freq: 2400, sweep: 1200, at, dur: 0.32 }, env(0.1 * v, 0.12, 0.32)));
+}
+// 넋을 놓기 시작: 낮고 무거운 심장 두 번 (공포 추임새와 함께)
+function heartbeat() { if (!soundOn()) return; const v = sfxVol(); [0, 0.32, 1.1, 1.42].forEach((at, i) => tone(i % 2 ? 50 : 58, at, 0.22, (i % 2 ? 0.45 : 0.6) * v)); }
+// 거울에 나만 비침 (애기씨가 있어야 할 자리에 아무도 없음): 맑지만 어긋난 두 음이 떨리며 사라짐
+function eerie() { if (!soundOn()) return; const v = sfxVol(); tone(1480, 0, 2.4, 0.05 * v); tone(1510, 0.05, 2.4, 0.05 * v); tone(740, 0.1, 2.2, 0.04 * v, 'triangle'); }
+// 장소에 닿았을 때 그곳 소리 한 번: 우물=물방울, 부엌=아궁이 불티, 사당=삐걱 마루+촛불, 대문간=문짝 삐걱, 뒷담=바람, 행랑·사랑=마루 삐걱
+const PLACE_CUE = {
+  well: (v) => [0, 0.55, 0.9].forEach((at, i) => { tone(1300 - i * 180, at, 0.12, 0.09 * v); tone(700 - i * 90, at + 0.02, 0.18, 0.05 * v); }),
+  kitchen: (v) => { for (let i = 0; i < 7; i++) playNoise(noiseBuf(0.03), { type: 'highpass', freq: 2500, sweep: 4000, at: Math.random() * 1.4, dur: 0.03 }, env(0.18 * v, 0.001, 0.03)); },
+  shrine: (v) => { tone(180, 0, 0.9, 0.06 * v, 'sawtooth'); tone(880, 0.6, 1.6, 0.03 * v); },
+  gate: (v) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.linearRampToValueAtTime(230, t + 1.1);
+    env(0.05 * v, 0.2, 1.2)(g.gain, t); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.2); },
+  wall: (v) => playNoise(noiseBuf(2.2), { type: 'bandpass', freq: 500, sweep: 1300, at: 0, dur: 2.2 }, env(0.16 * v, 0.9, 2.2)),
+  haeng: (v) => tone(120, 0, 0.5, 0.06 * v, 'sawtooth'),
+  sarang: (v) => tone(110, 0, 0.6, 0.06 * v, 'sawtooth'),
+};
+let cuedAt = null;
+function placeCue() { if (S.at === cuedAt) return; cuedAt = S.at; if (soundOn()) PLACE_CUE[S.at]?.(sfxVol()); }
 
 // 벼락: 처음엔 5초 뒤, 그 뒤로 10~24초마다 게임 내내 창호지 세 곳이 번쩍 + 천둥 (움직임 줄이기 설정이면 번쩍임만 CSS 에서 꺼짐)
 (function bolt(ms) {

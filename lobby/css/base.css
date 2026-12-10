@@ -29,11 +29,26 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--gold-2); o
 .ic-star { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z'/></svg>"); }
 
 /* ---------- 배경 ---------- */
-#bgc { position: fixed; inset: 0; z-index: 0; }
+/* 로비 배경 그림 (img/lobby-bg.jpg): 조금 흐리게, 불투명도 50%. 흐린 가장자리가 비치지 않게 화면보다 조금 크게 깔고, 불씨(#bgc)·빛(#bgGlow) 아래에 둠 */
+body::before { content: ''; position: fixed; inset: -24px; z-index: 0; pointer-events: none;
+  background: url("../img/lobby-bg.jpg") center / cover no-repeat; filter: blur(1px); opacity: .5; }
+#bgc { position: fixed; inset: 0; z-index: 1; pointer-events: none; }   /* 불씨는 어두운 가장자리(#bgGlow) 위로 — 화면(.screen, z 1)보다는 DOM 순서상 아래 */
 #bgGlow { position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background: radial-gradient(ellipse 70% 45% at 50% 115%, rgba(150,40,22,.32), transparent 70%),
               radial-gradient(ellipse 60% 40% at 50% -10%, rgba(201,164,92,.10), transparent 70%),
               radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,.82) 100%); }
+/* 금빛 불길: 화면 맨 아래에서 카드의 '탈출 기록' 줄 높이(아래에서 약 17vh)까지만 올라옴. 옅게(불투명도 20% 안팎) 일렁임 (빛 #bgGlow 위, 화면 .screen 아래 → 유리 카드 너머로 비침). 두 애니메이션 주기가 달라 같은 모양이 잘 되풀이되지 않음 */
+body::after { content: ''; position: fixed; left: -10%; right: -10%; bottom: 0; height: 17vh; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 22% 90% at 18% 100%, rgba(255,176,70,.55), transparent 70%),
+              radial-gradient(ellipse 26% 100% at 50% 100%, rgba(255,196,100,.5), transparent 70%),
+              radial-gradient(ellipse 20% 90% at 80% 100%, rgba(255,160,60,.5), transparent 70%),
+              linear-gradient(0deg, rgba(220,130,40,.28), transparent 80%);
+  background-size: 140% 100%; filter: blur(14px); mix-blend-mode: screen; opacity: .2; transform-origin: 50% 100%;
+  animation: emberFlick 3.4s ease-in-out infinite, emberSway 11s ease-in-out infinite alternate; }
+@keyframes emberFlick { 0%, 100% { opacity: .18; transform: scaleY(1); } 18% { opacity: .248; transform: scaleY(1.12); } 31% { opacity: .16; transform: scaleY(.94); }
+  52% { opacity: .232; transform: scaleY(1.08); } 67% { opacity: .168; transform: scaleY(.97); } 84% { opacity: .24; transform: scaleY(1.15); } }
+@keyframes emberSway { from { background-position: 0% 100%; } to { background-position: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
 /* 한지 결 같은 잔 무늬 */
 #bgGlow::after { content: ''; position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
@@ -42,5 +57,5 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--gold-2); o
 .screen.active { display: flex; }
 /* 로비 화면은 살짝 떠오르며 나타남 (방 화면은 iframe 이 있어 흐려지기만) */
 .screen:not(#scr-game) { transform: translateY(10px); }
-.screen.visible { opacity: 1; transform: none; }
+.screen.visible, .screen.visible:not(#scr-game) { opacity: 1; transform: none; }   /* 위 :not(#id) 규칙이 더 세서 10px 내려간 채 남았음 → 남아 있으면 카드 유리(backdrop-filter)가 뒤 불씨를 못 비춤 */
 @media (prefers-reduced-motion: reduce) { .screen:not(#scr-game) { transform: none; } }

@@ -90,6 +90,7 @@ function renderSettings(box) {
     <div class="set-row"><div>효과음<small>입장·탈출 연출 사운드</small></div>
       <label class="toggle"><input type="checkbox" id="sSound" ${settings.sound ? 'checked' : ''}><span></span></label></div>
     <div class="set-row"><div>효과음 볼륨</div><input type="range" id="sVol" min="0" max="1" step="0.05" value="${settings.sfx}"></div>
+    <div class="set-row"><div>배경음 볼륨<small>로비 음악 (효과음과 따로)</small></div><input type="range" id="sBgm" min="0" max="1" step="0.05" value="${settings.bgm}"></div>
     <div class="set-row"><div>입장 / 탈출 연출<small>간단히: 스토리 영상 없이 짧은 연출만</small></div>
       <div class="seg2" id="sAnim"><button data-v="full" class="${settings.anim === 'full' ? 'on' : ''}">스토리 영상</button><button data-v="short" class="${settings.anim === 'short' ? 'on' : ''}">간단히</button></div></div>
     <div class="set-row"><div>화면 흔들림</div><label class="toggle"><input type="checkbox" id="sShake" ${settings.shake ? 'checked' : ''}><span></span></label></div>
@@ -98,6 +99,7 @@ function renderSettings(box) {
   box.querySelector('#sSound').onchange = (e) => { settings.sound = e.target.checked; saveSettings(); audio(); SFX.click(); };
   box.querySelector('#sVol').oninput = (e) => { settings.sfx = +e.target.value; saveSettings(); audio(); };
   box.querySelector('#sVol').onchange = () => SFX.select();
+  box.querySelector('#sBgm').oninput = (e) => { settings.bgm = +e.target.value; saveSettings(); };   // 로비 배경음(bgm.js)이 input 이벤트로 바로 따라감
   box.querySelector('#sShake').onchange = (e) => { settings.shake = e.target.checked; saveSettings(); };
   box.querySelectorAll('#sAnim button').forEach((b) => b.onclick = () => {
     settings.anim = b.dataset.v; saveSettings(); SFX.click();
