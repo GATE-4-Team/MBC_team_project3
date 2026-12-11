@@ -51,7 +51,7 @@ window.ZDFloor1 = (() => {
     const { openModal, say, showMissingClue } = window.ZDUI;
 
     if (!state.tabletUnlocked) {
-      const canSolve = ZD.hasEverObtained('receipts');
+      const canSolve = ZD.hasEverObtained('receipts') && ZD.hasEverObtained('mug') && state.clockInspected;
 
       openModal('🖥️ 트리플 모니터 — 워크스테이션 PC 잠금', `
         <div style="background:#020617;border:2px solid #334155;border-radius:10px;padding:20px;box-shadow:inset 0 0 30px rgba(56,189,248,0.12)">
@@ -316,7 +316,7 @@ window.ZDFloor1 = (() => {
       body.querySelector('#pcTabSniffer').onclick = () => { FX.click(); pcTab = 'sniffer'; render(body); };
     };
 
-    openModal('🖥️ 1F 워크스테이션 PC — 시스템 터미널', '', render, '네트워크 노드 추적기: 수집한 3가지 라우팅·리전·서명 조건을 모두 만족하는 노드를 고르세요. / 탈출 코드기: 비상 OTP 인증 후 무결성 검증 채널 3단계를 통과하세요.', ['clue_node_ping', 'clue_node_region', 'clue_node_sig', 'clue_emergency_otp']);
+    openModal('🖥️ 1F 워크스테이션 PC — 시스템 터미널', '', render, '네트워크 노드 추적기: 수집한 3가지 라우팅·리전·서명 조건을 모두 만족하는 노드를 고르세요. / 탈출 코드기: 비상 OTP 인증 후 무결성 검증 채널 3단계를 통과하세요.', ['clue_node_ping', 'clue_node_region', 'clue_node_sig', 'clue_emergency_otp', 'clue_mug_timezone', 'clue_ocr_contrast']);
   }
 
   function openTrashPuzzle() {
@@ -417,27 +417,31 @@ window.ZDFloor1 = (() => {
     if (!ZD.hasEverObtained('research_note')) {
       window.ZDAudio.FX.success();
       ZD.addItem('research_note');
-      ZD.addNote('clue_optical_note', 'RGB 본체 7×5 광학 인터록 규칙', '거울(／, ＼)을 회전시켜 좌상단(▶) 레이저가 6개의 코어(💎)를 모두 관통해 우하단 수신기(🎯)에 닿게 할 것.');
+      ZD.addNote(
+        'clue_ocr_contrast',
+        'OCR 단서 복원기 명암 대비 필터 기준값',
+        '워크스테이션 실험 노트: 열화된 감열지 영수증의 번진 텍스트를 판독할 때 표준 OCR 명암 대비 필터 권장치 = [ 75% ]'
+      );
       ZD.renderHotspots();
       ZD.saveProgress();
     }
-    window.ZDUI.openModal('📖 책상 위 광학 회로 노트', `
+    window.ZDUI.openModal('📖 책상 위 실험 노트 — OCR 복원 매뉴얼', `
       <div style="background:linear-gradient(180deg,#fefce8 0%,#fef9c3 100%);color:#1e293b;padding:18px 20px;border-radius:6px;border-left:10px solid #b45309;box-shadow:0 10px 24px rgba(0,0,0,0.7)">
         <div class="mono" style="font-size:11px;color:#92400e;border-bottom:1.5px dashed #d97706;padding-bottom:5px;margin-bottom:10px;display:flex;justify-content:space-between">
-          <span>LAB NOTEBOOK // OPTIC-INTERLOCK</span>
-          <span>7×5 MATRIX</span>
+          <span>LAB NOTEBOOK // OCR-RESTORE SPEC</span>
+          <span>THERMAL FILTER</span>
         </div>
-        <h3 style="color:#78350f;margin-bottom:8px;font-size:15px">🔦 RGB 본체 7×5 광학 인터록 안내</h3>
+        <h3 style="color:#78350f;margin-bottom:8px;font-size:15px">🧪 감열지 영수증 OCR 명암 대비 복원 기준</h3>
         <div style="background:#0f172a;color:#38bdf8;padding:10px 12px;border-radius:6px;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;font-size:12px;text-align:center">
-          [▶ 발사기] ──▶ (╱ · ╲ 거울 반사) ──▶ [💎×6 관통] ──▶ [🎯 수신기]
+          [열화 감열지 스캔] ──▶ 명암 대비 필터: <b style="color:#4ade80">75%</b> ──▶ [원본 텍스트 추출]
         </div>
         <ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.65;color:#1e293b;font-weight:600">
-          <li>거울 타일(<b>╱</b> 또는 <b>╲</b>)을 클릭해 각도를 회전시키세요.</li>
-          <li>레이저가 기판 전체를 순회하며 <b>6개의 코어(💎)</b>를 모두 관통한 뒤 우하단 <b>수신기(🎯)</b>에 도달해야 합니다.</li>
+          <li>30% 이하의 저대비 설정은 흐려진 감열지 잉크가 검출되지 않으며, 100% 과포화 설정은 배경 노이즈가 뭉개집니다.</li>
+          <li>표준 영수증 데이터 복원 시에는 반드시 <b>명암 대비 75%</b> 필터와 단말기 타임존 보정값을 함께 적용하세요.</li>
         </ul>
       </div>
     `);
-    window.ZDUI.say('책상 위 노트를 조사해 [📖 광학 회로 노트] 를 챙겼다!');
+    window.ZDUI.say('책상 위 노트를 조사해 감열지 OCR 복원 기준(명암 대비 75%)을 확인했다!');
   }
 
   function openRgbPc() {
@@ -588,7 +592,7 @@ window.ZDFloor1 = (() => {
         }
       };
     };
-    openModal('🖲️ 우측 RGB 본체 — 7×5 광학 레이저 반사 (코어 6개)', '', render, '거울 반사판을 클릭해 각도를 회전시켜 좌상단 발사기의 레이저가 다이아몬드 코어 6개를 모두 관통해 우하단 수신기에 도달하게 만드세요.', ['clue_optical_note']);
+    openModal('🖲️ 우측 RGB 본체 — 7×5 광학 레이저 반사 (코어 6개)', '', render, '거울 반사판을 클릭해 각도를 회전시켜 좌상단 발사기의 레이저가 다이아몬드 코어 6개를 모두 관통해 우하단 수신기에 도달하게 만드세요.');
   }
 
   function openBoardClock() {
@@ -612,7 +616,7 @@ window.ZDFloor1 = (() => {
         </div>
         <div style="background:rgba(15,23,42,0.88);border:1.5px dashed ${ZD.state.uvBoardScanned ? '#a855f7' : '#64748b'};border-radius:8px;padding:12px 14px;font-size:13px;color:${ZD.state.uvBoardScanned ? '#e9d5ff' : '#cbd5e1'}">
           <div style="font-weight:700;color:${ZD.state.uvBoardScanned ? '#c084fc' : '#38bdf8'};margin-bottom:4px">🔍 특수 잉크 반응 구역</div>
-          <div>${ZD.state.uvBoardScanned ? '🟣 UV 반전 완료: 2F 해치 4자리 번호 및 [서재 양장본 정렬 규약: 로마숫자 계층(I→V) & 금박 띠 ↘ 계단 배열] 기록됨' : '특수 자외선(UV) 손전등을 켜고 마우스를 비추면 숨겨진 형광 잉크가 보일 것 같다.'}</div>
+          <div>${ZD.state.uvBoardScanned ? '🟣 UV 반전 완료: 2F 해치 4자리 번호 및 [서재 책장 진짜 배열(열쇠 그림은 함정!): 양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리] 기록됨' : '특수 자외선(UV) 손전등을 켜고 마우스를 비추면 숨겨진 형광 잉크가 보일 것 같다.'}</div>
         </div>
       </div>
     `);
@@ -858,52 +862,40 @@ window.ZDFloor1 = (() => {
       return;
     }
 
+    // books_puzzle.jpg 내 각 책(idx 1~5)의 가로 크롭 위치(%)
+    const bookCropX = {
+      1: '6.8%',  // 양자 암호학 개론 (파랑)
+      3: '28.4%', // 네트워크 프로토콜 (빨강)
+      4: '50.0%', // 제로-데이 방어론 (초록)
+      2: '71.6%', // 커널 아키텍처 (보라)
+      5: '93.2%'  // 광통신 신호처리 (갈색)
+    };
+
     const render = (body) => {
       const hasBiosKey = ZD.hasEverObtained('bios_dongle');
-      const hasUvClue = state.uvBoardScanned;
       const isAligned = state.booksOrder.every((b, i) => b.idx === i + 1);
 
       body.innerHTML = `
         <div class="card-box" style="background:#0a0e1a; border-color:#2a3e5c; padding:16px; border-radius:12px;">
-          <div style="background:#020617;border:1px solid #1e293b;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.55;color:#cbd5e1">
-            🔒 서가에 꽂힌 5권의 양장본이 슬라이딩 레일 잠금장치와 맞물려 있다. 올바른 순서로 배열해야 비밀 통로가 열릴 것 같다.
-          </div>
-
           <div style="background: linear-gradient(180deg, #1e130c 0%, #0f0905 100%); border: 3px solid #5c3a21; border-radius: 10px; padding: 18px 14px 10px; box-shadow: inset 0 8px 24px rgba(0,0,0,0.85);">
-            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 470px; margin: 0 auto; align-items: end;">
+            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 460px; margin: 0 auto; align-items: end;">
               ${state.booksOrder.map((bk, idx) => {
                 const isSel = selBookIdx === idx;
+                const posX = bookCropX[bk.idx] || '50%';
                 return `
-                  <button draggable="true" data-bidx="${idx}" style="
-                    position: relative; height: 228px; width: 100%; padding: 10px 4px;
-                    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-                    background: linear-gradient(90deg, rgba(0,0,0,0.35) 0%, ${bk.color} 18%, ${bk.color} 82%, rgba(0,0,0,0.45) 100%);
-                    border: ${isSel ? '2px solid #38bdf8' : '1.5px solid #78350f'};
-                    border-radius: 5px 5px 2px 2px;
-                    box-shadow: ${isSel ? '0 0 18px rgba(56,189,248,0.55)' : '0 6px 14px rgba(0,0,0,0.75)'};
+                  <button draggable="true" data-bidx="${idx}" title="${bk.title}" style="
+                    position: relative; height: 295px; width: 100%; padding: 0;
+                    background-image: url('images/books_puzzle.jpg');
+                    background-size: 568% 133%;
+                    background-position: ${posX} 51%;
+                    background-repeat: no-repeat;
+                    border: ${isSel ? '2.5px solid #38bdf8' : '1.5px solid #5c3a21'};
+                    border-radius: 4px;
+                    box-shadow: ${isSel ? '0 0 18px rgba(56,189,248,0.65)' : '0 6px 14px rgba(0,0,0,0.8)'};
                     transform: ${isSel ? 'translateY(-12px)' : 'none'};
                     transition: transform .15s, box-shadow .15s;
-                    cursor: pointer; overflow: hidden;
-                  ">
-                    <!-- 상단 금박 띠 (정답 순서대로 계단형 하강) -->
-                    <div style="position:absolute;top:${bk.bandTop}px;left:0;right:0;height:6px;background:linear-gradient(90deg,#b45309,#fde047,#b45309);opacity:0.85"></div>
-
-                    <!-- 계층 로마 숫자 & 상징 기호 -->
-                    <div style="z-index:2;text-align:center;margin-top:2px">
-                      <div class="mono" style="font-size:12px;font-weight:900;color:#fde047;letter-spacing:1px">VOL.${bk.roman}</div>
-                      <div style="font-size:16px;margin-top:2px">${bk.glyph}</div>
-                    </div>
-
-                    <!-- 세로 책 제목 -->
-                    <div style="z-index:2;writing-mode:vertical-rl;text-orientation:upright;font-size:12.5px;font-weight:800;color:#f8fafc;letter-spacing:1.5px;text-shadow:0 1px 3px rgba(0,0,0,0.9);max-height:112px;overflow:hidden">
-                      ${bk.title}
-                    </div>
-
-                    <!-- 하단 발간 연도 (함정 요소) -->
-                    <div class="mono" style="z-index:2;font-size:10px;color:#cbd5e1;background:rgba(2,6,23,0.65);padding:2px 5px;border-radius:3px;border:1px solid rgba(255,255,255,0.12)">
-                      ${bk.year}
-                    </div>
-                  </button>
+                    cursor: pointer;
+                  "></button>
                 `;
               }).join('')}
             </div>
@@ -953,16 +945,16 @@ window.ZDFloor1 = (() => {
           ZD.renderInventory();
           ZD.saveProgress();
           closeModal();
-          say('철커덕— 5권의 양장본이 정확한 계층(Vol.I~V)으로 정렬되자 책장이 옆으로 밀리며 비밀 개인금고실이 나타났다!');
+          say('철커덕— 양장본 5권을 올바른 순서로 배열하자 책장이 옆으로 밀리며 비밀 개인금고실이 나타났다!');
         } else {
           FX.error();
           ZD.registerMistake();
-          msg.innerHTML = `<div class="err-msg">❌ 레일 센서가 일치하지 않습니다. 발간 연도가 아닌 이론 계층(Vol.I → V)과 금박 띠 높이를 확인하세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
+          msg.innerHTML = `<div class="err-msg">❌ 레일 센서가 일치하지 않습니다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
         }
       };
     };
 
-    openModal('📚 서쪽 — 슬라이딩 책장 서가 분류 퍼즐', '', render, '두 책을 클릭하거나 드래그해 자리를 바꿀 수 있습니다. 집 안 어딘가에 서가 배열 기준에 대한 단서가 숨겨져 있을지도 모릅니다.');
+    openModal('📚 서쪽 — 슬라이딩 책장 서가 퍼즐', '', render, '두 책을 클릭하거나 드래그해 자리를 바꿀 수 있습니다.');
   }
 
   function openSouthShelf() {
@@ -991,7 +983,7 @@ window.ZDFloor1 = (() => {
         <div style="background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;padding:16px 18px;border-radius:6px;margin-bottom:10px">
           <div style="font-size:13.5px;font-weight:700;line-height:1.65">
             • 핵심 서버 백업 자료는 <span style="color:#0284c7">1F 서쪽 슬라이딩 책장</span> 뒤 <span style="color:#b45309">[비밀 개인금고실]</span> 로 이관됨.<br>
-            • <span style="color:#dc2626">[2F 다락방 배전함 원격 릴레이]</span> 다락방 배전함의 자기 잠금을 해제하려면 <b>1F 남쪽 벽면 배선 설계도</b>의 릴레이 모듈 도표에서 <b>[ 🛡️ - ⚙️ - 📡 - 🗝️ ]</b> 에 대응하는 <b>채널 번호(CH-1 ~ CH-5)</b> 4자리를 하이픈(-)으로 연결해 인가할 것.
+            • <span style="color:#dc2626">[2F 다락방 배전함 원격 릴레이]</span> 다락방 배전함의 자기 잠금을 해제하려면 <b>1F 남쪽 벽면 배선 설계도</b>의 릴레이 모듈 도표에서 지정된 심볼 순서에 대응하는 <b>채널 번호(CH-1 ~ CH-5)</b> 4자리를 하이픈(-)으로 연결해 인가할 것.
           </div>
         </div>
         <div style="background:#0f172a;border:1.5px solid #38bdf8;border-radius:8px;padding:14px">
@@ -1008,6 +1000,14 @@ window.ZDFloor1 = (() => {
       const btn = body.querySelector('#f1SubSeqBtn');
       if (btn) {
         btn.onclick = () => {
+          const msgEl = body.querySelector('#f1SubSeqMsg');
+          // 1. 2F 화이트보드 UV 스캔 필수 선행 조건 추가
+          if (!state.uvChalkScanned) {
+            window.ZDAudio.playTone(220, 'sine', 0.14, 0.08);
+            msgEl.innerHTML = `<div class="err-msg">🔒 [단서 미확보] 먼저 2F 다락방 화이트보드에 <b>[🟣 UV 자외선 손전등]</b>을 비춰 숨겨진 릴레이 심볼 순서를 확인하세요!</div>`;
+            return;
+          }
+
           const val = body.querySelector('#f1SubSeqInp').value.trim();
           if (val === targetSeq) {
             FX.success();
@@ -1019,7 +1019,7 @@ window.ZDFloor1 = (() => {
           } else {
             FX.error();
             ZD.registerMistake();
-            body.querySelector('#f1SubSeqMsg').innerHTML = `<div class="err-msg">❌ 시퀀스가 일치하지 않습니다. 1F 남쪽 벽면 배선 설계도의 모듈 인덱스 도표에서 각 기호(🛡️-⚙️-📡-🗝️)의 채널 번호(CH-1 ~ CH-5)를 확인하세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
+            msgEl.innerHTML = `<div class="err-msg">❌ 시퀀스가 일치하지 않습니다. 2F 화이트보드의 UV 형광 심볼 순서와 1F 남쪽 벽면 배선 설계도의 채널 번호(CH-1 ~ CH-5)를 대조하세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
           }
         };
       }
@@ -1227,7 +1227,7 @@ window.ZDFloor1 = (() => {
       return;
     }
 
-    const canSolve = state.powerRestored && state.snifferDone && state.deepCoreReassembled;
+    const canSolve = state.powerRestored && state.snifferDone ;
     openModal('🚪 주 출입 보안문 — 최종 탈출 인증', `
       <div class="card-box">
         <div style="display:flex;gap:8px;margin-top:4px">

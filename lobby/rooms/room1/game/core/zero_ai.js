@@ -14,7 +14,7 @@ window.ZeroAI = (() => {
     } else if (state.uvBoardScanned && !state.atticUnlocked) {
       currentObjective = '1F 남쪽 책장 옆 사다리로 천장 해치에 4자리 번호를 입력해 2F 다락방 열기';
     } else if (state.atticUnlocked && !state.vaultUnlocked) {
-      currentObjective = '2F 다락방 단서 확보 및 1F RGB 본체 레이저·서재 책장 양장본 계층(VOL.I~V) 순서를 맞춰 1F 개인금고실 열기';
+      currentObjective = '2F 다락방 단서 확보 및 1F RGB 본체 레이저·서재 책장 1F 북쪽 코르크 보드를 UV 손전등으로 비춰 확인한 5권의 책 제목 배열 순서대로 서쪽 책장을 정렬하여 1F 개인금고실 열기';
     } else if (state.vaultUnlocked && !state.b1Unlocked) {
       currentObjective = '다락방 스패너와 배전함 B1 키카드로 1F 금고실 바닥 해치를 열어 지하 서버실 내려가기';
     } else if (state.b1Unlocked && !state.deepCoreReassembled) {
@@ -79,15 +79,15 @@ window.ZeroAI = (() => {
       return `1F 동쪽 테이블 영수증의 결제 시각(${s.receipt1Time})에 머그컵 바닥의 타임존 보정(+3시간)과 1F 북쪽 코르크 보드의 시계 오차(+15분)를 합산한 4자리 시각(HHMM)으로 로그인하세요.`;
     }
     if (q.includes('책장') || q.includes('금고') || q.includes('열쇠')) {
-      return '1F 서쪽 슬라이딩 책장은 1F 북쪽 보드에서 UV로 확인한 이론 계층(VOL.I → VOL.V)과 금박 띠 계단 순으로 책등을 배열한 뒤, 2F 동쪽 B1 설계도에서 동기화 후 1F 북쪽 RGB 본체에서 얻은 하드웨어 보안 키로 해제합니다.';
-    }
+  return '1F 서쪽 슬라이딩 책장은 1F 북쪽 보드에서 UV로 확인한 5권의 책 제목 배열 순서대로 정렬한 뒤, 2F 동쪽 B1 설계도에서 동기화 후 1F 북쪽 RGB 본체에서 얻은 하드웨어 보안 키로 해제합니다.';
+}
     if (q.includes('otp') || q.includes('파기') || q.includes('동결') || q.includes('라디오')) {
       return state.pursuitActive
-        ? '🚨 지금 즉시 2F 다락방 서쪽 [라디오 수신기]로 올라가 비상 복구 OTP 6자리를 발급받은 뒤, 1F PC [탈출 코드기]에 입력하세요!'
+        ? '🚨 경고: 원격 세션 동결 해제는 관리자 권한 외 불가합니다. 2F 다락방 서쪽 [라디오 수신기]의 비상 백업 라우터에서 발급되는 6자리 OTP 접근을 즉각 중단하십시오!'
         : '2F 북쪽 대형 수식 화이트보드를 [도수 안경]으로 판독한 복조 배속과 대역폭 주파수를 2F 서쪽 라디오 수신기에 맞추면 녹음 신호를 복조할 수 있습니다.';
     }
     if (q.includes('마방진') || q.includes('코어') || q.includes('65')) {
-      return 'B1 심층 코어 5×5 마방진은 1부터 25까지 숫자를 중복 없이 한 번씩만 배치해 가로 5줄과 세로 5줄의 합이 모두 65가 되도록 맞추면 됩니다.';
+      return 'B1 심층 코어 5×5 마방진은 1부터 25까지 숫자를 중복 없이 한 번씩만 배치해 가로 5줄, 세로 5줄, 두 대각선의 합이 모두 65가 되도록 맞추면 됩니다.';
     }
     if (q.includes('택시') || q.includes('알리바이') || q.includes('외출') || q.includes('05:15') || q.includes('05:25')) {
       return '기록상 거주자 김재윤 님은 05:15에 작업실을 나갔고, 05:25경 강변북로 외곽을 이동 중이었습니다. 만약 05:29 해킹 시각에 작업실에 없었다면 물리적 조작 가능성은 낮아지죠—물론 원격 예약 실행이라는 변수도 배제할 순 없습니다.';

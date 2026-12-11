@@ -154,8 +154,8 @@
   function cleanupUsedItems() {
     if (state.financeTraced && hasItem('shredded_memo')) removeItem('shredded_memo');
     if (state.financeTraced && hasItem('cipher_table')) removeItem('cipher_table');
-    if (state.rgbBiosUnlocked && hasItem('research_note')) removeItem('research_note');
-    if (state.tabletUnlocked && hasItem('mug')) removeItem('mug');
+    if (state.restoredEvidence?.crumpled_alibi && hasItem('research_note')) removeItem('research_note');
+    if (state.restoredEvidence?.crumpled_alibi && hasItem('mug')) removeItem('mug');
     if (state.vaultUnlocked && hasItem('bios_dongle')) removeItem('bios_dongle');
     if (state.ladderPlaced && hasItem('folding_ladder')) removeItem('folding_ladder');
     if (state.ventOpened && hasItem('screwdriver')) removeItem('screwdriver');
@@ -167,12 +167,10 @@
     if (state.b1Unlocked && hasItem('b1_keycard')) removeItem('b1_keycard');
     if (state.b1Unlocked && hasItem('spanner')) removeItem('spanner');
     if (state.tabletUnlocked && hasItem('receipts')) removeItem('receipts');
-    if (state.tabletUnlocked && hasItem('audit_notice')) removeItem('audit_notice');
     if (state.financeTraced && hasItem('contract_copy')) removeItem('contract_copy');
     if (state.snifferDone && hasItem('raw_hash_log')) removeItem('raw_hash_log');
     if (state.deepCoreReassembled) {
       if (hasItem('cassette_tape')) removeItem('cassette_tape');
-      if (hasItem('damaged_badge')) removeItem('damaged_badge');
     }
   }
 
@@ -239,11 +237,11 @@
 
     if (state.scene === 'f1_north') {
       $('uvClues').innerHTML = state.uvBoardScanned
-        ? `<div class="uv-mark" style="left:16%;top:12%"><div class="uv-tag">UV FLUORESCENT INK · 1F CORK BOARD</div><div class="uv-code">• 2F 다락방 천장 해치 4자리 자물쇠 번호: <b>${getCurSeed().atticPinText}</b></div><div style="font-size:12px;margin-top:4px;color:#e9d5ff">• 서재 책장 잠금 힌트: 책장 양장본을 이론 계층(VOL.I → VOL.V) & 금박 띠 계단 순으로 배열할 것!</div></div>`
+        ? `<div class="uv-mark" style="left:16%;top:12%"><div class="uv-tag">UV FLUORESCENT INK · 1F CORK BOARD</div><div class="uv-code">• 2F 다락방 천장 해치 4자리 자물쇠 번호: <b>${getCurSeed().atticPinText}</b></div><div style="font-size:12px;margin-top:4px;color:#e9d5ff">• 서재 책장 진짜 배열(열쇠 그림은 함정!): <b>양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리</b></div></div>`
         : `<div class="uv-mark" style="left:16%;top:12%;opacity:0.45"><div class="uv-tag">UV SCANNING...</div><div style="font-size:12px">코르크 보드 위를 손전등으로 비춰보세요.</div></div>`;
     } else if (state.scene === 'f2_west') {
       $('uvClues').innerHTML = state.uvChalkScanned
-        ? `<div class="uv-mark" style="left:56%;top:20%"><div class="uv-tag">UV FLUORESCENT INK · 2F WHITEBOARD</div><div class="uv-code">좌측 선반 7×5 회로 금고 배선도: <b>좌상단 [⚡IN] 에서 우하단 [OUT] 까지 끊김 없이 연결!</b></div></div>`
+        ? `<div class="uv-mark" style="left:56%;top:20%"><div class="uv-tag">UV FLUORESCENT INK · 2F WHITEBOARD</div><div class="uv-code">• 1F 남쪽 2F 배전함 원격 릴레이 해제 순서: <b>${getCurSeed().uvSymbolText}</b></div>`
         : `<div class="uv-mark" style="left:56%;top:20%;opacity:0.45"><div class="uv-tag">UV SCANNING...</div><div style="font-size:12px">우측 화이트보드 위를 손전등으로 비춰보세요.</div></div>`;
     } else {
       $('uvClues').innerHTML = `<div class="uv-mark" style="left:6%;bottom:90px;opacity:0.75"><div class="uv-tag">UV SCAN · ${sc.badge}</div><div style="font-size:12px">숨겨진 형광 반응 스캔 중… (특이 반응 없음)</div></div>`;
@@ -260,8 +258,6 @@
       if (state.scene !== 'f1_north' && state.scene !== 'f2_west') say('UV 손전등 장착됨 — 마우스로 주변을 비춰 숨겨진 형광 흔적을 찾아보자.');
     } else say('UV 손전등을 껐다.');
   }
-
-  const USELESS_HOTSPOTS = new Set();
 
   function renderHotspots() {
     const box = $('hotspots');
@@ -325,7 +321,7 @@
       (id === 'f2_antenna' && hasEverObtained('freq_memo')) ||
       (id === 'f2_mattress' && hasEverObtained('cipher_table')) ||
       (id === 'f2_cassette' && state.tapeRestored && (!state.pursuitActive || state.emergencyOtpIssued)) ||
-      (id === 'f2_archives' && hasEverObtained('damaged_badge')) ||
+      (id === 'f2_window' && state.windowNoteInspected) ||
       (id === 'f2_corkboard' && state.corkboardInspected) ||
       (id === 'f2_spanner_table' && hasEverObtained('spanner')) ||
       (id === 'f2_cabinet' && state.cabinetOpened) ||
@@ -338,7 +334,6 @@
       (id === 'b1_lever' && state.leverUp) ||
       (id === 'b1_terminal' && state.coreUsbInserted) ||
       (id === 'core_holo_panel' && state.deepCoreReassembled) ||
-      (id === 'core_rack_right') ||
       (id === 'f1_breaker' && state.powerRestored)
     );
   }
@@ -570,11 +565,13 @@
       case 'vault_bio_safe':   return F1.openVaultBioSafe();
       case 'vault_hatch':      return F1.openVaultHatch();
 
+      case 'f2_window':        return F2.openAtticWindow();
       case 'f2_antenna':       return F2.openAtticAntenna();
       case 'f2_mattress':      return F2.takeCipherTable();
       case 'f2_cassette':      return F2.openCassette();
       case 'f2_archives':      return F2.openArchives();
       case 'f2_corkboard':     return F2.openCorkboard();
+      case 'f2_optical_sync':  return F2.openOpticalSync();
       case 'f2_spanner_table': return F2.takeSpanner();
       case 'f2_cabinet':       return F2.openCabinet();
       case 'f2_pcb_shelf':     return F2.takeJumperCable();
@@ -592,7 +589,7 @@
       case 'go_deep_core':     return goScene('b1_core', 'GATE-4-Tech 심층 코어 격리실에 진입했다!');
       case 'core_holo_panel':  return B1.openDeepCoreConsole();
       case 'core_rack_left':   return B1.openCoreLeftRack();
-      case 'core_rack_right':  return say('우측 광통신 중계 서버 랙: 출입문 락다운 해제 프로토콜 회선이 대기 중이다. 중앙 콘솔에서 5×5 코어 마방진 균형을 맞추자.');
+      case 'core_rack_right':  return B1.openCoreRightRack()
     }
   }
 
@@ -666,7 +663,7 @@
       return {
         key: 'step_uv_craft',
         title: '1F 북쪽: UV 자외선 손전등 제작',
-        clue: '책상 상단 서랍의 건전지와 하단 파형 자물쇠 칸(포스터/단서 참고: 주파수 7Hz, 위상 4)에서 얻은 본체를 인벤토리에서 조합하세요.',
+        clue: '책상 상단 서랍의 건전지와 하단 파형 자물쇠 칸(오실로스코프의 붉은 파형과 파란 파형을 일치시키세요: 주파수 7Hz, 위상 4)에서 얻은 본체를 인벤토리에서 조합하세요.',
         answer: '상단 서랍에서 <b>[🔋 건전지]</b>를 꺼내고, 하단 서랍을 <b>주파수 7Hz / 위상 4</b>로 열어 손전등을 얻은 뒤 둘을 조합하세요.'
       };
     }
@@ -682,8 +679,8 @@
       return {
         key: 'step_attic',
         title: '1F 남쪽: 2F 다락방 천장 해치 개방',
-        clue: '1F 남쪽 우측 대형 책장 옆 틈새에서 사다리를 구해 천장 해치에 설치한 뒤, UV 스캔으로 얻은 4자리 번호를 입력하세요.',
-        answer: `사다리 설치 후 비밀번호 <b>[ ${s.atticPinText} ]</b> 를 입력하세요.`
+        clue: '1F 남쪽 우측 대형 책장 옆 틈새에서 [접이식 나무 사다리]를 얻은 뒤, 인벤토리에서 클릭해 손에 장착한 상태로 천장 해치를 클릭하세요.',
+        answer: `인벤토리에서 사다리를 클릭해 장착 → 해치 클릭 후 비밀번호 <b>[ ${s.atticPinText} ]</b> 를 입력하세요.`
       };
     }
     if (!state.f2RelayAligned) {
@@ -698,8 +695,8 @@
       return {
         key: 'step_vault_door',
         title: '1F 북쪽·서쪽: 비밀 개인금고실 개방',
-        clue: '1F 북쪽 RGB 본체 거울을 회전시켜 레이저가 다이아몬드 코어 6개를 모두 통과하게 만든 뒤 보안 키를 얻고, 서쪽 책장 양장본을 이론 계층(VOL.I → VOL.V)과 금박 띠 계단 순으로 배열하세요.',
-        answer: 'RGB 본체 레이저로 다이아몬드 6개 관통 후 보안 키 획득 → 서쪽 책장 양장본을 <b>VOL.I → VOL.II → VOL.III → VOL.IV → VOL.V</b> 순으로 정렬해 해제하세요.'
+        clue: '1F 북쪽 RGB 본체에서 보안 키를 얻은 뒤, 코르크 보드 UV 스캔으로 드러난 책 제목 순서대로 서쪽 책장을 배열하세요. (책등의 열쇠 그림은 함정입니다!)',
+        answer: 'RGB 본체 레이저로 다이아몬드 6개 관통 후 보안 키 획득 → 서쪽 책장을 <b>양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리</b> 순으로 정렬하세요.'
       };
     }
     if (!state.f1SubBreakerSolved) {
@@ -714,7 +711,7 @@
       return {
         key: 'step_b1_hatch',
         title: '2F 다락방·1F 금고실: B1 지하 해치 개방',
-        clue: '1F 서재 영화 포스터의 모서리 번호 기준과 2F 아카이브 박스의 [훼손된 출입증] 마모 순서를 조합해 2F 배전함 나사를 풀고, 스패너와 키카드로 1F 금고실 바닥 해치를 여세요.',
+        clue: '2F 다락방 중앙 창문 틈새의 정비 쪽지에 적힌 순서대로 2F 배전함 나사를 풀고, 스패너와 키카드로 1F 금고실 바닥 해치를 여세요.',
         answer: `2F 동쪽에서 <b>[🔧 철제 스패너]</b> 획득 → 2F 남쪽 배전함 나사를 <b>${s.ventOrderText}</b> 순으로 해제해 <b>[💳 B1 마스터 키카드]</b> 획득 후 1F 금고실 바닥 해치를 여세요.`
       };
     }
@@ -882,15 +879,15 @@
     if (state.scene === 'f1_north' && !state.uvBoardScanned && xPct >= 14 && xPct <= 46 && yPct >= 10 && yPct <= 45) {
       FX.success(); state.uvBoardScanned = true;
       S.addNote('clue_uv_attic', `2F 다락방 천장 해치 비밀번호 (${getCurSeed().atticPinText})`, `1F 북쪽 보드 UV 형광 잉크: 2F 다락방 천장 해치 4자리 자물쇠 번호 = [ ${getCurSeed().atticPinText} ]`);
-      S.addNote('clue_uv_bookshelf', '1F 서쪽 슬라이딩 책장 분류 규약', '1F 북쪽 보드 UV 형광 잉크: 발간 연도가 아닌 이론 계층(VOL.I → VOL.V)과 책등 금박 띠 계단(↘) 순서대로 배열할 것.');
+      S.addNote('clue_uv_bookshelf', '1F 서쪽 슬라이딩 책장 배열 순서', '1F 북쪽 보드 UV 형광 잉크: 책등의 열쇠 그림은 위장 트랩! 실제 잠금 해제 순서는 [양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리] 순이다.');
       renderUV(); S.saveProgress();
       say(`🟣 UV 형광 잉크 반응! 2F 다락방 비밀번호 [${getCurSeed().atticPinText}] 와 서쪽 책장 분류 규약이 단서 노트에 기록됐다!`);
     }
     if (state.scene === 'f2_west' && !state.uvChalkScanned && xPct >= 52 && xPct <= 92 && yPct >= 18 && yPct <= 72) {
       FX.success(); state.uvChalkScanned = true;
-      S.addNote('clue_uv_circuit', '2F 선반 7×5 회로 금고 연결 규칙', '2F 서쪽 화이트보드 UV 형광 배선도: 좌상단 [⚡IN] 에서 우하단 [OUT] 까지 전선 타일을 끊김 없이 연결할 것.');
+      S.addNote('clue_uv_circuit', '2F 화이트보드 UV 스캔 (회로 금고 & 릴레이 순서)', '2F 서쪽 화이트보드 UV 형광 메모: ① 7×5 회로 금고는 좌상단 [⚡IN]→우하단 [OUT] 연결 / ② 1F 2F 배전함 원격 릴레이 순서 = ${getCurSeed().uvSymbolText}');
       renderUV(); S.saveProgress();
-      say('🟣 화이트보드에서 UV 형광 배선도가 드러났다! 좌상단 [⚡IN] 부터 우하단 [OUT] 까지 끊김 없이 연결하라는 뜻이야.');
+      say('🟣 화이트보드에서 UV 형광 배선도와 2F 릴레이 심볼 순서 ${getCurSeed().uvSymbolText} 가 드러났다!');
     }
   });
 
@@ -933,6 +930,7 @@
     state,
     getCurSeed,
     addNote: S.addNote,
+    registerMistake: S.registerMistake,
     triggerBadEnding: S.triggerBadEnding,
     renderTimer: S.renderTimer,
     saveProgress: S.saveProgress,

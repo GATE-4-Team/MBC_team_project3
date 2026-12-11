@@ -67,11 +67,11 @@ window.ROOM1_ITEMS = {
   },
   research_note: {
     id: 'research_note',
-    name: '광학 회로 노트',
+    name: 'OCR 복원 실험 노트',
     icon: '📖',
     image: 'images/items/research_note.png',
     category: 'tool',
-    desc: '7×5 광학 인터록 회로 규칙이 정리된 연구 노트. 거울을 회전시켜 코어 6개를 모두 관통시켜야 한다.'
+    desc: '열화된 감열지 영수증의 명암 대비 필터 기준값(75%)이 기록된 실험 노트'
   },
   bios_dongle: {
     id: 'bios_dongle',
@@ -160,14 +160,6 @@ window.ROOM1_ITEMS = {
     image: 'images/items/cassette_tape.png',
     category: 'tool',
     desc: '잡음이 제거된 감청 무전 테이프. 변경된 3단 로터리 다이얼 번호 음성이 녹음되어 있다.'
-  },
-  damaged_badge: {
-    id: 'damaged_badge',
-    name: '훼손된 출입증',
-    icon: '🪪',
-    image: 'images/items/damaged_badge.png',
-    category: 'tool',
-    desc: '모서리 4곳의 마모 흔적 순서가 선명하게 남아 있는 출입증'
   },
   spanner: {
     id: 'spanner',

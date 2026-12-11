@@ -28,17 +28,17 @@ window.ROOM1_SCENES = (() => {
       otpText: '892410',
       passcodeText: 'ZERO-EXIT-0419',
       /* 간접 연산형 서브 퍼즐 값 */
-      f1SubCircuitText: '4-2-5-1',       // 서재 책장 상단 기호 [🛡️-⚙️-📡-🗝️] 의 권수 순서
+      f1SubCircuitText: '4-2-5-1',
+      uvSymbolText: '[ 🛡️ - ⚙️ - 📡 - 🗝️ ]',
       f2RelayOffsetText: '42',           // 화이트보드 Δ상수(32) + B1 목표유량(10L) = 42
-      b1DiagCodeText: '654',             // B1 주 탱크(12L) × 54 + 6 = 654 (패치 시트 복원 공식)
       magicGrid: [
         { val: 17, locked: true },  { val: 0, locked: false },  { val: 1, locked: true },   { val: 8, locked: true },   { val: 0, locked: false },
-        { val: 0, locked: false },  { val: 5, locked: true },   { val: 7, locked: true },   { val: 0, locked: false },  { val: 16, locked: true },
+        { val: 23, locked: true },  { val: 5, locked: true },   { val: 7, locked: true },   { val: 0, locked: false },  { val: 16, locked: true },
         { val: 4, locked: true },   { val: 0, locked: false },  { val: 13, locked: true },  { val: 20, locked: true },  { val: 0, locked: false },
-        { val: 10, locked: true },  { val: 12, locked: true },  { val: 0, locked: false },  { val: 21, locked: true },  { val: 3, locked: true },
+        { val: 10, locked: true },  { val: 12, locked: true },  { val: 19, locked: true },  { val: 21, locked: true },  { val: 3, locked: true },
         { val: 0, locked: false },  { val: 18, locked: true },  { val: 25, locked: true },  { val: 0, locked: false },  { val: 9, locked: true },
       ],
-      magicHint: '1행: 24 / 2행: 14 / 3행: 6 / 4행: 19 / 5행: 11, 2',
+      magicHint: '1행: 24, 15 / 2행: 14 / 3행: 6, 22 / 4행: 없음 / 5행: 11, 2',
       hashes: {
         tablet: hashCode('0529'),
         attic: hashCode('7419'),
@@ -65,17 +65,17 @@ window.ROOM1_SCENES = (() => {
       vaultPinText: '7391',
       otpText: '547192',
       passcodeText: 'ZERO-EXIT-0827',
-      f1SubCircuitText: '4-2-5-1',
+      f1SubCircuitText: '3-5-1-4',
+      uvSymbolText: '[ 🔑 - 📡 - 🗝️ - 🛡️ ]',
       f2RelayOffsetText: '68',
-      b1DiagCodeText: '519',
       magicGrid: [
         { val: 0, locked: false },  { val: 24, locked: true },  { val: 1, locked: true },   { val: 8, locked: true },   { val: 15, locked: true },
-        { val: 23, locked: true },  { val: 0, locked: false },  { val: 7, locked: true },   { val: 14, locked: true },  { val: 0, locked: false },
-        { val: 4, locked: true },   { val: 6, locked: true },   { val: 0, locked: false },  { val: 20, locked: true },  { val: 22, locked: true },
+        { val: 23, locked: true },  { val: 0, locked: false },  { val: 7, locked: true },   { val: 14, locked: true },  { val: 16, locked: true },
+        { val: 4, locked: true },   { val: 6, locked: true },   { val: 13, locked: true },  { val: 20, locked: true },  { val: 22, locked: true },
         { val: 0, locked: false },  { val: 12, locked: true },  { val: 19, locked: true },  { val: 0, locked: false },  { val: 3, locked: true },
         { val: 11, locked: true },  { val: 0, locked: false },  { val: 25, locked: true },  { val: 2, locked: true },   { val: 0, locked: false },
       ],
-      magicHint: '1행: 17 / 2행: 16 / 3행: 13 / 4행: 10, 21 / 5행: 9',
+      magicHint: '1행: 17 / 2행: 5 / 3행: 없음 / 4행: 10, 21 / 5행: 18, 9',
       hashes: {
         tablet: hashCode('0644'),
         attic: hashCode('3862'),
@@ -102,17 +102,17 @@ window.ROOM1_SCENES = (() => {
       vaultPinText: '6185',
       otpText: '318604',
       passcodeText: 'ZERO-EXIT-0913',
-      f1SubCircuitText: '4-2-5-1',
+      f1SubCircuitText: '2-4-1-3',
+      uvSymbolText: '[ ⚙️ - 🛡️ - 🗝️ - 🔑 ]',
       f2RelayOffsetText: '85',
-      b1DiagCodeText: '903',
       magicGrid: [
         { val: 17, locked: true },  { val: 24, locked: true },  { val: 0, locked: false },  { val: 8, locked: true },   { val: 15, locked: true },
-        { val: 0, locked: false },  { val: 5, locked: true },   { val: 7, locked: true },   { val: 14, locked: true },  { val: 0, locked: false },
+        { val: 23, locked: true },  { val: 5, locked: true },   { val: 7, locked: true },   { val: 14, locked: true },  { val: 0, locked: false },
         { val: 4, locked: true },   { val: 0, locked: false },  { val: 13, locked: true },  { val: 0, locked: false },  { val: 22, locked: true },
-        { val: 10, locked: true },  { val: 0, locked: false },  { val: 19, locked: true },  { val: 21, locked: true },  { val: 0, locked: false },
+        { val: 10, locked: true },  { val: 12, locked: true },  { val: 19, locked: true },  { val: 21, locked: true },  { val: 0, locked: false },
         { val: 0, locked: false },  { val: 18, locked: true },  { val: 25, locked: true },  { val: 0, locked: false },  { val: 9, locked: true },
       ],
-      magicHint: '1행: 1 / 2행: 23 / 3행: 20 / 4행: 12 / 5행: 11, 2',
+      magicHint: '1행: 1 / 2행: 16 / 3행: 6, 20 / 4행: 3 / 5행: 11, 2',
       hashes: {
         tablet: hashCode('0451'),
         attic: hashCode('9154'),
@@ -147,12 +147,12 @@ window.ROOM1_SCENES = (() => {
          "보안 서가는 [발간 연도 오름차순]이 아닌, 각 권의 [인용 계층 깊이: I(기초이론) → II(커널구조) → III(전송규약) → IV(방어체계) → V(신호복조)] 순으로 배열할 것.
           단, 책등의 금박 띠 높이가 좌상단에서 우하단으로 계단형 하강(↘)을 이루어야 레일 센서가 작동한다." */
     booksInitial: [
-      { idx: 3, roman: 'III', year: '2024', glyph: '🔑', title: '네트워크 프로토콜', sub: 'TCP/IP & PACKET', color: '#1e3a5f', bandTop: 46 },
-      { idx: 1, roman: 'I',   year: '2021', glyph: '🗝️', title: '양자 암호학 개론',   sub: 'QUANTUM CIPHER',   color: '#4c1d3d', bandTop: 18 },
-      { idx: 5, roman: 'V',   year: '2025', glyph: '📡', title: '광통신 신호처리',   sub: 'OPTIC SIGNALING',  color: '#1b4332', bandTop: 74 },
-      { idx: 2, roman: 'II',  year: '2023', glyph: '⚙️', title: '커널 아키텍처',     sub: 'RING-0 KERNEL',    color: '#3b2f2f', bandTop: 32 },
-      { idx: 4, roman: 'IV',  year: '2022', glyph: '🛡️', title: '제로-데이 방어론',  sub: 'THREAT MITIGATION',color: '#312e81', bandTop: 60 }
-    ],
+      { idx: 1, title: '양자 암호학 개론' },
+  { idx: 3, title: '네트워크 프로토콜' },
+  { idx: 4, title: '제로-데이 방어론' },
+  { idx: 2, title: '커널 아키텍처' },
+  { idx: 5, title: '광통신 신호처리' }
+],
 
     financeHops: [
       {
@@ -263,7 +263,7 @@ window.ROOM1_SCENES = (() => {
           { id: 'f1_tablet',    icon: '🖥️', label: '트리플 모니터 PC', x: 50, y: 34, w: 34, h: 23 },
           { id: 'f1_charger',   icon: '🔌', label: '키보드 옆 휴대폰 충전 케이블', x: 61, y: 58, w: 18, h: 7 },
           { id: 'f1_rgb_pc',    icon: '🖲️', label: '우측 RGB 수랭 본체', x: 85, y: 40, w: 11, h: 22 },
-          { id: 'f1_note_book', icon: '📖', label: '책상 위 광학 회로 노트', x: 49, y: 57, w: 12, h: 6 },
+          { id: 'f1_note_book', icon: '📖', label: '책상 위 OCR 실험 노트', x: 49, y: 57, w: 12, h: 6 },
           { id: 'f1_drawer',    icon: '🗄️', label: '책상 상단 서랍', x: 49, y: 68, w: 15, h: 9 },
           { id: 'f1_desk_safe', icon: '🔒', label: '하단 파형 자물쇠 칸', x: 49, y: 78, w: 16, h: 16 },
           { id: 'f1_trash',     icon: '🗑️', label: '철망 쓰레기통', x: 36, y: 72, w: 10, h: 24 }
@@ -323,6 +323,7 @@ window.ROOM1_SCENES = (() => {
         introLine: '2층 다락방 남쪽이다. 1층으로 내려가는 사다리 해치와 작업대 보안 배전함이 있다.',
         hotspots: [
           { id: 'f2_down_hatch', icon: '🪜', label: '1F 하강 사다리 해치', x: 24, y: 66, w: 22, h: 24, portal: true },
+          { id: 'f2_window', icon: '🪟', label: '중앙 창문 틈새 쪽지', x: 37, y: 12, w: 33, h: 36 },
           { id: 'f2_vent',       icon: '🌬️', label: '좌측 작업대 보안 배전함', x: 1, y: 51, w: 19, h: 45 }
         ]
       },
@@ -361,7 +362,8 @@ window.ROOM1_SCENES = (() => {
         fallback: 'fallback-f2-east',
         introLine: '벽면 설계도 메모와 잠긴 로터리 다이얼 철제 공구함, 공구 테이블이 보인다.',
         hotspots: [
-          { id: 'f2_corkboard',     icon: '📌', label: '벽면 B1 설계도 메모', x: 30, y: 34, w: 41, h: 29 },
+          { id: 'f2_corkboard',     icon: '📐', label: '좌측 벽면 B1 설계도 메모', x: 28, y: 33, w: 19, h: 30 },
+          { id: 'f2_optical_sync',  icon: '🎛️', label: '우측 벽면 1F 광학 동기화 메모', x: 52, y: 31, w: 19, h: 33 },
           { id: 'f2_spanner_table', icon: '🔧', label: '우측 낮은 공구 테이블', x: 59, y: 72, w: 36, h: 12 },
           { id: 'f2_cabinet',       icon: '🧰', label: '우측 바닥 잠긴 철제 공구함', x: 80, y: 83, w: 16, h: 16 }
         ]
