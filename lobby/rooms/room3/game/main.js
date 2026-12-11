@@ -420,7 +420,7 @@ $('door').onclick = () => {
   });
   $('tryLock').onclick = () => {
     if (cooling()) return;
-    if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); clank(); say(onEvent(S, 'unlock'), noteClearer); refresh(); }
+    if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); clank(); vox('door', SFX_GAIN); say(onEvent(S, 'unlock'), noteClearer); refresh(); }
     else { shake(); cool($('tryLock')); say(onEvent(S, 'lockFail')); }
   };
 };
@@ -436,6 +436,7 @@ $('win').onclick = () => {
 };
 // 등잔: 빈 쪽지를 비추면 글자가 떠오름
 $('lamp').onclick = () => {
+  vox('candle', SFX_GAIN);
   const can = S.items.note && !S.lit;
   panel(`<h3>등잔</h3><p>바람 한 점 없는데 불꽃이 자꾸 흔들린다. 기름이 반쯤 남았다.</p><p class="mute">${$('time').textContent}</p>
     ${can ? '<button class="act" id="lightNote">쪽지를 불빛에 비춰 본다</button>' : ''}`);
@@ -496,7 +497,9 @@ addEventListener('storage', (e) => {
 });
 // 애기씨 추임새 (녹음 ../voice/*.mp3): 넋을 놓기 시작 = 공포(fear), 댕기 조각·댕기를 찾음 = 놀람(gasp), 머뭇거리기 시작·넋에서 깨어남 = 한숨(sigh), "…이건"으로 시작하는 말 = igeon
 const VOX = {}, VOX_GAIN = 0.7;   // VOX_GAIN: 추임새 크기 (로비 효과음 볼륨에 곱함). 너무 크거나 작으면 이 값만 바꿈
-const loadVox = () => ['fear', 'gasp', 'sigh', 'igeon', 'step'].forEach((n) => { VOX[n] ||= fetch(`../voice/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).catch(() => null); });
+// 녹음 효과음 (../sfx/*.mp3): lock 자물쇠 풀림, paper 물건 얻음, maru 행랑·사랑 마루, door 자물쇠가 풀리며 문이 열림, lock1 고리 한 칸, faild 틀림, clear 퍼즐 풀림, paper1 지도 펼침, candle 등잔, bot 붓질, stone 우물 돌 뚜껑
+const SFX_FILES = ['lock', 'lock1', 'paper', 'paper1', 'maru', 'door', 'candle', 'bot', 'stone', 'faild', 'clear'], SFX_GAIN = 0.5;   // SFX_GAIN: 녹음 효과음 크기 (최고 음량을 맞춰 둔 파일이라 한 값으로 맞춤)
+const loadVox = () => [...['fear', 'gasp', 'sigh', 'igeon', 'step'], ...SFX_FILES].forEach((n) => { VOX[n] ||= fetch(`../${SFX_FILES.includes(n) ? 'sfx' : 'voice'}/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).catch(() => null); });
 const moodMark = () => ({ haze: S.haze > 0, fear: S.fear > 0, piece: !!S.items.piece, daenggi: !!S.items.daenggi });
 let mark = moodMark();   // 이어 하기로 넋 놓은 채 돌아와도 처음부터 공포가 울리지 않게, 불러온 상태에서 시작
 function voxCue() {
@@ -518,41 +521,31 @@ function vox(n, gain = VOX_GAIN) {
 const STEP_GAIN = 1;   // 녹음이 대사보다 작게(최고 0.39) 들어 있어 그대로 틂
 function steps() { vox('step', STEP_GAIN); }
 // 책장 소리: 세책본에 새 내용이 생겨 알림 점이 켜질 때
-function pageTurn() {
-  if (!soundOn()) return;
-  playNoise(noiseBuf(0.4), { type: 'highpass', freq: 1800, sweep: 4200, at: 0, dur: 0.4 }, env(0.18 * sfxVol(), 0.12, 0.4));
-}
+function pageTurn() { paper(); }   // 녹음 (종이)
 // 맑은 음 하나 (종·방울 소리의 재료)
 function tone(freq, at, dur, peak, type = 'sine') {
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
   o.type = type; o.frequency.value = freq; env(peak, 0.01, dur)(g.gain, t);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
 }
-// 물건을 얻음: 작은 방울 두 번
-function chime() { if (!soundOn()) return; const v = sfxVol(); tone(1319, 0, 0.9, 0.1 * v); tone(1760, 0.12, 1.1, 0.08 * v); }
+// 물건을 얻음: 한지에 물건을 내려놓는 소리 (녹음)
+function chime() { paper(); }
+let paperAt = 0;
+function paper() { if (Date.now() - paperAt < 400) return; paperAt = Date.now(); vox('paper', SFX_GAIN * 0.6); }   // 물건 얻음·세책본 새 내용·창 열기가 같은 종이 소리라 겹치면 한 번만
 // 틀림: 둔탁하게 쿵
-function thud() {
-  if (!soundOn()) return; const v = sfxVol();
-  tone(80, 0, 0.4, 0.5 * v); playNoise(noiseBuf(0.25, true), { type: 'lowpass', freq: 300, sweep: 80, at: 0, dur: 0.25 }, env(0.8 * v, 0.005, 0.25));
-}
+function thud() { vox('faild', SFX_GAIN); }   // 녹음
 // 풀었음(시각 맞추기·거짓말한 이·증거 맞추기): 작은 풍경 같은 종소리
-function bell() { if (!soundOn()) return; const v = sfxVol(); tone(330, 0, 2.6, 0.16 * v); tone(663, 0, 1.8, 0.07 * v); tone(997, 0, 1.1, 0.04 * v); }
+function bell() { vox('clear', SFX_GAIN); }   // 녹음
 // 시각이 바뀜: 멀리서 낮게 울리는 범종
 function toll() { if (!soundOn()) return; const v = sfxVol(); tone(98, 0, 6, 0.3 * v); tone(197, 0, 4.5, 0.12 * v); tone(265, 0, 3, 0.05 * v); }
-// 놋쇠 자물쇠가 풀림: 철컥 두 번
-function clank() {
-  if (!soundOn()) return; const v = sfxVol();
-  [0, 0.18].forEach((at) => { playNoise(noiseBuf(0.08), { type: 'bandpass', freq: 3200, sweep: 1800, at, dur: 0.08 }, env(0.45 * v, 0.002, 0.08)); tone(1150, at, 0.25, 0.06 * v, 'triangle'); });
-}
+// 놋쇠 자물쇠가 풀림 (녹음)
+function clank() { vox('lock', SFX_GAIN); }
 // 우물 돌 뚜껑이 밀림: 묵직하게 긁히는 소리
-function scrape() { if (!soundOn()) return; playNoise(noiseBuf(1.6, true), { type: 'lowpass', freq: 520, sweep: 180, at: 0, dur: 1.6 }, env(1.1 * sfxVol(), 0.3, 1.6)); }
+function scrape() { vox('stone', SFX_GAIN); }   // 녹음
 // 등잔 불꽃이 확 일어남
 function whoosh() { if (!soundOn()) return; playNoise(noiseBuf(0.7), { type: 'bandpass', freq: 400, sweep: 1800, at: 0, dur: 0.7 }, env(0.25 * sfxVol(), 0.2, 0.7)); }
 // 족보를 먹으로 문지름: 사각사각 네 번
-function rubbing() {
-  if (!soundOn()) return; const v = sfxVol();
-  for (let i = 0; i < 4; i++) playNoise(noiseBuf(0.25), { type: 'highpass', freq: 2600, sweep: 1500, at: i * 0.3, dur: 0.25 }, env(0.12 * v, 0.08, 0.25));
-}
+function rubbing() { vox('bot', SFX_GAIN); }   // 녹음 (붓질과 같은 먹 소리)
 // 책이 덮이며 아씨가 비침: 숨결 같은 속삭임
 function whisper() {
   if (!soundOn()) return; const v = sfxVol();
@@ -560,22 +553,13 @@ function whisper() {
   playNoise(noiseBuf(1.6), { type: 'bandpass', freq: 1600, sweep: 700, at: 0.7, dur: 1.6 }, env(0.1 * v, 0.5, 1.6));
 }
 // 한지 바스락: 세책본·단서 창을 펼칠 때 (지도는 더 낮고 길게 = 큰 종이를 펴는 소리)
-function rustle(big) {
-  if (!soundOn()) return; const v = sfxVol(), n = big ? 3 : 2;
-  for (let i = 0; i < n; i++) playNoise(noiseBuf(0.18), { type: 'bandpass', freq: big ? 1800 : 3200, sweep: big ? 900 : 2000, at: i * 0.11, dur: 0.18 }, env(0.14 * v, 0.02, 0.18));
-}
+function rustle(big) { if (big) vox('paper1', SFX_GAIN); else paper(); }   // 녹음: 세책본·단서 = 종이, 지도 = 큰 종이
 // 놋쇠 고리를 한 칸 돌림: 작고 마른 '딸깍'
-function ringTick() {
-  if (!soundOn()) return; const v = sfxVol();
-  playNoise(noiseBuf(0.04), { type: 'bandpass', freq: 4200, sweep: 2600, at: 0, dur: 0.04 }, env(0.3 * v, 0.001, 0.04)); tone(2100, 0, 0.06, 0.04 * v, 'triangle');
-}
+function ringTick() { vox('lock1', SFX_GAIN); }   // 녹음
 // 그림 속 자리를 짚음: 나무를 손끝으로 '톡'
 function tap() { if (!soundOn()) return; const v = sfxVol(); tone(420, 0, 0.09, 0.12 * v, 'triangle'); playNoise(noiseBuf(0.05), { type: 'lowpass', freq: 1500, sweep: 500, at: 0, dur: 0.05 }, env(0.2 * v, 0.002, 0.05)); }
-// 세책본 빈칸에 붓으로 씀: 종이를 스치는 '스윽' 두 획
-function brush() {
-  if (!soundOn()) return; const v = sfxVol();
-  [0, 0.28].forEach((at) => playNoise(noiseBuf(0.32), { type: 'bandpass', freq: 2400, sweep: 1200, at, dur: 0.32 }, env(0.1 * v, 0.12, 0.32)));
-}
+// 세책본 빈칸에 붓으로 씀: 붓 소리 (녹음)
+function brush() { vox('bot', SFX_GAIN); }
 // 넋을 놓기 시작: 낮고 무거운 심장 두 번 (공포 추임새와 함께)
 function heartbeat() { if (!soundOn()) return; const v = sfxVol(); [0, 0.32, 1.1, 1.42].forEach((at, i) => tone(i % 2 ? 50 : 58, at, 0.22, (i % 2 ? 0.45 : 0.6) * v)); }
 // 거울에 나만 비침 (애기씨가 있어야 할 자리에 아무도 없음): 맑지만 어긋난 두 음이 떨리며 사라짐
@@ -588,8 +572,8 @@ const PLACE_CUE = {
   gate: (v) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.linearRampToValueAtTime(230, t + 1.1);
     env(0.05 * v, 0.2, 1.2)(g.gain, t); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.2); },
   wall: (v) => playNoise(noiseBuf(2.2), { type: 'bandpass', freq: 500, sweep: 1300, at: 0, dur: 2.2 }, env(0.16 * v, 0.9, 2.2)),
-  haeng: (v) => tone(120, 0, 0.5, 0.06 * v, 'sawtooth'),
-  sarang: (v) => tone(110, 0, 0.6, 0.06 * v, 'sawtooth'),
+  haeng: () => vox('maru', SFX_GAIN),   // 녹음
+  sarang: () => vox('maru', SFX_GAIN),
 };
 let cuedAt = null;
 function placeCue() { if (S.at === cuedAt) return; cuedAt = S.at; if (soundOn()) PLACE_CUE[S.at]?.(sfxVol()); }
