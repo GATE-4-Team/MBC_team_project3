@@ -764,6 +764,7 @@
     };
   }
 
+  addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'room-ask-hint') $('hintBtn')?.click(); });   // 로비 상단 "힌트" 단추 = 게임의 💡 힌트
   $('hintBtn').onclick = () => {
     FX.click();
     const step = getDirectHintStep();
@@ -806,6 +807,7 @@
         body.querySelector('#unlockStep1Btn')?.addEventListener('click', () => {
           FX.success();
           state.hintsLeft--;
+          if (window.parent !== window) window.parent.postMessage({ type: 'room-hint', free: true }, '*');   // 로비 상단 힌트 수 +1 (무료 힌트: 점수 감점 없음)
           revealedHintSteps.add(step.key);
           updateHintBtnUI();
           S.saveProgress();
@@ -814,6 +816,7 @@
         body.querySelector('#unlockStep1PenaltyBtn')?.addEventListener('click', () => {
           FX.click();
           state.alertLevel++;
+          if (window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');   // 로비 상단 힌트 수 +1 (경계 +1 힌트: 점수 감점)
           revealedHintSteps.add(step.key);
           S.renderTimer();
           updateHintBtnUI();

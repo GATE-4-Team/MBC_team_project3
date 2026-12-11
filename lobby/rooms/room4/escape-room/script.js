@@ -248,8 +248,9 @@ function updateHP() {
 
 // 7분 타이머
 const timerInterval = setInterval(() => {
-  if (!gameStarted) return;
-  timeLeft--;
+  const toLobby = () => window.parent !== window && window.parent.postMessage({ type: 'room-time', left: timeLeft }, '*');   // 로비 상단 시계가 게임 시계를 그대로 보여 줌 (힌트 −20초 포함, 0초도 알림)
+  if (!gameStarted) return toLobby();
+  timeLeft--; toLobby();
   if (playerHP > 0 && playerHP <= 40) {
     playHeartbeatSound();
   }
@@ -630,8 +631,11 @@ document.getElementById('ending-modal').classList.remove('hidden');
 // 로비 [?] 안내 창의 결말 공개: 제목의 [ ] 안 글자(예: '진 엔딩')를 결말 id 로 알림 (room4/config.js info.endings 세 번째 값과 같아야 함)
 const endingTag = (titleText.match(/\[(.+?)\]/) || [])[1];
 if (endingTag) window.parent.postMessage({ type: 'room-ending', id: endingTag }, '*');
-if (isClear) {
-window.parent.postMessage({ type: 'escape-clear', roomId: 1 }, '*');
+// 로비 안에서는 결말 글을 다 읽고 단추를 누르면 로비로: 탈출 결말 = 탈출 처리, 그 밖 = 실패 처리 (로비 밖에서 열면 예전처럼 다시 시작)
+const endBtn = document.querySelector('#ending-modal button');
+if (window.parent !== window && endBtn) {
+endBtn.textContent = '결말 확인';
+endBtn.onclick = () => window.parent.postMessage(isClear ? { type: 'escape-clear', roomId: 1, ending: endingTag } : { type: 'escape-fail', reason: endingTag }, '*');
 }
 }
 function checkEscape() {
@@ -863,15 +867,14 @@ function enterHiddenBasementEnding() {
   clearInterval(timerInterval);
   triggerHorrorEffect(true);
 
-  window.parent.postMessage({ type: 'escape-clear', roomId: 1 }, '*');
-
   showEnding(
     '🕳️ [히든 엔딩] 지하 심연의 제단과 피의 재림',
     '중앙 철문의 자물쇠도, 최효선의 칼날도 뒤로한 채 침대 아래 어두운 지하 계단으로 발을 내디딘 당신.\n\n' +
     '계단 끝에는 1910년 경술국치 당시 밀약서에 도장을 찍었던 네 명의 매국노들의 위패와, 거대한 붉은 봉인석이 놓여 있었다.\n' +
     '뒤따라 내려온 최효선이 피 묻은 메스를 내려놓고, 서늘하면서도 황홀한 미소를 지으며 당신의 곁에 나란히 선다.\n\n' +
     '"...결국 이 방의 가장 깊은 심연까지 찾아오셨군요. 위층의 문은 모두 허상이었어요. 진짜 속죄와 심판은 바로 이곳에서 시작됩니다.\n' +
-    '자, 이제 나머지 세 개의 방에 갇힌 당신의 공범들도 이 지하 제단으로 불러들일 차례예요."'
+    '자, 이제 나머지 세 개의 방에 갇힌 당신의 공범들도 이 지하 제단으로 불러들일 차례예요."',
+    true   // 탈출 결말 (로비 탈출 처리)
   );
 }
 
@@ -2086,6 +2089,7 @@ let curseHintLevel = 0;
 
 showPuzzleHint = function() {
   curseHintLevel++;
+  if (window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');   // 로비 상단 힌트 수 +1
   if (typeof playShockSound === 'function') playShockSound();
   triggerHorrorEffect(false);
 
@@ -2218,3 +2222,6 @@ setInterval(() => {
     }
   }, 1600);
 }, 28000);
+
+// 로비 상단 "힌트" 단추 = 게임의 💡 추리 힌트
+addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'room-ask-hint') showPuzzleHint(); });

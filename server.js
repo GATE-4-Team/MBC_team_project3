@@ -22,6 +22,7 @@ const { handleSaves } = require('./server/saves');
 const { serveStatic } = require('./server/static');
 const { handleYeonhwaAI } = require('./server/yeonhwa-ai');   // 3번 방 연화 '흐림' 대사 (ANTHROPIC_API_KEY 나 OPENAI_API_KEY 있을 때만)
 const { handleZeroAI } = require('./server/zero-ai');         // 1번 방 AI ZERO
+const { handleJhohnoAI } = require('./lobby/rooms/room2/server/jhohno-ai');   // 2번 방 조오노 가족 '직접 말하기' (OPENAI_API_KEY 있을 때만)
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -30,6 +31,7 @@ const server = http.createServer((req, res) => {
   if (handleSaves(req, res, url)) return;
   if (handleYeonhwaAI(req, res, url)) return;
   if (handleZeroAI(req, res, url)) return;
+  if (handleJhohnoAI(req, res, url)) return;
   serveStatic(url, res);
 });
 

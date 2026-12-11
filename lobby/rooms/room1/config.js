@@ -1,6 +1,6 @@
 /* 1번 방 기본 정보 — 프로토콜 제로-데이 (팀원 1 담당) */
 defineRoom(1, {
-  owner: '팀원 1',
+  owner: 'PHJ',
   title: '프로토콜 제로-데이',
   concept: 'cyber',           // 카드 태그에 표시: summer=여름, winter=겨울, abroad=해외, cyber=SF
   type: '2D',                 // '2D' | '3D'
@@ -11,6 +11,8 @@ defineRoom(1, {
   icon: ' ', deco: [' ', ' ', ' '],
   clues: ['🗞️', '📋', '🎞️', '📄'],
   url: 'rooms/room1/game/index.html',
+  gameClock: true,            // 게임이 제 시계를 로비에 알려 줌(room-time): 상단 시계가 게임 시계를 그대로 보여 주고, 첫 알림 전엔 --:--
+  score: { base: 2400, hint: 100 },   // 점수: 기준 시간(초)·유료 힌트 1개당 감점 (js/screens/result.js). 40분 기준, 무료 힌트 5회는 감점 없음
   tease: '약속을 잡고 찾아간 친구의 작업실, 문이 잠기고 숨겨진 비밀이 드러난다',
   // 방 카드 [?] 안내 창 (정답은 드러내지 않음)
   info: {
