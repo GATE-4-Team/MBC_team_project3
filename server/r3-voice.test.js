@@ -32,6 +32,18 @@ const { speak, speakLines } = require('./r3-voice');
   assert.strictEqual(await speak('헌책방 주인', '그렇소.'), null);   // 실패하면 null → 화면은 자막만
   global.fetch = ok;
 
+  process.env.ELEVENLABS_VOICE_NARRATOR = 'narr-id';
+  // 무료 계정: 설정한 목소리가 402 paid_plan_required 면 기본 목소리로 다시 읽고, 그 뒤로도 기본 목소리
+  calls.length = 0;
+  global.fetch = async (url, o) => { calls.push({ url, o }); return /owner-id|narr-id/.test(url) ? { ok: false, status: 402, text: async () => '{"detail":{"code":"paid_plan_required"}}' } : MP3(); };
+  assert.deepStrictEqual(await speakLines([['헌책방 주인', '그렇소.'], ['', '(방울이 운다.)']]), [b64, b64]);   // 한꺼번에 보낸 두 줄 모두 다시 읽힘
+  assert.deepStrictEqual(calls.map((c) => c.url.match(/speech\/([^?]+)/)[1]), ['owner-id', 'narr-id', 'pqHfZKP75CvOlQylNhV4', 'JBFqnCBsd6RMkjVDRZzb']);
+  calls.length = 0; assert.strictEqual(await speak('헌책방 주인', '그렇소.'), b64); assert.match(calls[0].url, /pqHfZKP75CvOlQylNhV4/);   // 그 뒤론 바로 기본 목소리
+  let now = 0, most = 0;   // 무료 계정은 한 번에 2줄까지만 보냄 (넘으면 429)
+  global.fetch = async () => { most = Math.max(most, ++now); await new Promise((r) => setTimeout(r, 20)); now--; return MP3(); };
+  assert.deepStrictEqual(await speakLines(Array(5).fill(['헌책방 주인', '그렇소.'])), Array(5).fill(b64)); assert.strictEqual(most, 2);
+  global.fetch = ok;
+
   // 후일담 처리 전체: AI 대사가 검사를 통과하면 줄마다 소리가 붙음
   Object.assign(process.env, { OPENAI_API_KEY: 'o', ELEVENLABS_VOICE_NARRATOR: 'narr-id' }); delete process.env.ANTHROPIC_API_KEY;
   const r = await require('./yeonhwa-ai').askEpilogue({ step: 0 });

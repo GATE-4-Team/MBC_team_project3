@@ -6,6 +6,7 @@ defineRoom(3, {
   type: '2D',                // '2D' | '3D'
   level: 3,                   // 난이도 1~5
   time: 1200,                 // 제한 시간(초) — 퍼즐이 많아 20분 (안 적으면 공통 10분)
+  score: { base: 1200, hint: 50 },   // 점수: 기준 시간(초)·유료 힌트 1개당 감점 (js/screens/result.js). 20분 기준
   color: '#dc2626',           // 대표 색
   // 카드 배경 (그림 없으면 그라데이션). 경로는 / 로 시작: CSS 변수로 들어가 css/ 폴더 기준으로 풀리는 브라우저가 있음
   art: 'url(/rooms/room3/game/img/card.jpg) center/cover, linear-gradient(180deg,#1c1917,#7f1d1d)',

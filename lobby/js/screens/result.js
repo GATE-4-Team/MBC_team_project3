@@ -7,7 +7,9 @@ async function clearRoom() {
   if (G.done || busy) return; busy = true;
   G.done = true; clearInterval(G.tick); endRun();
   const time = Math.round((performance.now() - G.t0) / 1000);
-  const score = Math.max(100, 1000 - time * 2 - G.hints * 100 + ROOMS[G.i].level * 50);
+  // 점수 = 1000 + 난이도×50 − 600×(걸린 시간÷방 기준 시간) − 유료 힌트×방별 감점 (최저 100). 방 config.js 의 score: { base: 기준 초, hint: 힌트당 감점 }
+  const r = ROOMS[G.i], sc = r.score || {}, paid = G.hints - (G.freeHints || 0);
+  const score = Math.max(100, Math.round(1000 + r.level * 50 - 600 * time / (sc.base || r.time || TIME_LIMIT) - paid * (sc.hint ?? 100)));
   const prevBest = myRecords().filter((x) => x.room === G.i).sort((a, b) => b.score - a.score)[0];
   saveRecord({ room: G.i, time, hints: G.hints, score, at: Date.now() });
   chatEvent('clear', G.i, time);

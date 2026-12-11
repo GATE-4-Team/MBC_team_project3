@@ -297,11 +297,19 @@ const R3_EPI_SCENE = {
   ledger: { layers: () => [r3LedgerInked()], cam: [{ z: 0 }, { z: 120 }] },
   morning: { layers: () => [r3Morning('end-true')], cam: [{ z: -80, y: 40 }, { z: 60, y: 120 }] },
 };
+// 후일담 단추 소리: 한지 넘기는 녹음 (rooms/room3/sfx/paper1.mp3). 로비 master 로 → 로비 소리 설정을 따름. 못 받으면 로비 기본 소리
+let r3PaperBuf;
+function r3PaperSound(fallback) {
+  (r3PaperBuf ??= fetch('rooms/room3/sfx/paper1.mp3').then((r) => r.arrayBuffer()).then((b) => audio().decodeAudioData(b)).catch(() => null)).then((buf) => {
+    if (!buf) return fallback();
+    const s = audio().createBufferSource(), g = audio().createGain(); s.buffer = buf; g.gain.value = 0.5; s.connect(g).connect(master); s.start();
+  });
+}
 // 선택지 단추를 띄우고 고른 번호를 돌려줌
 function r3EpiAsk(texts) {
   film.el.insertAdjacentHTML('beforeend', `<div class="r3-epi-ask">${texts.map((t, i) => `<button class="btn-sub" data-i="${i}">${esc(t)}</button>`).join('')}</div>`);
   const box = film.el.lastElementChild; raf2().then(() => box.classList.add('go'));
-  return new Promise((res) => box.querySelectorAll('button').forEach((b) => (b.onclick = () => { SFX.click(); box.remove(); res(+b.dataset.i); })));
+  return new Promise((res) => box.querySelectorAll('button').forEach((b) => (b.onclick = () => { r3PaperSound(SFX.click); box.remove(); res(+b.dataset.i); })));
 }
 // 서버 AI 가 이 단계 대사·선택지를 씀 (키가 없거나 실패·지연되면 null → 대본 그대로)
 async function r3EpiAI(st, picked, prev) {
@@ -312,7 +320,7 @@ async function r3EpiAI(st, picked, prev) {
   } catch { return null; }
 }
 async function r3Epilogue() {
-  if (busy) return; busy = true; SFX.select(); fxOpen();
+  if (busy) return; busy = true; r3PaperSound(SFX.select); fxOpen();
   L().insertAdjacentHTML('beforeend', FILM_HTML); film.el = L().lastElementChild; film.el.querySelector('.skip').remove(); film.skip = false; r3Talk();
   await raf2(); film.el.classList.add('on');
   let st = epiNew(), shown = null, picked = '', prev = [];
