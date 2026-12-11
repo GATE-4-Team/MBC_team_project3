@@ -17,7 +17,7 @@ async function enterRoom(i) {
   if (busy) return; busy = true; closeModal(); landscape();
   const r = ROOMS[i]; SFX.select(); fxOpen();
   const run = savedRun(i);   // 하다 나간 판이 있으면 입장 연출 없이 그 자리로
-  if (!run) {
+  if (!run && r.story.intro.length) {   // 입장 장면이 없는 방(story.js 의 intro 가 빈 배열)은 영상·'간단히' 연출 없이 바로 게임으로
     if (settings.anim === 'short') await r.enter(r);
     else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, r.subtitle || '그날, 나는 아무것도 몰랐다.'], keep: true });   // 부제는 방 config 의 subtitle (없으면 공통 문구)
     if (r.lockIn) await r.lockIn(r);   // 방마다 갇히는 연출을 따로 둘 수 있음 (공통 철창 lockIn 은 쓰지 않음)
@@ -149,8 +149,8 @@ async function failRoom(why = 'time') {
   if (why !== 'lose') saveEnding(G.i, 'fail');   // 포기·시간 초과 (3번 방 실패 결말, 1·4번 방은 배드·패배 엔딩). 게임에서 진 결말은 게임이 알려 준 id 로 이미 기록
   chatEvent('fail', G.i);
   fxOpen();
-  if (settings.anim !== 'short') await playFilm(ROOMS[G.i].story.fail, { keep: !!ROOMS[G.i].failEnd });   // 자기 끝 화면이 있는 방은 마지막 장면을 남겨 둠
-  const choice = await (ROOMS[G.i].failEnd || labyrinth)(why);   // 방마다 실패 뒤 화면을 따로 둘 수 있음 (없으면 공통 미궁)
+  if (settings.anim !== 'short' && ROOMS[G.i].story.fail.length) await playFilm(ROOMS[G.i].story.fail, { keep: !!ROOMS[G.i].failEnd });   // 자기 끝 화면이 있는 방은 마지막 장면을 남겨 둠
+  const choice = await (ROOMS[G.i].failEnd || (ROOMS[G.i].story.fail.length ? labyrinth : failCard))(why);   // 방마다 실패 뒤 화면을 따로 둘 수 있음 (없으면 공통 미궁, 실패 장면도 없는 방은 미궁 없이 끝 화면만)
   fxClose(); busy = false;
   if (choice === 'retry') enterRoom(G.i); else { renderCards(); show('scr-select'); leaveLandscape(); }
 }
