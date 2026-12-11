@@ -1,8 +1,20 @@
 /* 4. 게임 화면 (팀원 게임 iframe + 데모 퍼즐) */
 
 /* 방 입장: 스토리 영상(또는 간단 연출) → 갇힘 → 게임 시작 */
+// 휴대폰(터치)에서 방에 들어갈 때 전체 화면 + 가로 고정을 시도 (안드로이드 크롬 등). 안 되는 기기(아이폰 등)는 세로일 때 #rotateHint 안내가 덮음
+// 누른 순간(사용자 동작) 안에서 불러야 해서 enterRoom 첫머리, 연출(await)보다 먼저
+function landscape() {
+  if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+}
+// 방에서 로비(방 선택)로 나올 때: landscape() 가 건 가로 고정·전체 화면을 풂 (로비는 세로로도 씀)
+function leaveLandscape() {
+  if (!document.fullscreenElement) return;
+  try { screen.orientation?.unlock?.(); } catch {}
+  document.exitFullscreen?.().catch(() => {});
+}
 async function enterRoom(i) {
-  if (busy) return; busy = true; closeModal();
+  if (busy) return; busy = true; closeModal(); landscape();
   const r = ROOMS[i]; SFX.select(); fxOpen();
   const run = savedRun(i);   // 하다 나간 판이 있으면 입장 연출 없이 그 자리로
   if (!run) {
@@ -123,7 +135,7 @@ function askGameState() {
 $('homeBtn').onclick = () => {
   if (!G || busy) return;
   SFX.click(); saveRun(); clearInterval(G.tick); G = null;
-  $('stage').innerHTML = ''; renderCards(); show('scr-select');
+  $('stage').innerHTML = ''; renderCards(); show('scr-select'); leaveLandscape();
 };
 $('giveupBtn').onclick = () => {
   if (!G) return;
@@ -140,7 +152,7 @@ async function failRoom(why = 'time') {
   if (settings.anim !== 'short') await playFilm(ROOMS[G.i].story.fail, { keep: !!ROOMS[G.i].failEnd });   // 자기 끝 화면이 있는 방은 마지막 장면을 남겨 둠
   const choice = await (ROOMS[G.i].failEnd || labyrinth)(why);   // 방마다 실패 뒤 화면을 따로 둘 수 있음 (없으면 공통 미궁)
   fxClose(); busy = false;
-  if (choice === 'retry') enterRoom(G.i); else { renderCards(); show('scr-select'); }
+  if (choice === 'retry') enterRoom(G.i); else { renderCards(); show('scr-select'); leaveLandscape(); }
 }
 // 팀원 게임(iframe)에서 클리어 신호를 보내면 탈출 처리
 // 어떤 결말을 봤는지도 기록 ([?] 안내 창의 결말 공개용): room-ending 의 id, 1번 방은 escape-fail 의 reason, 탈출은 'clear'

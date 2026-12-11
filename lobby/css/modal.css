@@ -10,7 +10,15 @@
 @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 #modal .x { position: absolute; z-index: 1; top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.3);
   color: var(--mute); transition: color .2s, border-color .2s, transform .3s var(--ease); }
-#modal .x:hover { color: var(--gold-2); border-color: var(--gold); transform: rotate(90deg); }
+#modal .x:hover { color: var(--gold-2); border-color: var(--gold); }
+/* ✕ 글자는 글꼴 기준선 때문에 원 안에서 아래로 치우쳐서, 글자는 숨기고(읽기 프로그램용으론 남음) 선 두 개로 X 를 원 정가운데에 그림 */
+#modal .x { padding: 0; font-size: 0; }
+#modal .x::before, #modal .x::after { content: ''; position: absolute; inset: 0; margin: auto; width: 14px; height: 1.5px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
+#modal .x::after { transform: rotate(-45deg); }
+/* 호버 때 단추(원)째 돌리면 소수점 자리에서 다시 그려져 원과 X 가 1px 쯤 움직여 보임 → 원은 그대로 두고 X 선만 90° 돌림 (끝 모양은 같음) */
+#modal .x::before, #modal .x::after { transition: transform .3s var(--ease); }
+#modal .x:hover::before { transform: rotate(135deg); }
+#modal .x:hover::after { transform: rotate(45deg); }
 #modal h3 { margin: 0 0 18px; padding: 0 40px 14px 0;   /* 오른쪽 40px: 긴 제목이 닫기(✕) 단추에 가리지 않게 */ border-bottom: 1px solid var(--line-2); font-family: "Noto Serif KR", Georgia, serif;
   font-size: 24px; font-weight: 700; letter-spacing: .04em; color: var(--gold-2); }
 /* 방 안내 창 (select.js openInfo) */
