@@ -96,11 +96,11 @@ Wide shot from a low distance, edges dissolving into blank paper as if half-reme
 ```
 | 파일 | `[장소]` |
 |---|---|
-| `place-byeol.jpg` | the small byeoldang pavilion seen from its courtyard, one paper door glowing faintly |
+| `place-byeol.webp` | the small byeoldang pavilion seen from its courtyard, one paper door glowing faintly |
 | `place-shrine.jpg` | an ancestral shrine hall with a dark wooden name board above the door and rows of spirit tablets inside, one new tablet standing apart |
 | `place-haeng.jpg` | the servants' quarters by the outer wall, a lone male servant crouched under the eaves as a distant silhouette |
 | `place-kitchen.jpg` | a hanok kitchen with a clay stove and iron cauldron, embers glowing, an old woman's silhouette hunched by the fire |
-| `place-gate.jpg` | the main wooden gate with a heavy crossbar, a gatekeeper's silhouette holding a paper lantern in the rain |
+| `place-gate.jpg` | seen from inside a roofed sotsul-daemun (tiled roof, curved eaves); far back, the shut gatehouse and a gatekeeper's silhouette holding a paper lantern in the rain (Kling image-o1 from the old picture) |
 | `place-well.jpg` | a stone well in an empty corner of the courtyard, the bucket rope snapped, a thin crimson ribbon floating on the dark water |
 | `place-sarang.jpg` | the master's quarters (sarangchae) of a Korean hanok with a dark giwa tiled roof and a raised wooden veranda, every changho paper door shut tight; behind one door a dim lamplight shows the shadow of a tall folding screen and, behind it, the faint silhouette of a seated old man in a gat hat, bent forward |
 | `place-wall.jpg` | the back wall of the estate behind the well, a low earthen-and-stone wall topped with dark giwa roof tiles; one roof tile has fallen and shattered on the wet ground, and a small folded scrap of paper is tucked beneath a broken piece; beyond the wall only black night and rain |

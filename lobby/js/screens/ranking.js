@@ -4,6 +4,14 @@
 const allRecords = () => JSON.parse(localStorage.getItem('esc_records') || '{}');
 const myRecords = () => allRecords()[user] || [];
 function saveRecord(r) { const a = allRecords(); (a[user] ||= []).push(r); localStorage.setItem('esc_records', JSON.stringify(a)); }
+/* 본 결말: 방 게임이 알려 준 결말 id (방 config.js info.endings 의 세 번째 값과 맞춰 [?] 안내 창에서 공개) */
+const allEndings = () => JSON.parse(localStorage.getItem('esc_endings') || '{}');
+const seenEndings = (i) => allEndings()[user]?.[i] || [];
+function saveEnding(i, id) {
+  if (typeof id !== 'string' || !id || id.length > 80) return;
+  const a = allEndings(), s = ((a[user] ||= {})[i] ||= []);
+  if (!s.includes(id)) { s.push(id); localStorage.setItem('esc_endings', JSON.stringify(a)); }
+}
 function myTotal(days) {
   const since = Date.now() - days * 864e5, best = {};
   myRecords().filter((r) => r.at >= since).forEach((r) => { best[r.room] = Math.max(best[r.room] || 0, r.score); });

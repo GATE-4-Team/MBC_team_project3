@@ -32,10 +32,14 @@ $('cards').addEventListener('click', (e) => {
 // 방 안내 창: 줄거리 · 게임 방식 · 결말 (문구는 각 방 config.js 의 info)
 function openInfo(i) {
   const r = ROOMS[i], f = r.info; SFX.click();
+  // 본 결말만 공개. 안 본 결말은 글 대신 흐린 빈 줄 위에 ??? (DOM 에도 내용을 넣지 않음). 세 번째 값 = 결말 id (여러 개면 배열)
+  const seen = seenEndings(i), got = (e) => [].concat(e[2] ?? []).some((id) => seen.includes(id)), n = f.endings.filter(got).length;
   openModal(`${esc(r.title)} 안내`, `<div class="rinfo" style="--c:${r.color}">
     <p class="story">${esc(f.story)}</p>
     <h4>게임 방식</h4><ul>${f.how.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-    <h4>결말 ${f.endings.length}가지</h4><ul class="ends">${f.endings.map(([n, t]) => `<li><b>${esc(n)}</b>${esc(t)}</li>`).join('')}</ul>
+    <h4>결말 ${f.endings.length}가지 <small>· ${n}개 봄</small></h4><ul class="ends">${f.endings.map((e) => got(e)
+      ? `<li><b>${esc(e[0])}</b>${esc(e[1])}</li>`
+      : `<li class="unseen" aria-label="아직 보지 못한 결말"><i></i><i></i><em>???</em></li>`).join('')}</ul>
     <p class="meta">제한 시간 ${Math.round((r.time || TIME_LIMIT) / 60)}분 · 난이도 ${'★'.repeat(r.level)}${'☆'.repeat(5 - r.level)}</p></div>`);
 }
 $('cards').addEventListener('mouseover', (e) => { const c = e.target.closest('.card'); if (c && c !== lastHover) { lastHover = c; tone(420 + +c.dataset.i * 90, 0.06, { vol: 0.06 }); } });

@@ -133,7 +133,7 @@ window.ZDUI = (() => {
     banner.className = 'pursuit-alert-banner';
     banner.innerHTML = `
       <div class="pa-title">🚨 SECURITY ALERT // AUTO-PURGE PROTOCOL</div>
-      <div class="pa-desc">비인가 코어 접근 감지! 12분 후 전체 데이터 파기 &amp; 1F PC 세션 동결! 2F 라디오 수신기에서 비상 OTP를 확보하세요!</div>
+      <div class="pa-desc">비인가 코어 접근 감지! 관할 수사기관 위치 경보 자동 발신 및 12분 후 데이터 파기 카운트다운 시작! 2F 라디오 수신기에서 비상 OTP를 확보하세요!</div>
     `;
     document.body.appendChild(banner);
     setTimeout(() => banner.remove(), 3800);

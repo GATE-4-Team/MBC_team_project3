@@ -4,7 +4,7 @@ defineRoom(3, {
     add(`<div class="fill r3-night"></div>`);
     add(`<div class="r3-book"><div class="r3-pg"></div><div class="r3-pg"></div><div class="r3-pg"></div></div>`);
     add(`<div class="caption">📜 책장이 저절로 넘어간다…<small>${esc(r.title)}</small></div>`);
-    SFX.whisper();
+    SFX.whisper(); r3WhisperLoad();   // 곧 이어질 글자비 속삭임을 미리 받음 (story.js)
     await wait(2100);
     const ink = add(`<div class="r3-ink">거기, 누구 있소?</div>`); await raf2(); ink.classList.add('go'); SFX.heart(); shake();
     await wait(1100);
@@ -19,7 +19,7 @@ defineRoom(3, {
       '아무것도 없었소. 정말이오. 아무것도.', '아무도 내 이름을 부르지 않았소.'];
     // 로비 위(body)에 깔아 둠: fxClose 가 연출층을 지워도 게임 화면 위에서 계속 내림
     const cv = r3Rain(document.body, LINES), DUR = 5000;
-    await raf2(); cv.classList.add('go'); SFX.whisper();
+    await raf2(); cv.classList.add('go'); r3Whisper(cv);   // 녹음한 속삭임을 글자비가 끝날 때까지 (story.js)
     await wait(DUR - 3000); cv.classList.add('dim');   // 뒤가 거의 까매질 즈음 글자비도 같이 어두워짐 (3초)
     await wait(2100); SFX.heart();
     await wait(900);   // 이때 화면은 글자까지 완전히 까맣고, 곧 게임 화면이 그 아래에 깔림

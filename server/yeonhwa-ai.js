@@ -4,7 +4,7 @@
  *   POST /ai/yeonhwa-haze  { why, place, said, recent[], ...지금 상태 }                →  { line }   흐림 대사
  *                          { kind:'chat', place, said, recent[], base?, ...지금 상태 }  →  { line }   못 알아들은 말·마음/사연 물음
  *     지금 상태 = { stage, met[], items[], lid, t1, t2 } → 애기씨가 지금 아는 것(knows)을 만듦. 판정·진행은 늘 게임 대본이 함
- *   POST /ai/r3-epilogue   후일담 대사·선택지 (아래 askEpilogue 참고)
+ *   POST /ai/r3-epilogue   후일담 대사·선택지 (아래 askEpilogue 참고). ElevenLabs 키가 있으면 대사마다 읽은 소리(voice[])도 실어 보냄 (r3-voice.js)
  *   (line 이 null 이면 게임이 대본 대사를 씀)
  *
  *   환경 변수:  ANTHROPIC_API_KEY · ANTHROPIC_MODEL  (yeonhwa-claude.js 참고)
@@ -15,6 +15,7 @@
  */
 const { clean, readJSON, json } = require('./http-utils');
 const { askClaude } = require('./yeonhwa-claude');
+const { speakLines } = require('./r3-voice');   // 후일담 AI 대사를 녹음과 같은 목소리로 (ELEVENLABS_API_KEY 있을 때만)
 
 const MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 const BASE = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
@@ -254,6 +255,7 @@ async function askEpilogue(b) {
   const text = process.env.ANTHROPIC_API_KEY ? await askClaude(SYSTEM_EPI, user, 2048, 12000) : await askOpenAI(SYSTEM_EPI, user, 900);   // 여러 줄 JSON 이라 12초까지 기다림 (화면은 장면 전환 중)
   const r = text ? epiCheck(text, step) : null;
   if (text && !r) console.warn(`[r3-epilogue] ${step + 1}단계 대답을 걸러 대본으로: ${clean(text, 400)}`);   // 거르는 기준을 다듬을 때 봄
+  if (r) r.voice = await speakLines(r.lines);   // 검사를 통과한 대사만 읽힘. 줄마다 mp3 base64 또는 null (키가 없으면 voice:null)
   return r;
 }
 
@@ -268,4 +270,4 @@ function handleYeonhwaAI(req, res, url) {
   return true;
 }
 
-module.exports = { handleYeonhwaAI, tidy, knows, epiCheck, SERVANT };
+module.exports = { handleYeonhwaAI, tidy, knows, epiCheck, askEpilogue, SERVANT };
