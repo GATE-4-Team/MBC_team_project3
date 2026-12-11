@@ -1,6 +1,6 @@
 /* 4번 방 기본 정보 — 경성 제2병원 : 심판의 병실 (카드, 게임 화면, 랭킹에 쓰임) */
 defineRoom(4, {
-  owner: '팀원 4',
+  owner: 'CHS',
   title: '경성 제2병원 : 심판의 병실',
   concept: 'domestic',       // 카드 태그에 표시: summer=여름, winter=겨울, abroad=해외, cyber=SF, domestic=국내
   type: '2D',                // '2D' | '3D'

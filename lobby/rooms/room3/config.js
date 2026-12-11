@@ -4,7 +4,7 @@ defineRoom(3, {
   title: '붉은 댕기',
   concept: 'domestic',        // 카드 태그에 표시: summer=여름, winter=겨울, abroad=해외, cyber=SF, domestic=국내
   type: '2D',                // '2D' | '3D'
-  level: 3,                   // 난이도 1~5
+  level: 2,                   // 난이도 1~5
   time: 1200,                 // 제한 시간(초) — 퍼즐이 많아 20분 (안 적으면 공통 10분)
   score: { base: 1200, hint: 50 },   // 점수: 기준 시간(초)·유료 힌트 1개당 감점 (js/screens/result.js). 20분 기준
   color: '#dc2626',           // 대표 색

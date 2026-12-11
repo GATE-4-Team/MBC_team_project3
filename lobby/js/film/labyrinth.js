@@ -33,3 +33,15 @@ async function labyrinth(why) {
   const choice = await new Promise((res) => end.querySelectorAll('button').forEach((b) => (b.onclick = () => res(b.dataset.c))));
   stop?.(); return choice;
 }
+
+/* 실패 장면이 없는 방(story.js 의 fail 이 빈 배열): 미궁 통로 없이 '영원히 갇혔다'와 [방 선택]·[다시 도전]만 */
+async function failCard(why) {
+  film.skip = false;
+  L().insertAdjacentHTML('beforeend', FILM_HTML); const F = (film.el = L().lastElementChild);
+  F.querySelector('.skip').remove();
+  await raf2(); F.classList.add('on');
+  F.insertAdjacentHTML('beforeend', `<div class="maze-end"><div><h2 class="serif">영원히 갇혔다</h2><p>${why === 'giveup' ? '포기한 순간, 문은 영원히 닫혔다.' : why === 'lose' ? '탈출에 실패했다.' : '시간이 다 되었다.'}</p>
+    <div class="ractions"><button class="btn-sub" data-c="select">방 선택</button><button class="btn-main" data-c="retry">다시 도전</button></div></div></div>`);
+  const end = F.lastElementChild; await raf2(); end.classList.add('go');
+  return new Promise((res) => end.querySelectorAll('button').forEach((b) => (b.onclick = () => res(b.dataset.c))));
+}

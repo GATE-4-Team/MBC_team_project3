@@ -15,7 +15,7 @@ async function clearRoom() {
   chatEvent('clear', G.i, time);
 
   fxOpen();
-  const story = settings.anim !== 'short';
+  const story = settings.anim !== 'short' && ROOMS[G.i].story.clear.length > 0;   // 탈출 장면이 없는 방은 '간단히'와 같은 철창·문 연출
   if (story) {
     // 🎬 진실: 내가 왜 갇혔는지 스토리 영상 → 빛 속으로 탈출
     await playFilm(ROOMS[G.i].story.clear, { title: ['EPILOGUE', '나는 왜 갇혔을까', ROOMS[G.i].title] });

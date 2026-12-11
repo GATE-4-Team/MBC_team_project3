@@ -30,7 +30,7 @@
 #scr-game[data-room="4"] #hintCnt { color: #fca5a5; font-weight: 700; }
 #scr-game[data-room="4"] #saveBtn:disabled { opacity: .7; cursor: default; }
 #scr-game[data-room="4"] #giveupBtn { border-color: #991b1b; background: radial-gradient(circle at 40% 35%, #991b1b, #7f1d1d 60%, #450a0a); color: #fef2f2;
-  font-weight: 900; font-size: 15px; letter-spacing: .2em; transform: rotate(-1.5deg); box-shadow: 0 0 12px rgba(185,28,28,.4); }   /* 핏빛 도장 */
+  font-weight: 900; font-size: 15px; letter-spacing: .2em; box-shadow: 0 0 12px rgba(185,28,28,.4); }   /* 핏빛 도장 */
 #scr-game[data-room="4"] #giveupBtn:hover { filter: brightness(1.15); }
 #scr-game[data-room="4"] #homeBtn { width: 80px; margin-left: 178px; color: #a1a1aa; }   /* 로비: 채팅 오른쪽 */
 #scr-game[data-room="4"] .timer { width: 164px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 3px; border: 1px solid #7f1d1d;
