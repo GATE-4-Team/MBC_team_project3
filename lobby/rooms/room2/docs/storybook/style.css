@@ -1,0 +1,128 @@
+/* 조오노 스토리북 — 오래된 동화책 느낌 */
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo:wght@700;800&display=swap');
+
+:root {
+  --paper: #f6efe1;
+  --paper-dark: #eadfc8;
+  --ink: #2d2418;
+  --ink-soft: #6b5b45;
+  --gold: #b8892f;
+  --red: #b23a2e;
+  --night: #1d2233;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #2a2119 radial-gradient(circle at 50% 0, #4a3826, #1c150f 70%) fixed;
+  color: var(--ink);
+  font-family: 'Gowun Batang', 'Malgun Gothic', serif;
+  line-height: 1.85;
+}
+
+.book {
+  max-width: 980px;
+  margin: 40px auto;
+  background: var(--paper);
+  background-image: linear-gradient(90deg, rgba(0,0,0,.06), transparent 4%, transparent 96%, rgba(0,0,0,.06));
+  box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px #c9b48a inset;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* 표지 */
+.cover {
+  position: relative;
+  padding: 90px 60px 80px;
+  text-align: center;
+  color: #f3e4bf;
+  background: radial-gradient(circle at 50% 40%, #3c2f4a 0, var(--night) 60%, #0e1019 100%);
+  overflow: hidden;
+}
+.cover::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: radial-gradient(1px 1px at 20% 30%, #fff8, transparent), radial-gradient(1px 1px at 70% 20%, #fff8, transparent),
+    radial-gradient(1.5px 1.5px at 40% 70%, #ffe9a8aa, transparent), radial-gradient(1px 1px at 85% 60%, #fff6, transparent),
+    radial-gradient(1px 1px at 10% 80%, #fff6, transparent), radial-gradient(1.5px 1.5px at 60% 85%, #ffe9a8aa, transparent);
+}
+.cover .eyebrow { letter-spacing: .5em; font-size: 13px; color: var(--gold); position: relative; }
+.cover h1 {
+  position: relative;
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 76px; margin: 18px 0 6px; letter-spacing: .12em;
+  background: linear-gradient(180deg, #ffe7a3, #c8952f);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 0 40px rgba(255, 200, 90, .25);
+}
+.cover .latin { position: relative; letter-spacing: .6em; color: #d9c08a; font-size: 15px; }
+.cover .tagline { position: relative; margin-top: 36px; font-size: 19px; color: #e8dcc0; }
+.cover .dice { position: relative; font-size: 40px; margin-top: 30px; opacity: .85; }
+
+/* 공통 */
+section { padding: 56px 70px; border-top: 1px dashed #cdb98f; }
+h2 {
+  font-family: 'Nanum Myeongjo', serif; font-size: 30px; margin: 0 0 6px;
+  display: flex; align-items: baseline; gap: 14px;
+}
+h2 .no { color: var(--gold); font-size: 16px; letter-spacing: .2em; }
+.lead { color: var(--ink-soft); margin: 0 0 30px; }
+p { margin: 0 0 14px; font-size: 17px; }
+.drop::first-letter { float: left; font-family: 'Nanum Myeongjo', serif; font-size: 58px; line-height: .9; margin: 6px 10px 0 0; color: var(--red); }
+
+/* 등장인물 */
+.cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.who { background: #fffaf0; border: 1px solid #dcc9a0; border-radius: 6px; overflow: hidden; box-shadow: 0 4px 14px rgba(80,60,20,.12); }
+.who img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; object-position: center 25%; display: block; }
+.who div { padding: 12px 16px 16px; }
+.who b { font-family: 'Nanum Myeongjo', serif; font-size: 19px; }
+.who small { display: block; color: var(--ink-soft); font-size: 14px; line-height: 1.6; margin-top: 4px; }
+
+/* 세계관 칸 */
+.squares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+.sq { border: 2px solid #c9ad74; border-radius: 10px; padding: 12px 14px; background: #fff7e6; font-size: 15px; }
+.sq b { display: block; font-size: 17px; }
+.sq.gate { background: linear-gradient(135deg, #3b2f55, #1d2233); color: #ffe7a3; border-color: var(--gold); }
+
+/* 장면 */
+.scene { display: grid; grid-template-columns: 1.15fr 1fr; gap: 34px; align-items: center; margin: 44px 0; }
+.scene:nth-of-type(even) { grid-template-columns: 1fr 1.15fr; }
+.scene:nth-of-type(even) figure { order: 2; }
+figure { margin: 0; }
+figure img { width: 100%; border-radius: 4px; display: block; box-shadow: 0 10px 26px rgba(40,25,5,.35); border: 6px solid #fffaf0; }
+figcaption { font-size: 13px; color: var(--ink-soft); margin-top: 8px; text-align: center; }
+.placeholder {
+  aspect-ratio: 16 / 9; border: 2px dashed #c4ad7f; border-radius: 6px; display: grid; place-items: center;
+  color: #a28a5c; font-size: 15px; text-align: center; background: repeating-linear-gradient(45deg, #f3e9d3, #f3e9d3 12px, #efe3c8 12px, #efe3c8 24px);
+}
+.placeholder span { font-size: 38px; display: block; }
+.scene h3 { font-family: 'Nanum Myeongjo', serif; font-size: 22px; margin: 0 0 4px; }
+.scene .cut { color: var(--gold); font-size: 13px; letter-spacing: .2em; }
+.line { font-style: italic; color: var(--red); margin: 12px 0 0; padding-left: 14px; border-left: 3px solid var(--red); }
+.tag { display: inline-block; font-size: 12px; padding: 1px 9px; border-radius: 20px; margin-left: 6px; vertical-align: middle; }
+.tag.done { background: #dcebd2; color: #355b25; }
+.tag.todo { background: #f1dcc6; color: #8a4d17; }
+.tag.game { background: #d8e1f0; color: #2c4a7c; }
+
+/* 게임 */
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+.shots figure img { border-width: 4px; }
+.route { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 20px; font-size: 15px; }
+.route span { background: #fffaf0; border: 1px solid #d5bf92; border-radius: 20px; padding: 3px 12px; }
+.route i { color: var(--gold); font-style: normal; }
+
+/* 엔딩 / 기록 */
+.endings { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.endings div { background: #fffaf0; border-left: 4px solid var(--gold); padding: 12px 16px; font-size: 15px; }
+.log { font-size: 14px; color: var(--ink-soft); }
+.log li { margin-bottom: 4px; }
+footer { text-align: center; padding: 30px; font-size: 13px; color: #a1906f; background: var(--paper-dark); }
+
+@media (max-width: 760px) {
+  section { padding: 40px 24px; }
+  .cast, .squares, .shots, .endings { grid-template-columns: 1fr 1fr; }
+  .scene, .scene:nth-of-type(even) { grid-template-columns: 1fr; }
+  .scene:nth-of-type(even) figure { order: 0; }
+  .cover h1 { font-size: 52px; }
+}
