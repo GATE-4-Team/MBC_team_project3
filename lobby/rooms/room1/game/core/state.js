@@ -227,6 +227,8 @@ window.ZDState = (() => {
   }
 
   setInterval(() => {
+    // 로비 상단 시계가 게임 시계를 그대로 보여 줌: 추격 전엔 경과 시간, 추격 중엔 남은 파기 시간 (오답 −60초 포함)
+    if (window.parent !== window) window.parent.postMessage(state.pursuitActive ? { type: 'room-time', left: state.timeLeft } : { type: 'room-time', up: state.elapsedSec }, '*');
     if (state.paused || state.cleared || state.gameOver || state.doorOpened) return;
     if (!state.pursuitActive) {
       state.elapsedSec++;

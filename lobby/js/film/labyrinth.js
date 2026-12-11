@@ -25,7 +25,7 @@ async function labyrinth(why) {
     <div class="ractions"><button class="btn-sub" data-c="select">방 선택</button><button class="btn-main" data-c="retry">다시 도전</button></div></div></div>`);
   const end = F.lastElementChild;
   await transIn('fade');
-  await say('', why === 'giveup' ? '(포기한 순간, 문은 영원히 닫혔다.)' : '(시간이 다 되었다.)');
+  await say('', why === 'giveup' ? '(포기한 순간, 문은 영원히 닫혔다.)' : why === 'lose' ? '(탈출에 실패했다.)' : '(시간이 다 되었다.)');
   await say('', '(걷고, 또 걸었다.)');
   await say('', '(하지만 출구는… 어디에도 없었다.)');
   F.querySelector('.sub').innerHTML = ''; SFX.boom();

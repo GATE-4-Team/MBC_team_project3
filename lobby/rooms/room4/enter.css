@@ -9,3 +9,51 @@
 .glitch.go { animation: glitch .3s steps(2) infinite; color: #f87171; }
 @keyframes glitch { 0% { transform: translate(0); } 25% { transform: translate(-6px, 3px) skewX(8deg); } 50% { transform: translate(5px, -2px); } 75% { transform: translate(-3px, 0) skewX(-6deg); } }
 
+
+/* 4번 방 안에 있을 때 로비 머리줄(제목·힌트·시간·저장·포기)과 채팅: 녹슨 철판 + 리벳, 핏빛 아랫줄, 붉은 십자, 핏빛 '포기' 도장
+   자리 배치는 3번 방(room3/enter.css)과 같음: … 포기 · 채팅 · 로비(맨 오른쪽). 시계는 게임이 알려 준 시계 (힌트 −20초 포함) */
+#scr-game[data-room="4"] .ghud { position: relative; gap: 10px; padding: 12px 24px; border-bottom: 2px solid #3f3f46;
+  background: radial-gradient(40% 140% at 88% 0%, rgba(127,29,29,.28), transparent 70%), radial-gradient(30% 120% at 8% 100%, rgba(120,53,15,.18), transparent 70%), linear-gradient(180deg, #1f1f23, #0e0e11);
+  box-shadow: inset 0 -3px 0 rgba(153,27,27,.55), 0 8px 24px rgba(0,0,0,.65); }
+#scr-game[data-room="4"] .ghud::before { content: ''; position: absolute; inset: 7px 7px 9px; pointer-events: none;   /* 네 귀퉁이 리벳 */
+  background: radial-gradient(circle at 35% 35%, #71717a, #27272a 70%) left top / 6px 6px no-repeat, radial-gradient(circle at 35% 35%, #71717a, #27272a 70%) right top / 6px 6px no-repeat,
+    radial-gradient(circle at 35% 35%, #71717a, #27272a 70%) left bottom / 6px 6px no-repeat, radial-gradient(circle at 35% 35%, #71717a, #27272a 70%) right bottom / 6px 6px no-repeat; }
+#scr-game[data-room="4"] .ghud .title { display: flex; align-items: center; gap: 12px; min-width: 0; overflow: hidden; white-space: nowrap;
+  font: 900 20px/1 "Noto Serif KR", serif; letter-spacing: .08em; color: #f4f4f5; text-shadow: 0 0 12px rgba(185,28,28,.35); }
+#scr-game[data-room="4"] .ghud .title::before { content: ''; flex: none; width: 22px; height: 22px; box-sizing: border-box; border: 1px solid #7f1d1d;   /* 붉은 십자 */
+  background: linear-gradient(#b91c1c, #b91c1c) center / 6px 16px no-repeat, linear-gradient(#b91c1c, #b91c1c) center / 16px 6px no-repeat, #0e0e11; }
+#scr-game[data-room="4"] .gbtn, #scr-game[data-room="4"] .timer { flex: none; box-sizing: border-box; height: 40px; white-space: nowrap; }
+#scr-game[data-room="4"] .gbtn { width: 112px; padding: 0 10px; border-radius: 3px; border: 1px solid #3f3f46; background: linear-gradient(180deg, #2a2a2e, #18181b); color: #d4d4d8;
+  font: 600 14px/1 "Noto Serif KR", serif; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); transition: border-color .2s, color .2s, box-shadow .2s; }
+#scr-game[data-room="4"] .gbtn:hover { border-color: #991b1b; color: #fef2f2; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 12px rgba(153,27,27,.35); }
+#scr-game[data-room="4"] #testClearBtn { width: 150px; }
+#scr-game[data-room="4"] #hintCnt { color: #fca5a5; font-weight: 700; }
+#scr-game[data-room="4"] #saveBtn:disabled { opacity: .7; cursor: default; }
+#scr-game[data-room="4"] #giveupBtn { border-color: #991b1b; background: radial-gradient(circle at 40% 35%, #991b1b, #7f1d1d 60%, #450a0a); color: #fef2f2;
+  font-weight: 900; font-size: 15px; letter-spacing: .2em; transform: rotate(-1.5deg); box-shadow: 0 0 12px rgba(185,28,28,.4); }   /* 핏빛 도장 */
+#scr-game[data-room="4"] #giveupBtn:hover { filter: brightness(1.15); }
+#scr-game[data-room="4"] #homeBtn { width: 80px; margin-left: 178px; color: #a1a1aa; }   /* 로비: 채팅 오른쪽 */
+#scr-game[data-room="4"] .timer { width: 164px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 3px; border: 1px solid #7f1d1d;
+  background: linear-gradient(180deg, #0a0506, #120607); color: #ff4d4d; font: 700 24px/1 ui-monospace, monospace; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 10px rgba(255,0,0,.6); box-shadow: inset 0 0 12px rgba(0,0,0,.9), 0 0 16px rgba(153,27,27,.25); }
+#scr-game[data-room="4"] .timer::before { content: '남은 시간'; font: 600 12px/1 "Noto Serif KR", serif; color: #a1a1aa; text-shadow: none; }
+#scr-game[data-room="4"] .timer.wait { color: #71717a; text-shadow: none; }
+#scr-game[data-room="4"] .timer.warn { color: #fff; border-color: #dc2626; text-shadow: 0 0 12px rgba(255,0,0,.9); }
+/* 채팅: 포기와 로비 사이, 접힌 폭 168px */
+#scr-game[data-room="4"].active ~ #chat { right: 110px; border-radius: 3px; border-color: #3f3f46; background: #111113; }
+#scr-game[data-room="4"].active ~ #chat .ch-title { font: 600 14px/1 "Noto Serif KR", serif; letter-spacing: .04em; color: #e4e4e7; }
+#scr-game[data-room="4"].active ~ #chat.min { top: 12px; width: 168px; }
+#scr-game[data-room="4"].active ~ #chat.min .ch-head { height: 38px; box-sizing: border-box; padding: 0 6px 0 12px; }
+#scr-game[data-room="4"].active ~ #chat .ch-tog { width: 26px; height: 26px; border-radius: 3px; border-color: #3f3f46; color: #fca5a5; }
+@media (max-width: 1000px) {
+  #scr-game[data-room="4"] .ghud { padding-left: 16px; }
+  #scr-game[data-room="4"] #homeBtn { margin-left: 120px; }
+  #scr-game[data-room="4"] #hintBtn, #scr-game[data-room="4"] #giveupBtn { width: 80px; }
+  #scr-game[data-room="4"] #saveBtn { width: 90px; letter-spacing: 0; }
+  #scr-game[data-room="4"] .timer { width: 116px; font-size: 21px; justify-content: center; }
+  #scr-game[data-room="4"] .timer::before { display: none; }
+  #scr-game[data-room="4"] .ghud .title { font-size: 17px; letter-spacing: .02em; }
+  #scr-game[data-room="4"].active ~ #chat.min { width: 110px; }
+}
+@media (max-width: 760px) { #scr-game[data-room="4"] .ghud .title::before { display: none; } }
+@media (max-width: 1360px) { #scr-game[data-room="4"] .ghud .title { font-size: 18px; letter-spacing: .02em; } }

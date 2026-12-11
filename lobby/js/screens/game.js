@@ -28,7 +28,7 @@ async function loadSaves() {   // 로그인할 때 (auth.js login)
   try { const j = await (await fetch('/api/save')).json(); if (j.ok) for (const [room, v] of Object.entries(j.saves)) SAVES[room - 1] = v; } catch {}
 }
 function saveRun() {
-  if (G && !G.done) try { sessionStorage.setItem(runKey(G.i), JSON.stringify({ who: user, id: G.run, spent: performance.now() - G.t0, hints: G.hints, code: G.code, found: G.found })); } catch {}
+  if (G && !G.done) try { sessionStorage.setItem(runKey(G.i), JSON.stringify({ who: user, id: G.run, spent: performance.now() - G.t0, hints: G.hints, freeHints: G.freeHints, code: G.code, found: G.found })); } catch {}
 }
 function endRun() {   // 탈출·실패로 판이 끝남 → 이 탭 자동 저장과 계정 중간 저장 둘 다 지움
   if (!G) return;
@@ -42,7 +42,7 @@ function endRun() {   // 탈출·실패로 판이 끝남 → 이 탭 자동 저�
 let G = null;
 function startGame(i, run = null) {
   const r = ROOMS[i];
-  G = { i, code: run?.code || Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)), found: [false, false, false, false], hints: run?.hints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()) };
+  G = { i, code: run?.code || Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)), found: [false, false, false, false], hints: run?.hints || 0, freeHints: run?.freeHints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()) };
   $('scr-game').style.setProperty('--room-bg', r.bg);
   $('scr-game').style.setProperty('--rc', r.color);
   $('scr-game').dataset.room = i + 1;   // 방마다 머리줄·채팅을 꾸밀 수 있게 (예: rooms/room3/enter.css 의 #scr-game[data-room="3"])
@@ -82,12 +82,18 @@ function reveal(k, order = G.order, quiet = false) {
 }
 function updTimer() {
   if (!G || G.done) return;
-  const left = Math.max(0, (ROOMS[G.i].time || TIME_LIMIT) - (performance.now() - G.t0) / 1000);   // 방마다 제한 시간을 따로 둘 수 있음 (초)
-  $('timer').textContent = fmt(left); $('timer').classList.toggle('warn', left < 60);
+  const now = performance.now(), left = Math.max(0, (ROOMS[G.i].time || TIME_LIMIT) - (now - G.t0) / 1000);   // 방마다 제한 시간을 따로 둘 수 있음 (초)
+  // 게임이 제 시계를 알려 오면(room-time, 1·4번 방) 그 시계를 그대로 보여 줌: 게임 안 벌칙으로 줄어든 시간까지 맞음. up = 제한 없이 흐르는 경과 시간
+  const gt = G.gameTime;   // 게임이 끝나 알림이 멈추면 마지막 게임 시계에 멈춰 있음
+  $('timer').textContent = gt ? fmt(gt.left ?? gt.up) : ROOMS[G.i].gameClock ? '--:--' : fmt(left);   // 게임 시계를 쓰는 방은 첫 알림 전 로비 시계를 잠깐 보이지 않게
+  $('timer').classList.toggle('warn', gt ? gt.left != null && gt.left < 60 : left < 60);
+  $('timer').classList.toggle('up', !!gt && gt.left == null);   // 방 CSS 가 '경과'/'남은 시간' 이름표를 바꿀 수 있게
+  $('timer').classList.toggle('wait', !gt && !!ROOMS[G.i].gameClock);
   saveRun();   // 페이지를 떠나 있는 동안엔 시간이 흐르지 않음 (마지막으로 저장된 쓴 시간에서 이어 감)
-  if (left <= 0) failRoom();
+  if (gt ? gt.left === 0 && now - gt.zeroAt > 90000 : left <= 0) failRoom();   // 게임 시계를 받는 방은 게임 시계로만. 0이 되면 게임이 결말 뒤 escape-fail 을 보냄 → 이건 그게 안 올 때의 안전장치. 로비 제한 시간은 게임 시계가 없을 때만
 }
 $('hintBtn').onclick = () => {
+  if (G && !G.done && ROOMS[G.i].url) $('stage').querySelector('iframe.game')?.contentWindow.postMessage({ type: 'room-ask-hint' }, '*');   // 게임이 제 힌트 창을 엶 (1·4번 방)
   if (!G || ROOMS[G.i].url) return;
   const k = G.found.indexOf(false); if (k < 0) return;
   G.hints++; $('hintCnt').textContent = G.hints; reveal(k);
@@ -97,7 +103,7 @@ $('saveBtn').onclick = async () => {
   if (!G || G.done || busy) return;
   if (!authUser) return openModal('중간 저장', '<p style="color:var(--mute)">중간 저장은 회원 계정으로 로그인했을 때만 할 수 있어요.<br>저장해 두면 같은 계정으로 어디서든 이어 할 수 있어요.</p>');
   const b = $('saveBtn'), i = G.i; SFX.click(); b.disabled = true; b.textContent = '저장 중…';
-  const data = { id: G.run, spent: performance.now() - G.t0, hints: G.hints, code: G.code, found: G.found, game: ROOMS[i].url ? await askGameState() : null };
+  const data = { id: G.run, spent: performance.now() - G.t0, hints: G.hints, freeHints: G.freeHints, code: G.code, found: G.found, game: ROOMS[i].url ? await askGameState() : null };
   let ok = false;
   try { ok = (await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: i + 1, data }) })).ok; } catch {}
   if (ok) SAVES[i] = data;
@@ -128,7 +134,7 @@ $('giveupBtn').onclick = () => {
 async function failRoom(why = 'time') {
   if (!G || G.done || busy) return;
   G.done = true; clearInterval(G.tick); endRun(); busy = true; SFX.boom();
-  saveEnding(G.i, 'fail');   // 포기·시간 초과 (3번 방 실패 결말)
+  if (why !== 'lose') saveEnding(G.i, 'fail');   // 포기·시간 초과 (3번 방 실패 결말, 1·4번 방은 배드·패배 엔딩). 게임에서 진 결말은 게임이 알려 준 id 로 이미 기록
   chatEvent('fail', G.i);
   fxOpen();
   if (settings.anim !== 'short') await playFilm(ROOMS[G.i].story.fail, { keep: !!ROOMS[G.i].failEnd });   // 자기 끝 화면이 있는 방은 마지막 장면을 남겨 둠
@@ -140,9 +146,18 @@ async function failRoom(why = 'time') {
 // 어떤 결말을 봤는지도 기록 ([?] 안내 창의 결말 공개용): room-ending 의 id, 1번 방은 escape-fail 의 reason, 탈출은 'clear'
 addEventListener('message', (e) => {
   const d = e.data; if (!d || !G) return;
-  if (d.type === 'escape-clear') { saveEnding(G.i, 'clear'); if (!G.done) clearRoom(); }
+  if (d.type === 'escape-clear') { saveEnding(G.i, d.ending || 'clear'); if (!G.done) clearRoom(); }
   else if (d.type === 'room-ending') saveEnding(G.i, d.id);
-  else if (d.type === 'escape-fail') saveEnding(G.i, d.reason);
+  else if (d.type === 'escape-fail') { saveEnding(G.i, d.reason); failRoom('lose'); }   // 게임 안에서 짐(배드 엔딩) → 로비 실패 화면
+  // 게임 안 힌트·시계를 로비 머리줄에 (1·4번 방). 이 판의 게임 화면에서 온 것만
+  else if (G.done || e.source !== $('stage').querySelector('iframe.game')?.contentWindow) return;
+  else if (d.type === 'room-hint') { G.hints++; if (d.free) G.freeHints++; $('hintCnt').textContent = G.hints; }   // 무료 힌트는 상단엔 세고 점수에선 빼지 않음
+  else if (d.type === 'room-time') {
+    const n = Number(d.left ?? d.up), now = performance.now();
+    if (!Number.isFinite(n) || n < 0 || n > 36000) return;
+    const was = G.gameTime;
+    G.gameTime = d.left != null ? { left: Math.floor(n), zeroAt: n === 0 ? (was?.left === 0 ? was.zeroAt : now) : 0 } : { up: Math.floor(n) };
+  }
 });
 // 임시 테스트용 [테스트 클리어] (index.html): 방 클리어 메시지를 받은 것과 똑같이 처리. 나중에 단추와 함께 지울 것
 $('testClearBtn').onclick = () => { if (G && !G.done) clearRoom(); };

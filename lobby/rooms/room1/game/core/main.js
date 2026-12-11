@@ -619,6 +619,7 @@
     return { key: 'step_escape', title: '최종 탈출: 1F 남쪽 차단기함 & 보안문', tip: `1F 남쪽 투명 차단기함을 <b>[ ON / OFF / ON / ON ]</b>으로 맞춘 뒤, 주 출입 보안문에 패스코드 <b>[ ${s.passcodeText} ]</b>를 입력하세요.` };
   }
 
+  addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'room-ask-hint') $('hintBtn')?.click(); });   // 로비 상단 "힌트" 단추 = 게임의 💡 힌트
   $('hintBtn').onclick = () => {
     FX.click();
     const step = getDirectHintStep();
@@ -627,6 +628,7 @@
       openModal(`💡 직통 힌트 사용 확인 (남은 무료 횟수: ${state.hintsLeft}/5)`, `<div class="card-box"><p style="margin-bottom:10px">현재 막힌 구간의 <b>교차 단서 위치와 직접 해법</b>을 확인하시겠습니까?</p><button class="btn-primary" id="confirmFreeHintBtn" style="width:100%">💡 무료 힌트 1회 사용하여 확인 (${state.hintsLeft} → ${state.hintsLeft - 1})</button></div>`, (body) => {
         body.querySelector('#confirmFreeHintBtn').onclick = () => {
           FX.success(); state.hintsLeft--; revealedHintSteps.add(step.key); updateHintBtnUI(); S.saveProgress();
+          if (window.parent !== window) window.parent.postMessage({ type: 'room-hint', free: true }, '*');   // 로비 상단 힌트 수 +1 (무료 힌트: 점수 감점 없음)
           openModal(`💡 직통 힌트 (${state.hintsLeft}/5 남음) — ${step.title}`, `<div class="card-box" style="border-color:var(--cyan)"><p style="margin:0;line-height:1.65">${step.tip}</p></div>`);
         };
       });
@@ -643,6 +645,7 @@
       const pBtn = body.querySelector('#confirmPenaltyHintBtn');
       if (pBtn) pBtn.onclick = () => {
         FX.click(); state.alertLevel++;
+        if (window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');   // 로비 상단 힌트 수 +1 (경계 +1 힌트도 힌트)
         revealedHintSteps.add(step.key); S.renderTimer(); updateHintBtnUI(); S.saveProgress();
         openModal(`⚠️ 우회 열람 힌트 — ${step.title}`, `<div class="card-box" style="border-color:var(--amber)"><p style="margin:0;line-height:1.65">${step.tip}</p></div>`);
       };
