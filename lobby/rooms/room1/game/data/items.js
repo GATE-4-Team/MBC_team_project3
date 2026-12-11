@@ -8,7 +8,7 @@ window.ROOM1_ITEMS = {
     image: 'images/items/battery.png',
     category: 'tool',
     combinable: true,
-    desc: '책상 상단 서랍에서 회수한 새 건전지. 방전된 전자 기기에 전원을 공급할 수 있다.'
+    desc: '미사용 상태의 새 알카라인 건전지'
   },
   uv_dead: {
     id: 'uv_dead',
@@ -17,7 +17,7 @@ window.ROOM1_ITEMS = {
     image: 'images/items/uv_dead.png',
     category: 'tool',
     combinable: true,
-    desc: '책상 하단 파형 자물쇠 칸에서 꺼낸 특수 자외선 손전등. 배터리가 방전되어 켜지지 않는다.'
+    desc: '특수 파장 자외선(UV) 소형 손전등. 배터리가 방전되어 전원이 들어오지 않는다.'
   },
   uv_light: {
     id: 'uv_light',
@@ -26,7 +26,7 @@ window.ROOM1_ITEMS = {
     image: 'images/items/uv_light.png',
     category: 'tool',
     combinable: false,
-    desc: '건전지를 장착해 작동하는 특수 UV 손전등. 클릭해 켜면 숨겨진 형광 잉크 메모를 비출 수 있다.'
+    desc: '전원이 인가된 특수 파장 UV 손전등. 클릭해 켜면 육안에 보이지 않는 형광 흔적을 비출 수 있다.'
   },
   encrypted_usb: {
     id: 'encrypted_usb',
@@ -35,7 +35,7 @@ window.ROOM1_ITEMS = {
     image: 'images/items/encrypted_usb.png',
     category: 'tool',
     combinable: true,
-    desc: '1F 비밀 개인금고실에서 확보한 암호화 저장장치. 전용 하드웨어 복호화 동글과 결합해야 코어 인증 키가 활성화된다.'
+    desc: '하드웨어 레벨로 암호화 잠금 처리된 보안 저장장치'
   },
   decrypt_dongle: {
     id: 'decrypt_dongle',
@@ -44,7 +44,7 @@ window.ROOM1_ITEMS = {
     image: 'images/items/decrypt_dongle.png',
     category: 'tool',
     combinable: true,
-    desc: '디지털 이중 금고에서 회수한 하드웨어 복호화 모듈. 암호화 USB 드라이브와 결합할 수 있다.'
+    desc: '암호화 장치의 인증 키를 해독하는 소형 하드웨어 보안 동글'
   },
   core_usb: {
     id: 'core_usb',
@@ -53,7 +53,7 @@ window.ROOM1_ITEMS = {
     image: 'images/items/core_usb.png',
     category: 'tool',
     combinable: false,
-    desc: '복호화 동글과 결합해 잠금이 해제된 B1 심층 코어 접근용 마스터 USB.'
+    desc: '암호 잠금이 해제되어 코어 인증 데이터가 활성화된 마스터 USB'
   },
 
   /* === 조사 및 퍼즐 해결용 도구/단서 === */
@@ -63,7 +63,7 @@ window.ROOM1_ITEMS = {
     icon: '🧩',
     image: 'images/items/shredded_memo.png',
     category: 'tool',
-    desc: '쓰레기통 조각을 맞춰 복원한 메모. 고속 중계 노드의 응답 지연(Ping) 허용 기준이 적혀 있다.'
+    desc: '찢어진 종이 조각을 맞춰 복원한 메모. 고속 중계 노드의 응답 지연(Ping) 허용 기준이 적혀 있다.'
   },
   research_note: {
     id: 'research_note',
@@ -71,7 +71,7 @@ window.ROOM1_ITEMS = {
     icon: '📖',
     image: 'images/items/research_note.png',
     category: 'tool',
-    desc: 'RGB 본체 7×5 광학 인터록 규칙이 적힌 노트. 거울을 회전시켜 코어 6개를 모두 관통시켜야 한다.'
+    desc: '7×5 광학 인터록 회로 규칙이 정리된 연구 노트. 거울을 회전시켜 코어 6개를 모두 관통시켜야 한다.'
   },
   bios_dongle: {
     id: 'bios_dongle',
@@ -79,7 +79,7 @@ window.ROOM1_ITEMS = {
     icon: '🔑',
     image: 'images/items/bios_dongle.png',
     category: 'tool',
-    desc: '광학 레이저 인터록을 해제해 얻은 하드웨어 키. 1F 서쪽 슬라이딩 책장 레일 잠금을 해제할 수 있다.'
+    desc: '광학 레이저 인터록 해제 후 추출된 특수 하드웨어 보안 키'
   },
   receipts: {
     id: 'receipts',
@@ -87,7 +87,7 @@ window.ROOM1_ITEMS = {
     icon: '🧾',
     image: 'images/items/receipts.png',
     category: 'tool',
-    desc: '강남역 카페, 홍대입구 카페에서 결제된 영수증 2장. 해외 타임존 오류로 시각이 밀려 있다.'
+    desc: 'GHT 연구소 보안 라운지, 홍대입구역 9번출구 편의점에서 결제된 영수증 2장. 해외 타임존 오류로 시각이 밀려 있다.'
   },
   mug: {
     id: 'mug',
@@ -95,7 +95,7 @@ window.ROOM1_ITEMS = {
     icon: '☕',
     image: 'images/items/mug.png',
     category: 'tool',
-    desc: '바닥에 단말기 기준 타임존(UTC-3) 보정 규격이 레이저 각인된 머그컵.'
+    desc: '바닥에 단말기 기준 타임존(UTC-3) 보정 규격이 레이저 각인된 머그컵'
   },
   glasses: {
     id: 'glasses',
@@ -103,7 +103,7 @@ window.ROOM1_ITEMS = {
     icon: '👓',
     image: 'images/items/glasses.png',
     category: 'tool',
-    desc: '원형 테이블 위에 놓여 있던 도수 안경. 멀거나 아주 작게 적힌 수식 글씨를 선명하게 읽을 수 있다.'
+    desc: '도수가 들어간 얇은 테 안경. 멀거나 아주 작게 적힌 글씨를 선명하게 읽을 수 있다.'
   },
   audit_notice: {
     id: 'audit_notice',
@@ -119,7 +119,7 @@ window.ROOM1_ITEMS = {
     icon: '🪛',
     image: 'images/items/screwdriver.png',
     category: 'tool',
-    desc: '1F 서쪽 책장 틈새에서 회수한 정밀 일자 드라이버. 2F 작업대 보안 배전함의 나사를 풀 수 있다.'
+    desc: '끝부분이 얇고 정밀하게 가공된 일자 드라이버'
   },
   folding_ladder: {
     id: 'folding_ladder',
@@ -127,7 +127,7 @@ window.ROOM1_ITEMS = {
     icon: '🪜',
     image: 'images/items/folding_ladder.png',
     category: 'tool',
-    desc: '1F 남쪽 책장 뒤에서 찾은 접이식 사다리. 천장의 2F 다락방 해치 아래에 설치할 수 있다.'
+    desc: '접어서 보관할 수 있도록 경첩이 달린 튼튼한 나무 사다리'
   },
   contract_copy: {
     id: 'contract_copy',
@@ -135,7 +135,7 @@ window.ROOM1_ITEMS = {
     icon: '📑',
     image: 'images/items/contract_copy.png',
     category: 'tool',
-    desc: '정식 계약이 체결된 허용 리전 대역과 차단해야 할 위조 우회 패킷 규정이 명시된 계약서.'
+    desc: '정식 계약이 체결된 허용 리전 대역과 차단해야 할 위조 우회 패킷 규정이 명시된 계약서'
   },
   freq_memo: {
     id: 'freq_memo',
@@ -143,7 +143,7 @@ window.ROOM1_ITEMS = {
     icon: '📻',
     image: 'images/items/freq_memo.png',
     category: 'tool',
-    desc: '도수 안경으로 판독한 변조 무전 복조 배속 및 수신 주파수 대역이 기록된 메모.'
+    desc: '변조 무전 복조 배속 및 수신 주파수 대역이 기록된 메모'
   },
   cipher_table: {
     id: 'cipher_table',
@@ -151,7 +151,7 @@ window.ROOM1_ITEMS = {
     icon: '📊',
     image: 'images/items/cipher_table.png',
     category: 'tool',
-    desc: '정상 노드 인증에 사용되는 유효 서명 접두사와 만료된 더미 키 구분 기준이 적힌 검증표.'
+    desc: '정상 노드 인증에 사용되는 유효 서명 접두사와 만료된 더미 키 구분 기준이 적힌 검증표'
   },
   cassette_tape: {
     id: 'cassette_tape',
@@ -159,7 +159,7 @@ window.ROOM1_ITEMS = {
     icon: '📼',
     image: 'images/items/cassette_tape.png',
     category: 'tool',
-    desc: '복조된 감청 테이프. 2F 동쪽 공구함 로터리 다이얼의 변경된 3단 번호 음성이 녹음되어 있다.'
+    desc: '잡음이 제거된 감청 무전 테이프. 변경된 3단 로터리 다이얼 번호 음성이 녹음되어 있다.'
   },
   damaged_badge: {
     id: 'damaged_badge',
@@ -167,7 +167,7 @@ window.ROOM1_ITEMS = {
     icon: '🪪',
     image: 'images/items/damaged_badge.png',
     category: 'tool',
-    desc: '모서리 4곳의 마모 흔적 순서가 선명하게 남아 있는 출입증.'
+    desc: '모서리 4곳의 마모 흔적 순서가 선명하게 남아 있는 출입증'
   },
   spanner: {
     id: 'spanner',
@@ -175,7 +175,7 @@ window.ROOM1_ITEMS = {
     icon: '🔧',
     image: 'images/items/spanner.png',
     category: 'tool',
-    desc: '2F 동쪽 테이블 위에서 챙긴 묵직한 스패너. 1F 금고실 바닥 해치의 녹슨 육각 볼트를 풀 수 있다.'
+    desc: '육각 볼트를 풀거나 조일 때 쓰는 묵직한 철제 스패너'
   },
   jumper_cable: {
     id: 'jumper_cable',
@@ -183,7 +183,7 @@ window.ROOM1_ITEMS = {
     icon: '🔌',
     image: 'images/items/jumper_cable.png',
     category: 'tool',
-    desc: '2F 선반에서 확보한 고전압 점퍼 케이블. B1 서버실 3상 논리 회로 패널에서 전력을 연결할 때 쓴다.'
+    desc: '고전압 회로의 단자와 단자를 직접 이어주는 절연 점퍼 케이블'
   },
   override_key: {
     id: 'override_key',
@@ -191,7 +191,7 @@ window.ROOM1_ITEMS = {
     icon: '🔐',
     image: 'images/items/override_key.png',
     category: 'tool',
-    desc: '2F 7×5 회로 파이프 금고에서 획득한 1차 물리 키. 1F 개인금고실 디지털 금고에 꽂아 사용한다.'
+    desc: '특수 실린더 규격으로 가공된 1차 물리 오버라이드 키'
   },
   b1_keycard: {
     id: 'b1_keycard',
@@ -199,7 +199,7 @@ window.ROOM1_ITEMS = {
     icon: '💳',
     image: 'images/items/b1_keycard.png',
     category: 'tool',
-    desc: '2F 보안 배전함에서 회수한 B1 지하 서버실 전용 출입 키카드.'
+    desc: 'B1 지하 비밀 서버실 전용 자기 출입 키카드'
   },
   raw_hash_log: {
     id: 'raw_hash_log',
@@ -207,7 +207,7 @@ window.ROOM1_ITEMS = {
     icon: '🧬',
     image: 'images/items/raw_hash_log.png',
     category: 'tool',
-    desc: 'B1 심층 코어 5×5 마방진을 안정화해 추출한 무결성 해시 로그. 1F 워크스테이션 PC에서 탈출 코드를 생성할 때 필요하다.'
+    desc: '심층 코어에서 추출한 원본 서버 무결성 해시 로그'
   },
 
   /* === 📁 집 안 곳곳에서 발견한 의문의 핵심 단서 4종 (복원 전/후 상태 연동) === */

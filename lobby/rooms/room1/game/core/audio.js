@@ -10,6 +10,7 @@ window.ZDAudio = (() => {
     if (ZD && ZD.state && ZD.state.muted) return;
     try {
       if (!actx) actx = new AudioCtx();
+      if (actx.state === 'suspended') actx.resume();
       const osc = actx.createOscillator();
       const gain = actx.createGain();
       osc.type = type;
@@ -51,22 +52,9 @@ window.ZDAudio = (() => {
       setTimeout(() => playTone(783.99, 'triangle', 0.22, 0.14), 190);
     },
     error: () => {
-      const ZD = window.ZD;
       playTone(175, 'sawtooth', 0.22, 0.14);
       setTimeout(() => playTone(145, 'sawtooth', 0.25, 0.14), 120);
-      if (!ZD) return;
-      ZD.triggerShake(false);
-      ZD.state.alertLevel++;
-      if (ZD.state.pursuitActive) {
-        ZD.state.timeLeft = Math.max(0, ZD.state.timeLeft - ZD.WRONG_TIME_PENALTY_SEC);
-      }
-      ZD.renderTimer();
-      if (ZD.state.alertLevel >= ZD.MAX_ALERT_LEVEL) {
-        ZD.triggerBadEnding(
-          '보안 시스템 영구 락다운',
-          '과도한 오답 시도로 오피스텔 방어 프로토콜이 영구 잠금 모드로 전환되어 영영 갇히게 되었습니다.'
-        );
-      }
+      if (window.ZD) window.ZD.triggerShake(false);
     },
     alarm: () => {
       playTone(880, 'sawtooth', 0.16, 0.17);
