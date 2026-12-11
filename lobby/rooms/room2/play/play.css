@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at top, #3a2a12, #120c06 70%); color: #f3e7cf; font-family: 'Malgun Gothic', system-ui, sans-serif; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 32px 22px 48px; }
+.top { text-align: center; }
+.kicker { color: #c9a45c; letter-spacing: .08em; font-size: 13px; margin: 0 0 6px; }
+h1 { font-family: 'Batang', serif; font-size: 52px; margin: 0; color: #f1c66b; text-shadow: 0 0 22px rgba(241, 198, 107, .35); }
+h1 span { display: block; font-size: 16px; letter-spacing: .5em; color: #b89150; margin-top: 4px; }
+.lead { line-height: 1.8; color: #e6d6b4; margin: 18px auto 26px; }
+.film video { width: 100%; border-radius: 12px; border: 1px solid #6b5126; box-shadow: 0 10px 40px rgba(0, 0, 0, .55); background: #000; }
+.cap { text-align: center; color: #b89f72; font-size: 13px; margin: 8px 0 0; }
+.get { text-align: center; margin: 30px 0; }
+.btn { display: inline-block; padding: 16px 44px; border-radius: 999px; background: linear-gradient(180deg, #f6d27c, #c8962e); color: #2a1a05; font-weight: 700; font-size: 20px; text-decoration: none; box-shadow: 0 0 24px rgba(246, 210, 124, .45); }
+.btn:hover { filter: brightness(1.08); }
+.note { color: #b89f72; font-size: 13px; }
+.how { text-align: left; display: inline-block; color: #e6d6b4; line-height: 1.9; margin: 6px 0 0; }
+h2 { color: #f1c66b; font-size: 20px; border-bottom: 1px solid #4d3a1b; padding-bottom: 6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.cards article { background: rgba(255, 240, 200, .05); border: 1px solid #4d3a1b; border-radius: 12px; overflow: hidden; }
+.cards img { width: 100%; height: 150px; object-fit: cover; display: block; }
+.cards h3 { margin: 12px 14px 4px; color: #f6d27c; font-size: 16px; }
+.cards p { margin: 0 14px 14px; color: #d9c7a2; font-size: 14px; line-height: 1.6; }
+.cards .soon { opacity: .6; }
+.keys p { color: #e6d6b4; line-height: 1.9; }
+footer { text-align: center; margin-top: 30px; }
+footer a { color: #f1c66b; }
