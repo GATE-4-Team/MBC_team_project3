@@ -9,7 +9,7 @@ window.ZDState = (() => {
   const $ = (id) => document.getElementById(id);
 
   const INV_PAGE_SIZE = 7;
-  const MAX_ALERT_LEVEL = 3;
+  const MAX_ALERT_LEVEL = 5;
   const PURSUIT_DURATION_SEC = 720;
   const WRONG_TIME_PENALTY_SEC = 60;
   const LOCKED_CLUE_MSG = '아직 관련 단서를 찾지 못한 것 같아… 집 안을 더 조사해 보자.';
@@ -69,7 +69,7 @@ window.ZDState = (() => {
     zeroChatLog: [
       {
         role: 'zero',
-        text: '충전 단말기 연결 감지 — 오피스텔 전담 AI [ZERO] 가 활성화되었습니다.\n현재 부재중인 거주자 김재윤 님의 비상 프로토콜에 따라 주 출입 보안문이 락다운 상태입니다. 외부로 나가시려면 집 내부의 보안 해제 코드를 확보해 락다운을 해제하셔야 합니다.',
+        text: '충전 단말기 연결 감지 — 개인 보안 작업실 전담 AI [ZERO] 가 활성화되었습니다.\n현재 부재중인 거주자 김재윤 님의 비상 프로토콜에 따라 주 출입 보안문이 락다운 상태입니다. 외부로 나가시려면 작업실 내부의 보안 해제 코드를 확보해 락다운을 해제하셔야 합니다.',
       },
     ],
     zeroRootUnlocked: false,
@@ -168,7 +168,7 @@ window.ZDState = (() => {
       case 'clue_f2_relay_offset':
         return state.f2RelayAligned;
       case 'clue_b1_diag_key':
-        return state.b1DiagRestored;
+        return Boolean(state.restoredEvidence?.patch_sheet);
       default:
         return false;
     }
@@ -176,21 +176,34 @@ window.ZDState = (() => {
 
   function registerMistake() {
   if (state.gameOver || state.cleared) return;
-  state.alertLevel = Math.min(MAX_ALERT_LEVEL, state.alertLevel + 1);
-  renderTimer();
-  saveProgress();
-  if (state.alertLevel >= MAX_ALERT_LEVEL) {
-    triggerBadEnding(
-      '보안 경계 레벨 임계치 초과 (LV.3)',
-      '반복된 비인가 조작 및 인증 실패로 AI [ZERO]가 침입자 영구 격리 프로토콜을 발동했습니다.'
-    );
+    state.alertLevel = Math.min(MAX_ALERT_LEVEL, state.alertLevel + 1);
+    if (state.pursuitActive) {
+      state.timeLeft = Math.max(0, state.timeLeft - WRONG_TIME_PENALTY_SEC);
+    }
+    renderTimer();
+    saveProgress();
+    if (state.alertLevel >= MAX_ALERT_LEVEL) {
+      triggerBadEnding(
+        '보안 경계 레벨 임계치 초과 (LV.5)',
+        '반복된 비인가 조작 및 인증 실패로 AI [ZERO]가 침입자 영구 격리 프로토콜을 발동했습니다.'
+      );
+    }
   }
-}
+
+  let gameTimerId = null;
+
+  function stopGameTimer() {
+    if (gameTimerId !== null) {
+      clearInterval(gameTimerId);
+      gameTimerId = null;
+    }
+  }
 
   function triggerBadEnding(reasonTitle, reasonDesc) {
     if (state.gameOver || state.cleared) return;
     state.gameOver = true;
     state.paused = false;
+    stopGameTimer(); // 타이머 즉시 정지
     $('pauseOverlay')?.classList.add('hidden');
     localStorage.removeItem(SAVE_KEY);
     FX.alarm();
@@ -217,7 +230,7 @@ window.ZDState = (() => {
       const m = String(Math.floor(state.elapsedSec / 60)).padStart(2, '0');
       const s = String(state.elapsedSec % 60).padStart(2, '0');
       el.textContent = `🔍 경과 ${m}:${s} | ⚠️ 경계 LV.${state.alertLevel}/${MAX_ALERT_LEVEL}`;
-      el.classList.toggle('urgent', state.alertLevel >= 2);
+      el.classList.toggle('urgent', state.alertLevel >= 4);
     } else {
       const m = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
       const s = String(state.timeLeft % 60).padStart(2, '0');
@@ -226,24 +239,36 @@ window.ZDState = (() => {
     }
   }
 
-  setInterval(() => {
-    // 로비 상단 시계가 게임 시계를 그대로 보여 줌: 추격 전엔 경과 시간, 추격 중엔 남은 파기 시간 (오답 −60초 포함)
-    if (window.parent !== window) window.parent.postMessage(state.pursuitActive ? { type: 'room-time', left: state.timeLeft } : { type: 'room-time', up: state.elapsedSec }, '*');
-    if (state.paused || state.cleared || state.gameOver || state.doorOpened) return;
-    if (!state.pursuitActive) {
-      state.elapsedSec++;
-      renderTimer();
-    } else if (state.timeLeft > 0) {
-      state.timeLeft--;
-      renderTimer();
-      if (state.timeLeft === 0) {
-        triggerBadEnding(
-          '보안 시스템 자동 파기 및 영구 봉쇄',
-          '제한 시간이 초과되어 오피스텔 서버 데이터가 전소되고 모든 출입문이 영구 봉쇄되었습니다.'
-        );
+  // 로비 상단 시계가 게임 시계를 그대로 보여 줌: 추격 전엔 경과 시간, 추격 중엔 남은 파기 시간 (오답 −60초, 0초 포함)
+  const timeToLobby = () => window.parent !== window && window.parent.postMessage(state.pursuitActive ? { type: 'room-time', left: state.timeLeft } : { type: 'room-time', up: state.elapsedSec }, '*');
+
+  function startGameTimer() {
+    stopGameTimer();
+    gameTimerId = setInterval(() => { try {
+      if (state.cleared || state.gameOver) {
+        stopGameTimer();
+        return;
       }
-    }
-  }, 1000);
+      if (state.paused || state.doorOpened) return;
+
+      if (!state.pursuitActive) {
+        state.elapsedSec++;
+        renderTimer();
+      } else if (state.timeLeft > 0) {
+        state.timeLeft--;
+        renderTimer();
+        if (state.timeLeft === 0) {
+          triggerBadEnding(
+            '보안 시스템 자동 파기 및 영구 봉쇄',
+            '제한 시간이 초과되어 오피스텔 서버 데이터가 전소되고 모든 출입문이 영구 봉쇄되었습니다.'
+          );
+        }
+      }
+    } finally { timeToLobby(); } }, 1000);
+  }
+
+  startGameTimer();
+  window.addEventListener('beforeunload', stopGameTimer);
 
   function computeSaveSig(payloadStr) {
     let h = 0x811c9dc5;

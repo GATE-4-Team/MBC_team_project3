@@ -25,38 +25,32 @@ window.ZDFloorB1 = (() => {
               const pct = Math.round((vol / caps[i]) * 100);
               const sel = fromIdx === i;
               const isTarget = vol === 10;
-              const beakerH = 70 + caps[i] * 5; // 용량에 비례한 세로 높이 (12L=130px ~ 3L=85px)
+              const beakerH = 70 + caps[i] * 5;
               const liquidBg = isTarget
                 ? 'linear-gradient(180deg, rgba(74,222,128,0.75) 0%, rgba(22,163,74,0.92) 100%)'
                 : 'linear-gradient(180deg, rgba(56,189,248,0.75) 0%, rgba(2,132,199,0.92) 100%)';
 
               return `<button type="button" class="btn-ghost" data-jug="${i}" style="padding:10px 8px;border-color:${sel ? '#fbbf24' : (isTarget ? '#22c55e' : '#334155')};background:${sel ? 'rgba(251,191,36,0.12)' : '#090d16'};display:flex;flex-direction:column;align-items:center;gap:8px;transform:${sel ? 'translateY(-4px)' : 'none'};transition:all .15s">
                 <div style="font-size:11.5px;font-weight:700;color:${sel ? '#fbbf24' : '#e2e8f0'}">${names[i]}</div>
-                
-                <!-- 세로 비커 실린더 -->
                 <div style="position:relative;width:54px;height:${beakerH}px;border:2px solid ${sel ? '#fbbf24' : (isTarget ? '#22c55e' : '#475569')};border-top:none;border-radius:0 0 10px 10px;background:rgba(2,6,23,0.85);overflow:hidden;box-shadow:inset 0 0 12px rgba(0,0,0,0.8)">
-                  <!-- 채워진 냉각수 (아래에서 위로 상승) -->
                   <div style="position:absolute;bottom:0;left:0;right:0;height:${pct}%;background:${liquidBg};transition:height .25s ease;border-top:${vol > 0 ? '2px solid rgba(255,255,255,0.65)' : 'none'}"></div>
-                  <!-- 유리 눈금선 -->
                   <div style="position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 13px,rgba(148,163,184,0.28) 13px 14px);pointer-events:none"></div>
-                  <!-- 비커 중앙 수치 -->
                   <div class="mono" style="position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#ffffff;text-shadow:0 1px 4px rgba(0,0,0,0.9)">
                     ${vol}L
                   </div>
                 </div>
-
                 <div class="mono" style="font-size:11.5px;color:${isTarget ? 'var(--ok)' : '#94a3b8'}">${vol} / ${caps[i]}L</div>
               </button>`;
             }).join('')}
           </div>
           <div style="display:flex;gap:8px">
             <button type="button" class="btn-ghost" id="jugResetBtn">↺ 초기화</button>
-            <button class="btn-primary" id="valveApplyBtn" style="flex:1">유압 밸브 잠금</button>
+            <button type="button" class="btn-primary" id="valveApplyBtn" style="flex:1">유압 밸브 잠금</button>
           </div>
           <div id="valveMsg" style="margin-top:8px"></div>
         </div>
       `;
-      
+
       body.querySelectorAll('[data-jug]').forEach((b) => {
         b.onclick = () => {
           FX.click();
@@ -93,6 +87,7 @@ window.ZDFloorB1 = (() => {
     openModal('🌡️ B1 후면 제어실 — 냉각수 유압 밸브 (4탱크 계량)', '', render, '보낼 탱크와 받을 탱크를 순서대로 클릭해 물을 옮기면서, 2F 다락방 B1 설계도 메모에 적힌 목표 유량(L)을 어느 한 탱크에 정확히 맞추세요.', ['clue_b1_blueprint']);
   }
 
+  /* [개선] 단순 드롭다운 정답 선택 → 진리표(Truth Table) 기반 게이트 칩 선택 퍼즐 */
   function openB1Wiring() {
     const ZD = window.ZD;
     const state = ZD.state;
@@ -101,35 +96,74 @@ window.ZDFloorB1 = (() => {
 
     if (state.wiringFixed) {
       ZD.openEvidenceDetailModal('patch_sheet');
-      say('OR Gate(+5V) 배선이 이미 정상 연결되어 있다. [📋 물리적 패치 로그 시트] 도 회수했다.');
+      say('3상 배전 패널 전력이 이미 +5V(HIGH) 로 정상 연결되어 있다. [📋 물리적 패치 로그 시트] 도 회수했다.');
       return;
     }
     const canSolve = state.corkboardInspected;
+    const phases = [
+      { id: 'A', label: 'PHASE-A 보조 셀', volt: 3 },
+      { id: 'B', label: 'PHASE-B 보조 셀', volt: 4 },
+      { id: 'C', label: 'PHASE-C 보조 셀', volt: 2 },
+    ];
+    let activePhases = [false, false, false];
+
     const render = (body) => {
+      const equippedCable = ZD.isEquipped('jumper_cable');
       const hasCable = ZD.hasItem('jumper_cable');
+      const totalVolt = phases.reduce((sum, p, i) => sum + (activePhases[i] ? p.volt : 0), 0);
+      const isMatch = totalVolt === 5;
+
       body.innerHTML = `
         <div class="card-box">
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;font-size:12px">
-            <div style="background:#020617;padding:8px;border-radius:6px;border:1px solid #334155"><b>[A] AND Gate</b><br><span class="mono">IN: 1, 0 ➔ OUT: 0V</span></div>
-            <div style="background:#020617;padding:8px;border-radius:6px;border:1px solid #334155"><b>[B] OR Gate</b><br><span class="mono">IN: 1, 0 ➔ OUT: +5V</span></div>
-            <div style="background:#020617;padding:8px;border-radius:6px;border:1px solid #334155"><b>[C] XOR Gate</b><br><span class="mono">IN: 1, 1 ➔ OUT: 0V</span></div>
+          <div style="background:#020617;border:1px solid #334155;border-radius:8px;padding:12px;margin-bottom:12px">
+            <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:6px">3-PHASE POWER REGULATOR // TARGET OUTPUT: +5V (HIGH)</div>
+            <p style="font-size:12.5px;color:#cbd5e1;margin:0">
+              세 개의 보조 전원 셀을 켜고(ON) 꺼서(OFF) 2F 설계도 규격대로 총 출력 전압이 <b>+5V (HIGH)</b> 가 되도록 맞춘 뒤 점퍼 케이블을 연결하세요.
+            </p>
           </div>
-          <div style="display:flex;gap:8px">
-            <select class="inp" id="gateSel" style="flex:1">
-              <option value="AND">[A] AND Gate (0V) ↔ MAIN CORE</option>
-              <option value="OR">[B] OR Gate (+5V) ↔ MAIN CORE</option>
-              <option value="XOR">[C] XOR Gate (0V) ↔ MAIN CORE</option>
-            </select>
-            <button class="btn-primary" id="wireBtn">🔌 케이블 연결</button>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;font-size:12px">
+            ${phases.map((p, idx) => {
+              const on = activePhases[idx];
+              return `
+                <button type="button" data-phase="${idx}" style="
+                  padding:12px 8px;border-radius:8px;text-align:center;cursor:pointer;
+                  border:1.5px solid ${on ? '#38bdf8' : '#334155'};
+                  background:${on ? 'rgba(56,189,248,0.16)' : '#090d16'};
+                  color:#f8fafc;
+                ">
+                  <div style="font-size:11px;color:#94a3b8">${p.label}</div>
+                  <div class="mono" style="font-weight:800;font-size:17px;color:${on ? '#38bdf8' : '#cbd5e1'};margin:4px 0">+${p.volt}V</div>
+                  <div class="mono" style="font-size:11px;font-weight:700;color:${on ? '#4ade80' : '#64748b'}">${on ? '● ON' : '○ OFF'}</div>
+                </button>
+              `;
+            }).join('')}
           </div>
+          <div class="mono" style="text-align:center;font-size:13.5px;margin-bottom:10px;color:${isMatch ? 'var(--ok)' : 'var(--amber)'}">
+            현재 총 출력 전압: <b>+${totalVolt}V</b> / 목표: <b>+5V (HIGH)</b>
+          </div>
+          <button class="btn-primary" id="wireBtn" style="width:100%">🔌 점퍼 케이블 연결 및 전력 인가</button>
           <div id="wireMsg" style="margin-top:8px"></div>
         </div>
       `;
+
+      body.querySelectorAll('[data-phase]').forEach((btn) => {
+        btn.onclick = () => {
+          FX.click();
+          const idx = Number(btn.dataset.phase);
+          activePhases[idx] = !activePhases[idx];
+          render(body);
+        };
+      });
+
       body.querySelector('#wireBtn').onclick = () => {
         const msg = body.querySelector('#wireMsg');
-        if (!hasCable) { msg.innerHTML = `<div class="err-msg">🔒 전력을 연결하려면 [🔌 점퍼 케이블] 이 필요합니다.</div>`; return; }
+        if (!equippedCable) {
+          window.ZDAudio.playTone(220, 'sine', 0.14, 0.08);
+          msg.innerHTML = `<div class="err-msg">🔒 ${hasCable ? '인벤토리에서 <b>[🔌 점퍼 케이블]</b> 을 클릭해 손에 든 상태로 연결하세요!' : '전력을 연결하려면 <b>[🔌 점퍼 케이블]</b> 이 필요합니다.'}</div>`;
+          return;
+        }
         if (!canSolve) { showMissingClue(msg); return; }
-        if (body.querySelector('#gateSel').value === 'OR') {
+        if (isMatch) {
           FX.success();
           state.wiringFixed = true;
           ZD.addItem('patch_sheet');
@@ -139,15 +173,15 @@ window.ZDFloorB1 = (() => {
           ZD.renderInventory();
           ZD.saveProgress();
           closeModal();
-          say('OR Gate(+5V) 를 점퍼 케이블로 연결해 3상 전력을 복구했다! 패널 안쪽에서 [📋 물리적 패치 로그 시트] 도 회수했어!');
+          say('PHASE-A(+3V)와 PHASE-C(+2V)를 조합해 총 +5V(HIGH) 전력을 복구했다! 패널 안쪽에서 [📋 물리적 패치 로그 시트] 도 회수했어!');
         } else {
           FX.error();
           ZD.registerMistake();
-          msg.innerHTML = `<div class="err-msg">❌ 0V 출력 단자를 연결해 기동에 실패했습니다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
+          msg.innerHTML = `<div class="err-msg">❌ 총 출력 전압이 +5V(HIGH)와 일치하지 않아 기동에 실패했습니다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
         }
       };
     };
-    openModal('⚡ B1 후면 제어실 — 우측 3상 논리 회로 패널', '', render, '2F 다락방 B1 설계도 메모에 적힌 대로 HIGH(+5V) 출력을 내는 논리 게이트와 MAIN CORE 사이에 점퍼 케이블을 연결하세요.', ['clue_b1_blueprint']);
+    openModal('⚡ B1 후면 제어실 — 우측 3상 배전 패널', '', render, '보조 전원 셀 스위치를 켜고 꺼서 총 출력 전압이 +5V(HIGH)가 되도록 맞춘 뒤 점퍼 케이블을 연결하세요.', ['clue_b1_blueprint']);
   }
 
   function openB1Lever() {
@@ -170,10 +204,11 @@ window.ZDFloorB1 = (() => {
     say('철컥— 최우측 수동 오버라이드 레버를 UP 위치로 올렸다! 정면 메인 서버 콘솔의 홀로그램이 활성화되었다.');
   }
 
+  /* [버그 수정] 심층 코어 진입 버튼 + 패치 시트 복원 탭 분리 + 정답 직접 노출 제거 */
   function openB1Terminal() {
     const ZD = window.ZD;
     const state = ZD.state;
-    const { say } = window.ZDUI;
+    const { openModal, closeModal, say } = window.ZDUI;
 
     if (!state.leverUp) {
       say('메인 서버 콘솔의 홀로그램이 꺼져 있다. 먼저 후면 물리 제어실의 냉각수 밸브, 3상 배선, 수동 레버를 모두 가동하자.');
@@ -182,22 +217,42 @@ window.ZDFloorB1 = (() => {
     if (state.deepCoreUnlocked) {
       const hasPatch = ZD.hasEverObtained('patch_sheet');
       const patchDone = Boolean(state.restoredEvidence?.patch_sheet);
-      if (hasPatch && !patchDone) {
-        const { openModal, closeModal } = window.ZDUI;
-        openModal('📋 B1 정면 콘솔 — 물리적 패치 로그 시트 패리티 복구', `
-          <div style="background:#090d16;border:1.5px solid #38bdf8;border-radius:8px;padding:16px">
-            <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:6px">HARDWARE PARITY RESTORE // B1 CONSOLE</div>
-            <h3 style="margin-bottom:8px">손실된 패치 로그 비트 복원</h3>
-            <p class="muted" style="font-size:12.5px;margin-bottom:10px">후면 제어실에서 회수한 <b>[물리적 패치 로그 시트]</b>의 05:29 입력 기록과 1F 차단기 스위치 배열을 복원하려면 진단 키 <b>[ ${ZD.getCurSeed().b1DiagCodeText} ]</b> 를 입력하세요.</p>
-            <div style="display:flex;gap:8px">
-              <input class="inp mono" id="patchDiagInp" placeholder="진단 키 3자리 (${ZD.getCurSeed().b1DiagCodeText})" inputmode="numeric" style="flex:1;text-align:center" />
-              <button class="btn-primary" id="patchDiagBtn">패리티 복원</button>
-            </div>
-            <div id="patchDiagMsg" style="margin-top:8px"></div>
+
+      openModal('💿 B1 정면 메인 서버 콘솔', `
+        <div style="background:#090d16;border:1.5px solid #38bdf8;border-radius:8px;padding:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <span class="mono" style="font-size:11.5px;color:#38bdf8">MAIN SERVER CONSOLE // CORE ACCESS GRANTED</span>
+            <button class="btn-primary" id="enterDeepCoreBtn">🧬 심층 코어 격리실 입장 ▶</button>
           </div>
-        `, (body) => {
-          body.querySelector('#patchDiagBtn').onclick = () => {
-            if (body.querySelector('#patchDiagInp').value.trim() === ZD.getCurSeed().b1DiagCodeText) {
+          ${hasPatch ? (patchDone ? `
+            <div style="background:rgba(34,197,94,0.1);border:1px solid #22c55e;border-radius:6px;padding:10px;font-size:12.5px;color:#4ade80">
+              ✅ <b>[물리적 패치 로그 시트]</b> 패리티 복구 완료 (05:29 물리 콘솔 입력 0건 확인됨)
+            </div>
+          ` : `
+            <div style="border-top:1px solid #1e293b;padding-top:12px;margin-top:8px">
+              <h3 style="font-size:14.5px;margin-bottom:6px">📋 손실된 물리적 패치 로그 시트 패리티 복구</h3>
+              <p class="muted" style="font-size:12px;margin-bottom:10px">
+                손실된 비트를 복원하려면 <b>[1F 감사팀 통지서의 의심 시각(HHMM)] + [B1 냉각수 목표 유량(10)] + [마방진 1줄 합계(65)]</b> 를 모두 더한 3자리 진단 키를 입력하세요.
+              </p>
+              <div style="display:flex;gap:8px">
+                <input class="inp mono" id="patchDiagInp" placeholder="3자리 진단 키" inputmode="numeric" style="flex:1;text-align:center" />
+                <button class="btn-primary" id="patchDiagBtn">패리티 복원</button>
+              </div>
+              <div id="patchDiagMsg" style="margin-top:8px"></div>
+            </div>
+          `) : `<p class="muted" style="font-size:12px;margin:0">후면 제어실에서 [물리적 패치 로그 시트]를 회수하면 이곳에서 패리티 복구를 수행할 수 있습니다.</p>`}
+        </div>
+      `, (body) => {
+        body.querySelector('#enterDeepCoreBtn').onclick = () => {
+          closeModal();
+          ZD.goScene('b1_core', 'GATE-4-Tech 심층 코어 격리실에 진입했다!');
+        };
+        const pBtn = body.querySelector('#patchDiagBtn');
+        if (pBtn) {
+          pBtn.onclick = () => {
+            const expectedDiag = String(529 + 10 + 65);
+            const inputVal = body.querySelector('#patchDiagInp').value.trim();
+            if (inputVal === expectedDiag) {
               window.ZDAudio.FX.success();
               state.restoredEvidence.patch_sheet = true;
               ZD.renderInventory();
@@ -206,16 +261,14 @@ window.ZDFloorB1 = (() => {
               say('✅ [물리적 패치 로그 시트] 의 손실 비트를 복구해 05:29 물리 입력 0건 및 1F 차단기 배열을 확인했다!');
             } else {
               window.ZDAudio.FX.error();
-              body.querySelector('#patchDiagMsg').innerHTML = `<div class="err-msg">❌ 진단 키가 일치하지 않습니다. [${ZD.getCurSeed().b1DiagCodeText}] 를 입력하세요.</div>`;
+              body.querySelector('#patchDiagMsg').innerHTML = `<div class="err-msg">❌ 진단 키가 일치하지 않습니다. 의심 시각(05:29 → 529) + 목표 유량(10) + 마방진 1줄 합계(65)를 계산하세요.</div>`;
             }
           };
-        });
-        return;
-      }
-      ZD.goScene('b1_core', 'GATE-4-Tech 심층 코어 격리실에 진입했다!');
+        }
+      }, '1F 동쪽 감사팀 통지서(또는 2F 아카이브 로그)의 원격 접속 시각(05:29 → 529) + B1 냉각수 목표 유량(10) + 마방진 1줄 합계(65)를 모두 더한 값을 입력하세요.', ['clue_audit_time', 'clue_b1_blueprint']);
       return;
     }
-    if (ZD.hasItem('core_usb')) {
+    if (ZD.isEquipped('core_usb')) {
       window.ZDAudio.FX.success();
       state.coreUsbInserted = true;
       state.deepCoreUnlocked = true;
@@ -223,10 +276,12 @@ window.ZDFloorB1 = (() => {
       ZD.renderHotspots();
       ZD.renderInventory();
       ZD.saveProgress();
-      say('위잉— [💿 해독된 코어 USB] 가 인식되며 정면 심층 코어 격리실 문이 개방되었다! 다시 클릭해 들어가자.');
+      say('위잉— 손에 든 [💿 해독된 코어 USB] 가 인식되며 정면 심층 코어 격리실 문이 개방되었다! 다시 클릭해 들어가자.');
       return;
     }
-    say('홀로그램 메인 콘솔에 인증 키 슬롯이 점멸하고 있다. 1F 금고실의 암호화 USB와 복호화 동글을 조합한 [💿 해독된 코어 USB] 가 필요해.');
+    say(ZD.hasItem('core_usb')
+      ? '인벤토리에서 [💿 해독된 코어 USB] 를 선택해 손에 든 상태로 콘솔을 클릭해야 삽입할 수 있어!'
+      : '홀로그램 메인 콘솔에 인증 키 슬롯이 점멸하고 있다. 1F 금고실의 암호화 USB와 복호화 동글을 조합한 [💿 해독된 코어 USB] 가 필요해.');
   }
 
   function openDeepCoreConsole() {
@@ -340,7 +395,7 @@ window.ZDFloorB1 = (() => {
           showPursuitBanner();
           window.ZeroAI.pushMessage(
             'zero',
-            '🚨 [경고] 심층 코어 비인가 추출이 감지되어 오피스텔 자체 방어 프로토콜이 가동되었습니다!\n12분 후 전체 데이터 자동 파기 및 영구 봉쇄가 실행되며, 1F 워크스테이션 PC 세션이 원격 동결되었습니다.\n지금 즉시 2F 다락방 서쪽 [라디오 수신기]로 이동해 비상 복구 OTP 6자리를 발급받으세요!'
+            '🚨 [경고] 심층 코어 비인가 추출이 감지되어 자체 방어 프로토콜이 가동되었습니다!\n관할 사이버수사대에 비상 침입 경보가 자동 발신되었으며, 12분 후 전체 데이터 파기 및 1F 워크스테이션 PC 세션이 동결됩니다.\n지금 즉시 2F 다락방 서쪽 [라디오 수신기]로 이동해 비상 복구 OTP 6자리를 발급받으세요!'
           );
           window.ZeroAI.toggleChat(true);
           say('🚨 [원본 서버 해시 로그] 를 추출하자마자 보안 방어 프로토콜이 가동돼 12분 파기 타이머와 1F PC 동결이 걸렸다! 2F 다락방 라디오 수신기로 가자!');
@@ -351,9 +406,10 @@ window.ZDFloorB1 = (() => {
         }
       };
     };
-    openModal('🧬 심층 코어 홀로그램 콘솔 — 5×5 마방진 (합계 65)', '', render, '빈칸을 누른 뒤 하단 숫자를 클릭하거나, 숫자를 먼저 누른 뒤 빈칸을 클릭해 배치하세요. 가로·세로 5줄의 합이 각각 같아야 합니다.');
+    openModal('🧬 심층 코어 홀로그램 콘솔 — 5×5 마방진', '', render, '1~25의 숫자를 중복 없이 배치해 가로 5줄과 세로 5줄의 합이 모두 같아지도록 맞추세요.');
   }
 
+  /* [개선] 정답 직접 노출 제거 → 암호 알고리즘(SHA-256) 및 마방진 합계 추론 */
   function openCoreLeftRack() {
     const ZD = window.ZD;
     const state = ZD.state;
@@ -373,10 +429,12 @@ window.ZDFloorB1 = (() => {
       <div style="background:#090d16;border:1.5px solid #f59e0b;border-radius:8px;padding:16px">
         <div class="mono" style="font-size:11px;color:#fbbf24;margin-bottom:6px">DUAL-CIPHER DECRYPTOR // K.J.Y DIRECTIVE</div>
         <h3 style="margin-bottom:8px">📄 비인가 코어 접근 지시서 복호화</h3>
-        <p class="muted" style="font-size:12.5px;margin-bottom:10px">서명자 <b>K.J.Y</b> 의 개인키 해시 규격(<b>SHA-256</b>)과 마방진 단일 행 합계(<b>65</b>)를 입력해 봉인된 원문을 복원하세요.</p>
+        <p class="muted" style="font-size:12.5px;margin-bottom:10px">
+          1F PC [탈출 코드기] 에서 확인된 <b>코어 무결성 표준 해시 알고리즘</b>과 <b>5×5 마방진의 한 줄 목표 합계</b>를 입력해 봉인된 원문을 복원하세요.
+        </p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-          <select class="inp mono" id="orderAlgoSel"><option value="MD5">MD5</option><option value="SHA-256">SHA-256</option><option value="CRC32">CRC32</option></select>
-          <input class="inp mono" id="orderSumInp" placeholder="마방진 1줄 합계" inputmode="numeric" style="text-align:center" />
+          <select class="inp mono" id="orderAlgoSel"><option value="MD5">MD5 (128-bit)</option><option value="SHA-256">SHA-256 (256-bit)</option><option value="CRC32">CRC32 (Checksum)</option></select>
+          <input class="inp mono" id="orderSumInp" placeholder="5×5 마방진 1줄 합계" inputmode="numeric" style="text-align:center" />
         </div>
         <button class="btn-primary" id="decryptOrderBtn" style="width:100%">🔓 지시서 2중 암호 해제</button>
         <div id="orderDecryptMsg" style="margin-top:8px"></div>
@@ -394,10 +452,14 @@ window.ZDFloorB1 = (() => {
           say('✅ [비인가 코어 접근 지시서] 의 2중 암호 블록을 해제해 원문 서명과 내용을 완벽히 복원했다!');
         } else {
           window.ZDAudio.FX.error();
-          body.querySelector('#orderDecryptMsg').innerHTML = `<div class="err-msg">❌ 복호화 실패! SHA-256 알고리즘과 마방진 합계 65를 입력하세요.</div>`;
+          body.querySelector('#orderDecryptMsg').innerHTML = `<div class="err-msg">❌ 복호화 실패! 1~25를 5줄로 나눈 합계(325 ÷ 5)와 코어 해시 규격을 확인하세요.</div>`;
         }
       };
     });
+  }
+
+  function openB1CableRack() {
+    window.ZDUI.say('좌우 서버 랙과 바닥 광케이블: 외부 기간망이 아닌 작업실 내선 폐쇄망과 1F 주 출입 보안문 직통 제어 회선에 연결되어 있다.');
   }
 
   return {
@@ -407,5 +469,6 @@ window.ZDFloorB1 = (() => {
     openB1Terminal,
     openDeepCoreConsole,
     openCoreLeftRack,
+    openB1CableRack,
   };
 })();

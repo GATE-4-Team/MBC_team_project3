@@ -146,7 +146,7 @@ async function failRoom(why = 'time') {
 // 어떤 결말을 봤는지도 기록 ([?] 안내 창의 결말 공개용): room-ending 의 id, 1번 방은 escape-fail 의 reason, 탈출은 'clear'
 addEventListener('message', (e) => {
   const d = e.data; if (!d || !G) return;
-  if (d.type === 'escape-clear') { saveEnding(G.i, d.ending || 'clear'); if (!G.done) clearRoom(); }
+  if (d.type === 'escape-clear') { saveEnding(G.i, d.ending || d.endingId || 'clear'); if (!G.done) clearRoom(); }   // 결말 id: 1번 방은 endingId, 4번 방은 ending
   else if (d.type === 'room-ending') saveEnding(G.i, d.id);
   else if (d.type === 'escape-fail') { saveEnding(G.i, d.reason); failRoom('lose'); }   // 게임 안에서 짐(배드 엔딩) → 로비 실패 화면
   // 게임 안 힌트·시계를 로비 머리줄에 (1·4번 방). 이 판의 게임 화면에서 온 것만
