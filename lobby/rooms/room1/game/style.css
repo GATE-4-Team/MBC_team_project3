@@ -135,6 +135,16 @@ html, body {
   border: 1px solid #334155;
   color: #e2e8f0;
 }
+.hud-pill.equipped {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde047;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.hud-pill.equipped:hover {
+  background: rgba(251, 191, 36, 0.28);
+}
 .hud-pill.timer {
   font-family: var(--mono);
   background: rgba(245, 158, 11, 0.14);
@@ -265,6 +275,18 @@ html, body {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
+.hotspot.guide-pulse {
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.14);
+  animation: chargerPulse 1.5s infinite ease-in-out;
+  z-index: 6;
+}
+@keyframes chargerPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(56, 189, 248, 0.45); }
+  50% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.95), inset 0 0 12px rgba(56, 189, 248, 0.35); }
+}
+
 /* 좌우 이동 & 나가기 버튼 */
 .nav-arrow {
   position: absolute;
@@ -349,12 +371,13 @@ html, body {
 
 #inventoryBar {
   position: relative;
-  height: 54px;
-  padding-right: 135px;
+  min-height: 54px;
+  padding-right: 130px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .inv-tabs {
   display: flex;
@@ -365,11 +388,13 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
 }
 .inv-page-btn {
-  width: 32px;
-  height: 54px;
+  width: 30px;
+  height: 50px;
   border-radius: 7px;
   background: #0f172a;
   border: 1px solid #334155;
@@ -381,15 +406,16 @@ html, body {
 
 .inv-grid {
   display: grid;
-  grid-template-columns: repeat(7, 54px);
-  gap: 6px;
-  width: 414px;
-  height: 54px;
-  flex-shrink: 0;
+  grid-template-columns: repeat(7, minmax(38px, 50px));
+  gap: 5px;
+  height: 50px;
+  flex-shrink: 1;
 }
 .inv-slot {
-  width: 54px;
-  height: 54px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 50px;
+  max-height: 50px;
   border-radius: 8px;
   background: #0f172a;
   border: 1px solid #334155;
@@ -401,6 +427,21 @@ html, body {
   cursor: pointer;
   color: #fff;
 }
+
+@media (max-width: 960px) {
+  #inventoryBar {
+    padding-right: 0;
+    height: auto;
+  }
+  .inv-slots-wrap {
+    width: 100%;
+    justify-content: center;
+  }
+  .zero-widget {
+    bottom: 135px; /* 인벤토리 2줄 확장 시 겹침 방지 */
+  }
+}
+
 .inv-slot.empty {
   opacity: 0.35;
   cursor: default;
@@ -410,8 +451,24 @@ html, body {
   background: #16233b;
 }
 .inv-slot.active {
-  border: 2px solid var(--cyan);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+  border: 2px solid #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.55);
+  transform: translateY(-2px);
+}
+.inv-slot.active::after {
+  content: '장착';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: #fbbf24;
+  color: #090d16;
+  pointer-events: none;
 }
 .inv-slot.uv-equipped {
   border-color: #c084fc;
