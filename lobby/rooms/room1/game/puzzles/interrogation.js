@@ -34,8 +34,9 @@ window.ZDInterrogation = (() => {
   }
 
   function sendClearToLobby(endingId) {
-    window.parent.postMessage({ type: 'escape-clear', roomId: 1, endingId: endingId || 'clear_defend' }, '*');
-  }
+  localStorage.removeItem(window.ZD.SAVE_KEY);
+  window.parent.postMessage({ type: 'escape-clear', roomId: 1, endingId: endingId || 'clear_defend' }, '*');
+}
 
   function playEpilogueCutscene(endingKey, lastReply, ZD) {
     const FX = window.ZDAudio.FX;
@@ -120,9 +121,10 @@ window.ZDInterrogation = (() => {
 
     try {
       const pRooms = window.parent && window.parent.ROOMS;
-      if (Array.isArray(pRooms) && pRooms[0] && pRooms[0].story) {
-        pRooms[0].story.clear = pRooms[0].story[endingKey] || pRooms[0].story.clear;
-      }
+const room1 = Array.isArray(pRooms) ? (pRooms.find((r) => r && r.id === 1) || pRooms[0]) : null;
+if (room1 && room1.story) {
+  room1.story.clear = room1.story[endingKey] || room1.story.clear;
+}
     } catch (e) {}
 
     openModal('🎬 EPILOGUE // 사건의 진실', '', renderSlide);
@@ -203,10 +205,10 @@ window.ZDInterrogation = (() => {
       },
       {
         title: '4단계 심문 — 코어 접근 지시서의 최종 판단',
-        detective: '형사: "마지막으로 확인하겠습니다. 2층 다락방 금고에서 나온 [비인가 코어 접근 지시서]는 무엇입니까? 친구분인 김재윤 씨를 어떻게 보십니까?"',
+        detective: '형사: "마지막으로 확인하겠습니다. 2층 다락방 철제 공구함에서 나온 [비인가 코어 접근 지시서]는 무엇입니까? 친구분인 김재윤 씨를 어떻게 보십니까?"',
         options: [
           { stance: 'defend', text: '"그건 범인의 침투 수법을 역추적하려고 재윤이가 확보해 둔 분석 문서입니다! 재윤이는 범죄자가 아닙니다!"', requiredEvidence: 'zero_discard_order', reply: '형사: "…방금 본청 특수수사팀에서 회신이 왔습니다. 김재윤 씨는 해킹 조직을 쫓던 비공식 화이트 해커 공조원이 맞았습니다!"' },
-          { stance: 'accuse', text: '"저도 처음엔 평범한 친구인 줄 알았지만, 코어 관리자 권한 탈취와 데이터 유출 절차가 적힌 서명 문서를 보고 확신했습니다. 수사에 협조하겠습니다."', requiredEvidence: 'zero_discard_order', reply: '형사: "서명 필적과 해시 키가 범행 로그와 100% 일치합니다. 제보해 주신 결정적 증거 덕분에 주범 김재윤의 체포 영장을 즉시 발부하겠습니다!"' },
+          { stance: 'accuse', text: '"저도 처음엔 평범한 친구인 줄 알았지만, 코어 관리자 권한 탈취와 데이터 유출 절차가 적힌 서명 문서를 보고 확신했습니다. 수사에 협조하겠습니다."', requiredEvidence: 'zero_discard_order', reply: '형사: "김재윤 씨의 개인 인증 키(K.J.Y)로 서명된 침투 명세서라니… 앞서 확인된 외출 알리바이와 외부 우회 접속 역시 수사를 피하기 위한 치밀한 위장 트릭이었군요! 즉시 체포 영장을 발부하겠습니다!"' },
         ],
       },
     ];
@@ -250,7 +252,7 @@ window.ZDInterrogation = (() => {
             ${availableItems.map((id) => {
               const it = ITEMS[id];
               const isSubmitted = state.submittedEvidences.includes(id);
-              return `<button class="btn-ghost" data-ev="${id}" style="text-align:left;padding:8px 10px;font-size:12px;line-height:1.4;white-space:normal;height:auto;opacity:${isSubmitted ? '0.6' : '1'};border-color:${chosenItemId === id ? '#22c55e' : (isSubmitted ? '#475569' : '#f59e0b')};background:${chosenItemId === id ? 'rgba(34,197,94,0.16)' : '#0f172a'}">
+              return `<button class="btn-ghost" data-ev="${id}" ${isSubmitted ? 'disabled' : ''} style="text-align:left;padding:8px 10px;font-size:12px;line-height:1.4;white-space:normal;height:auto;opacity:${isSubmitted ? '0.6' : '1'};border-color:${chosenItemId === id ? '#22c55e' : (isSubmitted ? '#475569' : '#f59e0b')};background:${chosenItemId === id ? 'rgba(34,197,94,0.16)' : '#0f172a'}">
                 ${it.icon} ${it.name} ${isSubmitted ? '<span style="color:#94a3b8">[제출 완료]</span>' : '<span style="color:#fbbf24">[핵심단서]</span>'}
               </button>`;
             }).join('')}
@@ -278,6 +280,11 @@ window.ZDInterrogation = (() => {
           body.querySelector('#policeFeedback').innerHTML = `<div class="err-msg">🚨 형사: "방금 하신 주장을 뒷받침하려면 그 물건이 아니라 다른 단서가 필요할 텐데요?" (실수 ${state.policeMistakes}/3)</div>`;
           return;
         }
+        if (!state.restoredEvidence?.[chosenItemId]) {
+  FX.error();
+  body.querySelector('#policeFeedback').innerHTML = `<div class="err-msg">🔒 형사: "이 자료는 손상되거나 암호화되어 판독할 수 없습니다. 작업실 단말기에서 먼저 복원해 오셨어야죠."</div>`;
+  return;
+}
 
         FX.success();
         state.stanceHistory.push(optObj.stance);
@@ -288,16 +295,23 @@ window.ZDInterrogation = (() => {
 
         if (state.policeRound >= rounds.length) {
           state.cleared = true;
-          localStorage.removeItem(ZD.SAVE_KEY);
           closeModal();
 
           const dCount = state.stanceHistory.filter((x) => x === 'defend').length;
           const aCount = state.stanceHistory.filter((x) => x === 'accuse').length;
+          const finalChoice = state.stanceHistory[state.stanceHistory.length - 1];
 
           let endingKey = 'clear_neutral';
-          if (dCount >= 3) { state.endingStance = 'defend'; endingKey = 'clear_defend'; }
-          else if (aCount >= 3) { state.endingStance = 'accuse'; endingKey = 'clear_accuse'; }
-          else { state.endingStance = 'neutral'; endingKey = 'clear_neutral'; }
+          if (dCount >= 3 && finalChoice === 'defend') {
+            state.endingStance = 'defend';
+            endingKey = 'clear_defend';
+          } else if (aCount >= 3 && finalChoice === 'accuse') {
+            state.endingStance = 'accuse';
+            endingKey = 'clear_accuse';
+          } else {
+            state.endingStance = 'neutral';
+            endingKey = 'clear_neutral';
+          }
 
           say(endingKey === 'clear_defend'
             ? '재윤이가 사실 거대 해킹 조직을 쫓던 화이트 해커 공조원이었다니… 끝까지 믿어주길 잘했어!'

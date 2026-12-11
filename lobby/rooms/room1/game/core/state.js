@@ -43,7 +43,6 @@ window.ZDState = (() => {
     /* 교차 퍼즐 & 단서 복원 진행 상태 */
     f1SubBreakerSolved: false,
     f2RelayAligned: false,
-    b1DiagRestored: false,
     restoredEvidence: {
       crumpled_alibi: false,
       patch_sheet: false,
@@ -72,10 +71,8 @@ window.ZDState = (() => {
         text: '충전 단말기 연결 감지 — 개인 보안 작업실 전담 AI [ZERO] 가 활성화되었습니다.\n현재 부재중인 거주자 김재윤 님의 비상 프로토콜에 따라 주 출입 보안문이 락다운 상태입니다. 외부로 나가시려면 작업실 내부의 보안 해제 코드를 확보해 락다운을 해제하셔야 합니다.',
       },
     ],
-    zeroRootUnlocked: false,
     financeHopChoices: [null, null, null, null],
     financeTraced: false,
-    phantomHijacked: false,
     emergencyOtpIssued: false,
     pcLockdownBypassed: false,
     packetStage: 0,
@@ -100,7 +97,7 @@ window.ZDState = (() => {
     ventOpened: false,
 
     /* B1 서버실 */
-    jugs: [12, 0, 0, 0],
+    jugs: [16, 0, 0, 0],
     coolantSet: false,
     wiringFixed: false,
     leverUp: false,
@@ -132,10 +129,14 @@ window.ZDState = (() => {
     switch (key) {
       case 'clue_board_time':
       case 'clue_receipt_time':
-      case 'clue_mug_timezone':
         return state.tabletUnlocked;
-      case 'clue_optical_note':
-        return state.rgbBiosUnlocked;
+      case 'clue_audit_time':
+        return state.snifferDone;
+      case 'clue_core_hash_algo':
+  return Boolean(state.restoredEvidence?.zero_discard_order);
+      case 'clue_mug_timezone':
+      case 'clue_ocr_contrast':
+        return Boolean(state.restoredEvidence?.crumpled_alibi);
       case 'clue_uv_attic':
         return state.atticUnlocked;
       case 'clue_uv_bookshelf':
@@ -184,7 +185,7 @@ window.ZDState = (() => {
     saveProgress();
     if (state.alertLevel >= MAX_ALERT_LEVEL) {
       triggerBadEnding(
-        '보안 경계 레벨 임계치 초과 (LV.5)',
+        '보안 시스템 영구 락다운',
         '반복된 비인가 조작 및 인증 실패로 AI [ZERO]가 침입자 영구 격리 프로토콜을 발동했습니다.'
       );
     }
@@ -299,10 +300,17 @@ window.ZDState = (() => {
       const saved = JSON.parse(parsed.payload);
       if (saved.cleared || saved.gameOver || (saved.pursuitActive && saved.timeLeft <= 0)) return false;
       Object.assign(state, saved, {
-        paused: false,
-        muted: localStorage.getItem(MUTE_KEY) === '1',
-        consumedItems: new Set(saved.consumedItems || []),
-      });
+  paused: false,
+  muted: localStorage.getItem(MUTE_KEY) === '1',
+  consumedItems: new Set(saved.consumedItems || []),
+  restoredEvidence: {
+    crumpled_alibi: false,
+    patch_sheet: false,
+    film_reel: false,
+    zero_discard_order: false,
+    ...(saved.restoredEvidence || {}),
+  },
+});
       $('noteCnt').textContent = state.notes.length;
       renderTimer();
       return true;

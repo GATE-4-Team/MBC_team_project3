@@ -709,22 +709,6 @@ html, body {
   color: #4ade80;
 }
 
-.circuit-board {
-  background: #020617;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 10px;
-}
-.wire-line {
-  height: 3px;
-  background: #334155;
-}
-.wire-line.live {
-  background: var(--ok);
-  box-shadow: 0 0 8px var(--ok);
-}
-
 /* 일시중지 및 시스템 메뉴 오버레이 */
 .pause-backdrop {
   position: fixed;
