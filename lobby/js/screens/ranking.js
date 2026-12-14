@@ -3,6 +3,10 @@
 /* ---------- 기록 / 랭킹 (목업) ---------- */
 const allRecords = () => JSON.parse(localStorage.getItem('esc_records') || '{}');
 const myRecords = () => allRecords()[user] || [];
+// 점수 공식 버전: 방별 기준 시간·힌트 감점(v2)부터. 점수 비교(최고 점수·주간/월간 합계·새 기록)는 같은 공식 기록끼리만. 걸린 시간·클리어 횟수는 예전 기록도 셈
+const SCORE_V = 2;
+const scored = (rs) => rs.filter((r) => r.v >= SCORE_V);
+function scoreBase(r) { return r.score?.base || r.time || TIME_LIMIT; }   // 방 기준 시간(초): 점수·별점에 씀
 function saveRecord(r) { const a = allRecords(); (a[user] ||= []).push(r); localStorage.setItem('esc_records', JSON.stringify(a)); }
 /* 본 결말: 방 게임이 알려 준 결말 id (방 config.js info.endings 의 세 번째 값과 맞춰 [?] 안내 창에서 공개) */
 const allEndings = () => JSON.parse(localStorage.getItem('esc_endings') || '{}');
@@ -14,7 +18,7 @@ function saveEnding(i, id) {
 }
 function myTotal(days) {
   const since = Date.now() - days * 864e5, best = {};
-  myRecords().filter((r) => r.at >= since).forEach((r) => { best[r.room] = Math.max(best[r.room] || 0, r.score); });
+  scored(myRecords()).filter((r) => r.at >= since).forEach((r) => { best[r.room] = Math.max(best[r.room] || 0, r.score); });
   return Object.values(best).reduce((a, b) => a + b, 0);
 }
 function board(kind) {
@@ -34,7 +38,7 @@ function renderRank(box, kind) {
     const recs = myRecords();
     body = `<table><thead><tr><th>방</th><th class="r">최고 기록</th><th class="r">최고 점수</th><th class="r">클리어</th></tr></thead><tbody>${
       ROOMS.map((r, i) => { const rs = recs.filter((x) => x.room === i);
-        const bt = rs.length ? Math.min(...rs.map((x) => x.time)) : null, bs = rs.length ? Math.max(...rs.map((x) => x.score)) : null;
+        const bt = rs.length ? Math.min(...rs.map((x) => x.time)) : null, ss = scored(rs), bs = ss.length ? Math.max(...ss.map((x) => x.score)) : null;
         return `<tr style="animation-delay:${i * 0.06}s"><td>${i + 1}. ${esc(r.title)}</td><td class="r">${bt == null ? '—' : fmt(bt)}</td><td class="r">${bs ?? '—'}</td><td class="r">${rs.length}회</td></tr>`; }).join('')
     }</tbody></table><p class="note" style="margin-top:14px">주간 합계 ${myTotal(7).toLocaleString()}점 · 월간 합계 ${myTotal(30).toLocaleString()}점 (방별 최고 점수 합)</p>`;
   } else {
@@ -56,8 +60,9 @@ let lastResult = null;
 function showResult(res) {
   lastResult = res; const r = ROOMS[res.room];
   $('rRoom').textContent = `${res.room + 1}번 방 · ${r.title} (${r.owner})`;
-  $('rBadge').textContent = res.hints ? `탈출 성공 · 힌트 ${res.hints}회` : '탈출 성공 · 노힌트!';
-  const stars = res.time < 120 && !res.hints ? 3 : res.time < 300 ? 2 : 1;
+  const free = res.free || 0, paid = res.hints - free;   // 무료 힌트(1번 방 5회)는 감점도 없고 '노힌트'도 안 깸
+  $('rBadge').textContent = (paid ? `탈출 성공 · 힌트 ${paid}회` : '탈출 성공 · 노힌트!') + (free ? ` (무료 힌트 ${free}회)` : '');
+  const base = scoreBase(r), stars = res.time <= base / 3 && !paid ? 3 : res.time <= base * 2 / 3 ? 2 : 1;   // 방 기준 시간의 1/3 안·노힌트 = ★3, 2/3 안 = ★2
   $('rStars').querySelectorAll('span').forEach((s, i) => { s.classList.remove('on'); if (i < stars) setTimeout(() => { s.classList.add('on'); SFX.found(); }, 500 + i * 350); });
   countUp($('kTime'), res.time, 1000, (v) => fmt(v));
   countUp($('kScore'), res.score, 1400);
@@ -70,7 +75,7 @@ function showResult(res) {
   if (!r.noEscaped) confetti();   // noEscaped 방(3번)은 축하 색종이도 없이 결과 창만
 }
 $('retryBtn').onclick = () => enterRoom(lastResult.room);
-$('backBtn').onclick = () => { SFX.click(); renderCards(); show('scr-select'); };
+$('backBtn').onclick = () => { SFX.click(); renderCards(); show('scr-select'); leaveLandscape(); };
 
 function confetti() {
   const c = $('confetti'), g = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
