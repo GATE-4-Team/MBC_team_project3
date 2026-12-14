@@ -4,8 +4,14 @@
     {
       "name": "lobby",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js", "--port=5174"],
+      "runtimeArgs": ["--env-file=../../../.env", "server.js", "--port=5174"],
       "port": 5174
+    },
+    {
+      "name": "lobby-test",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server.js", "--port=5175"],
+      "port": 5175
     }
   ]
 }
