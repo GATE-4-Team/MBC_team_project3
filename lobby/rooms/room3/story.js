@@ -7,7 +7,9 @@ const R3_IMG = 'rooms/room3/game/img/';
 // 별당 그림 한 장(1920×1084 비율)을 화면보다 크게 깔고 카메라가 다가감. 문 자리 = 그림 가운데에서 아래로 8.6%
 // 카메라 z=-80 에서 그림 폭이 화면 폭에 딱 맞게(원근 900 / 거리 1580 ≈ 0.57배). 문·아씨 위치는 그림 높이 비율로
 // shortcut: 크기는 페이지를 열 때의 화면 폭으로 정함, 영상 도중 창 크기를 바꾸면 안 맞을 수 있음
-const R3_W = Math.round(Math.max(innerWidth, 1024) * 1.76), R3_H = Math.round(R3_W * 1084 / 1920);
+// 화면이 16:10 보다 높으면(네모에 가까운 창) 높이에 맞춰 키움. 휴대폰은 방을 가로로 하므로 짧은 쪽이 높이
+const R3_VH = matchMedia('(pointer: coarse)').matches ? Math.min(innerWidth, innerHeight) : innerHeight;
+const R3_W = Math.round(Math.max(innerWidth, 1024, R3_VH * 1.6) * 1.76), R3_H = Math.round(R3_W * 1084 / 1920);
 // 큰 그림은 CSS 배경 대신 decoding="sync" 인 <img> 로: 크롬이 큰 배경 그림을 나중에 디코딩하는 동안 뒤의 어두운 바탕색이 조각(검은 사각형)으로 비치던 것 막음
 const r3Pic = (file, fit) => `<img src="${R3_IMG}${file}" decoding="sync" alt="" style="display:block;width:100%;height:100%;object-fit:${fit}">`;
 const r3Room = (o = {}) => [
@@ -26,6 +28,8 @@ const r3Morning = (img = 'end-morning') => Object.assign(D(0, 0, -600, R3_W, R3_
 // 대여 장부: 맨 아래 줄들이 먹으로 지워져 있고, 그 아래 빈 줄 하나
 const r3Ledger = () => r3Paper('<small>「붉은 댕기」 대여 장부</small><br><br>이동형 · 김문성 · 김산일 · 김윤석 · 박이레<br>'
   + '<span style="background:#1a1a1a">　　　　</span> · <span style="background:#1a1a1a">　　　　　</span> · <span style="background:#1a1a1a">　　　</span><br><br>__________');
+// 카메라가 위아래로 움직여도 그림 끝이 위아래 검은 띠(11vh) 안쪽으로 들어오지 않을 만큼만 움직임 (들어오면 그 틈으로 무대 바닥의 같은 그림이 다른 크기로 비쳐 화면이 튐)
+const r3Cam = (cam) => cam.map((c) => { const max = Math.max(0, R3_H / 2 - R3_VH * 0.395 * (PERSP + 600 - (c.z || 0)) / PERSP); return { ...c, y: Math.max(-max, Math.min(max, c.y || 0)) }; });
 // 큰 그림 장면은 무대 바닥(stage 배경)에도 같은 그림을, 카메라 첫 위치에서 보이는 크기·자리 그대로 깔아 둠.
 // 그래픽 카드가 큰 3D 그림의 한 조각을 늦게 그리면 그 자리만 바닥색이 비쳐 장면 첫머리에 검은/갈색 사각형이 보였음 → 이제 같은 그림이 비쳐 티가 안 남
 function r3Back(s) {
@@ -295,7 +299,7 @@ const r3LedgerInked = () => r3Paper('<small>「붉은 댕기」 대여 장부</s
 const R3_EPI_SCENE = {
   desk: { layers: () => [r3Desk()], cam: [{ z: 0, y: -40 }, { z: 160, y: 0 }] },
   ledger: { layers: () => [r3LedgerInked()], cam: [{ z: 0 }, { z: 120 }] },
-  morning: { layers: () => [r3Morning('end-true')], cam: [{ z: -80, y: 40 }, { z: 60, y: 120 }] },
+  morning: { layers: () => [r3Morning('end-true')], cam: r3Cam([{ z: -80, y: 40 }, { z: 60, y: 120 }]) },
 };
 // 후일담 단추 소리: 한지 넘기는 녹음 (rooms/room3/sfx/paper1.mp3). 로비 master 로 → 로비 소리 설정을 따름. 못 받으면 로비 기본 소리
 let r3PaperBuf;
@@ -382,5 +386,9 @@ for (const f of [R3_INTRO, R3_CLEAR, R3_TRUE, R3_FAIL]) {
     s.dur = Math.max(s.dur || 6000, r3SubAt(s, s.subs.length) - (s.in === 'cut' ? 0 : 1100));
   }
 }
+// 카메라는 암전이 다 끝난 뒤에 멈추게 1.5초 더 길게: 멈추는 순간 크롬이 큰 그림을 다시 그려, 아직 밝을 때 멈추면 번쩍임
+[R3_INTRO, R3_CLEAR, R3_TRUE, R3_FAIL].flat().filter((s) => s.layers.flat().some((l) => l.r3back)).forEach((s) => {
+  s.cam = r3Cam(s.cam); (s.cues ||= []).push([0, (w) => w.getAnimations()[0]?.effect.updateTiming({ duration: s.dur + 3000 })]);
+});
 [R3_INTRO, R3_CLEAR, R3_TRUE, R3_FAIL].flat().forEach((s) => { s.bg = r3Back(s); });   // 큰 그림 장면의 무대 바닥에 같은 그림 (r3Back)
 defineRoom(3, { noEscaped: true, failEnd: r3FailEnd, afterResult: r3AfterResult, story: { intro: R3_INTRO, get clear() { return r3Ending === 'true' ? R3_TRUE : R3_CLEAR; }, get fail() { R3_FAIL[R3_FAIL.length - 1].subs = r3FailSubs(); return R3_FAIL; } } });
