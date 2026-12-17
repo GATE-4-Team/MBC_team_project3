@@ -3,15 +3,15 @@
   "configurations": [
     {
       "name": "lobby",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js", "--port=5174"],
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "backend.main", "--port=5174"],
       "port": 5174
     },
     {
-      "name": "lobby-test",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js", "--port=5175"],
-      "port": 5175
+      "name": "react-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "port": 5173
     }
   ]
 }

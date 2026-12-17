@@ -21,7 +21,7 @@
 #modal .x:hover::after { transform: rotate(45deg); }
 #modal h3 { margin: 0 0 18px; padding: 0 40px 14px 0;   /* 오른쪽 40px: 긴 제목이 닫기(✕) 단추에 가리지 않게 */ border-bottom: 1px solid var(--line-2); font-family: "Noto Serif KR", Georgia, serif;
   font-size: 24px; font-weight: 700; letter-spacing: .04em; color: var(--gold-2); }
-/* 방 안내 창 (select.js openInfo) */
+/* 방 안내 창 (Select.jsx Info) */
 .rinfo .story { margin: 0 0 6px; line-height: 1.75; color: #e7dcc4; word-break: keep-all; }
 .rinfo h4 { margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 15px; letter-spacing: .06em; color: var(--c); }
 .rinfo ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; font-size: 14.5px; word-break: keep-all; }
