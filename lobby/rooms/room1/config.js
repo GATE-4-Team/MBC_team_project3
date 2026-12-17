@@ -6,7 +6,7 @@ defineRoom(1, {
   type: '2D',                 // '2D' | '3D'
   level: 4,                   // 난이도 1~5
   color: '#38bdf8',           // 대표 색 (사이버 시안)
-  art: 'url(/rooms/room1/game/images/f1_north.jpg) center/cover, linear-gradient(180deg,#0f172a,#1e3a5f)',
+  art: 'url(/rooms/room1/game/images/f1_north.jpg) 72% center/cover, linear-gradient(180deg,#0f172a,#1e3a5f)',
   bg: 'linear-gradient(180deg,#050814,#0b132b 60%,#020617)',
   icon: ' ', deco: [' ', ' ', ' '],
   clues: ['🗞️', '📋', '🎞️', '📄'],
