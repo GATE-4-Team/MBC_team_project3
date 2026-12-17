@@ -119,14 +119,6 @@ window.ZDInterrogation = (() => {
       };
     };
 
-    try {
-      const pRooms = window.parent && window.parent.ROOMS;
-const room1 = Array.isArray(pRooms) ? (pRooms.find((r) => r && r.id === 1) || pRooms[0]) : null;
-if (room1 && room1.story) {
-  room1.story.clear = room1.story[endingKey] || room1.story.clear;
-}
-    } catch (e) {}
-
     openModal('🎬 EPILOGUE // 사건의 진실', '', renderSlide);
   }
 
@@ -199,16 +191,26 @@ if (room1 && room1.story) {
         title: '3단계 심문 — 외부 원격 접속 흔적 해석',
         detective: '형사: "그렇다면 새벽 05:29:44에 이 집 서버를 거쳐 기간망 코어에 침투한 원격 접속 흔적은 어떻게 설명하시겠습니까?"',
         options: [
-          { stance: 'defend', text: '"오히려 외부 노드(EXT-NODE-04)가 재윤이 집 서버로 침입해 온 백업 필름이 있습니다. 재윤이도 공격을 추적하던 중이었습니다!"', requiredEvidence: 'film_reel', reply: '형사: "아날로그 백업 필름에 외부 발신 노드의 역침입 타임스탬프가 선명하군요… 잠깐, 이 패턴은 본청 사이버수사대 비밀 공조 코드와 일치합니다!"' },
+          { stance: 'defend', text: '"오히려 외부 노드(EXT-NODE-04)가 재윤이 집 서버로 침입해 온 백업 필름이 있습니다. 재윤이도 공격을 추적하던 중이었습니다!"', requiredEvidence: 'film_reel', reply: '형사: "아날로그 백업 필름에 외부 발신 노드의 역침입 타임스탬프가 찍혀 있군요… 단순 침입이 아니라 역추적 흔적일 가능성도 배제할 수 없겠습니다. 본청에 대조를 요청하겠습니다."' },
           { stance: 'accuse', text: '"재윤이가 외부 경유 노드(EXT-NODE-04)를 거쳐 자택 서버로 우회 접속한 아날로그 보안 필름 백업 기록을 찾았습니다."', requiredEvidence: 'film_reel', reply: '형사: "추적을 피하려고 외부 우회 노드를 거쳐 자기 집 서버를 경유했단 말입니까… 결정적인 물증입니다."' },
         ],
       },
       {
         title: '4단계 심문 — 코어 접근 지시서의 최종 판단',
-        detective: '형사: "마지막으로 확인하겠습니다. 2층 다락방 철제 공구함에서 나온 [비인가 코어 접근 지시서]는 무엇입니까? 친구분인 김재윤 씨를 어떻게 보십니까?"',
+        detective: '형사: "마지막으로 확인하겠습니다. 2층 다락방 철제 보관함에서 나온 [비인가 코어 접근 지시서]는 무엇입니까? 친구분인 김재윤 씨를 어떻게 보십니까?"',
         options: [
-          { stance: 'defend', text: '"그건 범인의 침투 수법을 역추적하려고 재윤이가 확보해 둔 분석 문서입니다! 재윤이는 범죄자가 아닙니다!"', requiredEvidence: 'zero_discard_order', reply: '형사: "…방금 본청 특수수사팀에서 회신이 왔습니다. 김재윤 씨는 해킹 조직을 쫓던 비공식 화이트 해커 공조원이 맞았습니다!"' },
-          { stance: 'accuse', text: '"저도 처음엔 평범한 친구인 줄 알았지만, 코어 관리자 권한 탈취와 데이터 유출 절차가 적힌 서명 문서를 보고 확신했습니다. 수사에 협조하겠습니다."', requiredEvidence: 'zero_discard_order', reply: '형사: "김재윤 씨의 개인 인증 키(K.J.Y)로 서명된 침투 명세서라니… 앞서 확인된 외출 알리바이와 외부 우회 접속 역시 수사를 피하기 위한 치밀한 위장 트릭이었군요! 즉시 체포 영장을 발부하겠습니다!"' },
+          {
+            stance: 'defend',
+            text: '"문서 하단 로그를 자세히 보십시오! 공격 시나리오 뒤에 역추적 트랩과 본청 특수수사팀 수신 코드가 걸려 있습니다. 재윤이는 범인을 유인하려던 겁니다!"',
+            requiredEvidence: 'zero_discard_order',
+            reply: '형사: "…잠깐, 이 식별 해시는 본청 특수수사팀 비밀 작전 코드잖아?! 방금 수사팀에서도 회신이 왔습니다. 김재윤 씨는 해킹 조직을 쫓던 비공식 화이트 해커 공조원이 맞았습니다!"'
+          },
+          {
+            stance: 'accuse',
+            text: '"저도 처음엔 평범한 친구인 줄 알았지만, 코어 관리자 권한 탈취와 데이터 유출 절차가 적힌 서명 문서를 보고 확신했습니다. 수사에 협조하겠습니다."',
+            requiredEvidence: 'zero_discard_order',
+            reply: '형사: "김재윤 씨의 개인 인증 키(K.J.Y)로 서명된 침투 명세서라니… 앞서 확인된 외출 알리바이와 외부 우회 접속 역시 수사를 피하기 위한 치밀한 위장 트릭이었군요! 즉시 체포 영장을 발부하겠습니다!"'
+          },
         ],
       },
     ];
@@ -292,6 +294,7 @@ if (room1 && room1.story) {
           state.submittedEvidences.push(chosenItemId);
         }
         state.policeRound++; chosenOptIdx = null; chosenItemId = null;
+ZD.saveProgress();
 
         if (state.policeRound >= rounds.length) {
           state.cleared = true;
@@ -302,6 +305,8 @@ if (room1 && room1.story) {
           const finalChoice = state.stanceHistory[state.stanceHistory.length - 1];
 
           let endingKey = 'clear_neutral';
+          let finalReply = optObj.reply;
+
           if (dCount >= 3 && finalChoice === 'defend') {
             state.endingStance = 'defend';
             endingKey = 'clear_defend';
@@ -311,6 +316,7 @@ if (room1 && room1.story) {
           } else {
             state.endingStance = 'neutral';
             endingKey = 'clear_neutral';
+            finalReply = '형사: "제출된 물증은 모두 진본이지만, 앞선 진술과 마지막 판단이 엇갈리는군요. 김재윤 씨가 공조자인지 이중 스파이인지는 본청 기밀 수사팀에서 직접 조사하겠습니다. 협조 감사합니다."';
           }
 
           say(endingKey === 'clear_defend'
@@ -319,7 +325,7 @@ if (room1 && room1.story) {
                 ? '설마 가장 친한 친구가 대형 해킹 사건의 진범이었을 줄이야… 씁쓸하지만 옳은 선택을 했어.'
                 : '확보한 물증을 모두 제출했지만 재윤의 진짜 의도는 아직 안개 속에 남아 있다…'));
 
-          playEpilogueCutscene(endingKey, optObj.reply, ZD);
+          playEpilogueCutscene(endingKey, finalReply, ZD);
         } else {
           render(body);
           body.querySelector('#policeFeedback').innerHTML = `<div style="color:var(--ok);font-size:12.5px">✅ ${optObj.reply}</div>`;

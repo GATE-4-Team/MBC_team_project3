@@ -7,28 +7,40 @@ window.ZeroAI = (() => {
 
   function buildSystemPrompt(state, context) {
     const { sceneBadge, inventoryNames, noteTitles, maxAlertLevel, receiptTime } = context;
+    const s = window.ZDState.getCurSeed();
 
-    let currentObjective = `1F 동쪽 테이블(영수증 ${receiptTime || '02:14'}, 머그컵 UTC-3)과 1F 북쪽 보드(+15분)를 조합해 1F PC에 로그인하기`;
+    let currentObjective = `1F 동쪽 테이블(영수증 ${receiptTime || s.receipt1Time}, 머그컵 ${s.tzMugText})과 1F 북쪽 선반 포스트잇(${context.clockOffsetText || s.clockOffsetText})을 조합해 1F PC에 로그인하기`;
     if (state.tabletUnlocked && !state.uvBoardScanned) {
       currentObjective = '책상 상단 서랍의 건전지와 하단 파형 자물쇠 칸의 UV 손전등을 조합해 1F 북쪽 코르크 보드 비추기';
     } else if (state.uvBoardScanned && !state.atticUnlocked) {
       currentObjective = '1F 남쪽 책장 옆 사다리로 천장 해치에 4자리 번호를 입력해 2F 다락방 열기';
     } else if (state.atticUnlocked && !state.vaultUnlocked) {
-      currentObjective = '2F 다락방 단서 확보 및 1F RGB 본체 레이저·서재 책장 1F 북쪽 코르크 보드를 UV 손전등으로 비춰 확인한 5권의 책 제목 배열 순서대로 서쪽 책장을 정렬하여 1F 개인금고실 열기';
-    } else if (state.vaultUnlocked && !state.b1Unlocked) {
-      currentObjective = '다락방 스패너와 배전함 B1 키카드로 1F 금고실 바닥 해치를 열어 지하 서버실 내려가기';
+      currentObjective = '2F 다락방 단서 확보 및 1F RGB 본체 레이저를 풀고, 1F 북쪽 코르크 보드를 UV 손전등으로 비춰 확인한 5권의 책 제목 배열 순서대로 서쪽 책장을 정렬하여 1F 개인금고실 열기';
+    } else if (state.vaultUnlocked && !state.f1SubBreakerSolved) {
+  currentObjective = '2F 다락방 서쪽 코르크 보드를 UV 손전등으로 스캔해 심볼 순서를 확인하고, 1F 남쪽 배선 설계도와 대조해 우측 투명 차단기함 1단계 원격 릴레이 해제하기';
+} else if (state.vaultUnlocked && !state.b1Unlocked) {
+  currentObjective = '다락방 스패너와 금고실 상단 배전함 B1 키카드로 1F 금고실 바닥 해치를 열어 지하 서버실 내려가기';
     } else if (state.b1Unlocked && !state.deepCoreReassembled) {
       currentObjective = 'B1 후면 제어실 가동 후 정면 콘솔에 해독된 코어 USB를 꽂고 5x5 마방진 풀기';
     } else if (state.deepCoreReassembled && !state.emergencyOtpIssued) {
       currentObjective = '🚨 12분 파기 타이머 발동! 2F 다락방 서쪽 라디오 수신기에서 비상 복구 OTP 6자리 발급받기';
-    } else if (state.emergencyOtpIssued && !state.snifferDone) {
-      currentObjective = '1F 북쪽 PC 탈출 코드기에 비상 OTP를 입력해 최종 패스코드 확보하기';
-    } else if (state.snifferDone) {
-      currentObjective = '1F 남쪽 투명 차단기함 복구 후 현관 보안문에 최종 패스코드 입력해 탈출하기';
+    } else if (state.emergencyOtpIssued && !state.restoredEvidence?.film_reel) {
+  currentObjective = '1F PC 탈출 코드기 2단계 통과를 위해 2F 다락방 서쪽 라디오 수신기에서 [원형 보안 필름 릴]을 먼저 복원하기';
+} else if (state.emergencyOtpIssued && !state.snifferDone) {
+  currentObjective = '1F 북쪽 PC 탈출 코드기에 비상 OTP를 입력해 최종 패스코드 확보하기';
+} else if (state.snifferDone) {
+      const unrestored = ['crumpled_alibi', 'patch_sheet', 'film_reel', 'zero_discard_order']
+        .filter((id) => !state.restoredEvidence?.[id]);
+      currentObjective = unrestored.length > 0
+        ? '4대 핵심 단서를 각 전용 복원 장비(1F PC, 2F 라디오, B1 메인 콘솔, B1 심층 코어 좌측 랙)에서 모두 복원하기'
+        : '1F 남쪽 투명 차단기함 복구 후 현관 보안문에 최종 패스코드 입력해 탈출하기';
     }
 
     const personaShift = state.pursuitActive
-      ? `\n[긴급 태도 반전 - 4막 자동 파기 모드]\n- 현재 심층 코어 접근으로 시스템 자동 파기 카운트다운이 발동되어 당신의 보안 프로토콜이 경고 모드로 전환되었습니다.\n- 평소보다 훨씬 냉철하고 긴박한 어조로 말하며, 시간을 지체하면 데이터와 함께 영구 봉쇄된다고 압박하세요.`
+      ? `
+[긴급 태도 반전 - 4막 자동 파기 모드]
+- 현재 심층 코어 접근으로 시스템 자동 파기 카운트다운이 발동되어 당신의 보안 프로토콜이 경고 모드로 전환되었습니다.
+- 평소보다 훨씬 냉철하고 긴박한 어조로 말하며, 시간을 지체하면 데이터와 함께 영구 봉쇄된다고 압박하세요.`
       : '';
 
     return `당신은 방탈출 추리 게임 '프로토콜 제로-데이' 속 개인 보안 작업실 전담 AI [ZERO]입니다.
@@ -59,7 +71,12 @@ window.ZeroAI = (() => {
     const q = rawText.trim().toLowerCase();
 
     if (q.includes('뭘 할 수') || q.includes('뭐 할 수') || q.includes('역할') || q.includes('누구') || q.includes('소개')) {
-      return '저는 거주자 김재윤 님의 개인 보안 작업실 전담 AI [ZERO] 입니다.\n1) 현재 봉쇄된 출입 보안 시스템 해제 절차 안내\n2) 작업실 내부 각 층(1F·2F·B1) 시설 및 보안 장치 가이드\n3) 막힌 단서와 다음 탐색 위치 브리핑을 도와드릴 수 있습니다.';
+      return `저는 거주자 김재윤 님의 개인 보안 작업실 전담 AI [ZERO] 입니다.\n1) 현재 봉쇄된 출입 보안 시스템 해제 절차 안내\n2) 작업실 내부 각 층(1F·2F·B1) 시설 및 보안 장치 가이드\n3) 막힌 단서와 다음 탐색 위치 브리핑을 도와드릴 수 있습니다.`;
+    }
+    if (q.includes('다락방') || q.includes('사다리') || q.includes('천장') || q.includes('해치')) {
+      return state.atticUnlocked
+        ? '2F 다락방 해치는 이미 열려 있습니다! 사다리를 타고 올라가 무선 장비와 배전함을 조사하세요.'
+        : '1F 남쪽 우측 대형 책장 하단 틈새에서 [접이식 나무 사다리]를 찾아 인벤토리에서 클릭해 장착한 상태로 천장 해치에 설치하세요. 그 뒤 1F 북쪽 보드에 UV 손전등을 비춰 알아낸 4자리 자물쇠 번호를 입력하면 됩니다.';
     }
     if (q.includes('왜 잠') || q.includes('갇혔') || q.includes('탈출') || q.includes('나가는')) {
       return '거주자 김재윤 님이 부재중일 때 보안 프로토콜이 가동되어 주 출입문이 자동 봉쇄되었습니다. 외부로 나가려면 B1 지하 코어에서 원본 해시 로그를 추출한 뒤, 1F 워크스테이션 PC에서 락다운 해제 패스코드를 발급받아야 합니다.';
@@ -70,20 +87,15 @@ window.ZeroAI = (() => {
     if (q.includes('증거') || q.includes('단서') || q.includes('수상') || q.includes('이상')) {
       return '집 내부 곳곳에 거주자가 남긴 기록과 백업 매체(택시 호출 내역서, 물리적 패치 로그 시트, 원형 보안 필름 릴, 코어 접근 지시서)가 보관되어 있습니다. 보안 해제 단서를 찾는 과정에서 함께 확인하실 수 있습니다.';
     }
-    if (q.includes('다락방') || q.includes('사다리') || q.includes('천장') || q.includes('해치')) {
-      return state.atticUnlocked
-        ? '2F 다락방 해치는 이미 열려 있습니다! 사다리를 타고 올라가 무선 장비와 배전함을 조사하세요.'
-        : '1F 남쪽 우측 책장 옆 틈새에서 [접이식 나무 사다리]를 찾아 설치한 뒤, 1F 북쪽 보드에 UV 손전등을 비춰 알아낸 4자리 자물쇠 번호를 입력하세요.';
-    }
     if (q.includes('pc') || q.includes('로그인') || q.includes('시계') || q.includes('영수증') || q.includes('머그')) {
-      return `1F 동쪽 테이블 영수증의 결제 시각(${s.receipt1Time})에 머그컵 바닥의 타임존 보정(+3시간)과 1F 북쪽 코르크 보드의 시계 오차(+15분)를 합산한 4자리 시각(HHMM)으로 로그인하세요.`;
-    }
+  return `1F 동쪽 테이블의 [GHT 법인카드] 영수증 결제 시각(${s.receipt1Time})에 머그컵 바닥의 타임존 보정(${s.tzMugText}, +${s.tzOffset}시간)과 1F 북쪽 선반 포스트잇의 시계 오차(${s.clockOffsetText})를 합산한 4자리 시각(HHMM)으로 로그인하세요.`;
+}
     if (q.includes('책장') || q.includes('금고') || q.includes('열쇠')) {
-  return '1F 서쪽 슬라이딩 책장은 1F 북쪽 보드에서 UV로 확인한 5권의 책 제목 배열 순서대로 정렬한 뒤, 2F 동쪽 B1 설계도에서 동기화 후 1F 북쪽 RGB 본체에서 얻은 하드웨어 보안 키로 해제합니다.';
+  return '먼저 2F 동쪽 광학 동기화 모듈에서 보정값을 맞춘 뒤 1F 북쪽 RGB 본체에서 하드웨어 보안 키를 얻으세요. 그 다음 1F 북쪽 보드에서 UV로 확인한 5권의 책 제목 순서대로 서쪽 슬라이딩 책장을 정렬하면 비밀 금고실이 열립니다.';
 }
     if (q.includes('otp') || q.includes('파기') || q.includes('동결') || q.includes('라디오')) {
       return state.pursuitActive
-        ? '🚨 경고: 원격 세션 동결 해제는 관리자 권한 외 불가합니다. 2F 다락방 서쪽 [라디오 수신기]의 비상 백업 라우터에서 발급되는 6자리 OTP 접근을 즉각 중단하십시오!'
+        ? '🚨 경고: 코어 데이터 반출이 감지되어 자동 파기 프로토콜이 가동 중입니다. 동결을 풀려면 2F 다락방 서쪽 [라디오 수신기]의 비상 백업 라우터에서 6자리 OTP를 발급받으십시오!'
         : '2F 북쪽 대형 수식 화이트보드를 [도수 안경]으로 판독한 복조 배속과 대역폭 주파수를 2F 서쪽 라디오 수신기에 맞추면 녹음 신호를 복조할 수 있습니다.';
     }
     if (q.includes('마방진') || q.includes('코어') || q.includes('65')) {
@@ -99,24 +111,26 @@ window.ZeroAI = (() => {
       return '원형 보안 필름 릴은 네트워크 마비를 대비해 재윤 님이 따로 구축한 아날로그 백업입니다. 2F 라디오 복조기에서 프레임 동기화를 마치면 05:29 외부 발신 노드 흔적을 복원할 수 있습니다.';
     }
     if (q.includes('지시서') || q.includes('서명') || q.includes('k.j.y') || q.includes('범인') || q.includes('해커')) {
-      return '비인가 코어 접근 지시서에는 분명 김재윤 님의 서명(K.J.Y)이 찍혀 있습니다. 다만 그것이 공격용 설계도인지, 아니면 침입자를 역추적하기 위한 함정(허니팟) 문서인지는 복호화 후 전체 정황을 맞춰보셔야 판단할 수 있습니다.';
+      return '비인가 코어 접근 지시서에는 분명 김재윤 님의 서명(K.J.Y)이 찍혀 있습니다. 다만 이 문서의 진짜 의도는 B1 심층 코어에서 암호 블록을 완전히 복호화해 보셔야 판단할 수 있습니다.';
     }
     if (q.includes('복원') || q.includes('손상') || q.includes('암호화')) {
       return '수집한 4대 핵심 단서는 그대로는 판독이 불가능합니다. 택시 내역서는 [1F PC], 필름 릴은 [2F 라디오], 패치 시트는 [B1 메인 콘솔], 접근 지시서는 [B1 심층 코어 좌측 랙]에서 각각 복원하셔야 진본 효력을 갖습니다.';
     }
 
-    if (!state.tabletUnlocked) return `먼저 1F 동쪽 테이블의 영수증(${s.receipt1Time})·머그컵과 1F 북쪽 보드 시계 메모를 조합해 1F 북쪽 워크스테이션 PC에 로그인해 보세요.`;
+    if (!state.tabletUnlocked) return `먼저 1F 동쪽 테이블의 영수증(${s.receipt1Time})·머그컵(${s.tzMugText})과 1F 북쪽 선반 포스트잇 메모를 조합해 1F 북쪽 워크스테이션 PC에 로그인해 보세요.`;
     if (!state.uvBoardScanned) return '책상 서랍 건전지와 파형 자물쇠 칸의 UV 손전등을 조합해 1F 북쪽 코르크 보드를 비춰보세요.';
     if (!state.atticUnlocked) return '1F 남쪽 책장 옆에서 사다리를 찾아 천장 해치를 열고 2F 다락방으로 올라갈 차례입니다.';
-    if (!state.vaultUnlocked) return '2F 동쪽 설계도 모듈에서 주파수 보정값을 동기화하고 1F RGB 본체와 서쪽 슬라이딩 책장을 열어 비밀 금고실에 들어가세요.';
-    if (!state.b1Unlocked) return '1F 남쪽 서버 백업 바인더에서 보조 릴레이를 활성화한 뒤, 2F 다락방에서 확보한 스패너와 B1 마스터 키카드로 1F 금고실 바닥 해치를 여세요.';
+    if (!state.f2RelayAligned) return '2F 북쪽 수식 화이트보드를 [도수 안경]으로 읽고, 2F 동쪽 벽면 B1 설계도 메모의 목표 유량과 더한 보정값을 2F 동쪽 광학 동기화 모듈에 입력하세요.';
+    if (!state.vaultUnlocked) return '1F 북쪽 RGB 본체에서 보안 키를 얻고, 코르크 보드 UV 스캔으로 확인한 순서대로 1F 서쪽 슬라이딩 책장을 정렬해 비밀 금고실을 여세요.';
+    if (!state.f1SubBreakerSolved) return '2F 다락방 서쪽 코르크 보드를 [UV 손전등]으로 스캔해 심볼 순서를 확인한 뒤, 1F 남쪽 배선 설계도와 대조해 우측 투명 차단기함 1단계 원격 릴레이를 해제하세요.';
+    if (!state.b1Unlocked) return '2F 다락방에서 확보한 스패너와 1F 금고실 상단 배전함의 B1 마스터 키카드로 1F 금고실 바닥 해치를 여세요.';
     if (!state.deepCoreReassembled) return 'B1 서버실 제어 장치를 모두 맞춘 뒤 해독된 코어 USB를 꽂아 심층 코어 5×5 마방진을 안정화하세요.';
     if (!state.emergencyOtpIssued) return '🚨 2F 다락방 서쪽 라디오 수신기에서 비상 복구 OTP 6자리를 빨리 발급받으세요!';
+    if (!state.restoredEvidence?.film_reel) return '1F PC 탈출 코드기 2단계를 통과하려면 2F 다락방 서쪽 라디오 수신기에서 [원형 보안 필름 릴]을 먼저 복원하세요.';
     if (!state.snifferDone) return '1F 북쪽 PC [탈출 코드기]에 비상 OTP를 입력하고 무결성 검증 채널을 통과해 최종 패스코드를 뽑아내세요.';
     return '모든 보안 해제 절차가 완료되었습니다! 4대 핵심 단서 복원 여부를 확인한 뒤 1F 남쪽 차단기함을 복구하고 주 출입 보안문으로 나가세요.';
   }
 
-  // [추가] XSS 방지용 HTML 이스케이프 함수
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, '&amp;')
@@ -212,18 +226,18 @@ window.ZeroAI = (() => {
   }
 
   async function ask(userText, state, context) {
-  if (window.location.protocol === 'file:' || window.ZD?.FORCE_LOCAL_AI) {
-    return getLocalFallbackReply(userText);
-  }
+    if (window.location.protocol === 'file:' || window.ZD?.FORCE_LOCAL_AI) {
+      return getLocalFallbackReply(userText);
+    }
 
-  const systemPrompt = buildSystemPrompt(state, context);
-  const recentHistory = (state.zeroChatLog || []).slice(-8).map((m) => ({
-    role: m.role === 'user' ? 'user' : 'assistant',
-    content: m.text
-  }));
+    const systemPrompt = buildSystemPrompt(state, context);
+    const recentHistory = (state.zeroChatLog || []).slice(-8).map((m) => ({
+      role: m.role === 'user' ? 'user' : 'assistant',
+      content: m.text
+    }));
 
-  try {
-    const res = await fetch(API_URL, {
+    try {
+      const res = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

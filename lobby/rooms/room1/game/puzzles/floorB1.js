@@ -100,18 +100,20 @@ window.ZDFloorB1 = (() => {
       return;
     }
     const canSolve = state.corkboardInspected;
-    const phases = [
-      { id: 'A', label: 'PHASE-A 보조 셀', volt: 3 },
-      { id: 'B', label: 'PHASE-B 보조 셀', volt: 4 },
-      { id: 'C', label: 'PHASE-C 보조 셀', volt: 2 },
-    ];
-    let activePhases = [false, false, false];
+const phases = [
+  { id: 'A', label: 'PHASE-A 보조 셀', volt: 3 },
+  { id: 'B', label: 'PHASE-B 보조 셀', volt: 4 },
+  { id: 'C', label: 'PHASE-C 보조 셀', volt: 2 },
+];
+if (!Array.isArray(state.b1ActivePhases) || state.b1ActivePhases.length !== 3) {
+  state.b1ActivePhases = [false, false, false];
+}
 
-    const render = (body) => {
-      const equippedCable = ZD.isEquipped('jumper_cable');
-      const hasCable = ZD.hasItem('jumper_cable');
-      const totalVolt = phases.reduce((sum, p, i) => sum + (activePhases[i] ? p.volt : 0), 0);
-      const isMatch = totalVolt === 5;
+const render = (body) => {
+  const equippedCable = ZD.isEquipped('jumper_cable');
+  const hasCable = ZD.hasItem('jumper_cable');
+  const totalVolt = phases.reduce((sum, p, i) => sum + (state.b1ActivePhases[i] ? p.volt : 0), 0);
+  const isMatch = totalVolt === 5;
 
       body.innerHTML = `
         <div class="card-box">
@@ -123,7 +125,7 @@ window.ZDFloorB1 = (() => {
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;font-size:12px">
             ${phases.map((p, idx) => {
-              const on = activePhases[idx];
+              const on = state.b1ActivePhases[idx];
               return `
                 <button type="button" data-phase="${idx}" style="
                   padding:12px 8px;border-radius:8px;text-align:center;cursor:pointer;
@@ -147,13 +149,14 @@ window.ZDFloorB1 = (() => {
       `;
 
       body.querySelectorAll('[data-phase]').forEach((btn) => {
-        btn.onclick = () => {
-          FX.click();
-          const idx = Number(btn.dataset.phase);
-          activePhases[idx] = !activePhases[idx];
-          render(body);
-        };
-      });
+    btn.onclick = () => {
+      FX.click();
+      const idx = Number(btn.dataset.phase);
+      state.b1ActivePhases[idx] = !state.b1ActivePhases[idx];
+      ZD.saveProgress();
+      render(body);
+    };
+  });
 
       body.querySelector('#wireBtn').onclick = () => {
         const msg = body.querySelector('#wireMsg');
@@ -167,7 +170,6 @@ window.ZDFloorB1 = (() => {
           FX.success();
           state.wiringFixed = true;
           ZD.addItem('patch_sheet');
-          ZD.addNote('clue_patch_breaker', '1F 투명 차단기함 스위치 배열', '물리적 패치 로그 시트: 1F 남쪽 투명 차단기함 4채널 배열 = [ SW1: ON / SW2: OFF / SW3: ON / SW4: ON ]');
           ZD.addNote('clue_b1_diag_key', '패치 로그 시트 파장 복원 기준값', '물리적 패치 로그 시트 코너 각인: 베일 간섭 제거 표준 위상 = [ IR: 40 / EMI: 75 / MAG: 25 ]');
           ZD.cleanupUsedItems();
           ZD.renderHotspots();
@@ -195,14 +197,14 @@ window.ZDFloorB1 = (() => {
       return;
     }
     if (state.leverUp) {
-      say('최우측 수동 오버라이드 레버가 UP 위치에 고정되어 B1 메인 서버 콘솔 전력이 활성화되어 있다.');
+      say('우측 수동 오버라이드 제어 패널이 UP 위치에 고정되어 B1 메인 서버 콘솔 전력이 활성화되어 있다.');
       return;
     }
     window.ZDAudio.FX.success();
     state.leverUp = true;
     ZD.renderHotspots();
     ZD.saveProgress();
-    say('철컥— 최우측 수동 오버라이드 레버를 UP 위치로 올렸다! 정면 메인 서버 콘솔의 홀로그램이 활성화되었다.');
+    say('철컥— 수동 오버라이드 레버를 UP 위치로 올렸다! 정면 메인 서버 콘솔의 홀로그램이 활성화되었다.');
   }
 
   /* [버그 수정] 심층 코어 진입 버튼 + 패치 시트 복원 탭 분리 + 정답 직접 노출 제거 */
@@ -220,8 +222,9 @@ window.ZDFloorB1 = (() => {
       const hasPatch = ZD.hasEverObtained('patch_sheet');
       const patchDone = Boolean(state.restoredEvidence?.patch_sheet);
 
-      // 목표 위상값 (IR: 40, EMI: 75, MAG: 25)
+      
       const TARGET = { ir: 40, emi: 75, mag: 25 };
+      const swPreviewStr = ZD.getCurSeed().breakerPattern.map((b, i) => `SW${i + 1}:${b ? 'ON' : 'OFF'}`).join(' / ');
       const cur = { ir: 10, emi: 20, mag: 80 };
 
       const render = (body) => {
@@ -246,7 +249,7 @@ window.ZDFloorB1 = (() => {
                   <div id="patchDocText" class="mono" style="font-size:12px;line-height:1.7;font-weight:700;transition:filter .15s">
                     <div style="color:#0369a1;border-bottom:1px dashed #94a3b8;padding-bottom:4px;margin-bottom:6px">[PHYSICAL PATCH LOG // B1-CORE-04]</div>
                     <div>• 05:29 KST 로컬 물리 콘솔 키 입력: <span style="color:#dc2626">0건 (비인가 외부 우회 접속)</span></div>
-                    <div>• 1F 남쪽 차단기함 복구 배열: <span style="color:#15803d">SW1:ON / SW2:OFF / SW3:ON / SW4:ON</span></div>
+                    <div>• 1F 남쪽 차단기함 복구 배열: <span style="color:#15803d">${swPreviewStr}</span></div>
                   </div>
                   <!-- 간섭 베일 오버레이 3겹 -->
                   <div id="veilLayerIr" style="position:absolute;inset:0;background:rgba(239,68,68,0.55);mix-blend-mode:multiply;pointer-events:none"></div>
@@ -321,14 +324,21 @@ window.ZDFloorB1 = (() => {
           updateVeil();
 
           body.querySelector('#patchDiagBtn').onclick = () => {
+            if (!ZD.state.notes.some((n) => n.key === 'clue_b1_diag_key')) {
+              FX.error();
+              body.querySelector('#patchDiagMsg').innerHTML = `<div class="err-msg">🔒 파장 복원 기준값을 확인하려면 B1 후면 제어실에서 <b>[물리적 패치 로그 시트]</b>를 먼저 회수하세요.</div>`;
+              return;
+            }
             if (cur.ir === TARGET.ir && cur.emi === TARGET.emi && cur.mag === TARGET.mag) {
-              FX.success();
-              state.restoredEvidence.patch_sheet = true;
-              ZD.renderInventory();
-              ZD.saveProgress();
-              openB1Terminal();
-              say('✅ [물리적 패치 로그 시트] 의 3중 간섭 베일을 완전히 걷어내 원본 로그와 1F 차단기 배열을 복구했다!');
-            } else {
+  FX.success();
+  state.restoredEvidence.patch_sheet = true;
+  const swStr = ZD.getCurSeed().breakerPattern.map((b, i) => `SW${i + 1}: ${b ? 'ON' : 'OFF'}`).join(' / ');
+  ZD.addNote('clue_patch_breaker', '1F 투명 차단기함 스위치 배열', `물리적 패치 로그 시트: 1F 남쪽 투명 차단기함 4채널 배열 = [ ${swStr} ]`);
+  ZD.renderInventory();
+  ZD.saveProgress();
+  render(body);
+  say('✅ [물리적 패치 로그 시트] 의 3중 간섭 베일을 완전히 걷어내 원본 로그와 1F 차단기 배열을 복구했다!');
+} else {
               FX.error();
               ZD.registerMistake();
               body.querySelector('#patchDiagMsg').innerHTML = `<div class="err-msg">❌ 간섭 베일이 아직 남아 있어 로그 판독이 불완전합니다. 신호 선명도를 100%로 맞추세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
@@ -457,8 +467,6 @@ if (okRows && okCols && okDiag1 && okDiag2) {
           FX.alarm();
           state.deepCoreReassembled = true;
           state.pursuitActive = true;
-          state.phantomHijacked = true;
-          ZD.addItem('raw_hash_log');
           ZD.cleanupUsedItems();
           ZD.updateStage();
           ZD.renderHotspots();
@@ -469,8 +477,10 @@ if (okRows && okCols && okDiag1 && okDiag2) {
           showPursuitBanner();
           window.ZeroAI.pushMessage(
             'zero',
-            '🚨 [CRITICAL ALERT] 심층 코어 비인가 접근 감지! 자동 방어 프로토콜 [PURGE]가 가동되었습니다.\n12분 후 모든 코어 데이터가 영구 소각되며 1F 워크스테이션 세션이 동결되었습니다.\n[시스템 로그: 2F 다락방 비상 백업 라우터(라디오 수신기)의 수동 OTP 오버라이드 회선이 대기 상태입니다. 비인가 접근을 차단하십시오.]'
-          );
+  '🚨 [CRITICAL ALERT] 심층 코어 원본 해시 반출 감지! 거주자 김재윤 님이 사전 설정한 자동 파기 프로토콜 [PURGE]가 작동합니다.\n' +
+  '12분 후 모든 서버 데이터가 영구 소각되며 1F 워크스테이션 세션이 동결됩니다.\n' +
+  '[시스템 로그: 2F 다락방 비상 백업 라우터(라디오 수신기)에서 관리자 비상 OTP를 발급받으면 동결을 해제할 수 있습니다.]'
+);
           window.ZeroAI.toggleChat(true);
           say('🚨 [원본 서버 해시 로그] 를 추출하자마자 보안 방어 프로토콜이 가동돼 12분 파기 타이머와 1F PC 동결이 걸렸다! 2F 다락방 라디오 수신기로 가자!');
         } else {
@@ -517,6 +527,12 @@ if (okRows && okCols && okDiag1 && okDiag2) {
       body.querySelector('#decryptOrderBtn').onclick = () => {
         const algo = body.querySelector('#orderAlgoSel').value;
         const sum = body.querySelector('#orderSumInp').value.trim();
+        const msg = body.querySelector('#orderDecryptMsg');
+        if (!ZD.state.notes.some((n) => n.key === 'clue_core_hash_algo')) {
+          window.ZDAudio.FX.error();
+          msg.innerHTML = `<div class="err-msg">🔒 표준 해시 규격을 확인하려면 우측 <b>[광통신 중계 서버 랙]</b> 명판을 먼저 조사하세요.</div>`;
+          return;
+        }
         if (algo === 'SHA-256' && sum === '65') {
           window.ZDAudio.FX.success();
           state.restoredEvidence.zero_discard_order = true;
@@ -525,21 +541,28 @@ if (okRows && okCols && okDiag1 && okDiag2) {
           closeModal();
           say('✅ [비인가 코어 접근 지시서] 의 2중 암호 블록을 해제해 원문 서명과 내용을 완벽히 복원했다!');
         } else {
-          window.ZDAudio.FX.error();
-          body.querySelector('#orderDecryptMsg').innerHTML = `<div class="err-msg">❌ 복호화 실패! 1~25를 5줄로 나눈 합계(325 ÷ 5)와 코어 해시 규격을 확인하세요.</div>`;
-        }
+  window.ZDAudio.FX.error();
+  ZD.registerMistake();
+  msg.innerHTML = `<div class="err-msg">❌ 복호화 실패! 우측 중계 서버 랙 명판의 해시 규격과 5×5 마방진 한 줄의 목표 합계를 다시 확인하세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
+}
       };
-    });
+    },
+  '우측 [광통신 중계 서버 랙] 명판의 표준 해시 알고리즘과 심층 코어 5×5 마방진의 한 줄 목표 합계를 입력하세요.',
+  ['clue_core_hash_algo']
+  );
   }
 
   function openCoreRightRack() {
     const ZD = window.ZD;
-    ZD.addNote(
-      'clue_core_hash_algo',
-      '코어 무결성 표준 해시 규격 (SHA-256)',
-      'B1 심층 코어 우측 중계 서버 랙 명판: 코어 백업 및 기밀 지시서 검증 표준 알고리즘 = [ SHA-256 (256-bit) ]'
-    );
-    ZD.saveProgress();
+    if (!ZD.state.notes.some((n) => n.key === 'clue_core_hash_algo')) {
+      ZD.addNote(
+        'clue_core_hash_algo',
+        '코어 무결성 표준 해시 규격 (SHA-256)',
+        'B1 심층 코어 우측 중계 서버 랙 명판: 코어 백업 및 기밀 지시서 검증 표준 알고리즘 = [ SHA-256 (256-bit) ]'
+      );
+      ZD.renderHotspots();
+      ZD.saveProgress();
+    }
     window.ZDUI.openModal('📡 우측 광통신 중계 서버 랙 — 시스템 명판', `
       <div style="background:#090d16;border:1.5px solid #38bdf8;border-radius:8px;padding:16px">
         <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:6px">GATE-4-TECH // OPTICAL RELAY SPEC</div>
