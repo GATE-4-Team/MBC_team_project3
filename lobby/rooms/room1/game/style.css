@@ -36,22 +36,20 @@ html, body {
   width: 100%;
   height: 100%;
   max-width: 1600px;
-  max-height: 100vh;
-  background: var(--bg);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  box-shadow: 0 0 50px rgba(0, 0, 0, 0.95);
+  max-height: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-
 #viewport {
   position: relative;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
   overflow: hidden;
-  background: #050a14;
-  touch-action: none;
+}
+#bottomDock {
+  flex: 0 0 auto;
 }
 
 .hidden { display: none !important; }
@@ -166,9 +164,9 @@ html, body {
 .scene-bg{
   position: absolute;
   inset: 0;
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-size: 100% 100% !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
   transition: background-image 0.25s ease;
 }
 
@@ -209,6 +207,8 @@ html, body {
   position: absolute;
   inset: 0;
   z-index: 2;
+  mask-image: radial-gradient(circle 210px at var(--mx, 50%) var(--my, 50%), black 55%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle 210px at var(--mx, 50%) var(--my, 50%), black 55%, transparent 100%);
 }
 .uv-mark {
   position: absolute;

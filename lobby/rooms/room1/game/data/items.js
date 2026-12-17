@@ -57,22 +57,6 @@ window.ROOM1_ITEMS = {
   },
 
   /* === 조사 및 퍼즐 해결용 도구/단서 === */
-  shredded_memo: {
-    id: 'shredded_memo',
-    name: '복원된 파쇄 메모',
-    icon: '🧩',
-    image: 'images/items/shredded_memo.png',
-    category: 'tool',
-    desc: '찢어진 종이 조각을 맞춰 복원한 메모. 고속 중계 노드의 응답 지연(Ping) 허용 기준이 적혀 있다.'
-  },
-  research_note: {
-    id: 'research_note',
-    name: 'OCR 복원 실험 노트',
-    icon: '📖',
-    image: 'images/items/research_note.png',
-    category: 'tool',
-    desc: '열화된 감열지 영수증의 명암 대비 필터 기준값(75%)이 기록된 실험 노트'
-  },
   bios_dongle: {
     id: 'bios_dongle',
     name: 'RGB 본체 하드웨어 보안 키',
@@ -81,22 +65,6 @@ window.ROOM1_ITEMS = {
     category: 'tool',
     desc: '광학 레이저 인터록 해제 후 추출된 특수 하드웨어 보안 키'
   },
-  receipts: {
-    id: 'receipts',
-    name: '구겨진 영수증 2장',
-    icon: '🧾',
-    image: 'images/items/receipts.png',
-    category: 'tool',
-    desc: 'GHT 연구소 보안 라운지, 홍대입구역 9번출구 편의점에서 결제된 영수증 2장. 해외 타임존 오류로 시각이 밀려 있다.'
-  },
-  mug: {
-    id: 'mug',
-    name: 'GHT 머그컵',
-    icon: '☕',
-    image: 'images/items/mug.png',
-    category: 'tool',
-    desc: '바닥에 단말기 기준 타임존(UTC-3) 보정 규격이 레이저 각인된 머그컵'
-  },
   glasses: {
     id: 'glasses',
     name: '도수 안경',
@@ -104,14 +72,6 @@ window.ROOM1_ITEMS = {
     image: 'images/items/glasses.png',
     category: 'tool',
     desc: '도수가 들어간 얇은 테 안경. 멀거나 아주 작게 적힌 글씨를 선명하게 읽을 수 있다.'
-  },
-  audit_notice: {
-    id: 'audit_notice',
-    name: '보안감사팀 출석 요구서',
-    icon: '✉️',
-    image: 'images/items/audit_notice.png',
-    category: 'tool',
-    desc: '사내 정보보안감사팀에서 발송한 통지서. 05:29 KST 코어 비인가 접근 건으로 김재윤에게 출석을 요구하고 있다.'
   },
   screwdriver: {
     id: 'screwdriver',
@@ -128,38 +88,6 @@ window.ROOM1_ITEMS = {
     image: 'images/items/folding_ladder.png',
     category: 'tool',
     desc: '접어서 보관할 수 있도록 경첩이 달린 튼튼한 나무 사다리'
-  },
-  contract_copy: {
-    id: 'contract_copy',
-    name: '기밀 계약서 사본',
-    icon: '📑',
-    image: 'images/items/contract_copy.png',
-    category: 'tool',
-    desc: '정식 계약이 체결된 허용 리전 대역과 차단해야 할 위조 우회 패킷 규정이 명시된 계약서'
-  },
-  freq_memo: {
-    id: 'freq_memo',
-    name: '수식 화이트보드 주파수 메모',
-    icon: '📻',
-    image: 'images/items/freq_memo.png',
-    category: 'tool',
-    desc: '변조 무전 복조 배속 및 수신 주파수 대역이 기록된 메모'
-  },
-  cipher_table: {
-    id: 'cipher_table',
-    name: '중계 노드 무결성 검증표',
-    icon: '📊',
-    image: 'images/items/cipher_table.png',
-    category: 'tool',
-    desc: '정상 노드 인증에 사용되는 유효 서명 접두사와 만료된 더미 키 구분 기준이 적힌 검증표'
-  },
-  cassette_tape: {
-    id: 'cassette_tape',
-    name: '감청 무전 테이프',
-    icon: '📼',
-    image: 'images/items/cassette_tape.png',
-    category: 'tool',
-    desc: '잡음이 제거된 감청 무전 테이프. 변경된 3단 로터리 다이얼 번호 음성이 녹음되어 있다.'
   },
   spanner: {
     id: 'spanner',
@@ -193,14 +121,6 @@ window.ROOM1_ITEMS = {
     category: 'tool',
     desc: 'B1 지하 비밀 서버실 전용 자기 출입 키카드'
   },
-  raw_hash_log: {
-    id: 'raw_hash_log',
-    name: '원본 서버 해시 로그',
-    icon: '🧬',
-    image: 'images/items/raw_hash_log.png',
-    category: 'tool',
-    desc: '심층 코어에서 추출한 원본 서버 무결성 해시 로그'
-  },
 
   /* === 📁 집 안 곳곳에서 발견한 의문의 핵심 단서 4종 (복원 전/후 상태 연동) === */
   crumpled_alibi: {
@@ -209,7 +129,7 @@ window.ROOM1_ITEMS = {
     icon: '🗞️',
     image: 'images/items/crumpled_alibi.png',
     category: 'evidence',
-    desc: '[의문의 단서 ①] 잉크가 번져 훼손된 택시 호출 내역서. 1F 워크스테이션 PC [단서 복원 스캐너]에서 명암 및 타임스탬프를 복원해야 한다.'
+    desc: '[의문의 단서 ①] 잉크가 번져 훼손된 택시 호출 내역서. 1F 워크스테이션 PC [단서 복원기]에서 명암 및 타임스탬프를 복원해야 한다.'
   },
   patch_sheet: {
     id: 'patch_sheet',
@@ -217,7 +137,7 @@ window.ROOM1_ITEMS = {
     icon: '📋',
     image: 'images/items/patch_sheet.png',
     category: 'evidence',
-    desc: '[의문의 단서 ②] 열화로 일부 비트가 손실된 하드웨어 패치 로그. B1 정면 메인 콘솔 [로그 패리티 복구]를 거쳐야 해독된다.'
+    desc: '[의문의 단서 ②] 파장 간섭 베일로 가려진 하드웨어 패치 로그. B1 정면 메인 콘솔 [파장 간섭 베일 복원]을 거쳐야 해독된다.'
   },
   film_reel: {
     id: 'film_reel',
@@ -233,7 +153,7 @@ window.ROOM1_ITEMS = {
     icon: '📄',
     image: 'images/items/zero_discard_order.png',
     category: 'evidence',
-    desc: '[의문의 단서 ④] 2중 암호 블록으로 봉인된 기밀 지시서. B1 심층 코어 좌측 [보조 백업 서버 랙]에서 암호 해시 복원을 완료해야 열람된다.'
+    desc: '[의문의 단서 ④] 2중 암호 블록으로 봉인된 기밀 지시서. B1 심층 코어 좌측 [보조 백업 서버 랙]에서 2중 해시 복호화를 완료해야 열람된다.'
   }
 };
 
