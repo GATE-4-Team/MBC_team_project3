@@ -47,11 +47,12 @@ frontend/                 로비 화면 (React + Vite)
   src/store.js            화면 상태
   src/flow.js             로그인, 방 입장, 시간, 탈출·실패 처리
   src/records.js          점수, 별점, 랭킹 계산 (records.test.js 점검)
-  src/screens/            Auth, Settings, Select, Game, Result, Rank, Chat
+  src/screens/            Intro(로그인 앞 영상), Auth, Settings, Select, Game, Result, Rank, Chat
 
 lobby/                    ── 방 게임과, 로비가 함께 쓰는 스타일·소리·영상 ──
   css/
     base.css              색 변수, 리셋, 배경
+    intro.css             0. 로그인 앞 인트로 영상 (video/escape-intro.mp4)
     auth.css              1. 로그인 / 회원가입 / 설정
     select.css            2. 방 선택 카드
     enter-fx.css          3. 입장 연출 공통 (캡션, 철창/탈출)

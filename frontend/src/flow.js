@@ -2,6 +2,7 @@
    영상·효과음·입장 연출(playFilm, SFX, add, fxOpen, wait, raf2, esc, fmt, ROOMS …)은 lobby/js, lobby/rooms 의 파일이 만든 공통 이름을 그대로 씀
    window.G(지금 하는 판)와 window.busy(연출 중)는 3번 방 story.js 도 읽고 고치므로 window 에 둠 */
 import { myRecords, saveEnding, saveRecord, scored, scoreOf, SCORE_V } from './records.js';
+import { wantIntro } from './screens/Intro.jsx';
 import { closeModal, get, set, show } from './store.js';
 
 window.G = null;
@@ -27,7 +28,7 @@ export async function restoreSession() {
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok && data.user) return login(data.user.nickname, data.user, true);
   } catch { /* 서버 미연결 시 기본 로그인 화면 표시 */ }
-  show('scr-auth');
+  set({ intro: wantIntro() }); show('scr-auth');
 }
 export function logout() {
   SFX.click();

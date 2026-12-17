@@ -1,0 +1,57 @@
+/* 0. 로그인 화면 앞 인트로 영상 (lobby/video/escape-intro.mp4, 스타일은 lobby/css/intro.css)
+   들어가기 → 영상 → 영상 속 로고가 로그인 카드의 로고 자리로 옮겨 가며 카드가 나타남. 탭마다 한 번만 */
+import { useEffect, useRef, useState } from 'react';
+import { set, useStore } from '../store.js';
+
+const HAND = 19.9, ZOOM = 2.6;   // 영상에서 로고가 다 나온 때(초), 1920×1080 영상 속 로고가 카드 로고보다 큰 배수
+const SEEN = 'esc_intro';
+export function wantIntro() {
+  let seen = false; try { seen = !!sessionStorage.getItem(SEEN); } catch {}
+  return !seen && settings.anim !== 'short' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+// 로그인 카드의 모습: intro 숨김 → intro-hand 로고만 → intro-seen 카드가 나타남. 없으면 평소 로그인 화면
+const look = (name) => { document.body.classList.remove('intro', 'intro-hand', 'intro-seen'); if (name) document.body.classList.add(name); };
+
+export default function Intro() {
+  const { intro, screen } = useStore();
+  useEffect(() => { if (screen !== 'scr-auth') look(); }, [screen]);
+  return intro && <Film />;
+}
+
+function Film() {
+  const [phase, setPhase] = useState('gate'), video = useRef(null);   // gate → play → hand
+  const close = () => { look(); set({ intro: false }); };
+  const start = () => {
+    const v = video.current;
+    v.volume = settings.sound ? settings.sfx : 0; setPhase('play');
+    v.play().catch(close);   // 영상을 못 틀면 바로 로그인 창으로
+  };
+  const hand = () => {
+    if (phase !== 'play') return;
+    setPhase('hand'); look('intro-hand');
+    if (innerWidth > innerHeight) {   // 세로 화면은 영상 전체를 작게 보여 주므로(intro.css) 로고 자리를 잇지 않고 흐려지며 바뀜
+      const brand = document.querySelector('.brand'), b = brand.getBoundingClientRect(), s = Math.max(innerWidth / 1920, innerHeight / 1080) * ZOOM;
+      brand.animate([{ transform: `translate(${innerWidth / 2 - b.left - b.width / 2}px, ${innerHeight / 2 - b.top - b.height / 2}px) scale(${s})` }, { transform: 'none' }],
+        { duration: 1300, delay: 250, fill: 'backwards', easing: 'cubic-bezier(.7, 0, .2, 1)' });
+    }
+  };
+
+  useEffect(() => {
+    look('intro'); try { sessionStorage.setItem(SEEN, '1'); } catch {}
+    const key = (e) => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+  }, []);
+  useEffect(() => {
+    if (phase !== 'hand') return;
+    const v = video.current, card = setTimeout(() => look('intro-seen'), 1150), end = setTimeout(() => set({ intro: false }), 2200);
+    const fade = setInterval(() => { v.volume = Math.max(0, v.volume - .02); }, 50);
+    return () => { clearTimeout(card); clearTimeout(end); clearInterval(fade); };
+  }, [phase]);
+
+  return <div id="intro" className={phase}>
+    <video ref={video} src="/video/escape-intro.mp4" preload="auto" playsInline onError={close} onEnded={hand}
+      onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= HAND) hand(); }} />
+    {phase === 'gate' && <button className="intro-in serif" onClick={start} autoFocus>들어가기<small>소리를 켜고 들어오세요</small></button>}
+    {phase !== 'hand' && <button className="intro-skip" onClick={close}>건너뛰기</button>}
+  </div>;
+}

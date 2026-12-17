@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 
 let state = {
   ready: false,    // 방 파일(lobby/rooms)까지 다 불러왔는지
+  intro: false,    // 로그인 화면 앞 인트로 영상이 떠 있는지
   screen: null,    // 'scr-auth' | 'scr-select' | 'scr-game' | 'scr-result'
   shown: 0,        // 화면을 띄운 횟수 (같은 화면을 다시 띄워도 채팅 창을 처음 모습으로)
   user: null,      // 닉네임

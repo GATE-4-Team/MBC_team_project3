@@ -3,6 +3,7 @@ import { closeModal, useStore } from './store.js';
 import Auth from './screens/Auth.jsx';
 import Chat from './screens/Chat.jsx';
 import Game from './screens/Game.jsx';
+import Intro from './screens/Intro.jsx';
 import Result from './screens/Result.jsx';
 import Select from './screens/Select.jsx';
 
@@ -16,6 +17,7 @@ export default function App() {
     <Screen id="scr-result"><Result /></Screen>
     {/* 연출 오버레이: 안쪽은 lobby/js/effects, lobby/js/film 이 직접 그림 (React 는 건드리지 않음) */}
     <div id="fx"><div id="fxLayer" /><canvas id="fxc" /></div>
+    <Intro />
     <Modal />
     <RotateHint />
     {user && screen !== 'scr-auth' && <Chat key={user} />}
