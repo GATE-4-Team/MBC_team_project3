@@ -150,6 +150,11 @@ assert.ok(!Y.reply(Y.newState(), '부엌으로 가 줘').talk);   // 이동·조
   const A3 = truthAt(); Y.reply(A3, '사랑채로 가 줘'); Y.reply(A3, '괜찮아'); const c = Y.reply(A3, '걱정 마');
   assert.strictEqual(A3.at, 'sarang'); assert.ok(!c.together); assert.match(txt(c), /다녀오리다/);
   const A4 = Y.newState(); Y.reply(A4, '사당으로 가 줘'); const d = Y.reply(A4, '같이 가자, 괜찮아'); assert.strictEqual(A4.at, 'shrine'); assert.ok(!d.together, '자물쇠 전엔 따라갈 수 없음'); }
+// 이미 함께 밖에 나와 있을 때(main.js 가 map 을 붙임): 물으러 가기·달래기·있는 곳 물음도 함께
+{ const W = Object.assign(Y.newState(), { stage: 'open', at: 'shrine' }); const a = Y.reply(W, '사람들한테 물어봐 주세요', { map: true });
+  assert.strictEqual(W.at, 'haeng'); assert.match(txt(a), /행랑채는 이쪽이오/); assert.doesNotMatch(txt(a), /다녀오리다/);
+  assert.match(txt(Y.reply(W, '지금 어디예요?', { map: true })), /당신과 함께 행랑채/); assert.match(txt(Y.reply(W, '지금 어디예요?')), /당신은 별당 안/);
+  const V = Object.assign(Y.newState(), { stage: 'truth', at: 'kitchen' }); Y.reply(V, '사랑채로 가 주세요'); Y.reply(V, '괜찮아요'); assert.ok(Y.reply(V, '걱정 마세요', { map: true }).together); }
 // 하인 되묻기: 이 장에서 처음 듣는 증언은 대본, 이미 들은 하인에게 다시 물으면 servant 로 AI 에게 (대본 증언이 바탕·실패 시 대본)
 { const D = Y.newState(); D.stage = 'open';
   const r1 = Y.reply(D, '돌쇠한테 물어봐 줘'); assert.ok(!r1.chat); assert.match(txt(r1), /해시에 순이/); assert.strictEqual(D.told.dolsoe, 'open');

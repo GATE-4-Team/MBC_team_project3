@@ -6,6 +6,7 @@ assert.strictEqual(tidy('"…비가 언제 그치려나."'), '…비가 언제 �
 assert.strictEqual(tidy('「혼례 옷감이 곱구려」'), '혼례 옷감이 곱구려');
 assert.strictEqual(tidy('아씨: 비가 그치지 않소.'), '비가 그치지 않소.');   // 머리말 제거
 assert.strictEqual(tidy('아씨: "비가 그치지 않소."'), '비가 그치지 않소.');
+['웨쳤소', '웨치는구려', '웨침이었소'].forEach((s) => assert.strictEqual(tidy(`돌쇠가 ${s}.`, 'open'), `돌쇠가 ${s.replace('웨', '외')}.`));   // AI 오탈자
 assert.strictEqual(tidy(''), null);
 assert.strictEqual(tidy(undefined), null);
 // 정답·결말이 섞이면 버림 → 게임은 대본 대사를 씀

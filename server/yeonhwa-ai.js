@@ -139,10 +139,12 @@ function limited(ip) {
   return list.length > RATE.max;
 }
 
+// AI 가 자주 내는 오탈자 바로잡기: 웨치다 → 외치다
+const spell = (s) => s.replace(/웨(?=[치쳐쳤친침칠칩])/g, '외');
 // 모델 대답 정리: 따옴표 벗기기, 그 장에서 아직 드러나지 않은 이름·정답 단어가 섞이면 버림, 너무 길면 자름
 // extra: 하인에게 되물을 때 그 하인 대답에서 더 거를 말 (SERVANT[].ban)
 function tidy(text, stage, extra) {
-  const line = clean(text, 300).replace(/^(아씨|독자)\s*[:：]\s*/, '').replace(/^["'“”‘’「」]+|["'“”‘’「」]+$/g, '').trim();   // 최근 대화 형식을 흉내 낸 '아씨:' 머리말 제거
+  const line = spell(clean(text, 300)).replace(/^(아씨|독자)\s*[:：]\s*/, '').replace(/^["'“”‘’「」]+|["'“”‘’「」]+$/g, '').trim();   // 최근 대화 형식을 흉내 낸 '아씨:' 머리말 제거
   if (!line || banned(line, stage) || extra?.test(line)) return null;
   return line.length > 130 ? `${line.slice(0, 129)}…` : line;
 }
@@ -230,7 +232,7 @@ function epiCheck(text, step) {
   const lines = [];
   for (const l of o.lines) {
     const who = l?.who === '헌책방 주인' ? '헌책방 주인' : !l?.who ? '' : null;
-    let t = clean(l?.text, 200);
+    let t = spell(clean(l?.text, 200));
     if (who === null || !t) return null;
     if (!who && !/^\(.*\)$/.test(t)) t = `(${t.replace(/^\(|\)$/g, '')})`;
     if (t.length > 80 || BANNED_EPI.test(t) || (who && NOT_HAO.test(t))) return null;

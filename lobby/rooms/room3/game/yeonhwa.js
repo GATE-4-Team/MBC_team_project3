@@ -378,10 +378,10 @@ const noteLine = (S) => !S.items.note ? '쪽지라니요? 나는 모르는 일�
   : S.stage === 'locked' ? '쪽지엔 "놋쇠 자물쇠 글자는 ▒당 현판 그대로"라 했지요. 끝 글자가 "당"인 현판을 찾아야 하오.'
   : '그 쪽지의 글씨… 자꾸 마음이 저리오. 누가 쓴 것일까.';
 
-/* 길 떠나는 말: 채팅으로 보내면 혼자 "다녀오리다", 지도로 짚으면(o.map, 자물쇠를 연 뒤 함께 나섬) 앞장서 "이쪽이오" */
+/* 길 떠나는 말: 별당 안에서 채팅으로 보내면 혼자 "다녀오리다", 함께 나서면(o.map, 자물쇠를 연 뒤) 앞장서 "이쪽이오" */
 const goSay = (S, p, o) => !o.map || S.stage === 'locked' ? `${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`
   : p === 'byeol' ? '별당으로 돌아가십시다. 이쪽이오…' : `${PLACES[p].name}${PLACES[p].ro === '으로' ? '은' : '는'} 이쪽이오…`;   // 받침 있으면 '으로'·'은'
-/* 플레이어 채팅 → { lines, give?, event? }. o.map: 고택 지도에서 짚어 보낸 말 */
+/* 플레이어 채팅 → { lines, give?, event? }. o.map: 함께 다니는 말 (고택 지도에서 짚었거나, 이미 애기씨와 밖에 나와 있음) */
 function reply(S, raw, o = {}) {
   const t = raw.trim().toLowerCase().replace(/주세요/g, '줘');   // 해요체 부탁("가 주세요")도 "가 줘"와 똑같이 알아들음
   if (!t) return { lines: ['…?'] };
@@ -432,7 +432,7 @@ function reply(S, raw, o = {}) {
 
   // 꺼리는 곳(사당·사랑채) 앞에서 무서워할 때: 달래 주면 들어감
   if (S.fear > 0 && PERSUADE.test(t) && [undefined, S.fearAt].includes(findPlace(t))) {   // "괜찮아, 부엌으로 가자"는 부엌으로
-    if (WITH.test(t)) S.fearWith = true;   // 두 번 달래는 사랑채: 앞에서 한 번이라도 "같이 가자"고 했으면 함께
+    if (o.map || WITH.test(t)) S.fearWith = true;   // 두 번 달래는 사랑채: 앞에서 한 번이라도 "같이 가자"고 했으면 함께
     if (--S.fear > 0) return { lines: ['…고맙소. 그래도 조금만, 조금만 더 말해 주시오.'] };
     const p = S.fearAt; S[p + 'Ok'] = true; S.at = p;
     // 함께 감: 지도로 짚어 가자 했거나 "같이 가 주겠소" 하고 달램 (자물쇠를 연 뒤에만 독자가 따라 나설 수 있음) → main.js 가 큰 그림을 띄움
@@ -534,7 +534,7 @@ function reply(S, raw, o = {}) {
   // 2장 "사람들한테 물어봐 줘": 사람이 없거나 이미 들은 곳이면 아직 못 들은 이에게 감
   if (wantAsk && !target && S.stage === 'open' && (!WITNESS[S.at] || S.asked[WITNESS[S.at]])) {
     const p = Object.keys(WITNESS).find((k) => !S.asked[WITNESS[k]]);
-    if (p) { S.at = p; S.fear = 0; out.push(`${PLACES[p].name}${PLACES[p].ro} 다녀오리다…`); }
+    if (p) { S.at = p; S.fear = 0; out.push(goSay(S, p, o)); }
     else if (!WITNESS[S.at]) return { lines: ['세 사람 말은 이미 다 들었소. 책에 그날 밤 일을 시각대로 적어 보시오.'] };
   }
 
@@ -562,7 +562,7 @@ function reply(S, raw, o = {}) {
   if (S.fear && /힌트|모르겠|막혔|어떻게|뭘 ?해|뭐 ?해|도와/.test(t))   // 겁내는 중엔 지금 할 일(달래기)부터
     return { lines: [`…내가 ${PLACES[S.fearAt].name} 가기를 겁내고 있지요. ${S.fearAt === 'shrine' && S.stage === 'locked' ? '괜찮다고, 왜 거기여야 하는지' : '곁에 있겠다고, 괜찮다고'} 한마디만 해 주시오. 그럼 가 보리다.`] };
   if (/(여기|거기|지금|너|넌|아씨|애기씨|당신)(는|은|가|이)? ?(지금 ?)?(어디|어딘)|^어디(야|예요|에요|요|니)?[?!.~…]*$|어디 ?(있어|있니|있소|계셔|야) ?(아씨|애기씨)/.test(t) && !/순이|아버|쓰|적|칸/.test(t))   // "열쇠 어디 있어?"는 아님
-    return { lines: [S.stage === 'locked' ? '윤 진사 댁 별당이오. 당신은 문 안에, 나는 문 밖 마루에 서 있소.' : `나는 지금 ${PLACES[S.at].name}에 있소. 당신은 별당 안에 있고.`] };
+    return { lines: [S.stage === 'locked' ? '윤 진사 댁 별당이오. 당신은 문 안에, 나는 문 밖 마루에 서 있소.' : o.map ? `당신과 함께 ${PLACES[S.at].name}에 있지 않소.` : `나는 지금 ${PLACES[S.at].name}에 있소. 당신은 별당 안에 있고.`] };
   if (/힌트|모르겠|막혔|어떻게(?! ?(됐|된|되었))|뭘 ?해|뭐 ?해|도와|정리|요약/.test(t)) { const fresh = S.stage !== 'done' && (S.hintLv[phase(S)] || 0) < HINTS[phase(S)].length; return { lines: [hint(S)], hint: fresh }; }   // hint: 새 힌트일 때만 main.js 가 로비 상단 횟수를 올림 (같은 문장 반복은 안 셈)
   if (/빗장|자물쇠|열쇠|문 ?열|문을|비밀 ?번호|비번|암호|번호|고리/.test(t) || (S.stage === 'locked' && /글자/.test(t)))
     return { lines: [S.stage === 'locked' ? '문 안팎에 똑같은 놋쇠 글자 자물쇠가 걸려 있소. 당신 쪽 것을 풀면 이쪽도 풀리오. 글자를 알아야 하는데… 그 책에 무슨 단서가 없소?' : '문은 이미 열렸소.'] };
