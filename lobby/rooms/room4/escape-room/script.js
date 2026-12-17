@@ -5,6 +5,11 @@
   const STORAGE_KEY_ENDINGS = 'siren432_endings';
   const STORAGE_KEY_LOOP = 'room4_gyeongseong_loop_count';
 
+  // 로비(iframe 부모)에 알림: 남은 시간·힌트·결말. 로비 밖에서 열면 아무 일도 안 함
+  const inLobby = window.parent !== window;
+  const toLobby = (msg) => { if (inLobby) window.parent.postMessage(msg, '*'); };
+  window.__sirenTimerV2 = true;   // timer_fix.js 의 따로 세는 시계를 끔: 같은 자리에 다른 시간을 번갈아 써서 시계가 튀었음. 진짜 시계는 state.timeLeft
+
   let audioCtx = null;
   let isSoundOn = true;
 
@@ -136,6 +141,7 @@
   let fullDialogue = '';
   let mainLoopId = null;
   let tickCount = 0;
+  let leaveEnding = null;   // 결말 창이 떠 있을 때만: 결말을 로비에 알리고 나감
 
   function readJson(key, fallback) {
     try {
@@ -203,6 +209,7 @@
   }
 
   function closeModal() {
+    if (leaveEnding) return leaveEnding();   // 결말 창은 어떻게 닫아도 로비로 (닫고 나면 할 수 있는 것이 없음)
     const backdrop = document.getElementById('modal-backdrop');
     if (!backdrop) return;
     backdrop.classList.remove('open');
@@ -1064,16 +1071,19 @@ const end = Object.hasOwn(ENDINGS, flag)
 : ENDINGS.ENDING_HELLGATE_NO_SACRIFICE;
 openModal(
 end.title,
-`
-${end.desc}
-해금된 엔딩: \({state.unlockedEndings.length}/5 · 누적 루프: #\){prevLoop + 1}
-다시 루프 속으로 (처음부터)
-`
+`<div class="panel-card">
+<p>${end.desc}</p>
+<p>해금된 엔딩: ${state.unlockedEndings.length}/5 · 누적 루프: #${prevLoop + 1}</p>
+<button type="button" id="btn-end-reload" class="btn-primary">${inLobby ? '결말 확인' : '다시 루프 속으로 (처음부터)'}</button>
+</div>`
 );
-document.getElementById('btn-end-reload')?.addEventListener('click', () => window.location.reload());
-  if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'escape-clear', roomId: 4 }, '*');
-      }
+      // 결말 id 는 room4/config.js info.endings 세 번째 값과 같아야 함. 배드 엔딩은 로비 실패, 나머지는 탈출
+      toLobby({ type: 'room-ending', id: flag });
+      leaveEnding = () => {
+        if (!inLobby) return window.location.reload();
+        toLobby(end === ENDINGS.ENDING_HELLGATE_NO_SACRIFICE ? { type: 'escape-fail', reason: flag } : { type: 'escape-clear', roomId: 4, ending: flag });
+      };
+      document.getElementById('btn-end-reload')?.addEventListener('click', leaveEnding);
       syncUI();
     }, 1500);
   }
@@ -1234,7 +1244,7 @@ syncUI();
 document.getElementById('btn-biolab-toggle')?.addEventListener('click', () => {
 state.inBioLab = true;
 const bg = document.getElementById('stage-parallax-bg');
-if (bg) bg.style.backgroundImage = url("${IMAGES.bg1945}");
+if (bg) bg.style.backgroundImage = `url("${IMAGES.bg1945}")`;
 const loc = document.getElementById('hud-location');
 if (loc) loc.textContent = '제2구역 : 지하 제3 생체실험실';
 playUnlock();
@@ -1283,6 +1293,16 @@ if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     setupPortraitsAndPins();
     bindControls();
     syncUI();
+
+    const tellTime = () => toLobby({ type: 'room-time', left: Math.max(0, state.timeLeft) });   // 00:00 뒤 60초 유예는 0으로 알림
+    tellTime();
+    setInterval(tellTime, 1000);
+    window.addEventListener('message', (e) => {   // 로비 상단 [힌트] 단추
+      if (e.source !== window.parent || e.data?.type !== 'room-ask-hint' || !state.started || state.ended) return;
+      if (state.gateStage <= 2) document.getElementById('btn-investigate')?.click();
+      else showDialogue('수색 가이드', document.getElementById('quest-text')?.textContent || '');
+      toLobby({ type: 'room-hint', free: true });
+    });
   }
 
   if (document.readyState === 'loading') {
