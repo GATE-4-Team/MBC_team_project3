@@ -16,8 +16,8 @@ const r3Room = (o = {}) => [
   Object.assign(D(0, 0, -600, R3_W, R3_H, '', { cls: o.glow ? 'glowbox' : '', html: r3Pic('bg.jpg', 'fill') }), { r3back: { file: 'bg.jpg', fit: 'fill' } }),
   ...(o.locked ? [D(0, R3_H * 0.086, -590, R3_H * 0.05, R3_H * 0.056, `background:url(${R3_IMG}door-lock.png) center/contain no-repeat;filter:drop-shadow(0 0 12px #000)`)] : []),
 ];
-const r3Ghost = () => D(0, R3_H * 0.095, -590, R3_H * 0.262, R3_H * 0.342,
-  `background:url(${R3_IMG}yeonhwa-ghost.png) center bottom/contain no-repeat`, { id: 'r3yh', cls: 'ghost' });
+const r3Ghost = (file = 'yeonhwa-ghost.png') => D(0, R3_H * 0.095, -590, R3_H * 0.262, R3_H * 0.342,
+  `background:url(${R3_IMG}${file}) center bottom/contain no-repeat`, { id: 'r3yh', cls: 'ghost' });
 const r3Desk = () => D(0, 90, -700, 1000, 544, `background:url(${R3_IMG}desk-book.png) center/contain no-repeat`);
 const r3Paper = (html) => D(0, 0, -250, 620, 420, '', { cls: 'paper', html });
 const r3Well = () => Object.assign(D(0, 0, -600, R3_W, R3_H, '', { html: r3Pic('place-well-open.jpg', 'cover') }),
@@ -199,7 +199,7 @@ const R3_INTRO = [
 const R3_CLEAR = [
   { dur: 5000, amb: 'room', tint: 'rgba(255,190,120,.12)', layers: r3Room({ glow: true }), cam: [{ z: -80 }, { z: 200 }],
     subs: [['', '(빈칸에 순이의 이름이 떠오르자, 책장이 희미하게 빛나다 이내 잦아들었다.)']], voice: [[0, 'clear-1-1']] },
-  { dur: 6500, out: 'white', tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost()],
+  { dur: 6500, out: 'white', tint: 'rgba(10,15,40,.35)', layers: [...r3Room(), r3Ghost('face-yeonhwa-sad.png')],   // 말풍선 얼굴과 같은 그림
     cam: [{ z: -80 }, { z: 200 }], cues: [[7600, fadeOut('r3yh')]],   // 둘째 대사 뜬 뒤 4초에 2.5초 동안 사라짐 = 목소리(6.1초) 끝날 즈음
     subs: [['애기씨', '순이야… 이제야 너를 찾았구나.'], ['애기씨', '그런데… 나는 누구였을까. 내 이름은, 끝내 떠오르지 않는구려.']], voice: [[0, 'clear-2-1'], [1, 'clear-2-2']] },
   { dur: 7000, amb: 'room', bg: '#2a1d12', tint: 'rgba(255,220,160,.08)',
@@ -254,7 +254,7 @@ const R3_FAIL = [
 ];
 // 실패 결말 주인의 말: 게임이 알려 준 장(r3-stage)에 따라 가운데 한 줄이 달라짐 (지난 독자가 어디서 멈췄는지 아는 듯이)
 const R3_FAIL_AT = {
-  locked: '문 하나 열지 못했구려. 그 아씨는 아직 문 밖에 서 있을 게요.',
+  locked: '문 하나 열지 못했구려. 그 아씨는 아직 문밖에 서 있을 게요.',
   open: '하인들 말까지는 들었구려. 누가 거짓을 말했는지는 끝내 가리지 못했지만.',
   truth: '그 집의 진실 가까이까지는 갔구려. 찢긴 장은 아직 우물 속에 있소.',
   page: '찢긴 장까지는 찾았구려. 그런데 그 빈칸은… 끝내 채우지 못했소.',
@@ -265,7 +265,7 @@ const r3FailSubs = () => [['헌책방 주인', '이번에도 끝을 맺지 못�
 
 // 게임(iframe)이 클리어 직전에 어느 결말인지 알려 줌 → 탈출 영상이 그 결말로 나옴
 let r3Ending = 'normal';
-// 게임에서 힌트를 받을 때마다 로비 상단 힌트 횟수 +1 (공통 game.js 의 G·hintCnt 를 그대로 씀 → 점수·기록에도 반영)
+// 게임에서 힌트를 받을 때마다 로비 상단 힌트 횟수 +1 (로비 flow.js 의 window.G 를 그대로 씀 → 점수·기록에도 반영)
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !e.data) return;
   if (e.data.type === 'r3-ending') r3Ending = e.data.ending;
