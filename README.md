@@ -1,22 +1,55 @@
 # ESCAPE — 팀 방탈출 프로젝트
 
 ## 실행
+서버는 FastAPI(Python), 로비 화면은 React 예요.
+
+**1. 처음 한 번만** (Python 3.12, Node, MySQL 이 설치된 컴퓨터)
 ```powershell
-node server.js
+py -3.12 -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
+npm --prefix frontend install
 ```
-→ 브라우저에서 http://localhost:3000 (채팅 때문에 꼭 서버로 실행)
+`.env.example` 을 복사해 `.env` 를 만들고 본인 MySQL 정보를 적기. DB 표는 `backend/schema.sql` 을 MySQL 에서 실행해 만듦.
+
+**2. 화면 묶기** (처음 한 번, 그리고 `frontend/` 를 고치거나 pull 로 바뀌었을 때마다)
+```powershell
+npm --prefix frontend run build
+```
+
+**3. 서버 켜기**
+```powershell
+backend/.venv/Scripts/python -m backend.main
+```
+→ 브라우저에서 http://localhost:3000 (API 설명서는 http://localhost:3000/docs). 다른 포트로 켜려면 뒤에 `--port=5174`
+로그인·채팅을 메모리에 두므로 서버는 한 개만 띄우기.
+
+**화면을 고칠 때**: 서버를 `--port=5174` 로 켜 둔 채 `npm --prefix frontend run dev` → http://localhost:5173 (저장하면 바로 바뀜)
+
+**점검**: `backend/.venv/Scripts/python -m backend.test_backend` (AI·DB 를 부르지 않음), `npm --prefix frontend test` (점수·별점·기록)
 
 ## 폴더 구조
 ```
-server.js                 서버 시작점
-server/
-  config.js               포트, 채팅 채널, 제한값
-  chat.js                 실시간 채팅 (SSE 받기 + POST 보내기, 탈출 공지)
-  static.js               lobby/ 화면 파일 제공
-  http-utils.js           공통 도우미
+backend/                  서버 (Python FastAPI)
+  main.py                 시작점, 로비 화면과 lobby/ 파일 제공
+  config.py, db.py        설정값(.env), MySQL 연결
+  auth.py, saves.py       로그인 / 중간 저장
+  chat.py                 실시간 채팅
+  zero_ai.py              1번 방 AI
+  jhohno_ai.py            2번 방 AI (가족 대화, 퀴즈)
+  yeonhwa_ai.py           3번 방 AI (claude_ai.py 대사, voice.py 목소리)
+  *_prompts.py            AI 에게 주는 지시문
+  schema.sql              DB 표 정의
+  test_backend.py         점검
 
-lobby/                    ── 화면 (브라우저) ──
-  index.html              화면 뼈대(HTML)만. CSS/JS는 아래 파일들을 불러옴
+frontend/                 로비 화면 (React + Vite)
+  index.html              lobby/ 의 CSS·JS 를 불러오는 순서 (순서가 중요. 방 파일을 추가하면 여기 적기)
+  src/main.jsx, App.jsx   시작점, 화면·모달 틀
+  src/store.js            화면 상태
+  src/flow.js             로그인, 방 입장, 시간, 탈출·실패 처리
+  src/records.js          점수, 별점, 랭킹 계산 (records.test.js 점검)
+  src/screens/            Auth, Settings, Select, Game, Result, Rank, Chat
+
+lobby/                    ── 방 게임과, 로비가 함께 쓰는 스타일·소리·영상 ──
   css/
     base.css              색 변수, 리셋, 배경
     auth.css              1. 로그인 / 회원가입 / 설정
@@ -28,22 +61,15 @@ lobby/                    ── 화면 (브라우저) ──
     film.css              🎬 스토리 영상 (CSS 3D)
     chat.css              💬 채팅 패널
     responsive.css        작은 화면 대응
-  js/                     ※ index.html 에서 불러오는 순서가 중요
+  js/
     core/rooms.js         방 목록 + defineRoom() (각 방이 스스로 등록)
-    core/utils.js         $, show, wait 등 공통 함수
+    core/utils.js         $, wait 등 공통 함수
     core/sound.js         효과음 (WebAudio)
     core/background.js    배경 불씨 효과
-    screens/auth.js       로그인 / 회원가입 / 설정
-    screens/select.js     방 선택, 모달
     effects/enter-fx.js   입장 연출 공통 (파티클, 철창 갇힘)
     film/engine.js        🎬 영상 엔진 (카메라, 자막, 전환, 배경음)
     film/materials.js     🎬 여러 방이 같이 쓰는 재질 (나무 벽/바닥)
     film/labyrinth.js     실패 엔딩: 끝없는 미궁
-    screens/game.js       방 입장 + 게임 화면 (팀원 게임 iframe / 데모 퍼즐)
-    screens/result.js     탈출 / 실패 처리
-    screens/ranking.js    기록, 랭킹, 결과 화면
-    chat/chat.js          💬 실시간 채팅
-    main.js               시작점
   rooms/                  ★ 방별 폴더 — 팀원은 자기 방 폴더만 수정
     room1 ~ room4/
       config.js           방 정보 (제목, 난이도, 색, 게임 주소)
@@ -61,9 +87,9 @@ backup.ps1                백업 스크립트
 | 담당 | 파일 |
 |---|---|
 | 팀원 1~4 | `lobby/rooms/roomN/` (내 방 폴더만) |
-| 로비/화면 | `lobby/css/*`, `lobby/js/screens/*` |
+| 로비/화면 | `frontend/src/*`, `lobby/css/*` |
 | 영상 엔진 (공통) | `lobby/js/film/*`, `lobby/css/film.css` |
-| 서버/채팅 | `server/*`, `lobby/js/chat/chat.js` |
+| 서버/채팅 | `backend/*`, `frontend/src/screens/Chat.jsx` |
 
 ## 팀원 게임 연결
 1. 게임을 `lobby/rooms/roomN/game/` 에 넣기

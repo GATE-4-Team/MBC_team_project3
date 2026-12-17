@@ -1,0 +1,81 @@
+/* 1. 로그인 / 회원가입 / 설정 */
+import { useEffect, useRef, useState } from 'react';
+import { login } from '../flow.js';
+import Settings from './Settings.jsx';
+
+const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
+  ['userid', /^[a-zA-Z0-9]{6,50}$/, '아이디는 영문과 숫자만 사용하여 6~50자로 입력해 주세요.'],
+  ['name', /^[가-힣a-zA-Z0-9 ]{1,50}$/, '이름은 한글, 영문, 숫자만 입력해 주세요.'],
+  ['email', /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, '올바른 이메일 형식(영문·숫자)으로 입력해 주세요.'],
+  ['nickname', /^[가-힣a-zA-Z0-9]{1,30}$/, '닉네임은 한글, 영문, 숫자만 사용하여 1~30자로 입력해 주세요.'],
+  ['password', /^[a-zA-Z0-9]{10,100}$/, '비밀번호는 영문과 숫자만 사용하여 10자 이상 입력해 주세요.'],
+];
+const TABS = [['login', '로그인'], ['signup', '회원가입'], ['settings', <><i className="ic ic-gear" /> 설정</>]];
+
+// 같은 탭에선 같은 게스트 이름 → 다른 페이지에 갔다 와도 하던 판을 이어 감 (flow.js savedRun)
+function guest() {
+  const nick = sessionStorage.getItem('esc_guest') || '게스트' + Math.floor(100 + Math.random() * 900);
+  try { sessionStorage.setItem('esc_guest', nick); } catch {}
+  login(nick);
+}
+
+const Field = ({ label, id, ...input }) => <div className="field"><label htmlFor={id}>{label}</label><input id={id} type="text" {...input} /></div>;
+
+export default function Auth() {
+  const [tab, setTab] = useState('login'), [err, setErr] = useState(null), [sending, setSending] = useState(false), errRef = useRef(null);
+  useEffect(() => { if (err) errRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [err]);
+  const fail = (text) => { setErr({ text }); SFX.error(); };   // 매번 새 객체 → 같은 말이 다시 나와도 그 자리로 스크롤
+
+  // 폼 값 검사(check 가 잘못된 점을 말로 돌려줌) → 서버로 → 들어가기
+  const submit = (url, check) => async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget, data = Object.fromEntries(new FormData(form));
+    for (const k in data) if (!k.startsWith('password')) data[k] = data[k].trim();
+    const wrong = check(data); if (wrong) return fail(wrong);
+    setErr(null); setSending(true);
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const got = await res.json().catch(() => ({}));
+      if (!res.ok) return fail(got.error || '요청을 처리하지 못했어요.');
+      form.querySelectorAll('[type=password]').forEach((x) => { x.value = ''; });
+      login(got.user.nickname, got.user);
+    } catch { fail('서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.'); } finally { setSending(false); }
+  };
+  const onLogin = submit('/api/auth/login', (d) => (!d.userid || !d.password) && '아이디와 비밀번호를 입력해 주세요.');
+  const onSignup = submit('/api/auth/signup', (d) => (Object.values(d).some((v) => !v) && '모든 항목을 입력해 주세요.')
+    || RULES.find(([k, re]) => !re.test(d[k]))?.[2] || (d.password !== d.password2 && '비밀번호와 비밀번호 확인이 서로 달라요.'));
+
+  const hide = (t) => (tab === t ? undefined : 'hidden');   // 탭을 옮겨도 적던 글이 남게 지우지 않고 숨김
+  return <div className="auth">
+    <div className="brand">
+      <div className="lock"><i className="ic ic-lock" /></div>
+      <h1 className="serif">ESCAPE</h1>
+      <p>팀 방탈출 프로젝트 · 4개의 방, 4개의 세계</p>
+    </div>
+    <div className="tabs" id="authTabs">
+      {TABS.map(([t, label]) => <button key={t} className={t === tab ? 'on' : ''} onClick={() => { SFX.click(); setTab(t); setErr(null); }}>{label}</button>)}
+    </div>
+
+    <form id="fLogin" className={hide('login')} onSubmit={onLogin}>
+      <Field label="아이디" id="lid" name="userid" autoComplete="username" maxLength={50} placeholder="아이디를 입력하세요" />
+      <Field label="비밀번호" id="lpw" name="password" type="password" autoComplete="current-password" placeholder="비밀번호를 입력하세요" />
+      <button className="btn-main" type="submit" disabled={sending}>로그인</button>
+    </form>
+
+    <form id="fSignup" className={hide('signup')} noValidate onSubmit={onSignup}>
+      <Field label="아이디" id="sid" name="userid" autoComplete="username" maxLength={50} placeholder="영문·숫자 6자 이상" />
+      <Field label="이름" id="sname" name="name" autoComplete="name" maxLength={50} placeholder="본인 확인용 이름" />
+      <Field label="이메일" id="semail" name="email" type="email" autoComplete="email" maxLength={255} placeholder="이메일 주소 (예: user@example.com)" />
+      <Field label="닉네임" id="snick" name="nickname" autoComplete="off" maxLength={30} placeholder="게임 내 표시될 닉네임" />
+      <Field label="비밀번호" id="spw" name="password" type="password" autoComplete="new-password" placeholder="영문·숫자 10자 이상" />
+      <Field label="비밀번호 확인" id="spw2" name="password2" type="password" autoComplete="new-password" placeholder="비밀번호 다시 입력" />
+      <button className="btn-main" type="submit" disabled={sending}>회원가입</button>
+    </form>
+
+    {tab === 'settings' ? <Settings /> : <div id="authFoot">
+      <button className="btn-sub" id="guestBtn" onClick={guest}>게스트로 시작하기</button>
+      <p className="err" id="authErr" ref={errRef}>{err?.text}</p>
+      <p className="note">※ 비밀번호는 암호화(bcrypt)되어 MySQL DB에 안전하게 저장돼요</p>
+    </div>}
+  </div>;
+}
