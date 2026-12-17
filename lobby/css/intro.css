@@ -10,6 +10,9 @@
 .intro-in small { font-family: "Pretendard Variable", "Malgun Gothic", sans-serif; font-size: 14px; font-weight: 400; letter-spacing: .04em; text-indent: 0; color: var(--mute); }
 .intro-skip { position: absolute; right: 24px; bottom: 24px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 99px; background: rgba(0,0,0,.5); color: var(--ink); font-size: 14px; }
 .intro-skip:hover { border-color: var(--gold); color: var(--gold-2); }
+.intro-again { position: fixed; right: 18px; bottom: 14px; z-index: 2; padding: 10px; border: 0; background: none; color: var(--mute); font-size: 14px; text-shadow: 0 1px 6px #000; transition: color .2s; }
+.intro-again:hover { color: var(--gold-2); }
+@media (max-width: 760px) { body:has(#fSignup:not(.hidden)) .intro-again { display: none; } }   /* 좁은 화면의 긴 회원가입 칸 위에 떠 있지 않게 */
 
 /* 영상이 나오는 동안 로그인 카드는 숨기고, 넘어갈 때 로고만 먼저 보였다가 카드가 나타남 */
 .intro #scr-auth { visibility: hidden; }

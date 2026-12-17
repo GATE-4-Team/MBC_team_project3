@@ -1,5 +1,5 @@
 /* 0. 로그인 화면 앞 인트로 영상 (lobby/video/escape-intro.mp4, 스타일은 lobby/css/intro.css)
-   들어가기 → 영상 → 영상 속 로고가 로그인 카드의 로고 자리로 옮겨 가며 카드가 나타남. 탭마다 한 번만 */
+   들어가기 → 영상 → 영상 속 로고가 로그인 카드의 로고 자리로 옮겨 가며 카드가 나타남. 탭마다 한 번만, 로그인 화면 오른쪽 아래 [인트로 다시 보기]로 또 볼 수 있음 */
 import { useEffect, useRef, useState } from 'react';
 import { set, useStore } from '../store.js';
 
@@ -15,11 +15,12 @@ const look = (name) => { document.body.classList.remove('intro', 'intro-hand', '
 export default function Intro() {
   const { intro, screen } = useStore();
   useEffect(() => { if (screen !== 'scr-auth') look(); }, [screen]);
-  return intro && <Film />;
+  return intro ? <Film again={intro === 'again'} />
+    : screen === 'scr-auth' && <button className="intro-again" onClick={() => set({ intro: 'again' })}>인트로 다시 보기</button>;
 }
 
-function Film() {
-  const [phase, setPhase] = useState('gate'), video = useRef(null);   // gate → play → hand
+function Film({ again }) {   // again: 로그인 화면의 [인트로 다시 보기] → 이미 눌렀으니 [들어가기] 없이 바로 틂
+  const [phase, setPhase] = useState(again ? 'play' : 'gate'), video = useRef(null);   // gate → play → hand
   const close = () => { look(); set({ intro: false }); };
   const start = () => {
     const v = video.current;
@@ -38,6 +39,7 @@ function Film() {
 
   useEffect(() => {
     look('intro'); try { sessionStorage.setItem(SEEN, '1'); } catch {}
+    if (again) start();
     const key = (e) => { if (e.key === 'Escape') close(); };
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   }, []);
