@@ -17,7 +17,7 @@ const T0 = Date.now() - (saved?.spent || 0);   // 해시·자시·축시 시각�
 const snapshot = () => ({ S, bookSeen, bagSeen, clueSeen, spent: Date.now() - T0 });
 const save = () => { if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify(snapshot())); } catch {} };
 addEventListener('pagehide', save);   // 다른 페이지로 넘어가는 순간의 시각까지 남김
-// 로비 [중간 저장]: 지금 상태를 돌려줌 (로비 game.js askGameState). 부모 창이 보낸 것만 받음
+// 로비 [중간 저장]: 지금 상태를 돌려줌 (로비 flow.js askGameState). 부모 창이 보낸 것만 받음
 addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'save-request') window.parent.postMessage({ type: 'save-state', data: snapshot() }, '*'); });
 const bagCount = () => Object.keys(S.items).length;
 
@@ -349,7 +349,7 @@ function openBook() {
   };
 }
 // 빈칸에 틀린 이름을 썼을 때: 판정은 대본, 애기씨의 반응만 AI가 쓴 이름에 맞춰 바꿈 (실패하면 대본 대사). 정답 이름은 서버가 그 장에서 거름
-const wrongLines = (ev, v) => aiLines(onEvent(S, ev), `세책본 빈칸에 「${v.trim().slice(0, 20)}」라고 써 넣었는데 책이 받아들이지 않았다`, true, true);
+const wrongLines = (ev, v) => aiLines(onEvent(S, ev), `세책본 빈칸에 「${v.trim().slice(0, 20)}」라고 써넣었는데 책이 받아들이지 않았다`, true, true);
 $('book').onclick = openBook;
 // 틀리면 3초 동안 다시 못 함 (자물쇠·시각·증거·이름을 마구 눌러 맞히지 못하게). 창을 닫았다 열어도 같음
 let coolUntil = 0;

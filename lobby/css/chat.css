@@ -17,7 +17,7 @@
 #chat .ch-body { height: 300px; overflow-y: auto; padding: 4px 14px 10px; border-top: 1px solid rgba(212,175,98,.15); font-size: 14px;
   scrollbar-color: #333 transparent; }   /* 스크롤 뒤판은 비우고 막대·화살표는 #333 */
 #chat.min .ch-body, #chat.min .ch-form, #chat.min .ch-online, #chat.min .ch-tabs { display: none; }
-/* [전체]/[방] 탭 (방 안에서만 보임, chat.js chatTab): 보는 탭이 아닌 채널의 줄은 숨김 */
+/* [전체]/[방] 탭 (방 안에서만 보임, Chat.jsx): 보는 탭이 아닌 채널의 줄은 숨김 */
 #chat[data-tab="lobby"] .m:not([data-ch="lobby"]), #chat:not([data-tab="lobby"]) .m[data-ch="lobby"] { display: none; }
 #chat .ch-tabs { display: flex; gap: 6px; padding: 8px 12px 0; border-top: 1px solid rgba(212,175,98,.15); }
 #chat .ch-tabs:not(.hidden) + .ch-form { border-top: 0; padding-top: 8px; }
@@ -29,7 +29,7 @@
 #chat .m .t { font-size: 11px; color: #6f6450; margin-left: 6px; }
 #chat .m.me .n::after { content: ' (나)'; font-weight: 400; color: var(--mute); }
 #chat .m.sys { color: #a99870; font-size: 12.5px; text-align: center; }
-/* 들어옴/나감 알림: 옅고 작게, 잇달아 온 건 chat.js 가 한 줄로 묶고 "외 N건" */
+/* 들어옴/나감 알림: 옅고 작게, 잇달아 온 건 Chat.jsx 가 한 줄로 묶고 "외 N건" */
 #chat .m.pres { margin: 4px 0; color: #6f6553; font-size: 11.5px; }
 #chat .m.pres[data-more]::after { content: ' 외 ' attr(data-more) '건'; color: #574d3e; }
 #chat .m.sys.clear { color: #fde68a; font-weight: 700; font-size: 13.5px; padding: 6px; border-radius: 8px; background: rgba(212,175,98,.12); }
