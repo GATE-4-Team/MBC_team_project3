@@ -6,6 +6,13 @@ node_modules/
 npm-debug.log*
 *.log
 
+# ── React 화면 (npm run build 결과물) ──
+frontend/dist/
+
+# ── Python (FastAPI 서버) ──
+.venv/
+__pycache__/
+
 # ── 비밀 정보 (API 키, DB 비밀번호 등) ──
 .env
 .env.*

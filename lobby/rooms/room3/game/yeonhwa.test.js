@@ -138,6 +138,9 @@ assert.ok(!miss.talk);   // 못 알아들은 말은 3번째마다 힌트 안내�
   const T = Y.newState(), r = Y.reply(T, q); assert.ok(r.chat && r.talk, q); assert.strictEqual(r.lines.length, 1, q); assert.strictEqual(T.at, 'byeol', q);
 });
 assert.ok(!Y.reply(Y.newState(), '부엌으로 가 줘').talk);   // 이동·조사는 대본 그대로
+// 사람에 대해 묻는 말은 가지 않고 대화(AI 대답), 증언을 듣는 말·가자는 말은 찾아감
+['돌쇠랑 무슨 관계야?', '돌쇠랑 무슨 관계야', '어멈은 어때?', '꽃순 어멈은 몇 살이야?'].forEach((q) => { const T = Y.newState(), r = Y.reply(T, q); assert.ok(r.chat && r.talk, q); assert.strictEqual(T.at, 'byeol', q); });
+[['돌쇠한테 가 줘', 'haeng'], ['돌쇠한테 물어봐 줘', 'haeng'], ['어멈은 뭐 봤어?', 'kitchen'], ['박 서방 불러 줘', 'gate']].forEach(([q, at]) => { const T = Y.newState(); Y.reply(T, q); assert.strictEqual(T.at, at, q); });
 { const O = Y.newState(); O.stage = 'open'; assert.ok(!Y.reply(O, '어멈 말이 수상하지 않아?').chat); }
 // 사랑채 달래기: "같이 가 주겠소"(추천 단추 포함) 또는 지도로 짚어 시작했으면 함께 감(together), 그냥 "괜찮아"면 아씨 혼자
 { const truthAt = () => Object.assign(Y.newState(), { stage: 'truth' });
@@ -147,6 +150,11 @@ assert.ok(!Y.reply(Y.newState(), '부엌으로 가 줘').talk);   // 이동·조
   const A3 = truthAt(); Y.reply(A3, '사랑채로 가 줘'); Y.reply(A3, '괜찮아'); const c = Y.reply(A3, '걱정 마');
   assert.strictEqual(A3.at, 'sarang'); assert.ok(!c.together); assert.match(txt(c), /다녀오리다/);
   const A4 = Y.newState(); Y.reply(A4, '사당으로 가 줘'); const d = Y.reply(A4, '같이 가자, 괜찮아'); assert.strictEqual(A4.at, 'shrine'); assert.ok(!d.together, '자물쇠 전엔 따라갈 수 없음'); }
+// 이미 함께 밖에 나와 있을 때(main.js 가 map 을 붙임): 물으러 가기·달래기·있는 곳 물음도 함께
+{ const W = Object.assign(Y.newState(), { stage: 'open', at: 'shrine' }); const a = Y.reply(W, '사람들한테 물어봐 주세요', { map: true });
+  assert.strictEqual(W.at, 'haeng'); assert.match(txt(a), /행랑채는 이쪽이오/); assert.doesNotMatch(txt(a), /다녀오리다/);
+  assert.match(txt(Y.reply(W, '지금 어디예요?', { map: true })), /당신과 함께 행랑채/); assert.match(txt(Y.reply(W, '지금 어디예요?')), /당신은 별당 안/);
+  const V = Object.assign(Y.newState(), { stage: 'truth', at: 'kitchen' }); Y.reply(V, '사랑채로 가 주세요'); Y.reply(V, '괜찮아요'); assert.ok(Y.reply(V, '걱정 마세요', { map: true }).together); }
 // 하인 되묻기: 이 장에서 처음 듣는 증언은 대본, 이미 들은 하인에게 다시 물으면 servant 로 AI 에게 (대본 증언이 바탕·실패 시 대본)
 { const D = Y.newState(); D.stage = 'open';
   const r1 = Y.reply(D, '돌쇠한테 물어봐 줘'); assert.ok(!r1.chat); assert.match(txt(r1), /해시에 순이/); assert.strictEqual(D.told.dolsoe, 'open');
@@ -305,7 +313,7 @@ assert.ok(!Y.reply(H, '힌트').hint);   // 마지막 힌트를 다시 받으면
   assert.doesNotMatch(say1({}, '열쇠 어디 있어?').x, /나는 지금/);
   assert.match(say1({}, '그림자가 안 보여').x, /그림자가 안 보인다/); assert.doesNotMatch(say1({ stage: 'truth', sarangOk: true }, '병풍 뒤 그림자 봐줘').x, /그림자가 안 보인다/); assert.match(say1({}, '문 앞에 있어?').x, /문 바로 앞/);
   assert.ok(say1({ stage: 'open' }, '어멈은 몇 시에 잤대?').s.asked.eommeom); assert.match(say1({ stage: 'page' }, '순이는 어떻게 됐어?').x, /순이/);
-  assert.match(say1({ stage: 'truth' }, '혼례가 언제야?').x, /열흘/);
+  assert.match(say1({ stage: 'truth' }, '혼례가 언제야?').x, /이레/);   // 사흘이 지나 열흘 → 이레
   ['괜찮아?', '울지 마', '혼자 두지 마'].forEach((m) => assert.match(say1({}, m).x, /견딜 만하오/, m));
   assert.ok(say1({ fear: 1, fearAt: 'shrine' }, '괜찮아?').s.shrineOk);
   assert.strictEqual(say1({ stage: 'open', at: 'kitchen' }, '다시 와').s.at, 'byeol');
@@ -331,7 +339,7 @@ assert.ok(!Y.reply(H, '힌트').hint);   // 마지막 힌트를 다시 받으면
   assert.match(say1({ stage: 'open' }, '지도 보여 줘').x, /열린 문/); assert.match(say1({}, '지도 있어?').x, /지도는 없소/);
 }
 /* ---------- 사당 머뭇거림 선택지 (독자는 갇혀 있어 '같이 가자' 대신) ---------- */
-['쪽지의 위치가 거기를 말하는 거 같아', '아무 일 없을 거야, 걱정하지 마.'].forEach((m) => {
+['쪽지가 가리키는 곳이 거기 같아요', '아무 일 없을 거예요, 걱정 마세요.', '쪽지의 위치가 거기를 말하는 거 같아'].forEach((m) => {   // 해요체 단추 + 예전에 치던 말
   const F = Object.assign(Y.newState(), { items: { note: 1 }, lit: true }); Y.reply(F, '사당으로 가 줘'); assert.strictEqual(F.fearAt, 'shrine');
   const x = txt(Y.reply(F, m)); assert.strictEqual(F.at, 'shrine', m); assert.match(x, /당신 말을 믿고/, m); assert.doesNotMatch(x, /곁에 있다/, m);
 });
@@ -374,3 +382,24 @@ assert.match(txt(Y.reply(Y.newState(), '별당으로 돌아와')), /세 글자�
   assert.match(lastHint({ stage: 'page', t2: true }), /그런데 사당의 족보가/);
 }
 console.log('yeonhwa OK');
+/* ---------- 해요체 단추·부탁 (2026-12-08 검수) ---------- */
+{ const st = (o) => Object.assign(Y.newState(), { items: { note: 1 }, lit: true }, o);
+  // "가 주세요"·"힌트 주세요"·"물어봐 주세요"도 "가 줘"처럼
+  { const s = st({ stage: 'open' }); Y.reply(s, '부엌으로 가 주세요'); assert.strictEqual(s.at, 'kitchen'); assert.ok(s.asked.eommeom); }
+  assert.ok(Y.reply(st({}), '힌트 주세요').hint); assert.ok(Y.reply(st({}), '다른 곳으로 가 주세요').pick);
+  { const s = st({ stage: 'open' }); Y.reply(s, '사람들한테 물어봐 주세요'); assert.ok(Object.keys(s.asked).length === 1); }
+  assert.strictEqual(Y.goLine('shrine'), '사당으로 가 주세요');
+  // 단추 문구가 의도대로 먹힘
+  assert.match(txt(Y.reply(st({ stage: 'page' }), '붉은 댕기는 누구 거예요?')), /내 댕기/);
+  assert.match(txt(Y.reply(st({ stage: 'page' }), '당신은 누구세요?')), /떠오르지 않소/); assert.match(txt(Y.reply(st({ stage: 'page2' }), '당신은 누구세요?')), /\{연화\}/);
+  assert.match(txt(Y.reply(st({ stage: 'page2' }), '그 쪽지, 누가 썼을까요?')), /쇠 올림/);
+  assert.match(txt(Y.reply(st({ stage: 'truth', haze: 2 }), '아씨, 괜찮아요?')), /정신이 아득/);
+  assert.match(txt(Y.reply(st({ stage: 'truth', haze: 2 }), '천천히 하세요')), /정신이 아득/);
+  { const s = st({ stage: 'truth', at: 'byeol' }); Y.reply(s, '사랑채로 가 주세요'); Y.reply(s, '괜찮아요, 곁에 있을게요'); const r = Y.reply(s, '무서우면 같이 가요'); assert.strictEqual(s.at, 'sarang'); assert.ok(r.together); }
+  // 돌쇠에게 뚜껑 부탁: 돌쇠가 하는 말 줄이 '돌쇠가'로 시작해 얼굴 머리표가 붙고, 뒤 지문엔 안 붙음
+  { const L = Y.inspect(st({ stage: 'truth', at: 'haeng', lidSeen: true }), 'dolsoe').lines; assert.match(L[1], /^돌쇠가.*죄송해요/); assert.doesNotMatch(L[2], /^돌쇠[가는]/); }
+  // 순이가 우물가에서 본 것은 뒷담 쪽지(t2)를 찾은 뒤에야
+  assert.doesNotMatch(txt(Y.reply(st({ stage: 'truth' }), '왜 이런 일이 생긴 거야?')), /무언가를 보았소/);
+  assert.match(txt(Y.reply(st({ stage: 'truth', t2: true }), '왜 이런 일이 생긴 거야?')), /무언가를 보았소/);
+}
+console.log('해요체 검수 OK');

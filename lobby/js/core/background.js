@@ -4,14 +4,16 @@
 (() => {
   const c = $('bgc'), g = c.getContext('2d'); let W, H; const ps = [];
   const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; }; size(); addEventListener('resize', size);
-  // 금빛 먼지가 느리게 떠오르고, 일곱에 하나쯤은 붉은 불씨 (조선 괴담풍으로 차분하게)
-  for (let i = 0; i < 46; i++) ps.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + 0.4, v: Math.random() * 0.3 + 0.08, p: Math.random() * 6, red: Math.random() < 0.14 });
+  // 금빛 불티가 떠오르고, 넷에 하나쯤은 붉은 불씨. 빛 번짐(shadowBlur)과 깜빡임으로 눈에 띄게 (카드 유리 뒤로 지나가면 흐리게 비침)
+  const N = 84, spawn = (p, y) => Object.assign(p, { x: Math.random() * W, y, r: Math.random() * 2.4 + 1.2, v: Math.random() * 0.55 + 0.18, p: Math.random() * 6, red: Math.random() < 0.25, sw: Math.random() * 0.5 + 0.2 });
+  for (let i = 0; i < N; i++) ps.push(spawn({}, Math.random() * H));
   (function loop() {
     g.clearRect(0, 0, W, H);
     for (const p of ps) {
-      p.y -= p.v; p.p += 0.012; p.x += Math.sin(p.p) * 0.2; if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
-      const a = 0.28 + Math.sin(p.p * 2) * 0.2;
-      g.fillStyle = p.red ? `rgba(210,58,36,${a + 0.15})` : `rgba(236,${205 + Math.sin(p.p) * 15},150,${a})`;
+      p.y -= p.v; p.p += 0.02; p.x += Math.sin(p.p) * p.sw; if (p.y < -20) spawn(p, H + 20);
+      const fade = Math.min(1, p.y / (H * 0.25)), a = Math.max(0, (0.6 + Math.sin(p.p * 3) * 0.3) * fade);   // 위로 갈수록 사그라듦 + 깜빡임
+      g.shadowBlur = p.r * 8; g.shadowColor = p.red ? 'rgba(255,80,40,.9)' : 'rgba(255,200,110,.9)';
+      g.fillStyle = p.red ? `rgba(255,96,52,${a})` : `rgba(255,${210 + Math.sin(p.p) * 20},140,${a})`;
       g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
     }
     requestAnimationFrame(loop);

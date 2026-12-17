@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>조오노 — 2번 방</title>
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <p class="kicker">2번 방 · 3D 어드벤처 방탈출 (언리얼 엔진)</p>
+    <h1>조오노 <span>JHOHNO</span></h1>
+    <p class="lead">생일 아침, 아무도 내 생일을 기억하지 못한다.<br>공원 벤치에서 찾은 낡은 보드게임 상자를 열고 주사위를 굴린 순간 — 세상이 멈췄다.</p>
+  </header>
+
+  <section class="film">
+    <video src="media/ch1_trailer.mp4" controls preload="metadata" poster="../docs/storybook/img/board_view_1430.jpg"></video>
+    <p class="cap">1장 · 잊혀진 생일 — 전체 영상 (약 1분)</p>
+  </section>
+
+  <section class="get">
+    <div class="btns">
+      <a class="btn" href="jhohno://play" id="play">▶ 바로 시작</a>
+      <a class="btn ghost" href="https://github.com/JhonOh/jhohno-release/releases/latest/download/JhohnoLauncher.exe">실행기 받기 (처음 한 번)</a>
+    </div>
+    <p class="note">Windows 전용 · 실행기 0.3MB, 게임은 실행기가 알아서 받아요 (약 3.6GB) · 따로 설치할 것(VC++ 등)·재부팅 없음</p>
+    <ol class="how">
+      <li>처음 한 번: <b>실행기 받기</b> → 받은 <b>JhohnoLauncher.exe</b> 를 실행해요. "Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b> 을 눌러요.</li>
+      <li>실행기가 알아서 설치되고 게임을 받아요. 아래에 받을 용량과 남은 시간이 보여요. 다 받으면 <b>게임 시작</b>!</li>
+      <li>다음부터는 이 페이지의 <b>▶ 바로 시작</b> 이나 바탕화면의 <b>조오노</b> 를 누르면 돼요. 새 버전이 있으면 바뀐 것만 받고 시작해요.</li>
+    </ol>
+    <p class="note" id="noapp" hidden>게임이 켜지지 않으면 아직 설치가 안 된 거예요 — 먼저 <b>실행기 받기</b> 로 설치해 주세요.</p>
+  </section>
+
+  <section class="chapters">
+    <h2>지금까지 만든 이야기</h2>
+    <div class="cards">
+      <article>
+        <img src="../docs/storybook/img/vortex_1540.jpg" alt="">
+        <h3>1장 · 잊혀진 생일</h3>
+        <p>집 → 횡단보도 → 공원 벤치. 가족과 이야기하고, 대문 조각을 맞추고, 상자를 열어 주사위를 굴리면 금빛 소용돌이로.</p>
+      </article>
+      <article>
+        <img src="../docs/storybook/img/img_robot_ride.png" alt="">
+        <h3>2장 · 작아진 세상</h3>
+        <p>개미만큼 작아진 몸으로 공원을 건너요. 개미 굴, 두더지 굴, 태엽 로봇, 벤치 오르기 점프 맵을 지나 의자 위 거대한 판을 굴려요.</p>
+      </article>
+      <article class="soon">
+        <img src="../docs/storybook/img/img_jump_map.png" alt="">
+        <h3>다음 세상</h3>
+        <p>판 위의 말이 멈춘 칸의 세상 — 만드는 중이에요.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="keys">
+    <h2>조작</h2>
+    <p><b>WASD</b> 걷기 · <b>마우스</b> 둘러보기 · <b>Space</b> 점프 · <b>E</b> 살펴보기/말 걸기 · <b>Esc</b> 메뉴 (다시 하기 · 글귀 수첩) · <b>F1~F4</b> 화질</p>
+  </section>
+
+  <footer><a href="../docs/storybook/index.html" target="_blank">스토리북 (장면 그림과 이야기 전체) 보기 →</a></footer>
+</main>
+<script>
+// 바로 시작: 설치돼 있으면 브라우저가 게임을 켬. 2.5초 안에 창이 그대로면(게임이 안 켜짐) 설치 안내를 보여 줌
+document.getElementById('play').addEventListener('click', () => { let left = false; const off = () => { left = true; }; window.addEventListener('blur', off, { once: true }); setTimeout(() => { if (!left) document.getElementById('noapp').hidden = false; }, 2500); });
+</script>
+</body>
+</html>

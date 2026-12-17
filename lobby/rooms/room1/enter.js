@@ -3,7 +3,7 @@ defineRoom(1, {
   async enter(r) {
     add(`<img src="../rooms/room1/game/images/cut_intro_trapped.png" onerror="this.onerror=null;this.src='../rooms/room1/game/images/cut_intro_trapped.jpg'" class="fill" style="object-fit:cover">`);
     add(`<div class="fill" style="background:radial-gradient(circle,transparent 40%,rgba(2,6,23,0.82) 100%)"></div>`);
-    add(`<div class="caption" style="color:#e0f2fe">🔒 친구의 비밀 작업실 보안문이 봉쇄되었다! 경찰이 추적하기 전에 결백을 입증하라…<small>${esc(r.title)}</small></div>`);
+    add(`<div class="caption" style="color:#e0f2fe">🔒 기다려도 오지 않는 재윤, 꺼져버린 휴대폰… 그 순간 작업실 보안문이 봉쇄되었다!<small>${esc(r.title)}</small></div>`);
     SFX.whoosh();
     await wait(2000);
     const fl = add(`<div class="flood" style="background:linear-gradient(180deg,rgba(220,38,38,0.35),rgba(2,6,23,0.95))"></div>`);

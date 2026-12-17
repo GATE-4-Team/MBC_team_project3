@@ -1,7 +1,0 @@
-{
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.18.0",
-    "bcrypt": "^6.0.0",
-    "mysql2": "^3.26.0"
-  }
-}

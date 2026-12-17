@@ -14,13 +14,13 @@
     <!-- 상단 HUD -->
     <header id="topHud">
       <div class="hud-group">
-        <span id="stageBadge" class="hud-pill stage">1막: 은신처 정밀 조사</span>
+        <span id="stageBadge" class="hud-pill stage">휴대폰 충전기 찾기</span>
         <span id="sceneBadge" class="hud-pill scene">1F · 남쪽 출입구</span>
       </div>
 
       <div class="hud-group">
-        <span id="policeTimer" class="hud-pill timer">🔍 수사 경과 00:00 | ⚠️ 경계 LV.0/3</span>
-        <button type="button" id="openOsBtn" class="btn-primary">🎙️ 파트너 AI ZERO</button>
+        <span id="policeTimer" class="hud-pill timer">🔍 경과 00:00 | ⚠️ 경계 LV.0/5</span>
+        <span id="equippedBadge" class="hud-pill equipped hidden"></span>
         <button type="button" id="notesBtn" class="btn-ghost">📋 단서 (<span id="noteCnt">0</span>)</button>
         <button type="button" id="hintBtn" class="btn-ghost">💡 힌트</button>
         <button type="button" id="pauseBtn" class="btn-ghost" title="일시정지 (ESC)">⏸️ 일시정지</button>
@@ -47,19 +47,48 @@
       <button type="button" id="navLeft" class="nav-arrow left" title="이전 시점 (←)">◀</button>
       <button type="button" id="navRight" class="nav-arrow right" title="다음 시점 (→)">▶</button>
       <button type="button" id="navBack" class="nav-back hidden">↩ 나가기</button>
+
+      <!-- AI ZERO 구석 플로팅 위젯 & 채팅창 -->
+      <div id="zeroWidget" class="zero-widget hidden">
+        <div id="zeroChatPanel" class="zero-chat-panel hidden">
+          <div class="zero-chat-head" id="zeroChatHead">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="zero-dot" id="zeroStatusDot"></span>
+              <b>🎙️ AI ZERO</b>
+              <span id="zeroModeBadge" class="mono" style="font-size:11px;color:#38bdf8">ONLINE</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <button id="zeroCloseBtn" class="zero-close" title="채팅창 접기">✕</button>
+            </div>
+          </div>
+          <div id="zeroEvidenceBar" class="zero-ev-bar"></div>
+          <div id="zeroChatMessages" class="zero-chat-msgs"></div>
+          <div id="zeroQuickChips" class="zero-quick-chips"></div>
+          <form id="zeroChatForm" class="zero-chat-form">
+            <input type="text" id="zeroChatInput" placeholder="제로에게 질문 입력... (예: 탈출, 다락방, 시계)" autocomplete="off" />
+            <button type="submit" class="btn-primary" style="padding:6px 10px">전송</button>
+          </form>
+        </div>
+
+        <button type="button" id="zeroFloatingBtn" class="zero-floating-btn" title="AI ZERO와 대화하기">
+          <span class="zero-avatar">🎙️</span>
+          <span class="zero-label">AI ZERO</span>
+          <span id="zeroUnreadDot" class="zero-unread hidden">!</span>
+        </button>
+      </div>
     </main>
 
     <!-- 하단 대사창 + 분리형 인벤토리 독 -->
     <footer id="bottomDock">
       <div id="dialogueBox">
         <span id="speakerName" class="speaker-tag">나</span>
-        <p id="dialogueLine">주 출입 보안문이 잠겼다…</p>
+        <p id="dialogueLine">재윤이가 먼저 비밀번호 누르고 들어가 있으라고 해서 왔는데… 문까지 잠기고 폰 배터리까지 다 나갔네. 충전기부터 찾아보자.</p>
       </div>
 
       <div id="inventoryBar">
         <div class="inv-tabs">
           <button type="button" id="invTabTools" class="btn-primary">🧰 도구</button>
-          <button type="button" id="invTabEvidence" class="btn-ghost">⚖️ 증거품 (<span id="evBadgeCnt">0/4</span>)</button>
+          <button type="button" id="invTabEvidence" class="btn-ghost">📁 의문의 단서 (<span id="evBadgeCnt">0/4</span>)</button>
         </div>
 
         <div class="inv-slots-wrap">
@@ -89,7 +118,7 @@
     <div class="pause-box">
       <div class="pause-badge">SYSTEM PAUSED</div>
       <h2 id="pauseTitle" class="pause-title">게임 일시중지</h2>
-      <p id="pauseSummary" class="pause-summary">수사 진행 상황이 안전하게 자동 저장되었습니다.</p>
+      <p id="pauseSummary" class="pause-summary">진행 상황이 안전하게 자동 저장되었습니다.</p>
 
       <div class="pause-actions">
         <button type="button" id="resumeGameBtn" class="btn-primary pause-btn-lg">▶️ 이어서 하기</button>
@@ -101,8 +130,23 @@
     </div>
   </div>
 
-  <script src="items.js"></script>
-  <script src="scenes.js"></script>
-  <script src="game.js"></script>
+  <!-- 1) 순수 데이터 -->
+  <script src="data/items.js"></script>
+  <script src="data/scenes.js"></script>
+
+  <!-- 2) 코어 엔진 & UI -->
+  <script src="core/audio.js"></script>
+  <script src="core/ui_helpers.js"></script>
+  <script src="core/state.js"></script>
+  <script src="core/zero_ai.js"></script>
+
+  <!-- 3) 층별 퍼즐 & 경찰서 엔딩 -->
+  <script src="puzzles/floor1.js"></script>
+  <script src="puzzles/floor2.js"></script>
+  <script src="puzzles/floorB1.js"></script>
+  <script src="puzzles/interrogation.js"></script>
+
+  <!-- 4) 메인 진입점 -->
+  <script src="core/main.js"></script>
 </body>
 </html>

@@ -20,13 +20,36 @@
   user-select: none;
 }
 
-html, body, #gameApp {
+html, body {
   width: 100%;
   height: 100%;
-  background: var(--bg);
+  background: #02040a;
   color: var(--text);
   font-family: var(--sans);
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#gameApp {
+  width: 100%;
+  height: 100%;
+  max-width: 1600px;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+#bottomDock {
+  flex: 0 0 auto;
 }
 
 .hidden { display: none !important; }
@@ -34,11 +57,6 @@ html, body, #gameApp {
 .muted { color: var(--muted); }
 .err-msg { color: var(--danger); font-size: 13px; margin-top: 6px; font-weight: 600; }
 .ok-msg { color: var(--ok); font-size: 13px; margin-top: 6px; font-weight: 600; }
-
-#gameApp {
-  display: flex;
-  flex-direction: column;
-}
 
 /* 버튼 공통 */
 .btn-primary, .btn-ghost {
@@ -115,6 +133,16 @@ html, body, #gameApp {
   border: 1px solid #334155;
   color: #e2e8f0;
 }
+.hud-pill.equipped {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde047;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.hud-pill.equipped:hover {
+  background: rgba(251, 191, 36, 0.28);
+}
 .hud-pill.timer {
   font-family: var(--mono);
   background: rgba(245, 158, 11, 0.14);
@@ -133,20 +161,12 @@ html, body, #gameApp {
   50% { opacity: 0.55; }
 }
 
-/* 메인 뷰포트 */
-#viewport {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-  background: #050a14;
-}
-
-.scene-bg, .uv-bg {
+.scene-bg{
   position: absolute;
   inset: 0;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-size: 100% 100% !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
   transition: background-image 0.25s ease;
 }
 
@@ -169,28 +189,48 @@ html, body, #gameApp {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: rgba(88, 28, 135, 0.24);
-  mask-image: radial-gradient(circle 190px at var(--mx, 50%) var(--my, 50%), black 45%, rgba(0,0,0,0.18) 100%);
-  -webkit-mask-image: radial-gradient(circle 190px at var(--mx, 50%) var(--my, 50%), black 45%, rgba(0,0,0,0.18) 100%);
+  background: rgba(15, 5, 36, 0.45);
+  z-index: 4;
+}
+.uv-bg {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: rgba(168, 85, 247, 0.22);
+  box-shadow: inset 0 0 120px rgba(88, 28, 135, 0.65);
+  mask-image: radial-gradient(circle 210px at var(--mx, 50%) var(--my, 50%), black 55%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle 210px at var(--mx, 50%) var(--my, 50%), black 55%, transparent 100%);
+}
+.uv-clues {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  mask-image: radial-gradient(circle 210px at var(--mx, 50%) var(--my, 50%), black 55%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle 210px at var(--mx, 50%) var(--my, 50%), black 55%, transparent 100%);
 }
 .uv-mark {
   position: absolute;
-  background: rgba(15, 7, 32, 0.92);
-  border: 1.5px solid #c084fc;
+  background: rgba(12, 6, 28, 0.94);
+  border: 2px solid #d8b4fe;
   border-radius: 10px;
-  padding: 10px 14px;
-  color: #f3e8ff;
-  box-shadow: 0 0 24px rgba(192, 132, 252, 0.55);
+  padding: 12px 16px;
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(216, 180, 254, 0.85);
+  box-shadow: 0 0 28px rgba(168, 85, 247, 0.85), inset 0 0 14px rgba(192, 132, 252, 0.28);
 }
 .uv-tag {
   font-family: var(--mono);
-  font-size: 11px;
-  color: #d8b4fe;
-  margin-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #e9d5ff;
+  margin-bottom: 5px;
 }
 .uv-code {
-  font-size: 14px;
-  color: #faf5ff;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 /* 핫스팟: 일반 구역은 투명(커서만 pointer), 이동 포탈(.portal)만 아이콘 없이 텍스트 버튼 표시 */
@@ -233,6 +273,18 @@ html, body, #gameApp {
   font-weight: 700;
   letter-spacing: -0.2px;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.hotspot.guide-pulse {
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.14);
+  animation: chargerPulse 1.5s infinite ease-in-out;
+  z-index: 6;
+}
+@keyframes chargerPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(56, 189, 248, 0.45); }
+  50% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.95), inset 0 0 12px rgba(56, 189, 248, 0.35); }
 }
 
 /* 좌우 이동 & 나가기 버튼 */
@@ -319,12 +371,13 @@ html, body, #gameApp {
 
 #inventoryBar {
   position: relative;
-  height: 54px;
-  padding-right: 135px;
+  min-height: 54px;
+  padding-right: 130px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .inv-tabs {
   display: flex;
@@ -335,11 +388,13 @@ html, body, #gameApp {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
 }
 .inv-page-btn {
-  width: 32px;
-  height: 54px;
+  width: 30px;
+  height: 50px;
   border-radius: 7px;
   background: #0f172a;
   border: 1px solid #334155;
@@ -351,15 +406,16 @@ html, body, #gameApp {
 
 .inv-grid {
   display: grid;
-  grid-template-columns: repeat(7, 54px);
-  gap: 6px;
-  width: 414px;
-  height: 54px;
-  flex-shrink: 0;
+  grid-template-columns: repeat(7, minmax(38px, 50px));
+  gap: 5px;
+  height: 50px;
+  flex-shrink: 1;
 }
 .inv-slot {
-  width: 54px;
-  height: 54px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 50px;
+  max-height: 50px;
   border-radius: 8px;
   background: #0f172a;
   border: 1px solid #334155;
@@ -371,6 +427,21 @@ html, body, #gameApp {
   cursor: pointer;
   color: #fff;
 }
+
+@media (max-width: 960px) {
+  #inventoryBar {
+    padding-right: 0;
+    height: auto;
+  }
+  .inv-slots-wrap {
+    width: 100%;
+    justify-content: center;
+  }
+  .zero-widget {
+    bottom: 135px; /* 인벤토리 2줄 확장 시 겹침 방지 */
+  }
+}
+
 .inv-slot.empty {
   opacity: 0.35;
   cursor: default;
@@ -380,8 +451,24 @@ html, body, #gameApp {
   background: #16233b;
 }
 .inv-slot.active {
-  border: 2px solid var(--cyan);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+  border: 2px solid #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.55);
+  transform: translateY(-2px);
+}
+.inv-slot.active::after {
+  content: '장착';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: #fbbf24;
+  color: #090d16;
+  pointer-events: none;
 }
 .inv-slot.uv-equipped {
   border-color: #c084fc;
@@ -622,22 +709,6 @@ html, body, #gameApp {
   color: #4ade80;
 }
 
-.circuit-board {
-  background: #020617;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 10px;
-}
-.wire-line {
-  height: 3px;
-  background: #334155;
-}
-.wire-line.live {
-  background: var(--ok);
-  box-shadow: 0 0 8px var(--ok);
-}
-
 /* 일시중지 및 시스템 메뉴 오버레이 */
 .pause-backdrop {
   position: fixed;
@@ -754,4 +825,178 @@ html, body, #gameApp {
 .pursuit-alert-banner .pa-desc {
   font-size: 13.5px;
   font-weight: 700;
+}
+
+/* AI ZERO 우측 하단 구석 플로팅 채팅 위젯 */
+.zero-widget {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.zero-floating-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(10, 18, 34, 0.92);
+  border: 1.5px solid #38bdf8;
+  color: #f8fafc;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.zero-floating-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(56, 189, 248, 0.7);
+}
+.zero-unread {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pulseWarn 0.9s infinite;
+}
+
+.zero-chat-panel {
+  width: 480px;                        
+  max-width: calc(100vw - 32px);
+  height: 520px;                       
+  max-height: calc(100vh - 180px);     
+  background: rgba(8, 14, 28, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.zero-chat-head {
+  padding: 9px 12px;
+  background: #0f192d;
+  border-bottom: 1px solid #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.zero-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+.zero-ev-bar {
+  padding: 6px 10px;
+  background: #050a14;
+  border-bottom: 1px solid #1e293b;
+  font-size: 11px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+.zero-chat-msgs {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: text;
+}
+.zero-msg {
+  max-width: 86%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.zero-msg.zero {
+  align-self: flex-start;
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: #f1f5f9;
+}
+.zero-msg.user {
+  align-self: flex-end;
+  background: #1d4ed8;
+  border: 1px solid #3b82f6;
+  color: #fff;
+}
+.zero-quick-chips {
+  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;                   
+  gap: 6px;
+  border-top: 1px solid #1e293b;
+  background: #070d19;
+}
+.zero-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: #38bdf8;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.zero-chip:hover { border-color: #38bdf8; }
+.zero-chat-form {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: #0b1324;
+  border-top: 1px solid #1e293b;
+}
+.zero-chat-form input {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #020617;
+  border: 1px solid #334155;
+  color: #f8fafc;
+  font-size: 12.5px;
+  user-select: text;
+}
+.zero-chat-form input:focus { outline: none; border-color: #38bdf8; }
+.zero-close {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid #334155;
+  color: #94a3b8;
+  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.zero-close:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: #ef4444;
+  color: #fca5a5;
 }
