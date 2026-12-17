@@ -1,607 +1,885 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  background-color: #050507;
-  color: #e4e4e7;
-  font-family: 'Malgun Gothic', sans-serif;
+/* =========================================================================
+   제3병실 : 기억의 잔향 - 최종 통합 스타일시트 (1/5 : 기본 변수 & 상단 HUD)
+   ========================================================================= */
+
+:root {
+  --bg-deep: #06070b;
+  --bg-panel: rgba(11, 14, 23, 0.94);
+  --bg-card: rgba(16, 20, 33, 0.9);
+  --border-dim: rgba(148, 163, 184, 0.18);
+  --border-crimson: rgba(239, 68, 68, 0.42);
+  --border-cyan: rgba(56, 189, 248, 0.42);
+  --accent-red: #ef4444;
+  --accent-cyan: #38bdf8;
+  --accent-purple: #c084fc;
+  --accent-gold: #facc15;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  height: 100vh;
-  transition: filter 0.4s, box-shadow 0.5s;
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
 }
 
-@keyframes hitPulse {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(2.5) sepia(1) hue-rotate(-50deg) saturate(6); }
-}
-.hit-anim { animation: hitPulse 0.35s; }
-
-/* 신경 독소 감염 상태 */
-body.poisoned {
-  filter: contrast(155%) hue-rotate(310deg) blur(1.2px);
+.hidden {
+  display: none !important;
 }
 
-/* 플레이어 광기 각성 상태 (서늘한 푸른 심연 톤 반전) */
-body.madness-shift .background-layer {
-  filter: hue-rotate(190deg) saturate(140%) brightness(0.85);
-}
-body.madness-shift .nurse-portrait {
-  filter: drop-shadow(0 0 28px rgba(14, 165, 233, 0.7)) hue-rotate(180deg);
-}
-
-/* 3D 패럴랙스 무대 */
-.parallax-stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
-.background-layer {
-  position: absolute; inset: -5%;
-  background: radial-gradient(circle at center, #2b1115 0%, #060507 100%);
-  background-size: cover; background-position: center;
-  transition: transform 0.1s ease-out, filter 0.6s ease;
-}
-
-/* 핫스팟 */
-.hotspot-layer { position: absolute; inset: 0; z-index: 5; transition: transform 0.1s ease-out; }
-.hotspot {
-  position: absolute; border: 1px dashed rgba(239, 68, 68, 0.35);
-  background: rgba(239, 68, 68, 0.04); cursor: pointer; transition: all 0.2s;
-}
-.hotspot:hover { background: rgba(220, 38, 38, 0.18); border-color: #ef4444; }
-.tooltip {
-  position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
-  background: rgba(10, 0, 0, 0.92); color: #fca5a5; border: 1px solid #991b1b;
-  padding: 4px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap;
-  opacity: 0; pointer-events: none; transition: opacity 0.2s;
-}
-.hotspot:hover .tooltip { opacity: 1; }
-
-/* 최효선 캐릭터 스테이지 */
-.character-stage {
-  position: absolute; bottom: 25%; left: 9%; z-index: 6; pointer-events: none;
-  opacity: 1; /* 테스트를 위해 처음부터 보이게 설정 */
-  transition: opacity 0.8s ease, transform 0.2s ease-out;
-}
-.character-stage.appeared { opacity: 1; transform: translateY(0) scale(1); }
-.npc-badge {
-  background: rgba(127, 29, 29, 0.9); color: #fef2f2; border: 1px solid #ef4444;
-  padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: bold;
-  display: inline-block; margin-bottom: 8px;
-}
-.nurse-portrait {
-  height: 54vh; max-height: 480px; border-radius: 8px;
-  filter: drop-shadow(0 0 25px rgba(185, 28, 28, 0.5));
-  transition: filter 0.4s ease;
-}
-.enraged .nurse-portrait {
-  filter: drop-shadow(0 0 35px rgba(255, 0, 0, 0.95)) saturate(180%) contrast(125%);
-}
-
-/* 시각 오버레이 & 갑툭튀 연출 */
-.flashlight-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-.horror-flash {
-  position: fixed; inset: 0; background: rgba(220, 38, 38, 0.55);
-  opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.15s;
-}
-.horror-flash.active { opacity: 1; }
-.blood-vignette {
-  position: fixed; inset: 0; pointer-events: none; z-index: 15;
-  transition: box-shadow 0.4s;
-}
-.jumpscare-overlay {
-  position: fixed; inset: 0; background: rgba(120, 0, 0, 0.85);
-  display: flex; justify-content: center; align-items: center;
-  z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.1s;
-}
-.jumpscare-overlay.active { opacity: 1; }
-.jumpscare-text {
-  font-size: 56px; font-weight: 900; color: #fff;
-  text-shadow: 0 0 25px #ff0000; letter-spacing: 6px;
-}
-
-/* 상단 HUD */
-.top-hud {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 30;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 14px 24px; background: linear-gradient(to bottom, rgba(0,0,0,0.92), transparent);
-}
-.hud-left, .hud-right { display: flex; align-items: center; gap: 18px; }
-.location-tag {
-  background: rgba(127, 29, 29, 0.35); border: 1px solid #991b1b;
-  color: #fca5a5; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 14px;
-}
-.hp-group { font-size: 13px; }
-.hp-group.hidden { display: none; }
-.hp-bar-bg { width: 140px; height: 10px; background: #27272a; border-radius: 5px; overflow: hidden; margin-top: 4px; border: 1px solid #3f3f46; }
-.hp-fill { height: 100%; transition: width 0.25s; }
-.hp-fill.player { background: linear-gradient(90deg, #15803d, #22c55e); }
-.hp-fill.npc { background: linear-gradient(90deg, #991b1b, #ef4444); }
-
-/* 단서 수첩 */
-.memo-drawer {
-  position: fixed; top: 65px; right: 24px; width: 320px; z-index: 40;
-  background: rgba(15, 12, 16, 0.96); border: 1px solid #991b1b; border-radius: 8px; padding: 16px;
-}
-.memo-drawer.hidden { display: none; }
-.memo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: #fca5a5; }
-#deduction-list { list-style: none; font-size: 13px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
-
-/* 하단 패널 */
-.bottom-panel {
-  position: fixed; bottom: 16px; left: 20px; right: 20px; z-index: 30;
-  background: rgba(12, 10, 14, 0.94); border: 1px solid #7f1d1d;
-  border-radius: 10px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;
-}
-.chat-log { height: 125px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 14px; padding-right: 6px; }
-.msg.npc { color: #fecaca; }
-.msg.user { color: #93c5fd; }
-.msg.combat { color: #fde047; font-size: 13px; }
-
-.combat-bar { display: flex; gap: 8px; flex-wrap: wrap; }
-.combat-bar.hidden { display: none; }
-.input-row { display: flex; gap: 8px; }
-#user-input {
-  flex: 1; background: #18181b; border: 1px solid #3f3f46; color: #fff;
-  padding: 9px 12px; border-radius: 6px; font-size: 14px;
-}
-
-button {
-  background: #27272a; color: #f4f4f5; border: 1px solid #52525b;
-  padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold;
-  transition: all 0.15s;
-}
-button:hover { background: #3f3f46; }
-button.btn-danger { background: #7f1d1d; border-color: #dc2626; }
-button.btn-danger:hover { background: #991b1b; }
-button.btn-critical { background: #4c0519; border-color: #f4354e; color: #fda4af; }
-button.btn-critical:hover { background: #881337; }
-button.btn-heal { background: #14532d; border-color: #16a34a; }
-button.btn-heal:hover { background: #166534; }
-
-/* 모달 */
-.modal {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88);
-  z-index: 60; display: flex; justify-content: center; align-items: center;
-}
-.modal.hidden { display: none; }
-.modal-content {
-  background: #141013; border: 1px solid #991b1b; padding: 26px;
-  border-radius: 10px; text-align: center; width: 350px;
-}
-.modal-content.ending-box { width: 480px; max-width: 92%; text-align: left; line-height: 1.65; }
-.modal-content.ending-box h2 { color: #ef4444; margin-bottom: 14px; text-align: center; }
-.modal-content.ending-box p { white-space: pre-line; font-size: 14px; color: #e4e4e7; }
-.modal-content input {
-  width: 150px; padding: 10px; margin: 16px 0; font-size: 22px; text-align: center;
-  letter-spacing: 6px; background: #09090b; color: #ef4444; border: 1px solid #991b1b; border-radius: 6px;
-}
-.modal-btns { display: flex; justify-content: center; gap: 10px; }
-/* 약물 환각 디버프 상태 */
-body.hallucination {
-  filter: contrast(150%) hue-rotate(310deg) blur(1.2px);
-  animation: pulseBlur 1.5s infinite alternate;
-}
-
-@keyframes pulseBlur {
-  0% { transform: scale(1); }
-  100% { transform: scale(1.02) rotate(0.5deg); }
-}
-
-/* 타격 시 화면 흔들림 */
-@keyframes shake {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(-12px, 8px); }
-  40% { transform: translate(12px, -8px); }
-  60% { transform: translate(-8px, -6px); }
-  80% { transform: translate(8px, 6px); }
-}
-
-@keyframes shakeScreen {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(-12px, 8px); }
-  40% { transform: translate(12px, -8px); }
-  60% { transform: translate(-8px, -6px); }
-  80% { transform: translate(8px, 6px); }
-}
-.shake-effect { animation: shakeScreen 0.35s ease-in-out; }
-
-.parallax-stage {
-  position: relative;
+#app-shell {
   width: 100vw;
   height: 100vh;
+  max-width: 1380px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: #090b12;
+  border-left: 1px solid var(--border-dim);
+  border-right: 1px solid var(--border-dim);
+  position: relative;
+  z-index: 1;
   overflow: hidden;
 }
 
-/* 이미지 파일 없이 CSS만으로 구현한 경성 제2병원 폐허 병실 배경 */
-.background-layer {
-  position: absolute; inset: -5%;
-  background: radial-gradient(circle at center, rgba(43, 17, 21, 0.25) 0%, rgba(6, 5, 7, 0.92) 100%), url('images/hospital_bg.jpg');
-  background-size: cover;
-  background-position: center;
-  transition: transform 0.1s ease-out;
-}
-
-
-.hotspot {
-  position: absolute;
-  border: 1px dashed rgba(255, 60, 60, 0.25);
-  background: rgba(255, 0, 0, 0.03);
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.hotspot:hover {
-  background: rgba(220, 20, 60, 0.18);
-  border-color: rgba(255, 50, 50, 0.8);
-}
-
-.tooltip {
-  position: absolute;
-  top: -32px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(10, 0, 0, 0.9);
-  color: #ff4d4d;
-  border: 1px solid #800000;
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s;
-}
-
-.hotspot:hover .tooltip {
-  opacity: 1;
-}
-
-/* 최효선 캐릭터 스테이지 */
-/* 처음엔 어둠 속 검은 실루엣처럼 흐릿하게 보임 */
-.character-stage {
-  position: absolute; bottom: 25%; left: 9%; z-index: 4; pointer-events: none;
-  opacity: 0.28; 
-  filter: brightness(0.15) contrast(1.4);
-  transform: translateY(15px) scale(0.97);
-  transition: opacity 0.8s ease, filter 0.8s ease, transform 0.3s ease-out;
-}
-
-/* 사물 조사 후 정체를 드러낼 때 선명해짐 */
-.character-stage.appeared { 
-  opacity: 1; 
-  filter: brightness(1) contrast(1);
-  transform: translateY(0) scale(1); 
-}
-
-.character-stage.appeared {
-  opacity: 1; /* 첫 사물 조사 시 등장 */
-  transform: translateY(0) scale(1);
-}
-
-.nurse-portrait {
-  height: 54vh; max-height: 480px; border-radius: 8px;
-  filter: drop-shadow(0 0 25px rgba(185, 28, 28, 0.5));
-  /* 테두리를 어둠 속으로 자연스럽게 블렌딩 */
-  -webkit-mask-image: radial-gradient(ellipse at center, black 58%, transparent 95%);
-  mask-image: radial-gradient(ellipse at center, black 58%, transparent 95%);
-}
-
-
-/* 광폭화 상태 일러스트 효과 */
-.nurse-enraged {
-  filter: drop-shadow(0 0 35px rgba(255, 0, 0, 0.95)) saturate(180%) contrast(130%);
-}
-
-/* 손전등 (시야를 더 좁게 조여 공포감 극대화) */
-.flashlight-overlay {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 10;
-  background: radial-gradient(circle 140px at 50% 50%, transparent 0%, rgba(0, 0, 0, 0.96) 100%);
-}
-
-.horror-flash {
-  position: fixed;
-  inset: 0;
-  background: rgba(200, 0, 0, 0.65);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 20;
-  transition: opacity 0.12s;
-}
-
-/* 체력 저하 시 화면 테두리 붉은 비네팅 */
-.blood-vignette {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 15;
-  box-shadow: inset 0 0 0px rgba(180, 0, 0, 0);
-  transition: box-shadow 0.4s;
-}
-
-/* 상단 HUD */
-.top-hud {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 30;
+#top-hud {
+  flex: 0 0 54px;
+  height: 54px;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  padding: 15px 25px;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent);
+  padding: 0 18px;
+  background: rgba(9, 11, 18, 0.98);
+  border-bottom: 1px solid var(--border-dim);
+  z-index: 50;
+  gap: 12px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-.hud-left {
+.hud-left, .hud-right {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 10px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
-.location-tag {
-  font-weight: bold;
-  color: #ff6b6b;
-  background: rgba(120, 0, 0, 0.25);
-  border: 1px solid #660000;
-  padding: 6px 12px;
-  border-radius: 4px;
+.badge-loc {
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid var(--border-crimson);
+  color: #fecaca;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.hp-group {
+.hp-meter {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.9);
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-dim);
 }
 
-.hp-bar-bg {
-  width: 150px;
-  height: 10px;
-  background: #222;
-  border: 1px solid #444;
-  border-radius: 5px;
+.hp-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #f87171;
+}
+
+.hp-track {
+  width: 110px;
+  height: 8px;
+  background: #1e293b;
+  border-radius: 999px;
   overflow: hidden;
 }
 
 .hp-fill {
+  width: 100%;
   height: 100%;
-  transition: width 0.25s;
+  background: linear-gradient(90deg, #dc2626, #f87171);
+  transition: width 0.25s ease;
 }
 
-.hp-fill.player { background: linear-gradient(90deg, #1e8449, #2ecc71); }
-.hp-fill.npc { background: linear-gradient(90deg, #78281f, #e74c3c); }
+.hp-num {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
 
-.timer-box {
-  font-size: 20px;
-  font-weight: bold;
-  color: #ff3333;
-  background: rgba(20, 0, 0, 0.85);
-  padding: 8px 15px;
-  border: 1px solid #b30000;
+.badge-wp {
+  padding: 5px 11px;
   border-radius: 6px;
-  box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+  background: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fde68a;
+  white-space: nowrap;
 }
 
-/* 하단 UI */
-.speaker-name {
-  font-weight: bold;
-  color: #ff4d4d;
-  font-size: 15px;
-}
-
-.dialogue-text {
-  font-size: 15px;
-  line-height: 1.5;
-  color: #f0e6e6;
-}
-
-.action-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-button {
-  background: #262930;
-  color: #fff;
-  border: 1px solid #555;
-  padding: 8px 12px;
-  border-radius: 4px;
+.btn-hud {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 600;
   cursor: pointer;
-  font-size: 13px;
-  transition: all 0.15s;
+  transition: all 0.16s ease;
+  white-space: nowrap;
 }
 
-button:hover:not(:disabled) { background: #3b404b; transform: translateY(-1px); }
-button:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-hud:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: var(--accent-red);
+  color: #ffffff;
+}
+/* =========================================================================
+   2/5 : 실시간 목표 바 · 중앙 비주얼 스테이지 · 3인 카드
+   ========================================================================= */
 
-button.btn-danger { background: #6b1414; border-color: #a82020; }
-button.btn-danger:hover { background: #8a1919; }
-
-button.btn-critical { background: #4a0818; border-color: #ff1e56; color: #ff9eb5; font-weight: bold; }
-button.btn-critical:hover { background: #700c24; }
-
-button.btn-guard { background: #1c3b57; border-color: #3498db; }
-button.btn-heal { background: #194d33; border-color: #2ecc71; }
-
-
-
-.inventory-box h4 {
-  margin-bottom: 10px;
-  color: #ff6b6b;
-  font-size: 14px;
+#quest-bar {
+  flex: 0 0 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  background: rgba(14, 18, 30, 0.95);
+  border-bottom: 1px solid var(--border-dim);
+  font-size: 0.84rem;
+  z-index: 45;
 }
 
-#inventory-list {
-  list-style: none;
-  font-size: 13px;
+.quest-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#quest-text {
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quest-stats {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.stat-ap {
+  font-size: 11.5px;
+  color: #7dd3fc;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.stat-contam {
+  font-size: 11.5px;
+  color: #f3e8ff;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.btn-rest {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+#visual-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 18px;
+  overflow: hidden;
+  background-color: #0b0e17;
+  background-size: cover;
+  background-position: center center;
+  z-index: 10;
+}
+
+#stage-parallax-bg {
+  position: absolute;
+  inset: -12px;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  opacity: 0.42;
+  z-index: 0;
+  pointer-events: none;
+  transition: background-image 0.5s ease;
+}
+
+.light-beam {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 25%, rgba(239, 68, 68, 0.14), rgba(6, 7, 11, 0.75) 75%);
+  pointer-events: none;
+}
+
+#pin-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+
+#pin-layer button {
+  pointer-events: auto;
+}
+
+#stage-standing-art {
+  position: absolute;
+  left: 50%;
+  bottom: 108px;
+  transform: translateX(-50%);
+  height: 46%;
+  max-height: 230px;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+#stage-standing-art img,
+#standing-char-img {
+  height: 100%;
+  max-height: 220px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 10px;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cast-grid {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  flex: 0 0 auto;
+}
+
+.cast-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-dim);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.cast-card:hover {
+  border-color: var(--accent-cyan);
+  transform: translateY(-2px);
+}
+
+.cast-card.speaking {
+  border-color: var(--accent-red);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+}
+
+.cast-portrait {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cast-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.cast-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cast-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 6px;
 }
 
-/* 모달 */
-.modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.88);
-  z-index: 50;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.cast-top strong {
+  font-size: 0.92rem;
+  color: #f8fafc;
+  white-space: nowrap;
 }
 
-.modal.hidden { display: none; }
-
-.modal-content {
-  background: #141013;
-  border: 1px solid #801b1b;
-  padding: 25px;
-  border-radius: 8px;
-  text-align: center;
-  width: 340px;
-  box-shadow: 0 0 25px rgba(200, 0, 0, 0.4);
+.role-pill {
+  font-size: 0.7rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(51, 65, 85, 0.85);
+  color: #cbd5e1;
+  white-space: nowrap;
 }
 
-.modal-content input {
-  width: 150px;
-  padding: 10px;
-  margin: 15px 0;
-  font-size: 22px;
-  text-align: center;
-  letter-spacing: 6px;
-  background: #080607;
-  color: #ff4d4d;
-  border: 1px solid #801b1b;
+.mini-hp-track {
+  width: 100%;
+  height: 5px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
 }
 
-.modal-btns {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
+.mini-hp-fill {
+  width: 100%;
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.fill-sehee {
+  background: #38bdf8;
+}
+
+.fill-hyosun {
+  background: #c084fc;
+}
+
+.fill-jinwoo {
+  background: #f87171;
+}
+
+.cast-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* =========================================================================
-   🌑 후반부 광기 역전 테마 (플레이어 광기 각성 -> 최효선 서늘한 침묵 전환)
+   3/5 : 중앙 아티팩트 · 대사창 · 자유 대화 바 · 액션 바 · 로그창
    ========================================================================= */
-body.madness-shift .background-layer {
-  filter: hue-rotate(200deg) saturate(140%) brightness(0.75);
-  transition: filter 1.5s ease;
+
+#center-artifact {
+  position: relative;
+  z-index: 6;
+  align-self: center;
+  margin-top: auto;
+  margin-bottom: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
-/* 최효선 일러스트: 광기 어린 붉은빛을 거두고 서늘하고 기묘한 푸른 흑백 톤으로 반전 */
-body.madness-shift .nurse-portrait {
-  filter: grayscale(65%) contrast(135%) drop-shadow(0 0 28px rgba(56, 189, 248, 0.75)) !important;
-  transition: filter 1.2s ease;
+#vn-box {
+  position: relative;
+  z-index: 8;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(9, 12, 20, 0.95);
+  border: 1px solid var(--border-cyan);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+  cursor: pointer;
 }
 
-/* 최효선 이름표 색상 전환 */
-body.madness-shift .npc-badge {
-  background: rgba(12, 74, 110, 0.92);
-  border-color: #38bdf8;
-  color: #e0f2fe;
+.vn-speaker {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-bottom: 5px;
 }
 
-/* 하단 대화창 테두리 및 분위기 전환 */
-body.madness-shift .bottom-panel {
-  border-color: #0284c7;
-  box-shadow: 0 0 25px rgba(2, 132, 199, 0.3);
-  transition: all 1.2s ease;
-}
-@keyframes heartbeatPulse {
-  0%, 100% { box-shadow: inset 0 0 60px rgba(185, 28, 28, 0.4); }
-  50% { box-shadow: inset 0 0 150px rgba(220, 38, 38, 0.95); }
+.vn-text {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #f1f5f9;
+  min-height: 2.8em;
+  white-space: pre-line;
 }
 
-body.critical-pulse {
-  animation: heartbeatPulse 0.9s infinite ease-in-out;
-}
-
-/* 갑툭튀 환영 오버레이 */
-.jumpscare-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 99;
-  pointer-events: none;
+#live-chat-bar {
+  flex: 0 0 auto;
   display: flex;
-  justify-content: center;
   align-items: center;
-  background: radial-gradient(circle, rgba(150, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.98) 100%);
-  opacity: 0;
-  transition: opacity 0.08s;
+  gap: 8px;
+  padding: 8px 18px;
+  background: #0b0e17;
+  border-top: 1px solid var(--border-dim);
+  z-index: 48;
 }
 
-.jumpscare-overlay.active {
-  opacity: 1;
+#live-chat-input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #141b2d;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #f8fafc;
+  font-size: 0.84rem;
+  outline: none;
 }
 
-.jumpscare-text {
-  font-size: 46px;
-  font-weight: 900;
-  color: #ff1e1e;
-  letter-spacing: 8px;
-  text-shadow: 0 0 25px #ff0000, 0 0 50px #000;
-  transform: scale(1.15);
+#live-chat-input:focus {
+  border-color: var(--accent-cyan);
 }
 
-/* 아드레날린 폭주 버튼 */
-button.btn-adrenaline {
-  background: #450a0a;
-  border: 1px solid #fbbf24;
-  color: #fde047;
+#action-dock {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 18px;
+  background: rgba(10, 13, 22, 0.98);
+  border-top: 1px solid var(--border-dim);
+  z-index: 50;
 }
-button.btn-adrenaline:hover {
-  background: #7f1d1d;
+
+.btn-action {
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
 }
-/* 마우스 드래그 시에만 드러나는 숨김 글씨 */
-.secret-ink {
-  color: rgba(255, 255, 255, 0.015); /* 평소엔 거의 안 보임 */
-  user-select: text;
-  cursor: text;
+
+.btn-action:hover {
+  background: #334155;
+  border-color: var(--accent-cyan);
+  transform: translateY(-1px);
 }
-.secret-ink::selection {
-  background: #dc2626;
+
+.btn-action:active:not(:disabled),
+.btn-hud:active:not(:disabled),
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.95);
+  filter: brightness(1.2);
+}
+
+.btn-danger {
+  background: rgba(185, 28, 28, 0.28);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fecaca;
+}
+
+.btn-danger:hover {
+  background: rgba(220, 38, 38, 0.5);
+  border-color: var(--accent-red);
   color: #ffffff;
 }
-/* 최효선 유령 잔상 환각 */
-.ghost-afterimage {
-  position: fixed;
-  bottom: 22%;
-  height: 54vh;
-  max-height: 480px;
-  pointer-events: none;
-  z-index: 25;
-  opacity: 0.65;
-  filter: drop-shadow(0 0 25px #ff0000) sepia(1) hue-rotate(-50deg) saturate(8) blur(1.5px);
-  animation: ghostFade 1.2s ease-out forwards;
+
+.btn-heal {
+  background: rgba(21, 128, 61, 0.28);
+  border-color: rgba(34, 197, 94, 0.6);
+  color: #bbf7d0;
 }
 
-@keyframes ghostFade {
-  0% { transform: scale(1) translateX(0); opacity: 0.75; }
-  50% { transform: scale(1.08) translateX(25px); opacity: 0.4; }
-  100% { transform: scale(1.15) translateX(-15px); opacity: 0; }
+.btn-heal:hover {
+  background: rgba(22, 163, 74, 0.48);
+  color: #ffffff;
 }
-/* =========================================================
-   🎲 피의 주사위 도박 미니게임 스타일
-   ========================================================= */
-@keyframes diceRoll {
-  0% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(-18deg) scale(1.15); }
-  50% { transform: rotate(18deg) scale(0.95); }
-  75% { transform: rotate(-10deg) scale(1.1); }
-  100% { transform: rotate(0deg) scale(1); }
+
+.btn-accent {
+  background: rgba(126, 34, 206, 0.3);
+  border-color: rgba(192, 132, 252, 0.65);
+  color: #f3e8ff;
 }
-.dice-rolling {
-  animation: diceRoll 0.45s ease-in-out;
+
+.btn-accent:hover {
+  background: rgba(147, 51, 234, 0.5);
+  color: #ffffff;
 }
-.dice-box {
-  display: inline-flex;
-  justify-content: center;
+
+#compact-log {
+  flex: 0 0 88px;
+  height: 88px;
+  overflow-y: auto;
+  padding: 8px 18px;
+  background: #05070c;
+  border-top: 1px solid var(--border-dim);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #94a3b8;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 45;
+}
+
+#compact-log::-webkit-scrollbar {
+  width: 5px;
+}
+
+#compact-log::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 999px;
+}
+/* =========================================================================
+   4/5 : 인트로 · 사망 오버레이 · 통합 모달
+   ========================================================================= */
+
+.overlay-screen {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 6, 11, 0.94);
+  backdrop-filter: blur(8px);
+  display: none;
   align-items: center;
-  width: 54px;
-  height: 54px;
-  background: #18181b;
-  border: 2px solid #dc2626;
+  justify-content: center;
+  z-index: 8000;
+  padding: 20px;
+}
+
+.overlay-screen.active {
+  display: flex;
+}
+
+.intro-box {
+  max-width: 520px;
+  width: 100%;
+  padding: 36px 32px;
+  border-radius: 16px;
+  background: rgba(13, 17, 29, 0.96);
+  border: 1px solid var(--border-crimson);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+  text-align: center;
+}
+
+.intro-kicker {
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  color: #f87171;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.intro-title,
+.death-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+
+.death-title {
+  color: #f87171;
+}
+
+.intro-desc {
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #cbd5e1;
+  margin-bottom: 20px;
+}
+
+.intro-timer-row {
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #090b12;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-dim);
+}
+
+.intro-timer-row label {
+  font-size: 0.82rem;
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+#intro-time-select {
+  padding: 6px 10px;
+  background: #141b2d;
+  color: #fde047;
+  border: 1px solid var(--accent-red);
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+#prologue-lines {
+  text-align: left;
+  font-size: 0.92rem;
+  line-height: 1.75;
+  color: #e2e8f0;
+  margin-bottom: 22px;
+}
+
+.death-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-primary {
+  padding: 11px 22px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.full-btn {
+  width: 100%;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+  background: #334155;
+  color: #94a3b8;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 5, 10, 0.85);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9500;
+  padding: 20px;
+}
+
+.modal-backdrop.open {
+  display: flex;
+  pointer-events: auto;
+}
+
+.modal-window {
+  width: 100%;
+  max-width: 640px;
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  background: #0e1320;
+  border: 1px solid var(--border-crimson);
+  border-radius: 14px;
+  box-shadow: 0 25px 65px rgba(0, 0, 0, 0.95), 0 0 25px rgba(239, 68, 68, 0.2);
+  overflow: hidden;
+  z-index: 9600;
+}
+
+.modal-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: #141b2d;
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.modal-head h2 {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fca5a5;
+}
+
+#modal-content {
+  flex: 1 1 auto;
+  padding: 18px 20px;
+  overflow-y: auto;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel-card {
+  padding: 14px 16px;
   border-radius: 10px;
-  font-size: 28px;
-  font-weight: bold;
-  color: #fef2f2;
-  box-shadow: 0 0 15px rgba(220, 38, 38, 0.45);
+  background: #141a29;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel-card h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.panel-card p {
+  font-size: 0.83rem;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.panel-card button {
+  align-self: flex-start;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.panel-card button:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.3);
+  color: #ffffff;
+}
+
+.panel-card button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* =========================================================================
+   5/5 : 지옥행 게이트 컷신 · 타격 흔들림 · 모바일 반응형
+   ========================================================================= */
+
+#hellgate-cutscene {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 0, 5, 0.92);
+  z-index: 9800;
+  pointer-events: none;
+}
+
+#hellgate-cutscene.opening {
+  display: flex;
+}
+
+.gate-seal {
+  padding: 16px 32px;
+  border: 2px solid var(--accent-red);
+  border-radius: 12px;
+  background: rgba(69, 10, 10, 0.9);
+  color: #fecaca;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  box-shadow: 0 0 40px rgba(239, 68, 68, 0.8);
+}
+
+@keyframes shakeScreen {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-5px, 3px); }
+  50% { transform: translate(5px, -3px); }
+  75% { transform: translate(-3px, -2px); }
+}
+
+.shake-hit {
+  animation: shakeScreen 0.3s ease;
+}
+
+@media (max-width: 768px) {
+  #top-hud {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .badge-wp,
+  .quest-stats {
+    display: none;
+  }
+
+  .cast-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .cast-card {
+    padding: 6px 10px;
+  }
+
+  .cast-portrait {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+  }
+
+  #stage-standing-art {
+    display: none;
+  }
 }
