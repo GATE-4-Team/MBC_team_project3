@@ -86,7 +86,7 @@
   /* ---------- 이미지 로드 캐시 & 인벤토리 ---------- */
   const imgCache = {};
   function loadBg(el, src, fallbackClass) {
-    el.className = el.className.replace(/\bfallback-\S+/g, '').trim();
+    el.className = el.className.replace(/fallback-\S+/g, '').trim();
     if (!src) { el.style.backgroundImage = ''; if (fallbackClass) el.classList.add(fallbackClass); return; }
     if (imgCache[src] === true) { el.style.backgroundImage = `url("${src}")`; return; }
     if (imgCache[src] === false) { el.style.backgroundImage = ''; if (fallbackClass) el.classList.add(fallbackClass); return; }
@@ -94,9 +94,15 @@
     img.onload = () => {
       imgCache[src] = true;
       const sc = SCENES_DATA.scenes[state.scene];
-      if (sc && (sc.image === src || sc.uvImage === src || (state.scene === 'f1_west' && src === 'images/f1_west_open.png'))) {
+      if (
+        sc &&
+        (sc.image === src ||
+          sc.uvImage === src ||
+          sc.chargedImage === src ||
+          (state.scene === 'f1_west' && src === 'images/f1_west_open.png'))
+      ) {
         el.style.backgroundImage = `url("${src}")`;
-        el.className = el.className.replace(/\bfallback-\S+/g, '').trim();
+        el.className = el.className.replace(/fallback-\S+/g, '').trim();
       }
     };
     img.onerror = () => { imgCache[src] = false; el.style.backgroundImage = ''; if (fallbackClass) el.classList.add(fallbackClass); };
@@ -152,26 +158,14 @@
   }
 
   function cleanupUsedItems() {
-    if (state.financeTraced && hasItem('shredded_memo')) removeItem('shredded_memo');
-    if (state.financeTraced && hasItem('cipher_table')) removeItem('cipher_table');
-    if (state.restoredEvidence?.crumpled_alibi && hasItem('research_note')) removeItem('research_note');
-    if (state.restoredEvidence?.crumpled_alibi && hasItem('mug')) removeItem('mug');
     if (state.vaultUnlocked && hasItem('bios_dongle')) removeItem('bios_dongle');
     if (state.ladderPlaced && hasItem('folding_ladder')) removeItem('folding_ladder');
     if (state.ventOpened && hasItem('screwdriver')) removeItem('screwdriver');
     if (state.coreUsbInserted && hasItem('core_usb')) removeItem('core_usb');
-    if (state.tapeRestored && hasItem('freq_memo')) removeItem('freq_memo');
-    if (state.tapeRestored && hasItem('glasses')) removeItem('glasses');
     if (state.vaultKeyUsed && hasItem('override_key')) removeItem('override_key');
     if (state.wiringFixed && hasItem('jumper_cable')) removeItem('jumper_cable');
     if (state.b1Unlocked && hasItem('b1_keycard')) removeItem('b1_keycard');
     if (state.b1Unlocked && hasItem('spanner')) removeItem('spanner');
-    if (state.tabletUnlocked && hasItem('receipts')) removeItem('receipts');
-    if (state.financeTraced && hasItem('contract_copy')) removeItem('contract_copy');
-    if (state.snifferDone && hasItem('raw_hash_log')) removeItem('raw_hash_log');
-    if (state.deepCoreReassembled) {
-      if (hasItem('cassette_tape')) removeItem('cassette_tape');
-    }
   }
 
   function updateStage() {
@@ -189,14 +183,19 @@
     if (!sc) return;
     if (sc.floor === 'f2' && !state.atticUnlocked) { say('2층 다락방 해치가 잠겨 있다. 1F 남쪽 천장 해치에 사다리를 설치하고 4자리 자물쇠를 열어야 해.'); return; }
     if (sc.floor === 'b1' && !state.b1Unlocked) { say('B1 지하 비밀 서버실 해치가 잠겨 있다. 1F 비밀 개인금고실 바닥 해치의 볼트를 풀고 B1 마스터 키카드를 태그해야 해.'); return; }
-    if (name === 'f1_vault' && !state.vaultUnlocked) { say('1F 비밀 개인금고실 문이 잠겨 있다. 서쪽 슬라이딩 책장의 열쇠 문양을 올바르게 맞춰야 해.'); return; }
+    if (name === 'f1_vault' && !state.vaultUnlocked) { say('1F 비밀 개인금고실 문이 잠겨 있다. 서쪽 슬라이딩 책장의 서적 배열 순서를 올바르게 맞춰야 해.'); return; }
     if (name === 'b1_core' && !state.deepCoreUnlocked) { say('GATE-4-Tech 심층 코어 격리실 문이 잠겨 있다. 먼저 B1 정면 메인 콘솔에 해독된 코어 USB를 삽입해야 해.'); return; }
 
     state.scene = name;
     $('sceneBadge').textContent = sc.badge;
     $('doorLockOverlay')?.classList.add('hidden');
 
-    const bgSrc = (name === 'f1_west' && state.vaultUnlocked) ? 'images/f1_west_open.png' : sc.image;
+    let bgSrc = sc.image;
+    if (name === 'f1_west' && state.vaultUnlocked) {
+      bgSrc = 'images/f1_west_open.png';
+    } else if (name === 'f1_north' && state.zeroAwakened && sc.chargedImage) {
+      bgSrc = sc.chargedImage;
+    }
     loadBg($('sceneBg'), bgSrc, sc.fallback);
 
     renderTopHUD();
@@ -229,22 +228,34 @@
     if (!active) return;
 
     const sc = SCENES_DATA.scenes[state.scene];
-    loadBg($('uvBg'), sc.uvImage, '');
     $('uvBg').style.backgroundImage = sc.uvImage
       ? `radial-gradient(circle 210px at var(--mx, 50%) var(--my, 50%), rgba(192,132,252,0.28), rgba(88,28,135,0.05) 75%, transparent 100%), url("${sc.uvImage}")`
       : `radial-gradient(circle 210px at var(--mx, 50%) var(--my, 50%), rgba(192,132,252,0.34), rgba(88,28,135,0.08) 75%, transparent 100%)`;
 
-
     if (state.scene === 'f1_north') {
-      $('uvClues').innerHTML = state.uvBoardScanned
-        ? `<div class="uv-mark" style="left:16%;top:12%"><div class="uv-tag">UV FLUORESCENT INK · 1F CORK BOARD</div><div class="uv-code">• 2F 다락방 천장 해치 4자리 자물쇠 번호: <b>${getCurSeed().atticPinText}</b></div><div style="font-size:12px;margin-top:4px;color:#e9d5ff">• 서재 책장 진짜 배열(열쇠 그림은 함정!): <b>양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리</b></div></div>`
-        : `<div class="uv-mark" style="left:16%;top:12%;opacity:0.45"><div class="uv-tag">UV SCANNING...</div><div style="font-size:12px">코르크 보드 위를 손전등으로 비춰보세요.</div></div>`;
+      const s = getCurSeed();
+      $('uvClues').innerHTML = `
+        <div class="uv-mark" style="left:16%; top:14%; max-width:340px;">
+          <div class="uv-tag">UV SCAN · 2F 다락방 비밀번호 & 책장 순서</div>
+          <div class="uv-code" style="font-size:13.5px; line-height:1.5;">
+            다락방 해치 번호: <b style="color:#fde047">[ ${s.atticPinText} ]</b><br>
+            책장 순서: 양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리
+          </div>
+        </div>
+      `;
     } else if (state.scene === 'f2_west') {
-      $('uvClues').innerHTML = state.uvChalkScanned
-        ? `<div class="uv-mark" style="left:56%;top:20%"><div class="uv-tag">UV FLUORESCENT INK · 2F WHITEBOARD</div><div class="uv-code">• 1F 남쪽 2F 배전함 원격 릴레이 해제 순서: <b>${getCurSeed().uvSymbolText}</b></div>`
-        : `<div class="uv-mark" style="left:56%;top:20%;opacity:0.45"><div class="uv-tag">UV SCANNING...</div><div style="font-size:12px">우측 화이트보드 위를 손전등으로 비춰보세요.</div></div>`;
+      const s = getCurSeed();
+      $('uvClues').innerHTML = `
+        <div class="uv-mark" style="left:2%; top:30%; max-width:290px;">
+          <div class="uv-tag">UV SCAN · 코르크 보드 형광 메모</div>
+          <div class="uv-code" style="font-size:13px; line-height:1.5;">
+            ① 7×5 회로: [⚡IN] → [OUT]<br>
+            ② 릴레이 순서: <b style="color:#fde047">${s.uvSymbolText}</b>
+          </div>
+        </div>
+      `;
     } else {
-      $('uvClues').innerHTML = `<div class="uv-mark" style="left:6%;bottom:90px;opacity:0.75"><div class="uv-tag">UV SCAN · ${sc.badge}</div><div style="font-size:12px">숨겨진 형광 반응 스캔 중… (특이 반응 없음)</div></div>`;
+      $('uvClues').innerHTML = '';
     }
   }
 
@@ -252,6 +263,9 @@
     if (!hasItem('uv_light')) return;
     FX.click();
     state.uvOn = !state.uvOn;
+    if (!state.uvOn && state.selectedItem === 'uv_light') {
+      state.selectedItem = null;
+    }
     renderUV();
     renderInventory();
     if (state.uvOn) {
@@ -265,8 +279,12 @@
     const sc = SCENES_DATA.scenes[state.scene];
     const list = [...sc.hotspots];
 
-    if (state.scene === 'f1_west' && state.vaultUnlocked) list.push({ id: 'go_vault', icon: '🔐', label: '1F 비밀 개인금고실 들어가기', x: 39, y: 36, w: 18, h: 24, portal: true });
-    if (state.scene === 'b1_front' && state.deepCoreUnlocked) list.push({ id: 'go_deep_core', icon: '🧬', label: '심층 코어 격리실 진입', x: 41, y: 22, w: 18, h: 16, portal: true });
+    if (state.scene === 'f1_west' && state.vaultUnlocked) {
+      list.push({ id: 'go_vault', icon: '🔐', label: '1F 비밀 개인금고실 들어가기', x: 30, y: 19, w: 14, h: 63, portal: true });
+    }
+    if (state.scene === 'b1_front' && state.deepCoreUnlocked) {
+      list.push({ id: 'go_deep_core', icon: '🧬', label: '심층 코어 격리실 진입', x: 39, y: 21, w: 22, h: 17, portal: true });
+    }
 
     for (const h of list) {
       const btn = document.createElement('button');
@@ -300,40 +318,43 @@
       (id === 'f1_charger' && state.zeroAwakened) ||
       (id === 'f1_trash' && state.memoSolved) ||
       (id === 'f1_drawer' && hasEverObtained('battery')) ||
-      (id === 'f1_note_book' && hasEverObtained('research_note')) ||
+      (id === 'f1_note_book' && state.notes.some((n) => n.key === 'clue_ocr_contrast')) ||
       (id === 'f1_rgb_pc' && state.rgbBiosUnlocked) ||
-      (id === 'f1_board' && state.clockInspected) ||
+      (id === 'f1_north_books' && state.northBooksRead) || (id === 'f1_board' && state.uvBoardScanned) ||
       (id === 'f1_desk_safe' && state.deskSafeOpened) ||
       (id === 'f1_tablet' && state.tabletUnlocked && state.financeTraced && state.snifferDone) ||
-      (id === 'f1_receipts' && hasEverObtained('receipts')) ||
+      (id === 'f1_receipts' && state.notes.some((n) => n.key === 'clue_receipt_time')) ||
       (id === 'f1_floor_papers' && hasEverObtained('crumpled_alibi')) ||
-      (id === 'f1_mug' && hasEverObtained('mug')) ||
+      (id === 'f1_mug' && state.notes.some((n) => n.key === 'clue_mug_timezone')) ||
       (id === 'f1_glasses' && hasEverObtained('glasses')) ||
-      (id === 'f1_worldmap' && hasEverObtained('audit_notice')) ||
+      (id === 'f1_worldmap' && state.notes.some((n) => n.key === 'clue_audit_time')) ||
       (id === 'f1_poster' && state.posterInspected) ||
       (id === 'f1_crevice' && hasEverObtained('screwdriver')) ||
       (id === 'f1_bookshelf' && state.vaultUnlocked) ||
       (id === 'f1_south_shelf' && hasEverObtained('folding_ladder')) ||
+      (id === 'vault_vent' && state.ventOpened) ||
       (id === 'vault_locker' && hasEverObtained('encrypted_usb')) ||
       (id === 'vault_film_reel' && hasEverObtained('film_reel')) ||
       (id === 'vault_bio_safe' && state.vaultBioOpened) ||
       (id === 'vault_hatch' && state.b1Unlocked) ||
-      (id === 'f2_antenna' && hasEverObtained('freq_memo')) ||
-      (id === 'f2_mattress' && hasEverObtained('cipher_table')) ||
+      (id === 'f2_antenna' && state.notes.some((n) => n.key === 'clue_freq_board')) ||
+      (id === 'f2_mattress' && state.notes.some((n) => n.key === 'clue_node_sig')) ||
       (id === 'f2_cassette' && state.tapeRestored && (!state.pursuitActive || state.emergencyOtpIssued)) ||
       (id === 'f2_window' && state.windowNoteInspected) ||
       (id === 'f2_corkboard' && state.corkboardInspected) ||
+      (id === 'f2_optical_sync' && state.f2RelayAligned) ||
       (id === 'f2_spanner_table' && hasEverObtained('spanner')) ||
       (id === 'f2_cabinet' && state.cabinetOpened) ||
       (id === 'f2_pcb_shelf' && hasEverObtained('jumper_cable')) ||
       (id === 'f2_circuit_safe' && state.atticDialOpened) ||
       (id === 'f2_chalkboard' && state.uvChalkScanned) ||
-      (id === 'f2_vent' && state.ventOpened) ||
       (id === 'b1_valve' && state.coolantSet) ||
       (id === 'b1_wiring' && state.wiringFixed) ||
       (id === 'b1_lever' && state.leverUp) ||
       (id === 'b1_terminal' && state.coreUsbInserted) ||
       (id === 'core_holo_panel' && state.deepCoreReassembled) ||
+      (id === 'core_rack_left' && Boolean(state.restoredEvidence?.zero_discard_order)) ||
+      (id === 'core_rack_right' && state.notes.some((n) => n.key === 'clue_core_hash_algo')) ||
       (id === 'f1_breaker' && state.powerRestored)
     );
   }
@@ -410,10 +431,10 @@
     if (!it) return;
     const isRestored = Boolean(state.restoredEvidence && state.restoredEvidence[id]);
     const restoreStations = {
-      crumpled_alibi: '1F 북쪽 워크스테이션 PC → [🧪 단서 복원 스캐너]',
-      patch_sheet: 'B1 정면 메인 콘솔 → [🧬 로그 패리티 복구] (또는 1F PC 단서 복원기)',
-      film_reel: '2F 다락방 서쪽 → [📻 라디오 복조기] (필름 프레임 동기화)',
-      zero_discard_order: 'B1 심층 코어 → [🖥️ 좌측 보조 백업 서버 랙]'
+      crumpled_alibi: '1F 북쪽 워크스테이션 PC → [🧪 단서 복원기]',
+      patch_sheet: 'B1 정면 메인 서버 콘솔 → [📋 파장 간섭 베일 복원]',
+      film_reel: '2F 다락방 서쪽 라디오 수신기 → [🎞️ 보안 필름 릴 프레임 동기화]',
+      zero_discard_order: 'B1 심층 코어 좌측 보조 백업 서버 랙 → [🔓 기밀 지시서 2중 해시 복호화]',
     };
     if (!isRestored) {
       openModal(`📁 손상/암호화된 단서 — ${it.name} [미복원]`, `
@@ -428,11 +449,12 @@
       `);
       return;
     }
+    const swPatchStr = getCurSeed().breakerPattern.map((b, i) => `SW${i + 1}: ${b ? 'ON' : 'OFF'}`).join(' / ');
     const views = {
       crumpled_alibi: `<div style="background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%);color:#0f172a;padding:18px;border-radius:6px;border:1px solid #94a3b8;font-family:'IBM Plex Mono',monospace;font-size:12.5px"><div style="display:flex;justify-content:space-between;border-bottom:2px dashed #475569;padding-bottom:6px;margin-bottom:10px"><b>🚕 K-MOBILITY CALL LOG [복원 완료]</b><span style="color:#16a34a;font-weight:800">GPS VERIFIED</span></div><div style="line-height:1.8"><div>• 탑승자: <b>김재윤</b></div><div>• 호출 및 주행 시각: <b style="color:#0284c7">05:25:12 KST</b></div><div>• 실시간 GPS 좌표: <b>강변북로 성수대교 북단 방면 (오피스텔 반경 12.4km 외곽)</b></div></div></div>`,
-      patch_sheet: `<div style="background:#090d16;border:1.5px solid #38bdf8;border-radius:8px;padding:16px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:#e2e8f0"><div style="color:#38bdf8;border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:10px">📋 B1 HARDWARE PATCH &amp; AUDIT SHEET [복원 완료]</div><div style="line-height:1.8"><div>• [05:29:00 ~ 05:30:00] B1 폐쇄망 콘솔 물리 입력 로그: <b style="color:#4ade80">0건 (NO LOCAL INPUT)</b></div><div>• 1F 남쪽 투명 차단기함 4채널 배열: <b style="color:#fbbf24">[ SW1: ON / SW2: OFF / SW3: ON / SW4: ON ]</b></div></div></div>`,
+      patch_sheet: `<div style="background:#090d16;border:1.5px solid #38bdf8;border-radius:8px;padding:16px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:#e2e8f0"><div style="color:#38bdf8;border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:10px">📋 B1 HARDWARE PATCH &amp; AUDIT SHEET [복원 완료]</div><div style="line-height:1.8"><div>• [05:29:00 ~ 05:30:00] B1 폐쇄망 콘솔 물리 입력 로그: <b style="color:#4ade80">0건 (NO LOCAL INPUT)</b></div><div>• 1F 남쪽 투명 차단기함 4채널 배열: <b style="color:#fbbf24">[ ${swPatchStr} ]</b></div></div></div>`,
       film_reel: `<div style="background:#09090b;border-top:8px dashed #3f3f46;border-bottom:8px dashed #3f3f46;padding:18px 16px;border-radius:6px"><div style="background:#18181b;border:1px solid #3f3f46;padding:14px;border-radius:4px"><p class="mono" style="font-size:14px;color:#38bdf8;margin-bottom:4px">• 외부 원격 접속 시각: <b>05:29:44 KST [복원 완료]</b></p><p class="mono" style="font-size:14px;color:#fbbf24;margin-bottom:4px">• 경유 발신 노드: <b>EXT-NODE-04 (역침입 감지 백업)</b></p></div></div>`,
-      zero_discard_order: `<div style="background:linear-gradient(180deg,#fefce8 0%,#fef3c7 100%);color:#1e293b;padding:18px;border-radius:6px;border:1.5px solid #d97706"><div class="mono" style="border-bottom:2px solid #78350f;padding-bottom:6px;margin-bottom:10px;font-size:11.5px;color:#92400e"><b>📄 CORE ACCESS DIRECTIVE // SIGN: K.J.Y [복호화 완료]</b></div><div style="font-size:13px;line-height:1.7"><div>• <b>대상 시스템:</b> 국가 기간망 코어 인증 게이트웨이</div><div>• <b>기재 내용:</b> 관리자 권한 토큰 탈취 및 해시 데이터 추출 프로토콜 명세</div></div></div>`
+      zero_discard_order: `<div style="background:linear-gradient(180deg,#fefce8 0%,#fef3c7 100%);color:#1e293b;padding:18px;border-radius:6px;border:1.5px solid #d97706"><div class="mono" style="border-bottom:2px solid #78350f;padding-bottom:6px;margin-bottom:10px;font-size:11.5px;color:#92400e"><b>📄 CORE ACCESS DIRECTIVE // SIGN: K.J.Y [복호화 완료]</b></div><div style="font-size:13px;line-height:1.7"><div>• <b>대상 시스템:</b> 국가 기간망 코어 인증 게이트웨이</div><div>• <b>표면 기재 내용:</b> 관리자 권한 토큰 탈취 및 해시 데이터 추출 프로토콜 명세</div><div style="margin-top:6px;padding-top:6px;border-top:1px dashed #b45309;color:#92400e">• <b>하단 숨김 블록:</b> 역침입 발신지 역추적 트랩 및 본청 특수수사팀 수신 식별 해시 연동 완료</div></div></div>`
     };
     openModal(`✅ 복원 완료된 핵심 단서 — ${it.name}`, `${views[id] || ''}<p class="muted" style="font-size:12.5px;margin:10px 0 0">데이터 무결성 복원이 완료되어 경찰 심문에서 결정적 물증으로 제출할 수 있습니다.</p>`);
   }
@@ -538,6 +560,7 @@
       case 'f1_note_book':     return F1.takeResearchNote();
       case 'f1_rgb_pc':        return F1.openRgbPc();
       case 'f1_board':         return F1.openBoardClock();
+      case 'f1_north_books':   return F1.openNorthBooks();
       case 'f1_desk_safe':     return F1.openDeskSafe();
       case 'f1_tablet':        return F1.openWorkstationPC();
 
@@ -553,17 +576,18 @@
       case 'go_vault':         return goScene('f1_vault');
 
       case 'f1_attic_hatch':     return F1.openSouthAtticHatch();
-      case 'f1_south_sofa':      return F1.openSouthSofa();
       case 'f1_south_blueprint': return F1.openSouthBlueprint();
-      case 'f1_south_shelf':     return F1.openSouthShelf();
+      case 'f1_south_shoe_note': return F1.openSouthShoeNote();
+      case 'f1_south_shelf':     return F1.takeSouthLadder();
       case 'f1_south_binder':    return F1.openSouthBinder();
       case 'f1_breaker':         return F1.openSouthBreaker();
       case 'f1_exit_door':       return F1.openSouthExit();
 
-      case 'vault_locker':     return F1.openVaultLocker();
-      case 'vault_film_reel':  return F1.takeFilmReel();
-      case 'vault_bio_safe':   return F1.openVaultBioSafe();
-      case 'vault_hatch':      return F1.openVaultHatch();
+      case 'vault_vent':      return F1.openVaultVent();
+      case 'vault_locker':    return F1.openVaultLocker();
+      case 'vault_film_reel': return F1.takeFilmReel();
+      case 'vault_bio_safe':  return F1.openVaultBioSafe();
+      case 'vault_hatch':     return F1.openVaultHatch();
 
       case 'f2_window':        return F2.openAtticWindow();
       case 'f2_antenna':       return F2.openAtticAntenna();
@@ -577,7 +601,6 @@
       case 'f2_pcb_shelf':     return F2.takeJumperCable();
       case 'f2_circuit_safe':  return F2.openAtticDialSafe();
       case 'f2_chalkboard':    return F2.openChalkboard();
-      case 'f2_vent':          return F2.openAtticVent();
       case 'f2_down_hatch':    return goScene('f1_south', '사다리를 타고 1층 남쪽으로 내려왔다.');
 
       case 'b1_up_ladder':     return goScene('f1_vault', '후면 제어실 천장 사다리를 타고 1F 비밀 개인금고실로 올라왔다.');
@@ -585,11 +608,12 @@
       case 'b1_wiring':        return B1.openB1Wiring();
       case 'b1_lever':         return B1.openB1Lever();
       case 'b1_terminal':      return B1.openB1Terminal();
-      case 'b1_cables':        return B1.openB1CableRack();
+      case 'b1_cables':
+      case 'b1_cables_right':return B1.openB1CableRack();
       case 'go_deep_core':     return goScene('b1_core', 'GATE-4-Tech 심층 코어 격리실에 진입했다!');
       case 'core_holo_panel':  return B1.openDeepCoreConsole();
       case 'core_rack_left':   return B1.openCoreLeftRack();
-      case 'core_rack_right':  return B1.openCoreRightRack()
+      case 'core_rack_right':  return B1.openCoreRightRack();
     }
   }
 
@@ -637,33 +661,26 @@
     `);
   };
 
-  const revealedHintSteps = new Set();
   const confirmAnswerSteps = new Set();
-  const revealedAnswerSteps = new Set();
+  const hasRevealedHint = (key) => state.revealedHintSteps.includes(key);
+  const hasRevealedAnswer = (key) => state.revealedAnswerSteps.includes(key);
 
   function getDirectHintStep() {
     const s = getCurSeed();
-    if (!state.zeroAwakened) {
-      return {
-        key: 'step_charger',
-        title: '프롤로그: 휴대폰 충전기 찾기',
-        clue: '1F 북쪽 책상 위, 키보드 주변을 자세히 살펴보세요.',
-        answer: '<b>1F 북쪽 워크스테이션</b> 책상 위 키보드 오른쪽의 <b>[🔌 휴대폰 충전 케이블]</b>을 클릭하세요.'
-      };
-    }
+    
     if (!state.tabletUnlocked) {
       return {
         key: 'step_pc_login',
         title: '1F 북쪽: 워크스테이션 PC 로그인',
-        clue: '1F 동쪽 테이블의 영수증 시각과 머그컵 바닥의 시차(UTC-3), 그리고 1F 북쪽 코르크 보드의 시계 오차 메모(+15분)를 모두 더해 4자리 시각(HHMM)을 만드세요.',
-        answer: `영수증(${s.receipt1Time}) + 3시간 + 15분 = <b>[ ${s.tabletPinText} ]</b> 를 입력하세요.`
+        clue: `1F 동쪽 테이블의 영수증 시각과 머그컵 바닥의 시차(${s.tzMugText}), 그리고 시계 오차 메모(${s.clockOffsetText})를 모두 적용해 4자리 시각(HHMM)을 만드세요.`,
+        answer: `영수증(${s.receipt1Time}) + ${s.tzOffset}시간 + 시계 오차(${s.clockOffsetText}) = <b>[ ${s.tabletPinText} ]</b> 를 입력하세요.`
       };
     }
     if (!hasItem('uv_light') && !state.uvBoardScanned) {
       return {
         key: 'step_uv_craft',
         title: '1F 북쪽: UV 자외선 손전등 제작',
-        clue: '책상 상단 서랍의 건전지와 하단 파형 자물쇠 칸(오실로스코프의 붉은 파형과 파란 파형을 일치시키세요: 주파수 7Hz, 위상 4)에서 얻은 본체를 인벤토리에서 조합하세요.',
+        clue: '책상 상단 서랍의 건전지와 하단 파형 자물쇠 칸(오실로스코프의 붉은색 기준 파형과 시안색 변조 파형을 100% 일치시키세요)에서 얻은 본체를 인벤토리에서 조합하세요.',
         answer: '상단 서랍에서 <b>[🔋 건전지]</b>를 꺼내고, 하단 서랍을 <b>주파수 7Hz / 위상 4</b>로 열어 손전등을 얻은 뒤 둘을 조합하세요.'
       };
     }
@@ -679,16 +696,24 @@
       return {
         key: 'step_attic',
         title: '1F 남쪽: 2F 다락방 천장 해치 개방',
-        clue: '1F 남쪽 우측 대형 책장 옆 틈새에서 [접이식 나무 사다리]를 얻은 뒤, 인벤토리에서 클릭해 손에 장착한 상태로 천장 해치를 클릭하세요.',
+        clue: '1F 남쪽 우측 대형 책장 하단 틈새에서 [접이식 나무 사다리]를 얻은 뒤, 인벤토리에서 클릭해 손에 장착한 상태로 천장 해치를 클릭하세요.',
         answer: `인벤토리에서 사다리를 클릭해 장착 → 해치 클릭 후 비밀번호 <b>[ ${s.atticPinText} ]</b> 를 입력하세요.`
       };
     }
     if (!state.f2RelayAligned) {
       return {
         key: 'step_cross_f2_f1',
-        title: '교차 퍼즐 ① (2F → 1F): B1 설계도 모듈 동기화',
-        clue: '1F 동쪽 테이블의 [도수 안경]을 장착한 상태로 2F 북쪽 수식 화이트보드를 읽고, 2F 동쪽 벽면 B1 설계도 메모에 보정값을 입력하세요.',
-        answer: `2F 동쪽 <b>[벽면 B1 설계도 메모]</b>에서 주파수 보정값 <b>[ ${s.f2RelayOffsetText} ]</b> 를 동기화하세요.`
+        title: '교차 퍼즐 ① (2F → 1F): 1F 광학 동기화 모듈',
+        clue: '1F 동쪽 테이블의 [도수 안경]을 장착한 상태로 2F 북쪽 수식 화이트보드(Δ)를 읽고, 2F 동쪽 중앙 벽면 [B1 설계도 메모]의 목표 유량(L)과 더한 보정값을 우측 벽면 1F 광학 동기화 모듈에 입력하세요.',
+        answer: `2F 동쪽 <b>[우측 벽면 1F 광학 동기화 모듈]</b>에서 주파수 보정값(Δ + 목표유량) <b>[ ${s.f2RelayOffsetText} ]</b> 를 동기화하세요.`
+      };
+    }
+    if (!state.f1SubBreakerSolved) {
+      return {
+        key: 'step_cross_f1_f2',
+        title: '교차 퍼즐 ② (2F → 1F): 금고실 배전함 보조 릴레이',
+        clue: '2F 다락방 서쪽 코르크 보드를 [UV 손전등]으로 스캔해 심볼 4개 순서를 확인한 뒤, 1F 남쪽 벽면 배선 설계도의 채널 번호(CH-1~5)와 대조해 우측 차단기함에 입력하세요.',
+        answer: `2F 서쪽 보드 UV 스캔 후, 1F 남쪽 <b>[우측 차단기함]</b>에 시퀀스 <b>[ ${s.f1SubCircuitText} ]</b> 를 입력하세요.`
       };
     }
     if (!state.vaultUnlocked) {
@@ -699,20 +724,12 @@
         answer: 'RGB 본체 레이저로 다이아몬드 6개 관통 후 보안 키 획득 → 서쪽 책장을 <b>양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리</b> 순으로 정렬하세요.'
       };
     }
-    if (!state.f1SubBreakerSolved) {
-      return {
-        key: 'step_cross_f1_f2',
-        title: '교차 퍼즐 ② (1F ↔ 2F): 서버 백업 바인더 보조 릴레이',
-        clue: '2F 다락방 남쪽 보안 배전함을 열기 전, 1F 남쪽 우측 책장 위 서버 백업 바인더에서 보조 릴레이 시퀀스를 먼저 활성화해야 합니다.',
-        answer: `1F 남쪽 <b>[벽면 배선 설계도]</b>의 모듈 인덱스를 확인해 <b>[서버 백업 바인더]</b>에 시퀀스 <b>[ ${s.f1SubCircuitText} ]</b> 를 입력하세요.`
-      };
-    }
     if (!state.b1Unlocked) {
       return {
         key: 'step_b1_hatch',
-        title: '2F 다락방·1F 금고실: B1 지하 해치 개방',
-        clue: '2F 다락방 중앙 창문 틈새의 정비 쪽지에 적힌 순서대로 2F 배전함 나사를 풀고, 스패너와 키카드로 1F 금고실 바닥 해치를 여세요.',
-        answer: `2F 동쪽에서 <b>[🔧 철제 스패너]</b> 획득 → 2F 남쪽 배전함 나사를 <b>${s.ventOrderText}</b> 순으로 해제해 <b>[💳 B1 마스터 키카드]</b> 획득 후 1F 금고실 바닥 해치를 여세요.`
+        title: '1F 금고실: B1 지하 해치 개방',
+        clue: '1F 남쪽 차단기함 1단계(원격 릴레이)를 해제한 뒤, 2F 다락방 중앙 창문 틈새의 정비 쪽지 순서대로 1F 금고실 상단 배전함 나사를 풀고, 스패너와 키카드로 바닥 해치를 여세요.',
+        answer: `1F 남쪽 차단기함 릴레이 해제 → 2F 동쪽에서 <b>[🔧 철제 스패너]</b> 획득 → 1F 금고실 상단 배전함 나사를 <b>${s.ventOrderText}</b> 순으로 해제해 <b>[💳 B1 마스터 키카드]</b> 획득 후 바닥 해치를 여세요.`
       };
     }
     if (!state.deepCoreUnlocked) {
@@ -724,10 +741,11 @@
       };
     }
     if (!state.deepCoreReassembled) {
+      const emptyCnt = state.magicGrid.filter((c) => !c.locked).length;
       return {
         key: 'step_magic_square',
         title: 'B1 심층 코어: 5×5 마방진 (가로·세로 합 65)',
-        clue: '1부터 25까지의 숫자를 중복 없이 한 번씩만 사용해 가로 5줄, 세로 5줄의 합이 모두 65가 되도록 빈칸 6곳을 채우세요.',
+        clue: `1부터 25까지의 숫자를 중복 없이 한 번씩만 사용해 가로 5줄, 세로 5줄, 두 대각선의 합이 모두 65가 되도록 빈칸 ${emptyCnt}곳을 채우세요.`,
         answer: `빈칸 정답(위→아래, 왼→오 순):<br><b>${s.magicHint}</b>`
       };
     }
@@ -735,8 +753,25 @@
       return {
         key: 'step_otp',
         title: '긴급 복구: 2F 다락방 비상 OTP 발급',
-        clue: '시스템 자동 파기 타이머가 작동했습니다! 즉시 2F 다락방 서쪽의 라디오 수신기 2대를 조사해 비상 복구 OTP를 발급받으세요.',
-        answer: `2F 서쪽 <b>[라디오 수신기]</b>를 클릭해 비상 OTP <b>[ ${s.otpText} ]</b> 를 발급받으세요.`
+        clue: state.tapeRestored
+          ? '시스템 자동 파기 타이머가 작동했습니다! 즉시 2F 다락방 서쪽의 라디오 수신기 2대를 조사해 비상 복구 OTP를 발급받으세요.'
+          : '먼저 2F 다락방 서쪽 라디오 수신기의 기본 주파수를 복조한 뒤, 다시 열어 비상 복구 OTP를 발급받으세요.',
+        answer: state.tapeRestored
+          ? `2F 서쪽 <b>[라디오 수신기]</b>를 클릭해 비상 OTP <b>[ ${s.otpText} ]</b> 를 발급받으세요.`
+          : `2F 서쪽 <b>[라디오 수신기]</b>에서 <b>${s.tapeSpeed} / ${s.tapeFreq} MHz</b>로 기본 주파수를 복조한 뒤, 다시 클릭해 비상 OTP <b>[ ${s.otpText} ]</b> 를 발급받으세요.`
+      };
+    }
+    if (!state.restoredEvidence?.film_reel) {
+      const hasFilm = hasEverObtained('film_reel');
+      return {
+        key: 'step_restore_film',
+        title: '단서 복원: 원형 보안 필름 릴 동기화',
+        clue: hasFilm
+          ? '1F PC 탈출 코드기 2단계(타임스탬프 체인)를 통과하려면 [원형 보안 필름 릴]을 2F 다락방 서쪽 라디오 수신기에서 먼저 복원해야 합니다.'
+          : '1F PC 탈출 코드기 2단계(타임스탬프 체인)를 통과하려면 먼저 1F 비밀금고실 선반 3단 좌측에서 [원형 보안 필름 릴]을 확보한 뒤, 2F 다락방 서쪽 라디오 수신기에서 복원해야 합니다.',
+        answer: hasFilm
+          ? `2F 서쪽 <b>[라디오 수신기]</b>에서 2F 북쪽 화이트보드의 복조 배속(<b>${s.tapeSpeed}</b>)과 <b>60Hz</b>를 맞춰 복원하세요.`
+          : `1F 비밀금고실 선반 3단 좌측에서 <b>[원형 보안 필름 릴]</b> 획득 → 2F 서쪽 <b>[라디오 수신기]</b>에서 복조 배속(<b>${s.tapeSpeed}</b>)과 <b>60Hz</b>를 맞춰 복원하세요.`
       };
     }
     if (!state.snifferDone) {
@@ -753,26 +788,27 @@
         key: 'step_restore_ev',
         title: '단서 복원 단계: 4대 핵심 증거 데이터 복구',
         clue: '인벤토리 [의문의 단서] 탭에 있는 손상/암호화된 단서 4종을 각 전용 복원 장비(1F PC, 2F 라디오, B1 콘솔, B1 심층 코어 좌측 랙)에서 모두 복원하세요.',
-        answer: '• 택시 내역서: 1F PC [단서 복원기]<br>• 보안 필름 릴: 2F 라디오 [복조기]<br>• 패치 로그 시트: B1 콘솔 [로그 패리티 복구]<br>• 코어 접근 지시서: B1 심층 코어 [좌측 보조 랙]'
+        answer: '• 택시 내역서: 1F PC [단서 복원기]<br>• 보안 필름 릴: 2F 라디오 [복조기]<br>• 패치 로그 시트: B1 콘솔 [파장 간섭 베일 복원]<br>• 코어 접근 지시서: B1 심층 코어 [좌측 보조 랙]'
       };
     }
+    const swStr = s.breakerPattern.map((b, i) => `SW${i + 1}:${b ? 'ON' : 'OFF'}`).join(' / ');
     return {
-      key: 'step_escape',
-      title: '최종 탈출: 1F 남쪽 차단기함 & 보안문',
-      clue: '복원된 [물리적 패치 로그 시트]에 적힌 4채널 배열대로 1F 남쪽 투명 차단기함을 맞춘 뒤, 주 출입 보안문에 최종 패스코드를 입력하세요.',
-      answer: `1F 남쪽 차단기함을 <b>[ ON / OFF / ON / ON ]</b>으로 맞춘 뒤, 보안문에 <b>[ ${s.passcodeText} ]</b> 를 입력하세요.`
+      key: 'step_final_exit',
+      title: '최종 탈출: 1F 차단기 복구 & 주 출입 보안문 개방',
+      clue: '1F 남쪽 우측 투명 차단기함의 스위치(SW-1~4)를 [물리적 패치 로그 시트] 배열대로 맞추고, 중앙 주 출입 보안문에 [탈출 코드기]에서 발급받은 패스워드를 입력하세요.',
+      answer: `차단기함 배열 <b>[ ${swStr} ]</b> 인가 후 보안문에 <b>[ ${s.passcodeText} ]</b> 를 입력하세요.`
     };
   }
 
-  addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'room-ask-hint') $('hintBtn')?.click(); });   // 로비 상단 "힌트" 단추 = 게임의 💡 힌트
+  addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'room-ask-hint') $('hintBtn')?.click(); });
   $('hintBtn').onclick = () => {
     FX.click();
     const step = getDirectHintStep();
 
     const renderHintModal = () => {
-      const hasClue = revealedHintSteps.has(step.key);
+      const hasClue = hasRevealedHint(step.key);
       const isConfirming = confirmAnswerSteps.has(step.key);
-      const hasAns = revealedAnswerSteps.has(step.key);
+      const hasAns = hasRevealedAnswer(step.key);
       const wouldDie = state.alertLevel + 1 >= MAX_ALERT_LEVEL;
 
       openModal(`💡 단계별 힌트 — ${step.title}`, `
@@ -807,21 +843,19 @@
         body.querySelector('#unlockStep1Btn')?.addEventListener('click', () => {
           FX.success();
           state.hintsLeft--;
-          if (window.parent !== window) window.parent.postMessage({ type: 'room-hint', free: true }, '*');   // 로비 상단 힌트 수 +1 (무료 힌트: 점수 감점 없음)
-          revealedHintSteps.add(step.key);
+          if (window.parent !== window) window.parent.postMessage({ type: 'room-hint', free: true }, '*');
+          if (!state.revealedHintSteps.includes(step.key)) state.revealedHintSteps.push(step.key);
           updateHintBtnUI();
           S.saveProgress();
           renderHintModal();
         });
         body.querySelector('#unlockStep1PenaltyBtn')?.addEventListener('click', () => {
           FX.click();
-          state.alertLevel++;
-          if (window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');   // 로비 상단 힌트 수 +1 (경계 +1 힌트: 점수 감점)
-          revealedHintSteps.add(step.key);
-          S.renderTimer();
+          if (window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');
+          if (!state.revealedHintSteps.includes(step.key)) state.revealedHintSteps.push(step.key);
           updateHintBtnUI();
           S.saveProgress();
-          renderHintModal();
+          S.registerMistake();
         });
         body.querySelector('#preUnlockStep2Btn')?.addEventListener('click', () => {
           FX.click();
@@ -835,7 +869,8 @@
         });
         body.querySelector('#unlockStep2Btn')?.addEventListener('click', () => {
           FX.click();
-          revealedAnswerSteps.add(step.key);
+          if (!state.revealedAnswerSteps.includes(step.key)) state.revealedAnswerSteps.push(step.key);
+          S.saveProgress();
           renderHintModal();
         });
       });
@@ -878,6 +913,8 @@
     const yPct = ((e.clientY - rect.top) / rect.height) * 100;
     $('uvBg').style.setProperty('--mx', xPct + '%');
     $('uvBg').style.setProperty('--my', yPct + '%');
+    $('uvClues').style.setProperty('--mx', xPct + '%'); // ← 이 줄 추가!
+    $('uvClues').style.setProperty('--my', yPct + '%'); // ← 이 줄 추가!
 
     if (state.scene === 'f1_north' && !state.uvBoardScanned && xPct >= 14 && xPct <= 46 && yPct >= 10 && yPct <= 45) {
       FX.success(); state.uvBoardScanned = true;
@@ -886,11 +923,11 @@
       renderUV(); S.saveProgress();
       say(`🟣 UV 형광 잉크 반응! 2F 다락방 비밀번호 [${getCurSeed().atticPinText}] 와 서쪽 책장 분류 규약이 단서 노트에 기록됐다!`);
     }
-    if (state.scene === 'f2_west' && !state.uvChalkScanned && xPct >= 52 && xPct <= 92 && yPct >= 18 && yPct <= 72) {
+    if (state.scene === 'f2_west' && !state.uvChalkScanned && xPct >= 1 && xPct <= 14 && yPct >= 24 && yPct <= 55) {
       FX.success(); state.uvChalkScanned = true;
-      S.addNote('clue_uv_circuit', '2F 화이트보드 UV 스캔 (회로 금고 & 릴레이 순서)', '2F 서쪽 화이트보드 UV 형광 메모: ① 7×5 회로 금고는 좌상단 [⚡IN]→우하단 [OUT] 연결 / ② 1F 2F 배전함 원격 릴레이 순서 = ${getCurSeed().uvSymbolText}');
+      S.addNote('clue_uv_circuit', '2F 코르크 보드 UV 스캔 (회로 함 & 릴레이 순서)', `2F 서쪽 코르크 보드 UV 형광 메모: ① 7×5 회로 잠금함은 좌상단 [⚡IN]→우하단 [OUT] 연결 / ② 1F 배전함 원격 릴레이 순서 = ${getCurSeed().uvSymbolText}`);
       renderUV(); S.saveProgress();
-      say('🟣 화이트보드에서 UV 형광 배선도와 2F 릴레이 심볼 순서 ${getCurSeed().uvSymbolText} 가 드러났다!');
+      say(`🟣 코르크 보드에서 UV 형광 배선도와 2F 릴레이 심볼 순서 ${getCurSeed().uvSymbolText} 가 드러났다!`);
     }
   });
 
@@ -915,6 +952,7 @@
       noteTitles: state.notes.map((n) => n.title).join(', ') || '없음',
       maxAlertLevel: MAX_ALERT_LEVEL,
       receiptTime: getCurSeed().receipt1Time,
+      clockOffsetText: getCurSeed().clockOffsetText,
     });
     loadingDiv.remove();
     window.ZeroAI.pushMessage('zero', reply);

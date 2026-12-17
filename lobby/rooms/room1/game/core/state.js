@@ -31,6 +31,9 @@ window.ZDState = (() => {
     invTab: 'tool',
     invPage: 0,
     notes: [],
+    rgbMirrorGrid: null,
+atticPipeTiles: null,
+b1ActivePhases: [false, false, false],
 
     zeroAwakened: false,
     elapsedSec: 0,
@@ -38,6 +41,8 @@ window.ZDState = (() => {
     timeLeft: PURSUIT_DURATION_SEC,
     alertLevel: 0,
     hintsLeft: 5,
+    revealedHintSteps: [],
+    revealedAnswerSteps: [],
     gameOver: false,
 
     /* 교차 퍼즐 & 단서 복원 진행 상태 */
@@ -53,7 +58,9 @@ window.ZDState = (() => {
     /* 1F 진행 */
     memoOrder: [2, 0, 3, 1],
     memoSolved: false,
-    clockInspected: false,
+    northBooksRead: false,
+    f1VaultHintRead: false,
+    blueprintInspected: false,
     posterInspected: false,
     tabletUnlocked: false,
     rgbBiosUnlocked: false,
@@ -91,6 +98,7 @@ window.ZDState = (() => {
     dialValues: [0, 0, 0],
     cabinetOpened: false,
     corkboardInspected: false,
+    windowNoteInspected: false,
     uvChalkScanned: false,
     atticDialOpened: false,
     ventScrewsUnscrewed: [],
@@ -112,7 +120,8 @@ window.ZDState = (() => {
     doorOpened: false,
     policeRound: 0,
     policeMistakes: 0,
-    endingStance: null,
+    stanceHistory: [],
+    submittedEvidences: [],
     cleared: false,
   };
 
@@ -127,16 +136,17 @@ window.ZDState = (() => {
 
   function isNoteUsed(key) {
     switch (key) {
-      case 'clue_board_time':
       case 'clue_receipt_time':
+      case 'clue_login_rule': // ✅ 누락되었던 PC 로그인 규칙 단서 추가
         return state.tabletUnlocked;
+      case 'clue_mug_timezone':
+        return state.tabletUnlocked && Boolean(state.restoredEvidence?.crumpled_alibi);
+      case 'clue_ocr_contrast':
+        return Boolean(state.restoredEvidence?.crumpled_alibi);
       case 'clue_audit_time':
         return state.snifferDone;
       case 'clue_core_hash_algo':
-  return Boolean(state.restoredEvidence?.zero_discard_order);
-      case 'clue_mug_timezone':
-      case 'clue_ocr_contrast':
-        return Boolean(state.restoredEvidence?.crumpled_alibi);
+        return Boolean(state.restoredEvidence?.zero_discard_order);
       case 'clue_uv_attic':
         return state.atticUnlocked;
       case 'clue_uv_bookshelf':
@@ -146,7 +156,11 @@ window.ZDState = (() => {
       case 'clue_tape_dial':
         return state.cabinetOpened;
       case 'clue_uv_circuit':
-        return state.atticDialOpened;
+        return state.f1SubBreakerSolved;
+      case 'clue_blueprint_channels':
+        return state.f1SubBreakerSolved;
+      case 'clue_f2_timeline':
+        return state.snifferDone;
       case 'clue_poster_note':
       case 'clue_badge_screw':
         return state.ventOpened;
@@ -164,12 +178,14 @@ window.ZDState = (() => {
         return state.powerRestored;
       case 'clue_final_passcode':
         return state.doorOpened;
-      case 'clue_f1_sub_breaker':
-        return state.f1SubBreakerSolved;
       case 'clue_f2_relay_offset':
-        return state.f2RelayAligned;
+        return state.rgbBiosUnlocked;
       case 'clue_b1_diag_key':
         return Boolean(state.restoredEvidence?.patch_sheet);
+      case 'clue_vault_loc':
+        return state.vaultUnlocked;
+      case 'clue_shoe_manual':
+        return state.doorOpened;
       default:
         return false;
     }
@@ -303,17 +319,19 @@ window.ZDState = (() => {
       const saved = JSON.parse(parsed.payload);
       if (saved.cleared || saved.gameOver || (saved.pursuitActive && saved.timeLeft <= 0)) return false;
       Object.assign(state, saved, {
-  paused: false,
-  muted: localStorage.getItem(MUTE_KEY) === '1',
-  consumedItems: new Set(saved.consumedItems || []),
-  restoredEvidence: {
-    crumpled_alibi: false,
-    patch_sheet: false,
-    film_reel: false,
-    zero_discard_order: false,
-    ...(saved.restoredEvidence || {}),
-  },
-});
+        paused: false,
+        muted: localStorage.getItem(MUTE_KEY) === '1',
+        consumedItems: new Set(saved.consumedItems || []),
+        revealedHintSteps: Array.isArray(saved.revealedHintSteps) ? saved.revealedHintSteps : [],
+        revealedAnswerSteps: Array.isArray(saved.revealedAnswerSteps) ? saved.revealedAnswerSteps : [],
+        restoredEvidence: {
+          crumpled_alibi: false,
+          patch_sheet: false,
+          film_reel: false,
+          zero_discard_order: false,
+          ...(saved.restoredEvidence || {}),
+        },
+      });
       $('noteCnt').textContent = state.notes.length;
       renderTimer();
       return true;

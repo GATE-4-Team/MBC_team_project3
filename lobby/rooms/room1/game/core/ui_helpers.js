@@ -40,7 +40,7 @@ window.ZDUI = (() => {
     const titleEl = $('modalTitle');
     const bodyEl = $('modalBody');
     const notes = ZD ? ZD.state.notes : [];
-    const matchedNotes = notes.filter((n) => relatedNoteKeys.includes(n.key) && !window.ZDState?.isNoteUsed?.(n.key));
+const matchedNotes = notes.filter((n) => relatedNoteKeys.includes(n.key));
 
     // 기존에 생성된 상단 단서/도움말 컨테이너 제거
     const oldMeta = document.getElementById('modalMetaContainer');
