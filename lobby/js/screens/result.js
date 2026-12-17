@@ -3,7 +3,7 @@
 /* ==========================================================
    5. 탈출 연출 → 결과/랭킹
    ========================================================== */
-async function clearRoom() {
+async function clearRoom(ending) {   // ending: 게임이 알려 준 결말 id (테스트 클리어·데모 퍼즐은 없음)
   if (G.done || busy) return; busy = true;
   G.done = true; clearInterval(G.tick); endRun();
   const time = Math.round((performance.now() - G.t0) / 1000);
@@ -15,10 +15,11 @@ async function clearRoom() {
   chatEvent('clear', G.i, time);
 
   fxOpen();
-  const story = settings.anim !== 'short' && ROOMS[G.i].story.clear.length > 0;   // 탈출 장면이 없는 방은 '간단히'와 같은 철창·문 연출
+  const scenes = r.story[ending] || r.story.clear || [];   // 결말 id 와 이름이 같은 장면이 있으면 그것을 (1번 방 clear_defend 등), 없으면 공통 clear
+  const story = settings.anim !== 'short' && scenes.length > 0;   // 탈출 장면이 없는 방은 '간단히'와 같은 철창·문 연출
   if (story) {
     // 🎬 진실: 내가 왜 갇혔는지 스토리 영상 → 빛 속으로 탈출
-    await playFilm(ROOMS[G.i].story.clear, { title: ['EPILOGUE', '나는 왜 갇혔을까', ROOMS[G.i].title] });
+    await playFilm(scenes, { title: ['EPILOGUE', '나는 왜 갇혔을까', ROOMS[G.i].title] });
     if (!ROOMS[G.i].noEscaped) { add(`<div class="light"></div>`); add(`<div class="rays"></div>`); }   // noEscaped 방은 빛 번쩍임 없이 영상 끝 → 결과 화면
   } else {
     add(`<div class="light"></div>`); add(`<div class="rays"></div>`);
