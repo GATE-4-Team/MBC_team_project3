@@ -7,7 +7,6 @@ window.ZDFloor2 = (() => {
     const { openModal, say } = window.ZDUI;
 
     const s = ZD.getCurSeed();
-    const deltaBase = Number(s.f2RelayOffsetText) - 10;
 
     const hasClue = ZD.state.notes.some((n) => n.key === 'clue_freq_board');
 
@@ -26,7 +25,7 @@ window.ZDFloor2 = (() => {
       ZD.addNote(
         'clue_freq_board',
         `무전 수신기 복조 수치 (${s.tapeSpeed} / ${s.tapeFreq} MHz)`,
-        `도수 안경으로 해독한 화이트보드 주석: 복조 배속 = ${s.tapeSpeed} / 수신 주파수 = ${s.tapeFreq} MHz / 기본 편차 Δ = ${deltaBase}`
+        `도수 안경으로 해독한 화이트보드 주석: 복조 배속 = ${s.tapeSpeed} / 수신 주파수 = ${s.tapeFreq} MHz / 기본 편차 상수(Δ) = ${s.f2Delta}`
       );
       ZD.renderHotspots();
       ZD.renderInventory();
@@ -46,7 +45,7 @@ window.ZDFloor2 = (() => {
           </div>
         </div>
         <div style="background:#f1f5f9;border:1px dashed #64748b;border-radius:6px;padding:8px 12px;font-size:12.5px;color:#334155;text-align:center">
-          📐 <b>광학 기본 편차 상수 (Δ):</b> <span class="mono" style="font-weight:800;color:#0f172a">${deltaBase}</span> &nbsp;|&nbsp; 표준 프레임 샘플링: <span class="mono" style="font-weight:800;color:#0f172a">60Hz</span>
+          📐 <b>기본 편차 상수 (Δ):</b> <span class="mono" style="font-weight:800;color:#0f172a">${s.f2Delta}</span> &nbsp;|&nbsp; 표준 프레임 샘플링: <span class="mono" style="font-weight:800;color:#0f172a">60Hz</span>
         </div>
       </div>
     `);
@@ -55,7 +54,7 @@ window.ZDFloor2 = (() => {
 
   function takeCipherTable() {
     const ZD = window.ZD;
-    if (!ZD.hasEverObtained('cipher_table')) {
+    if (!ZD.state.notes.some((n) => n.key === 'clue_node_sig')) {
       window.ZDAudio.FX.success();
       ZD.addNote('clue_node_sig', '노드 판별 조건 ③ (유효 서명 접두사)', '중계 노드 무결성 검증표: 유효 서명 접두사는 SIG-0x9A 또는 SIG-0x4F 뿐이며, SIG-0x00 은 만료된 더미 키다.');
       ZD.renderHotspots();
@@ -83,8 +82,50 @@ window.ZDFloor2 = (() => {
     const state = ZD.state;
     const FX = window.ZDAudio.FX;
     const { openModal, closeModal, say, showMissingClue } = window.ZDUI;
+    if (!Array.isArray(state.radioPartsInstalled)) state.radioPartsInstalled = [];
+    if (state.radioPartsInstalled.length < 2) {
+      const renderParts = (body) => {
+        const hasCoil = state.radioPartsInstalled.includes('antenna_coil');
+        const hasTube = state.radioPartsInstalled.includes('vacuum_tube');
+        body.innerHTML = `
+          <div class="card-box" style="border-color:var(--amber);text-align:center">
+            <h3 style="color:var(--amber);margin-bottom:8px">📻 라디오 수신기 부품 누락 (${state.radioPartsInstalled.length} / 2)</h3>
+            <p class="muted" style="font-size:13px;margin-bottom:12px">
+              <b>고주파 안테나 코일</b>(2F 남쪽 작업 책상)과 <b>예비 진공관</b>(2F 동쪽 공구 페그보드)을 손에 든 상태로 장착해야 수신기가 작동합니다.
+            </p>
+            <div style="display:flex;gap:8px;justify-content:center">
+              ${hasCoil ? '<span class="mono" style="color:#4ade80">✅ 코일 장착됨</span>' : `<button class="btn-primary" id="insCoilBtn" ${ZD.isEquipped('antenna_coil') ? '' : 'disabled'}>➰ 안테나 코일 장착</button>`}
+              ${hasTube ? '<span class="mono" style="color:#4ade80">✅ 진공관 장착됨</span>' : `<button class="btn-primary" id="insTubeBtn" ${ZD.isEquipped('vacuum_tube') ? '' : 'disabled'}>💡 예비 진공관 장착</button>`}
+            </div>
+          </div>
+        `;
+        body.querySelector('#insCoilBtn')?.addEventListener('click', () => {
+          FX.success(); state.radioPartsInstalled.push('antenna_coil'); ZD.removeItem('antenna_coil'); ZD.renderInventory(); ZD.saveProgress();
+          if (state.radioPartsInstalled.length < 2) renderParts(body); else { closeModal(); setTimeout(() => openCassette(), 0); }
+        });
+        body.querySelector('#insTubeBtn')?.addEventListener('click', () => {
+          FX.success(); state.radioPartsInstalled.push('vacuum_tube'); ZD.removeItem('vacuum_tube'); ZD.renderInventory(); ZD.saveProgress();
+          if (state.radioPartsInstalled.length < 2) renderParts(body); else { closeModal(); setTimeout(() => openCassette(), 0); }
+        });
+      };
+      openModal('📻 우측 라디오 수신기 — 부품 복구 필요', '', renderParts);
+      return;
+    }
 
     // 추격전 발동 중이더라도 기본 주파수 복조(tapeRestored)가 끝난 상태에서만 비상 OTP 발급
+    if (state.pursuitActive && state.deepCoreReassembled && !state.tapeRestored) {
+      openModal('🚨 우측 라디오 수신기 — 기본 복조 선행 필요', `
+        <div class="card-box" style="border-color:var(--danger)">
+          <h3 style="color:var(--danger);margin-bottom:6px">⚠️ 비상 OTP 발급 전 기본 주파수 복조 필요</h3>
+          <p class="muted" style="font-size:12.5px;margin:0">
+            자동 파기 타이머가 작동 중이지만 먼저 <b>2F 북쪽 수식 화이트보드</b> 기준 배속·주파수로 기본 무전을 복조해야 비상 백업 라우터가 열립니다.
+          </p>
+        </div>
+      `);
+      say('비상 OTP를 받기 전에 먼저 이 라디오의 기본 주파수 복조부터 끝내야 해!');
+      return;
+    }
+
     if (state.pursuitActive && state.deepCoreReassembled && state.tapeRestored) {
       if (!state.emergencyOtpIssued) {
         FX.success();
@@ -126,14 +167,14 @@ window.ZDFloor2 = (() => {
           const spd = body.querySelector('#filmSpdSel').value;
           const hz = body.querySelector('#filmHzSel').value;
           if (spd === ZD.getCurSeed().tapeSpeed && hz === '60') {
-              FX.success();
-              state.restoredEvidence.film_reel = true;
-              ZD.cleanupUsedItems();
-              ZD.renderInventory();
-              ZD.saveProgress();
-              openCassette();
-              say('✅ [원형 보안 필름 릴] 의 자기 노이즈를 제거하고 05:29:44 KST 외부 역침입 기록을 완벽히 복원했다!');
-            } else {
+  FX.success();
+  state.restoredEvidence.film_reel = true;
+  ZD.cleanupUsedItems();
+  ZD.renderInventory();
+  ZD.saveProgress();
+  closeModal();
+  say('✅ [원형 보안 필름 릴] 의 자기 노이즈를 제거하고 05:29:44 KST B1 코어 외부 비인가 역침입 기록을 완벽히 복원했다!');
+} else {
             FX.error();
             ZD.registerMistake();
             body.querySelector('#filmRestoreMsg').innerHTML = `<div class="err-msg">❌ 동기화 실패! 2F 북쪽 수식 화이트보드의 복조 배속과 표준 프레임 샘플링을 확인하세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
@@ -178,7 +219,7 @@ window.ZDFloor2 = (() => {
   ZD.renderInventory();
   ZD.saveProgress();
   closeModal();
-  say('✅ [원형 보안 필름 릴] 의 자기 노이즈를 제거하고 05:29:44 KST 외부 역침입 기록을 완벽히 복원했다!');
+  say('✅ [원형 보안 필름 릴] 의 자기 노이즈를 제거하고 05:29:44 KST B1 코어 외부 비인가 역침입 기록을 완벽히 복원했다!');
 } else {
   FX.error();
   ZD.registerMistake();
@@ -188,7 +229,7 @@ window.ZDFloor2 = (() => {
           };
         },
         '2F 북쪽 수식 화이트보드에서 해독한 복조 배속과 표준 프레임 샘플링(60Hz)을 맞추세요.',
-  ['clue_freq_board']
+          ['clue_freq_board']
       );
         return;
       }
@@ -266,6 +307,27 @@ window.ZDFloor2 = (() => {
     openModal('📻 우측 라디오 수신기 2대', '', render, '2F 북쪽 대형 수식 화이트보드에서 도수 안경으로 판독한 복조 배속과 대역폭 주파수(MHz)를 입력하세요.', ['clue_freq_board']);
   }
 
+function takeAntennaCoil() {
+    const ZD = window.ZD;
+    if (ZD.hasEverObtained('antenna_coil')) { window.ZDUI.say('이미 [➰ 고주파 안테나 코일] 을 챙겼다.'); return; }
+    window.ZDAudio.FX.success(); ZD.addItem('antenna_coil'); ZD.renderHotspots(); ZD.saveProgress();
+    window.ZDUI.say('작업 책상에서 [➰ 고주파 안테나 코일] 을 찾았다! 2F 서쪽 라디오 수신기에 장착하자.');
+  }
+
+  function takeVacuumTube() {
+    const ZD = window.ZD;
+    if (ZD.hasEverObtained('vacuum_tube')) { window.ZDUI.say('이미 [💡 예비 진공관] 을 챙겼다.'); return; }
+    window.ZDAudio.FX.success(); ZD.addItem('vacuum_tube'); ZD.renderHotspots(); ZD.saveProgress();
+    window.ZDUI.say('공구 페그보드에서 [💡 예비 진공관] 을 찾았다! 2F 서쪽 라디오 수신기에 장착하자.');
+  }
+
+  function takeCoreChip(id) {
+    const ZD = window.ZD;
+    if (ZD.hasEverObtained(id)) { window.ZDUI.say('이미 회수한 코어 연산 칩이다.'); return; }
+    window.ZDAudio.FX.success(); ZD.addItem(id); ZD.renderHotspots(); ZD.saveProgress();
+    window.ZDUI.say(`[${ZD.ITEMS[id].name}] 을(를) 획득했다!`);
+  }
+
   function openArchives() {
     const ZD = window.ZD;
     if (!ZD.state.notes.some((n) => n.key === 'clue_f2_timeline')) {
@@ -295,7 +357,7 @@ window.ZDFloor2 = (() => {
       'clue_b1_blueprint',
       'B1 서버실 제어 규격 (10L / 총 +5V / UP)',
       'B1 설계도 메모: 냉각수 유압 목표 = 10L / 3상 보조 셀 조합 총 출력 = +5V(HIGH) / 수동 레버 = UP'
-    );;
+    );
     ZD.renderHotspots();
     ZD.saveProgress();
 
@@ -403,8 +465,8 @@ window.ZDFloor2 = (() => {
     const ZD = window.ZD;
     const state = ZD.state;
     const s = ZD.getCurSeed();
-    const hasUV = ZD.hasItem('uv_light');
-    const isScanned = state.uvChalkScanned;
+    const hasUV = ZD.hasItem('uv_light') || Boolean(ZD.isEquipped?.('uv_light'));
+    const isScanned = Boolean(state.uvChalkScanned);
 
     const hintHtml = isScanned
       ? `<div style="margin-top:10px;padding:10px;border:1px dashed #a855f7;background:rgba(168,85,247,0.12);border-radius:6px;">
@@ -412,14 +474,34 @@ window.ZDFloor2 = (() => {
            메모지 아래 형광 잉크로 <b>${s.uvSymbolText}</b> 기호가 선명하게 빛나고 있습니다!
          </div>`
       : (hasUV
-        ? `<p style="color:#d8b4fe;margin-top:10px;">💡 소지품의 <b>[UV 손전등]</b>을 켠 채 좌측 코르크 보드 위를 마우스로 비춰보면 숨겨진 흔적이 보일 것 같다.</p>`
+        ? `<p style="color:#d8b4fe;margin-top:10px;">💡 소지품의 <b>[UV 손전등]</b>을 켠 채 좌측 코르크 보드 위를 마우스로 비춰보세요. (인식이 어렵다면 아래 스캔 버튼 사용)</p>`
         : `<p style="color:#94a3b8;margin-top:10px;">⚠️ 메모지 여백에 희미한 자국이 남아있다. 특수 조명이 필요하다.</p>`);
 
     window.ZDUI.openModal('📋 좌측 벽면 코르크 메모 보드', `
       <div class="card-box">
         <div>여러 장의 메모지 사이에 무언가 지워진 자국이 남아있다.${hintHtml}</div>
+        ${hasUV && !isScanned ? `
+          <button type="button" class="btn-primary" id="manualUvChalkScanBtn" style="width:100%;margin-top:10px">
+            🟣 UV 손전등으로 보드 집중 스캔
+          </button>
+        ` : ''}
       </div>
-    `);
+    `, (body) => {
+      body.querySelector('#manualUvChalkScanBtn')?.addEventListener('click', () => {
+        window.ZDAudio.FX.success();
+        state.uvChalkScanned = true;
+        ZD.addNote(
+          'clue_uv_circuit',
+          '2F 코르크 보드 UV 스캔 (회로 함 & 릴레이 순서)',
+          `2F 서쪽 코르크 보드 UV 형광 메모: ① 7×5 회로 잠금함은 좌상단 [⚡IN]→우하단 [OUT] 연결 / ② 1F 배전함 원격 릴레이 순서 = ${s.uvSymbolText}`
+        );
+        ZD.renderHotspots();
+        ZD.renderUV?.();
+        ZD.saveProgress();
+        window.ZDUI.closeModal();
+        window.ZDUI.say(`🟣 코르크 보드에서 UV 형광 배선도와 2F 릴레이 심볼 순서 ${s.uvSymbolText} 가 드러났다!`);
+      });
+    });
   }
 
   function openCabinet() {
@@ -527,10 +609,54 @@ window.ZDFloor2 = (() => {
   }
 
   function openAtticDialSafe() {
-    const ZD = window.ZD;
-    const state = ZD.state;
-    const FX = window.ZDAudio.FX;
-    const { openModal, closeModal, say } = window.ZDUI;
+  const ZD = window.ZD;
+  const state = ZD.state;
+  const FX = window.ZDAudio.FX;
+  const { openModal, closeModal, say } = window.ZDUI;
+  if (!Array.isArray(state.fusesInstalled)) state.fusesInstalled = [];
+
+  if (state.fusesInstalled.length < 2) {
+    const renderMissing = (body) => {
+      const canA = !state.fusesInstalled.includes('fuse_chip_a') && ZD.isEquipped('fuse_chip_a');
+      const canB = !state.fusesInstalled.includes('fuse_chip_b') && ZD.isEquipped('fuse_chip_b');
+      body.innerHTML = `
+        <div class="card-box" style="border-color:var(--amber);text-align:center">
+          <h3 style="color:var(--amber);margin-bottom:8px">🔌 회로 브릿지 칩이 빠졌습니다 (${state.fusesInstalled.length} / 2)</h3>
+          <p class="muted" style="font-size:13px;margin-bottom:12px">
+            단선된 회로 슬롯에 <b>브릿지 칩 A</b>(1F 동쪽 벽면 패널)와 <b>브릿지 칩 B</b>(2F 남쪽 창틀 걸쇠)를 손에 든 상태로 꽂아주세요.
+          </p>
+          <div style="display:flex;gap:8px;justify-content:center">
+            ${!state.fusesInstalled.includes('fuse_chip_a')
+              ? `<button class="btn-primary" id="insFuseA" ${canA ? '' : 'disabled'}>🟩 칩 A 장착</button>`
+              : `<span class="mono" style="color:#4ade80;font-size:12px">✅ 칩 A 장착됨</span>`}
+            ${!state.fusesInstalled.includes('fuse_chip_b')
+              ? `<button class="btn-primary" id="insFuseB" ${canB ? '' : 'disabled'}>🟨 칩 B 장착</button>`
+              : `<span class="mono" style="color:#4ade80;font-size:12px">✅ 칩 B 장착됨</span>`}
+          </div>
+        </div>
+      `;
+      body.querySelector('#insFuseA')?.addEventListener('click', () => {
+        FX.success();
+        state.fusesInstalled.push('fuse_chip_a');
+        ZD.removeItem('fuse_chip_a');
+        ZD.renderInventory();
+        ZD.saveProgress();
+        if (state.fusesInstalled.length < 2) renderMissing(body);
+        else { closeModal(); setTimeout(() => openAtticDialSafe(), 0); }
+      });
+      body.querySelector('#insFuseB')?.addEventListener('click', () => {
+        FX.success();
+        state.fusesInstalled.push('fuse_chip_b');
+        ZD.removeItem('fuse_chip_b');
+        ZD.renderInventory();
+        ZD.saveProgress();
+        if (state.fusesInstalled.length < 2) renderMissing(body);
+        else { closeModal(); setTimeout(() => openAtticDialSafe(), 0); }
+      });
+    };
+    openModal('🎡 선반 7×5 회로 파이프 금고 — 부품 부족', '', renderMissing);
+    return;
+  }
 
     if (state.atticDialOpened) {
       say('선반 7×5 회로 잠금 금고는 이미 열려 있다. [🔐 금고 오버라이드 키] 를 챙겼다.');
@@ -615,6 +741,11 @@ window.ZDFloor2 = (() => {
 
       body.querySelector('#checkPatBtn').onclick = () => {
         const msg = body.querySelector('#dialMsg');
+        if (!Array.isArray(state.fusesInstalled) || state.fusesInstalled.length < 2) {
+          FX.error();
+          msg.innerHTML = `<div class="err-msg">❌ 회로 브릿지 칩 A·B가 모두 장착되어야 합니다.</div>`;
+          return;
+        }
         if (connected) {
           FX.success();
           state.atticDialOpened = true;
@@ -660,6 +791,165 @@ window.ZDFloor2 = (() => {
     window.ZDUI.say('창문틀 틈새에 끼어 있던 정비 쪽지에서 1F 금고실 보안 배전함 나사 해제 순서를 발견했다!');
   }
 
+  function takeMissingBookBeta() {
+    const ZD = window.ZD;
+    if (ZD.hasEverObtained('book_part_beta')) {
+      window.ZDUI.say('이미 [📙 양장본: 광통신 신호처리] 를 챙겼다.');
+      return;
+    }
+    window.ZDAudio.FX.success();
+    ZD.addItem('book_part_beta');
+    ZD.renderHotspots();
+    ZD.saveProgress();
+    window.ZDUI.say('종이 상자 안에서 1F 서쪽 책장에 빠져 있던 [📙 양장본: 광통신 신호처리] 를 찾았다!');
+  }
+
+  function openWindowBolt() {
+    const ZD = window.ZD;
+    const state = ZD.state;
+    const FX = window.ZDAudio.FX;
+    const { say } = window.ZDUI;
+
+    if (state.spannerUsedF2Window) {
+      say('창틀 육각 걸쇠는 이미 풀려 있다. 안쪽에서 [🟨 회로 브릿지 칩 B] 를 챙겼다.');
+      return;
+    }
+    if (!ZD.isEquipped('spanner')) {
+      FX.error();
+      say(ZD.hasItem('spanner')
+        ? '인벤토리에서 [🔧 철제 스패너] 를 클릭해 손에 든 상태로 걸쇠를 돌려야 해!'
+        : '녹슨 육각 걸쇠가 단단히 잠겨 있다. [🔧 철제 스패너] 가 필요해.');
+      return;
+    }
+    FX.success();
+    state.spannerUsedF2Window = true;
+    ZD.addItem('fuse_chip_b');
+    ZD.cleanupUsedItems();
+    ZD.renderHotspots();
+    ZD.renderInventory();
+    ZD.saveProgress();
+    say('끼이익— 스패너로 걸쇠를 풀자 틈새에서 [🟨 회로 브릿지 칩 B] 가 떨어졌다!');
+  }
+
+  function openEastToolPanel() {
+    const ZD = window.ZD;
+    const state = ZD.state;
+    const FX = window.ZDAudio.FX;
+    const { say } = window.ZDUI;
+
+    if (state.driverUsedF2Panel) {
+      say('작업대 하단 제어 패널은 이미 점검을 마쳤다.');
+      return;
+    }
+    if (!ZD.isEquipped('screwdriver')) {
+      FX.error();
+      say(ZD.hasItem('screwdriver')
+        ? '인벤토리에서 [🪛 일자 드라이버] 를 클릭해 손에 든 상태로 패널을 열자.'
+        : '작업대 하단 패널이 나사로 잠겨 있다. [🪛 일자 드라이버] 가 필요해.');
+      return;
+    }
+    FX.success();
+    state.driverUsedF2Panel = true;
+    ZD.renderInventory();
+    ZD.saveProgress();
+    say('드라이버로 작업대 하단 패널을 열어 내부 배선 상태를 확인했다! (일자 드라이버 다회용 점검 완료)');
+  }
+
+  function openBedsideLamp() {
+    const ZD = window.ZD;
+    const state = ZD.state;
+    const FX = window.ZDAudio.FX;
+    const { openModal, say } = window.ZDUI;
+    const s = ZD.getCurSeed();
+
+    state.lampOff = !state.lampOff;
+    FX.click();
+
+    if (state.lampOff) {
+      ZD.addNote(
+        'clue_lamp_glow',
+        '벽면 야광 메모 (스탠드 소등)',
+        `어둠 속에서 빛나는 숫자: 로터리 다이얼 첫 번째 눈금 참고 → [${s.dialText.split('-')[0]}] / UV 손전등과 병행 확인 권장.`
+      );
+      ZD.saveProgress();
+      say('딸깍— 스탠드를 끄자 어두워진 벽면에 야광 숫자가 희미하게 떠올랐다!');
+      openModal('🌙 2F 서쪽 — 침대 머리맡 스탠드 (소등됨)', `
+        <div style="background:#020617;border:2px solid #22c55e;border-radius:10px;padding:24px;text-align:center;box-shadow:inset 0 0 36px rgba(34,197,94,0.2)">
+          <div class="mono" style="font-size:11px;color:#4ade80;margin-bottom:8px">PHOSPHORESCENT INK // VISIBLE IN DARK</div>
+          <div class="mono" style="font-size:32px;font-weight:800;color:#86efac;letter-spacing:6px;text-shadow:0 0 14px #22c55e">
+            DIAL #1 → ${s.dialText.split('-')[0]}
+          </div>
+          <p class="muted" style="font-size:12px;margin:10px 0 0">불을 끄니 벽면에 발라둔 야광 도료가 선명하게 보인다. 다시 클릭하면 스탠드가 켜진다.</p>
+        </div>
+      `);
+    } else {
+      openModal('☀️ 2F 서쪽 — 침대 머리맡 스탠드 (점등됨)', `
+        <div class="card-box" style="text-align:center">
+          <p style="margin:0">스탠드 조명이 켜졌습니다. 침대 아래 틈새를 확인하려면 다시 클릭해 소등하세요.</p>
+        </div>
+      `);
+      say('딸깍— 침대 머리맡 스탠드를 다시 켰다.');
+    }
+  }
+
+  function openEastStringLights() {
+    const { openModal, say } = window.ZDUI;
+    openModal('💡 2F 동쪽 — 천장 스트링 라이트', `
+      <div class="card-box" style="background:#090d16;border-color:#fbbf24;text-align:center">
+        <div style="display:flex;justify-content:center;gap:14px;margin:8px 0 14px">
+          <span style="font-size:20px;filter:drop-shadow(0 0 8px #fbbf24)">💡</span>
+          <span style="font-size:20px;opacity:0.2">⚫</span>
+          <span style="font-size:20px;filter:drop-shadow(0 0 8px #fbbf24)">💡</span>
+          <span style="font-size:20px;filter:drop-shadow(0 0 8px #fbbf24)">💡</span>
+          <span style="font-size:20px;opacity:0.2">⚫</span>
+        </div>
+        <p class="muted" style="font-size:12.5px;margin:0">
+          다락방 전구 줄의 2번째와 5번째 전구가 깜빡이고 있다.<br>
+          회로 금고(7×5)를 연결하기 전에 <b>브릿지 칩 A·B</b>가 제대로 꽂혔는지 확인하자.
+        </p>
+      </div>
+    `);
+    say('천장 전구 2개가 불규칙하게 깜빡이고 있다. 다락방 배선이 어딘가 단선된 것 같아.');
+  }
+
+  function openSouthStool() {
+    const { say } = window.ZDUI;
+    say('김재윤이 창밖을 감시할 때 올려두던 작은 나무 스툴이다. 다리 밑에 최근에 긁힌 자국이 선명하다.');
+  }
+
+  function openBedUnderFrame() {
+    const ZD = window.ZD;
+    const state = ZD.state;
+    const { openModal, say } = window.ZDUI;
+
+    if (!state.lampOff) {
+      say('스탠드 불빛이 강해서 침대 아래 어두운 틈새가 잘 보이지 않는다. 먼저 머리맡 스탠드를 꺼보자.');
+      return;
+    }
+    if (!state.underBedDiaryRead) {
+      state.underBedDiaryRead = true;
+      ZD.addNote(
+        'clue_diary_fragment',
+        '김재윤의 찢어진 일기장 조각',
+        '"만약 내가 돌아오지 못하고 락다운이 걸린다면, ZERO는 모든 증거를 복원한 사람에게만 문을 열 것이다."'
+      );
+      if (!ZD.hasEverObtained('kernel_patch_note')) {
+        window.ZDAudio?.FX?.success?.();
+        ZD.addItem('kernel_patch_note');
+      }
+      ZD.renderInventory();
+      ZD.saveProgress();
+    }
+    openModal('📓 침대 아래 틈새 — 찢어진 일기장 조각', `
+      <div style="background:#fefce8;color:#1e293b;padding:16px 18px;border-radius:6px;border-left:6px solid #78350f;font-size:13.5px;line-height:1.7">
+        <div class="mono" style="font-size:11px;color:#92400e;margin-bottom:6px">DIARY FRAGMENT // K.J.Y</div>
+        <i>"누군가 내 코어 서버에 손을 대려 한다. 만약 락다운이 걸리면,<br>
+        AI ZERO는 5대 핵심 증거를 모두 복원한 사람에게만 출입문을 열어줄 것이다."</i>
+      </div>
+    `);
+    say('불을 끈 어둠 속에서 침대 아래 틈새에 끼어 있던 김재윤의 일기장 조각을 발견했다!');
+  }
+
   return {
     openAtticAntenna,
     takeCipherTable,
@@ -671,7 +961,17 @@ window.ZDFloor2 = (() => {
     takeJumperCable,
     openChalkboard,
     openCabinet,
+    takeAntennaCoil,
+    takeVacuumTube,
+    takeCoreChip,
     openAtticDialSafe,
     openAtticWindow,
+    takeMissingBookBeta,
+    openWindowBolt,
+    openEastStringLights,
+    openSouthStool,
+    openBedUnderFrame,
+    openEastToolPanel,
+    openBedsideLamp,
   };
 })();
