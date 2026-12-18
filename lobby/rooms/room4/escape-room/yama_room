@@ -1,0 +1,379 @@
+(() => {
+  'use strict';
+
+  const STORE_ENDS = 'siren432_archive_40';
+  const STORE_SHARDS = 'siren432_blood_shards';
+
+  const HECKLES = [
+    '간호사 귀신 최효선: "염라님, 저 사람 아까 병실에선 제 이름 부르며 울던데요? 한 대 더 때리세요!"',
+    '간호사 귀신 최효선: "어머, 팔 힘 빠진 것 좀 봐. 차라리 제 옆에서 하룻밤 자고 끝내지 그랬어요?"',
+    '간호사 귀신 최효선: "염라님! 방금 헛스윙했어요! 저승 명부에 꼴찌로 빨간 줄 그어 주세요!"',
+    '간호사 귀신 최효선: "이길 것 같아요? 이겨도 사랑의 묘약 약관 때문에 결국 제 옆자리예요, 후훗."',
+    '간호사 귀신 최효선: "아이고, 열받아서 얼굴 빨개진 것 좀 봐요. 혈압 터지기 전에 무릎 꿇으세요!"'
+  ];
+
+  function recordEnd(endId) {
+    try {
+      const raw = localStorage.getItem(STORE_ENDS);
+      const list = raw ? JSON.parse(raw) : [];
+      if (!list.includes(endId)) {
+        list.push(endId);
+        localStorage.setItem(STORE_ENDS, JSON.stringify(list));
+        const cur = Number(localStorage.getItem(STORE_SHARDS) || '300');
+        localStorage.setItem(STORE_SHARDS, String(cur + 100));
+      }
+    } catch {}
+  }
+
+  function applyNightBenefit() {
+    const hpText = document.getElementById('hud-hp-text');
+    const hpFill = document.getElementById('hud-hp-fill');
+    if (hpText) {
+      const m = hpText.textContent.match(/\d+\s*\/\s*(\d+)/);
+      const max = m ? Number(m[1]) || 100 : 100;
+      hpText.textContent = max + '/' + max;
+      if (hpFill) hpFill.style.width = '100%';
+    }
+    const contam = document.getElementById('hud-contam-badge');
+    if (contam) contam.textContent = '🌀 432Hz 오염: 0%';
+  }
+
+  function openYamaGate() {
+    const backdrop = document.getElementById('modal-backdrop');
+    const titleEl = document.getElementById('modal-title');
+    const bodyEl = document.getElementById('modal-content');
+    if (!backdrop || !titleEl || !bodyEl) return;
+
+    const card = document.createElement('div');
+    card.className = 'panel-card';
+    card.style.borderColor = '#f97316';
+
+    const desc = document.createElement('p');
+    desc.textContent =
+      '펄펄 끓는 지옥불 앞 옥좌에 염라대왕이 앉아 있고, 바로 옆에서 간호사 귀신 최효선이 생긋 웃으며 부채질을 합니다.';
+
+    const nightBtn = document.createElement('button');
+    nightBtn.type = 'button';
+    nightBtn.className = 'btn-primary';
+    nightBtn.textContent = '🕯️ 베네핏 : 최효선과 하룻밤 보내기 (HP 100% · 오염 0%)';
+    nightBtn.addEventListener('click', () => {
+      applyNightBenefit();
+      recordEnd('e43');
+      const spk = document.getElementById('vn-speaker');
+      const txt = document.getElementById('vn-text');
+      if (spk) spk.textContent = '간호사 귀신 최효선 (옆자리에서 속삭이며)';
+      if (txt) {
+        txt.textContent = '"체력이랑 오염도는 싹 씻어 드렸어요. 대신 눈 떠 보니 제 옆자리인 건 서비스예요."';
+      }
+      backdrop.classList.remove('open');
+      backdrop.classList.add('hidden');
+    });
+
+    const fightBtn = document.createElement('button');
+    fightBtn.type = 'button';
+    fightBtn.className = 'btn-action btn-danger';
+    fightBtn.textContent = '👹 염라대왕과 정면 결투 (패배 시 지옥불 직행)';
+    fightBtn.addEventListener('click', () => {
+      backdrop.classList.remove('open');
+      backdrop.classList.add('hidden');
+      launchYamaBattle();
+    });
+
+    card.append(desc, nightBtn, fightBtn);
+    titleEl.textContent = '👹 염라대왕의 심판방';
+    bodyEl.replaceChildren(card);
+    backdrop.classList.remove('hidden');
+    backdrop.classList.add('open');
+  }
+
+  function launchYamaBattle() {
+    document.getElementById('yama-arena-overlay')?.remove();
+
+    const nurseImg = new Image();
+    nurseImg.src = 'images/nurse.jpg';
+    const yamaImg = new Image();
+    yamaImg.src = 'images/yama.png';
+
+    const wrap = document.createElement('div');
+    wrap.id = 'yama-arena-overlay';
+    wrap.style.cssText =
+      'position:fixed;inset:0;background:#0c0404;z-index:9999;display:flex;flex-direction:column;' +
+      'justify-content:space-between;align-items:center;padding:12px;';
+
+    const top = document.createElement('div');
+    top.style.cssText =
+      'width:100%;max-width:980px;display:flex;justify-content:space-between;align-items:center;color:#fed7aa;font-size:13px;';
+    const title = document.createElement('strong');
+    title.textContent = '👹 지옥불 결투방 — 염라대왕 & 이간질 귀신 최효선';
+    const fleeBtn = document.createElement('button');
+    fleeBtn.type = 'button';
+    fleeBtn.className = 'btn-hud';
+    fleeBtn.textContent = '베네핏(하룻밤)으로 선회';
+    top.append(title, fleeBtn);
+
+    const heckleBar = document.createElement('div');
+    heckleBar.style.cssText =
+      'width:100%;max-width:980px;padding:8px 12px;border-radius:8px;border:1px solid #f472b6;' +
+      'background:rgba(80,7,36,0.72);color:#fbcfe8;font-size:13px;font-weight:700;';
+    heckleBar.textContent = HECKLES[0];
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 980;
+    canvas.height = 420;
+    canvas.style.cssText =
+      'width:100%;max-width:980px;max-height:62vh;background:#140606;border:1px solid #9a3412;';
+
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+    const mkBtn = (label, cls) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-action ' + (cls || '');
+      b.textContent = label;
+      return b;
+    };
+    const bAtk = mkBtn('⚔️ 분노의 일격 (Z)', 'btn-danger');
+    const bBreath = mkBtn('🫁 심호흡 · 이간질 무시 (X)', 'btn-heal');
+    const bDodge = mkBtn('💨 불길 회피 (C)');
+    bar.append(bAtk, bBreath, bDodge);
+
+    wrap.append(top, heckleBar, canvas, bar);
+    document.body.appendChild(wrap);
+    const ctx = canvas.getContext('2d');
+
+    const p = { x: 210, y: 315, hp: 120, maxHp: 120, rage: 20, atkCd: 0, dodge: 0, flash: 0 };
+    const yama = { x: 700, y: 300, hp: 260, maxHp: 260, slamCd: 85, tele: 0, flash: 0 };
+    const keys = {};
+    const pops = [];
+    let running = true;
+    let tick = 0;
+    let heckleIdx = 0;
+
+    const addPop = (x, y, text, color) => pops.push({ x, y, text, color, life: 42 });
+
+    const finish = (outcome) => {
+      running = false;
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      wrap.remove();
+
+      const spk = document.getElementById('vn-speaker');
+      const txt = document.getElementById('vn-text');
+      if (outcome === 'night') {
+        applyNightBenefit();
+        recordEnd('e43');
+        if (spk) spk.textContent = '간호사 귀신 최효선';
+        if (txt) txt.textContent = '"결국 싸움 접고 제 옆으로 오셨네요? HP 100% 채워 드릴게요."';
+      } else if (outcome === 'win') {
+        recordEnd('e43');
+        if (spk) spk.textContent = '염라대왕 (옥좌에서 굴러떨어지며)';
+        if (txt) txt.textContent = '"최효선 이간질에 열받아 들이받더니 진짜 이기네! 썩 이승으로 꺼져라!"';
+      } else {
+        recordEnd('e44');
+        if (spk) spk.textContent = '🔥 지옥불 추락 엔딩';
+        if (txt) txt.textContent = '"최효선 부추김에 혈압만 터지다 염라대왕 방망이에 맞아 지옥불로 떨어졌습니다."';
+      }
+    };
+
+    const doAtk = () => {
+      if (!running || p.atkCd > 0) return;
+      p.atkCd = 16;
+      const dist = Math.hypot(yama.x - p.x, yama.y - p.y);
+      if (dist <= 220) {
+        const dmg = Math.floor(20 + p.rage * 0.28);
+        yama.hp = Math.max(0, yama.hp - dmg);
+        yama.flash = 8;
+        addPop(yama.x, yama.y - 125, '-' + dmg + (p.rage >= 60 ? ' 분노!' : ''), '#fde047');
+      } else {
+        p.rage = Math.min(100, p.rage + 10);
+        heckleBar.textContent = HECKLES[2];
+        addPop(p.x, p.y - 95, '헛스윙! 열받음 +10', '#f472b6');
+      }
+    };
+
+    const doBreath = () => {
+      if (!running) return;
+      p.rage = Math.max(0, p.rage - 28);
+      p.hp = Math.min(p.maxHp, p.hp + 8);
+      addPop(p.x, p.y - 95, '분노 -28 · 고통 완화', '#4ade80');
+    };
+
+    const doDodge = () => {
+      if (!running || p.dodge > 0) return;
+      p.dodge = 26;
+      p.x = Math.max(70, p.x - 110);
+      addPop(p.x, p.y - 95, '회피!', '#38bdf8');
+    };
+
+    const onDown = (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === 'z') doAtk();
+      if (k === 'x') doBreath();
+      if (k === 'c') doDodge();
+    };
+    const onUp = (e) => {
+      keys[e.key.toLowerCase()] = false;
+    };
+
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    bAtk.addEventListener('click', doAtk);
+    bBreath.addEventListener('click', doBreath);
+    bDodge.addEventListener('click', doDodge);
+    fleeBtn.addEventListener('click', () => finish('night'));
+
+    function loop() {
+      if (!running) return;
+      tick += 1;
+      if (p.atkCd > 0) p.atkCd -= 1;
+      if (p.dodge > 0) p.dodge -= 1;
+      if (p.flash > 0) p.flash -= 1;
+      if (yama.flash > 0) yama.flash -= 1;
+
+      if (keys.arrowleft || keys.a) p.x -= 4.8;
+      if (keys.arrowright || keys.d) p.x += 4.8;
+      if (keys.arrowup || keys.w) p.y -= 3.4;
+      if (keys.arrowdown || keys.s) p.y += 3.4;
+      p.x = Math.max(60, Math.min(910, p.x));
+      p.y = Math.max(230, Math.min(390, p.y));
+
+      if (tick % 160 === 0) {
+        heckleIdx = (heckleIdx + 1) % HECKLES.length;
+        heckleBar.textContent = HECKLES[heckleIdx];
+        p.rage = Math.min(100, p.rage + 18);
+        addPop(865, 175, '이간질! 열받음 +18', '#f472b6');
+      }
+      if (p.rage >= 60 && tick % 60 === 0) {
+        const pain = p.rage >= 90 ? 6 : 3;
+        p.hp = Math.max(0, p.hp - pain);
+        addPop(p.x, p.y - 110, '고통 -' + pain, '#fb7185');
+      }
+
+      if (yama.tele > 0) {
+        yama.tele -= 1;
+        if (yama.tele === 0) {
+          const dist = Math.hypot(yama.x - p.x, yama.y - p.y);
+          if (dist <= 165 && p.dodge === 0) {
+            p.hp = Math.max(0, p.hp - 18);
+            p.rage = Math.min(100, p.rage + 12);
+            p.flash = 10;
+            addPop(p.x, p.y - 125, '철퇴 강타 -18', '#ef4444');
+          }
+        }
+      } else {
+        yama.slamCd -= 1;
+        yama.x += Math.sign(p.x - yama.x) * 1.4;
+        if (yama.slamCd <= 0) {
+          yama.tele = 42;
+          yama.slamCd = 95;
+        }
+      }
+
+      if (p.hp <= 0) {
+        finish('lose');
+        return;
+      }
+      if (yama.hp <= 0) {
+        finish('win');
+        return;
+      }
+
+      const bg = ctx.createLinearGradient(0, 0, 0, 420);
+      bg.addColorStop(0, '#1c0507');
+      bg.addColorStop(0.58, '#450a0a');
+      bg.addColorStop(1, '#9a3412');
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, 980, 420);
+ctx.save();
+ctx.globalAlpha = 0.85;
+if (nurseImg.complete && nurseImg.naturalWidth > 0) {
+ctx.drawImage(nurseImg, 825, 165, 86, 118);
+} else {
+ctx.fillStyle = '#f472b6';
+ctx.fillRect(825, 165, 86, 118);
+}
+ctx.strokeStyle = '#f472b6';
+ctx.lineWidth = 2;
+ctx.strokeRect(825, 165, 86, 118);
+ctx.fillStyle = '#fbcfe8';
+ctx.font = 'bold 12px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('귀신 최효선 (부추김)', 868, 156);
+ctx.restore();
+if (yama.tele > 0) {
+ctx.fillStyle = 'rgba(239,68,68,0.35)';
+ctx.beginPath();
+ctx.ellipse(yama.x, yama.y, 155, 48, 0, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.save();
+ctx.shadowColor = yama.flash > 0 ? '#ffffff' : '#f97316';
+ctx.shadowBlur = yama.flash > 0 ? 28 : 18;
+if (yamaImg.complete && yamaImg.naturalWidth > 0) {
+ctx.drawImage(yamaImg, yama.x - 68, yama.y - 165, 136, 165);
+if (yama.flash > 0) {
+ctx.fillStyle = 'rgba(255,255,255,0.45)';
+ctx.fillRect(yama.x - 68, yama.y - 165, 136, 165);
+}
+} else {
+ctx.fillStyle = yama.flash > 0 ? '#ffffff' : '#7f1d1d';
+ctx.fillRect(yama.x - 52, yama.y - 125, 104, 125);
+ctx.strokeStyle = '#f97316';
+ctx.lineWidth = 3;
+ctx.strokeRect(yama.x - 52, yama.y - 125, 104, 125);
+}
+ctx.restore();
+ctx.fillStyle = '#fed7aa';
+ctx.font = 'bold 14px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('염라대왕 ' + yama.hp + '/' + yama.maxHp, yama.x, yama.y - 174);
+ctx.fillStyle = p.flash > 0 ? '#ffffff' : '#facc15';
+ctx.fillRect(p.x - 24, p.y - 78, 48, 78);
+ctx.fillStyle = '#fef08a';
+ctx.font = 'bold 12px sans-serif';
+ctx.fillText('나 (열받음 ' + p.rage + '%)', p.x, p.y - 86);
+for (let i = pops.length - 1; i >= 0; i -= 1) {
+const pt = pops[i];
+pt.y -= 1.2;
+pt.life -= 1;
+ctx.fillStyle = pt.color;
+ctx.font = 'bold 14px sans-serif';
+ctx.fillText(pt.text, pt.x, pt.y);
+if (pt.life <= 0) pops.splice(i, 1);
+}
+ctx.fillStyle = '#18181b';
+ctx.fillRect(18, 16, 220, 16);
+ctx.fillStyle = '#22c55e';
+ctx.fillRect(18, 16, 220 * (p.hp / p.maxHp), 16);
+ctx.fillStyle = '#18181b';
+ctx.fillRect(18, 38, 220, 14);
+ctx.fillStyle = p.rage >= 60 ? '#ec4899' : '#fb923c';
+ctx.fillRect(18, 38, 220 * (p.rage / 100), 14);
+ctx.fillStyle = '#ffffff';
+ctx.font = 'bold 11px monospace';
+ctx.textAlign = 'left';
+ctx.fillText('HP ' + p.hp + '/' + p.maxHp, 24, 28);
+ctx.fillText('열받음(고통) ' + p.rage + '%', 24, 49);
+requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}
+function mount() {
+const dock = document.getElementById('action-dock');
+if (dock && !document.getElementById('btn-yama-room')) {
+const btn = document.createElement('button');
+btn.id = 'btn-yama-room';
+btn.type = 'button';
+btn.className = 'btn-action btn-danger';
+btn.textContent = '👹 염라대왕 결투방';
+btn.addEventListener('click', openYamaGate);
+dock.appendChild(btn);
+}
+}
+if (document.readyState === 'loading') {
+document.addEventListener('DOMContentLoaded', mount);
+} else {
+mount();
+}
+})();

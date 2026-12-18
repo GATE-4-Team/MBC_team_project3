@@ -1,0 +1,208 @@
+/* 게임 흐름: 로그인 → 입장 연출 → 게임 → 탈출·실패 연출 → 결과
+   영상·효과음·입장 연출(playFilm, SFX, add, fxOpen, wait, raf2, esc, fmt, ROOMS …)은 lobby/js, lobby/rooms 의 파일이 만든 공통 이름을 그대로 씀
+   window.G(지금 하는 판)와 window.busy(연출 중)는 3번 방 story.js 도 읽고 고치므로 window 에 둠 */
+import { myRecords, saveEnding, saveRecord, scored, scoreOf, SCORE_V } from './records.js';
+import { wantIntro } from './screens/Intro.jsx';
+import { closeModal, get, set, show } from './store.js';
+
+window.G = null;
+window.busy = false;
+
+const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/* ---------- 로그인 ---------- */
+export function login(nick, account = null, silent = false) {
+  if (!silent) { audio(); SFX.select(); }
+  set({ user: nick, account, saves: {} }); show('scr-select');
+  if (account) loadSaves(account);
+}
+async function loadSaves(account) {   // 계정 중간 저장이 있으면 카드에 [하던 곳에서 이어 하기]
+  try {
+    const j = await (await fetch('/api/save')).json();
+    if (j.ok && get().account === account) set({ saves: Object.fromEntries(Object.entries(j.saves).map(([room, v]) => [room - 1, v])) });
+  } catch {}
+}
+export async function restoreSession() {
+  try {
+    const res = await fetch('/api/auth/me');
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok && data.user) return login(data.user.nickname, data.user, true);
+  } catch { /* 서버 미연결 시 기본 로그인 화면 표시 */ }
+  set({ intro: wantIntro() }); show('scr-auth');
+}
+export function logout() {
+  SFX.click();
+  fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  set({ user: null, account: null, saves: {} }); show('scr-auth');
+}
+
+/* ---------- 방 입장: 스토리 영상(또는 간단 연출) → 갇힘 → 게임 시작 ---------- */
+// 휴대폰(터치)에서 방에 들어갈 때 전체 화면 + 가로 고정을 시도 (안드로이드 크롬 등). 안 되는 기기(아이폰 등)는 세로일 때 #rotateHint 안내가 덮음
+// 누른 순간(사용자 동작) 안에서 불러야 해서 enterRoom 첫머리, 연출(await)보다 먼저
+function landscape() {
+  if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+}
+// 방에서 로비로 나올 때: landscape() 가 건 가로 고정·전체 화면을 풂 (로비는 세로로도 씀)
+export function toLobby() {
+  show('scr-select');
+  if (!document.fullscreenElement) return;
+  try { screen.orientation?.unlock?.(); } catch {}
+  document.exitFullscreen?.().catch(() => {});
+}
+export async function enterRoom(i) {
+  if (busy) return; window.busy = true; closeModal(); landscape();
+  const r = ROOMS[i]; SFX.select(); fxOpen();
+  const run = savedRun(i);   // 하다 나간 판이 있으면 입장 연출 없이 그 자리로
+  if (!run && r.story.intro.length) {   // 입장 장면이 없는 방(story.js 의 intro 가 빈 배열)은 영상·'간단히' 연출 없이 바로 게임으로
+    if (settings.anim === 'short') await r.enter(r);
+    else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, r.subtitle || '그날, 나는 아무것도 몰랐다.'], keep: true });   // 부제는 방 config 의 subtitle (없으면 공통 문구)
+    if (r.lockIn) await r.lockIn(r);   // 방마다 갇히는 연출을 따로 둘 수 있음
+  }
+  startGame(i, run);
+  show('scr-game'); await wait(250); fxClose(); window.busy = false;
+}
+
+/* 하던 판 이어 하기: 다른 페이지로 갔다 와도 같은 판 번호·쓴 시간·힌트로 다시 엶.
+   ① 이 탭의 자동 저장(sessionStorage, 탭을 닫으면 사라짐) ② 없으면 계정의 [중간 저장](서버 game_saves, 같은 계정이면 어디서든)
+   iframe 게임은 주소의 ?run= 으로 자기 저장을 찾음. 중간 저장에 든 게임 상태는 sessionStorage 'esc_game_<run>' 으로 건네줌 */
+const runKey = (i) => `esc_run_${i}`;
+const now = () => G.end ?? performance.now();   // 끝난 판은 끝난 때에 멈춤
+const runData = () => ({ id: G.run, spent: now() - G.t0, hints: G.hints, freeHints: G.freeHints });
+export function savedRun(i) {
+  const { user, account, saves } = get();
+  try { const v = JSON.parse(sessionStorage.getItem(runKey(i))); if (v && v.who === user) return v; } catch {}
+  return (account && saves[i]) || null;
+}
+function saveRun() {
+  try { sessionStorage.setItem(runKey(G.i), JSON.stringify({ who: get().user, ...runData() })); } catch {}
+}
+function endRun() {   // 탈출·실패로 판이 끝남 → 이 탭 자동 저장과 계정 중간 저장 둘 다 지움
+  G.end = performance.now(); G.done = true;
+  sessionStorage.removeItem(runKey(G.i));
+  const { [G.i]: _, ...saves } = get().saves; set({ saves });
+  if (get().account) fetch(`/api/save?room=${G.i + 1}`, { method: 'DELETE' }).catch(() => {});
+}
+function startGame(i, run) {
+  window.G = { i, hints: run?.hints || 0, freeHints: run?.freeHints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()) };
+  if (run?.game) try { sessionStorage.setItem(`esc_game_${G.run}`, JSON.stringify(run.game)); } catch {}   // 중간 저장의 게임 상태를 iframe 에 건넴
+  set({ run: G });
+}
+
+/* ---------- 게임 화면 ---------- */
+export const gameFrame = () => document.querySelector('#stage iframe.game')?.contentWindow;
+
+// 상단 시계. 게임이 제 시계를 알려 오면(room-time, 1·4번 방) 그 시계를 그대로 보여 줌: 게임 안 벌칙으로 줄어든 시간까지 맞음. up = 제한 없이 흐르는 경과 시간
+export function clock(G) {
+  const r = ROOMS[G.i], gt = G.gameTime, at = G.end ?? performance.now();
+  const left = Math.max(0, (r.time || TIME_LIMIT) - (at - G.t0) / 1000);   // 방마다 제한 시간을 따로 둘 수 있음 (초)
+  return {
+    text: gt ? fmt(gt.left ?? gt.up) : r.gameClock ? '--:--' : fmt(left),   // 게임 시계를 쓰는 방은 첫 알림 전 로비 시계를 잠깐 보이지 않게
+    warn: gt ? gt.left != null && gt.left < 60 : left < 60,
+    up: !!gt && gt.left == null,   // 방 CSS 가 '경과'/'남은 시간' 이름표를 바꿀 수 있게
+    wait: !gt && !!r.gameClock,
+    over: gt ? gt.left === 0 && at - gt.zeroAt > 90000 : left <= 0,   // 게임 시계가 0이 되면 게임이 결말 뒤 escape-fail 을 보냄 → 이건 그게 안 올 때의 안전장치
+  };
+}
+export function tick() {   // 0.25초마다 (Game.jsx)
+  if (!G || G.done) return;
+  saveRun();   // 페이지를 떠나 있는 동안엔 시간이 흐르지 않음 (마지막으로 저장된 쓴 시간에서 이어 감)
+  if (clock(G).over) failRoom();
+}
+// 로비로: 하던 판은 이 탭 자동 저장에 남아 카드에서 [하던 곳에서 이어 하기]
+export function goHome() {
+  if (!G || busy) return;
+  SFX.click(); saveRun(); window.G = null; set({ run: null }); toLobby();
+}
+// 중간 저장 (회원 계정만): 로비 판 정보 + 게임(iframe) 상태를 서버에. 같은 계정이면 다른 기기·나중에도 카드에서 이어 함
+export async function saveToAccount() {
+  const i = G.i, data = { ...runData(), game: await askGameState() };
+  try {
+    if (!(await post('/api/save', { room: i + 1, data })).ok) return false;
+  } catch { return false; }
+  set({ saves: { ...get().saves, [i]: data } });
+  return true;
+}
+// 게임(iframe)에 지금 상태를 물음: { type: 'save-request' } → { type: 'save-state', data }. 답이 없으면 null (로비 정보만 저장)
+function askGameState() {
+  const f = gameFrame(); if (!f) return null;
+  return new Promise((done) => {
+    const on = (e) => { if (e.source === f && e.data?.type === 'save-state') { off(); done(e.data.data ?? null); } };
+    const off = () => { removeEventListener('message', on); clearTimeout(t); };
+    const t = setTimeout(() => { off(); done(null); }, 1500);
+    addEventListener('message', on); f.postMessage({ type: 'save-request' }, '*');
+  });
+}
+// 팀원 게임(iframe)이 보내는 신호. 어떤 결말을 봤는지도 기록 ([?] 안내 창의 결말 공개용): room-ending 의 id, 1번 방은 escape-fail 의 reason, 탈출은 'clear'
+export function onGameMessage(e) {
+  const d = e.data; if (!d || !G) return;
+  const ending = (id) => saveEnding(get().user, G.i, id);
+  if (d.type === 'escape-clear') { const end = d.ending || d.endingId || 'clear'; ending(end); clearRoom(end); }   // 결말 id: 1번 방은 endingId, 4번 방은 ending
+  else if (d.type === 'room-ending') ending(d.id);
+  else if (d.type === 'escape-fail') { ending(d.reason); failRoom('lose'); }   // 게임 안에서 짐(배드 엔딩) → 로비 실패 화면
+  // 게임 안 힌트·시계를 로비 머리줄에 (1·4번 방). 이 판의 게임 화면에서 온 것만
+  else if (G.done || e.source !== gameFrame()) return;
+  else if (d.type === 'room-hint') { G.hints++; if (d.free) G.freeHints++; }   // 무료 힌트는 상단엔 세고 점수에선 빼지 않음
+  else if (d.type === 'room-time') {
+    const n = Number(d.left ?? d.up), was = G.gameTime;
+    if (!Number.isFinite(n) || n < 0 || n > 36000) return;
+    G.gameTime = d.left != null ? { left: Math.floor(n), zeroAt: n === 0 ? (was?.left === 0 ? was.zeroAt : performance.now()) : 0 } : { up: Math.floor(n) };
+  }
+}
+// 탈출/실패 소식을 [전체] 채팅에 공지
+const announce = (kind, time = '') => post('/chat/event', { kind, nick: get().user, room: G.i + 1, title: ROOMS[G.i].title, time }).catch(() => {});
+
+/* ---------- 실패: 영원히 갇히는 스토리 → 끝없는 미궁 ---------- */
+export async function failRoom(why = 'time') {
+  if (!G || G.done || busy) return;
+  window.busy = true; endRun(); SFX.boom();
+  if (why !== 'lose') saveEnding(get().user, G.i, 'fail');   // 포기·시간 초과. 게임에서 진 결말은 게임이 알려 준 id 로 이미 기록
+  announce('fail');
+  fxOpen();
+  const r = ROOMS[G.i], scenes = r.story.fail;
+  if (settings.anim !== 'short' && scenes.length) await playFilm(scenes, { keep: !!r.failEnd });   // 자기 끝 화면이 있는 방은 마지막 장면을 남겨 둠
+  const choice = await (r.failEnd || (scenes.length ? labyrinth : failCard))(why);   // 방마다 실패 뒤 화면을 따로 둘 수 있음 (없으면 공통 미궁, 실패 장면도 없는 방은 끝 화면만)
+  fxClose(); window.busy = false;
+  if (choice === 'retry') enterRoom(G.i); else toLobby();
+}
+
+/* ---------- 탈출 연출 → 결과 ---------- */
+export async function clearRoom(ending) {   // ending: 게임이 알려 준 결말 id (테스트 클리어는 없음)
+  if (!G || G.done || busy) return; window.busy = true; endRun();
+  const { user } = get(), r = ROOMS[G.i], { i: room, hints, freeHints: free } = G;
+  const time = Math.round((G.end - G.t0) / 1000), score = scoreOf(r, time, hints - free, TIME_LIMIT);
+  const best = Math.max(0, ...scored(myRecords(user)).filter((x) => x.room === room).map((x) => x.score));
+  saveRecord(user, { room, time, hints, free, score, at: Date.now(), v: SCORE_V });
+  announce('clear', fmt(time));
+
+  fxOpen();
+  const light = () => { add(`<div class="light"></div>`); add(`<div class="rays"></div>`); };
+  const scenes = r.story[ending] || r.story.clear || [];   // 결말 id 와 이름이 같은 장면이 있으면 그것을 (1번 방 clear_defend 등), 없으면 공통 clear
+  if (settings.anim !== 'short' && scenes.length) {
+    // 🎬 진실: 내가 왜 갇혔는지 스토리 영상 → 빛 속으로 탈출
+    await playFilm(scenes, { title: ['EPILOGUE', '나는 왜 갇혔을까', r.title] });
+    if (!r.noEscaped) light();   // noEscaped 방은 빛 번쩍임 없이 영상 끝 → 결과 화면
+  } else {   // 탈출 장면이 없는 방은 '간단히'와 같은 철창·문 연출
+    light();
+    const dl = add(`<div class="door l"></div>`), dr = add(`<div class="door r"></div>`);
+    const bars = add(`<div class="bars go">${'<div class="bar"></div>'.repeat(11)}</div>`);
+    bars.querySelectorAll('.bar').forEach((b, k) => b.style.transitionDelay = `${(10 - k) * 0.03}s`);
+    add(`<div class="caption" style="z-index:25">잠금 해제</div>`);
+    SFX.unlock(); await wait(500);
+    bars.classList.remove('go'); bars.classList.add('lift'); SFX.clang();
+    await wait(900);
+    dl.classList.add('go'); dr.classList.add('go'); SFX.whoosh();
+    await wait(700);
+  }
+  if (!r.noEscaped) {   // 방이 원하면 ESCAPED! 장면 없이 바로 결과 화면
+    const t = add(`<div class="escaped"><h2 class="serif">ESCAPED!</h2><p>${esc(r.title)} 탈출 성공 · ${fmt(time)}</p></div>`);
+    await raf2(); t.classList.add('go'); FX.start(null); FX.burst(); SFX.fanfare();
+    await wait(2000);
+    add(`<div class="caption" style="z-index:25;color:#2a1d0a;text-shadow:none">원래 세계로 돌아갑니다…</div>`);
+    await wait(700);
+    const fl = add(`<div class="flash"></div>`); await raf2(); fl.classList.add('go');
+    await wait(800);
+  }
+  set({ result: { id: G.run, room, time, score, hints, free, newBest: score > best } });
+  show('scr-result'); await wait(200); fxClose(); window.busy = false;
+}

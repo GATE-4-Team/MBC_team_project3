@@ -32,9 +32,10 @@
 .r3-epi-ask button::before { content: '— '; opacity: .6; }
 .r3-epi-ask button:hover { background: none; color: #ecca83; }
 
+/* min-height: 이름 + 대사 두 줄 자리를 미리 잡아, 글자가 둘째 줄로 넘어갈 때 말풍선이 위로 튀지 않게 */
 /* 결말 대화 (story.js r3Talk): 아래쪽에 말하는 사람 얼굴(왼쪽) + 그 사람에게서 나오는 말풍선. 얼굴은 film.el 의 --r3face, 얼굴 없는 화자는 말풍선만 */
 .film.r3-talk .sub { left: 50%; right: auto; width: min(680px, calc(86vw - 150px)); transform: translateX(calc(-50% + 75px)); box-sizing: border-box;
-  min-height: 92px; padding: 14px 24px 16px; text-align: left; font-size: clamp(16px, 1.6vw, 21px); line-height: 1.6; text-shadow: none; color: #f4ead2;
+  min-height: calc(4.3em + 32px); padding: 14px 24px 16px; text-align: left; font-size: clamp(16px, 1.6vw, 21px); line-height: 1.6; text-shadow: none; color: #f4ead2;
   border: 1px solid rgba(201,164,92,.55); border-radius: 14px; background: linear-gradient(180deg, rgba(30,21,14,.94), rgba(12,8,6,.95));
   box-shadow: 0 0 0 4px rgba(11,7,5,.8), 0 0 0 5px rgba(201,164,92,.18), 0 16px 40px rgba(0,0,0,.6); }
 .film.r3-talk .sub:empty { display: none; }   /* 장면 사이·선택지 고른 뒤: 빈 말풍선 안 보임 */
@@ -52,7 +53,7 @@
 .film.r3-talk .sub.thought::before, .film.r3-talk .sub.thought::after { display: none; }
 .film.r3-talk .r3-epi-ask { bottom: calc(11vh + 150px); }   /* 후일담 선택지: 말풍선 위로 */
 
-/* 3번 방 안에 있을 때 로비 머리줄(제목·힌트·시간·클리어·포기)과 채팅: 게임 화면과 같은 옻칠 판 + 금박 테 (#scr-game[data-room] 은 js/screens/game.js 가 붙임) */
+/* 3번 방 안에 있을 때 로비 머리줄(제목·힌트·시간·클리어·포기)과 채팅: 게임 화면과 같은 옻칠 판 + 금박 테 (#scr-game[data-room] 은 frontend/src/screens/Game.jsx 가 붙임) */
 /* 힌트·중간 저장·포기 112px, 시계 136px, 접힌 채팅 168px, 로비 80px, 사이는 모두 10px. 순서: … 포기 · 채팅 · 로비(맨 오른쪽)
    채팅은 position:fixed 라 로비 단추 왼쪽에 채팅 폭+사이(178px)만큼 자리를 비우고, 채팅을 right = 20 + 로비(80) + 사이(10) = 110px 에 둠 */
 #scr-game[data-room="3"] { --r3g: #c9a45c; --r3g2: #ecca83; --r3gd: rgba(201,164,92,.28); }

@@ -122,7 +122,129 @@ window.ROOM1_ITEMS = {
     desc: 'B1 지하 비밀 서버실 전용 자기 출입 키카드'
   },
 
-  /* === 📁 집 안 곳곳에서 발견한 의문의 핵심 단서 4종 (복원 전/후 상태 연동) === */
+  /* === 🧩 멀티-피스 퍼즐 조각 아이템 === */
+  memo_part_1: {
+    id: 'memo_part_1',
+    name: '파쇄 메모 조각 #1',
+    icon: '📄',
+    image: 'images/items/memo_part.png',
+    category: 'tool',
+    desc: '철망 쓰레기통에서 찾은 파쇄 메모 조각 (규칙 #1 앞부분).'
+  },
+  memo_part_2: {
+    id: 'memo_part_2',
+    name: '파쇄 메모 조각 #2',
+    icon: '📄',
+    image: 'images/items/memo_part.png',
+    category: 'tool',
+    desc: '1F 동쪽 테이블 아래에서 찾은 파쇄 메모 조각.'
+  },
+  memo_part_3: {
+    id: 'memo_part_3',
+    name: '파쇄 메모 조각 #3',
+    icon: '📄',
+    image: 'images/items/memo_part.png',
+    category: 'tool',
+    desc: '1F 서쪽 책장 상단에서 찾은 파쇄 메모 조각.'
+  },
+  memo_part_4: {
+    id: 'memo_part_4',
+    name: '파쇄 메모 조각 #4',
+    icon: '📄',
+    image: 'images/items/memo_part.png',
+    category: 'tool',
+    desc: '철망 쓰레기통 바닥에 남아 있던 마지막 파쇄 메모 조각.'
+  },
+  antenna_coil: {
+    id: 'antenna_coil',
+    name: '고주파 안테나 코일',
+    icon: '➰',
+    image: 'images/items/antenna_coil.png',
+    category: 'tool',
+    desc: '2F 다락방 남쪽 작업 책상에서 발견한 구리 안테나 코일. 서쪽 라디오 수신기에 장착해야 한다.'
+  },
+  vacuum_tube: {
+    id: 'vacuum_tube',
+    name: '예비 진공관',
+    icon: '💡',
+    image: 'images/items/vacuum_tube.png',
+    category: 'tool',
+    desc: '2F 다락방 동쪽 공구 페그보드에 걸려 있던 소형 진공관. 서쪽 라디오 수신기의 출력 복구에 쓰인다.'
+  },
+  core_chip_red: {
+    id: 'core_chip_red',
+    name: '코어 연산 칩 [RED]',
+    icon: '🟥',
+    image: 'images/items/core_chip_red.png',
+    category: 'tool',
+    desc: '1F 금고실 선반 틈새에서 회수한 5×5 매트릭스 연산 모듈.'
+  },
+  core_chip_green: {
+    id: 'core_chip_green',
+    name: '코어 연산 칩 [GREEN]',
+    icon: '🟩',
+    image: 'images/items/core_chip_green.png',
+    category: 'tool',
+    desc: '2F 다락방 북쪽 아카이브 박스 뒤에서 회수한 5×5 매트릭스 연산 모듈.'
+  },
+  core_chip_blue: {
+    id: 'core_chip_blue',
+    name: '코어 연산 칩 [BLUE]',
+    icon: '🟦',
+    image: 'images/items/core_chip_blue.png',
+    category: 'tool',
+    desc: 'B1 정면 우측 서버 랙에서 회수한 5×5 매트릭스 연산 모듈.'
+  },
+  book_part_alpha: {
+    id: 'book_part_alpha',
+    name: '양장본: 커널 아키텍처',
+    icon: '📘',
+    image: 'images/book_4.png',
+    category: 'tool',
+    desc: '1F 서쪽 슬라이딩 책장에서 빠져 있던 2번째 양장본 서적.'
+  },
+  book_part_2: {
+    id: 'book_part_2',
+    name: '양장본: 네트워크 프로토콜',
+    icon: '📗',
+    image: 'images/book_2.png',
+    category: 'tool',
+    desc: '1F 서쪽 슬라이딩 책장에서 빠져 있던 3번째 양장본 서적.'
+  },
+  book_part_3: {
+    id: 'book_part_3',
+    name: '양장본: 제로-데이 방어론',
+    icon: '📕',
+    image: 'images/book_3.png',
+    category: 'tool',
+    desc: '1F 서쪽 슬라이딩 책장에서 빠져 있던 4번째 양장본 서적.'
+  },
+  book_part_beta: {
+    id: 'book_part_beta',
+    name: '양장본: 광통신 신호처리',
+    icon: '📙',
+    image: 'images/book_5.png',
+    category: 'tool',
+    desc: '1F 서쪽 슬라이딩 책장에서 빠져 있던 5번째 양장본 서적.'
+  },
+  fuse_chip_a: {
+    id: 'fuse_chip_a',
+    name: '회로 브릿지 칩 [A]',
+    icon: '🟩',
+    image: 'images/items/fuse_chip_a.png',
+    category: 'tool',
+    desc: '2F 다락방 7×5 회로 잠금함의 끊어진 회로를 이어주는 브릿지 칩 A.'
+  },
+  fuse_chip_b: {
+    id: 'fuse_chip_b',
+    name: '회로 브릿지 칩 [B]',
+    icon: '🟨',
+    image: 'images/items/fuse_chip_b.png',
+    category: 'tool',
+    desc: '2F 다락방 7×5 회로 잠금함의 끊어진 회로를 이어주는 브릿지 칩 B.'
+  },
+
+  /* === 📁 집 안 곳곳에서 발견한 의문의 핵심 단서 5종 === */
   crumpled_alibi: {
     id: 'crumpled_alibi',
     name: '구겨진 택시 호출 내역서',
@@ -154,7 +276,15 @@ window.ROOM1_ITEMS = {
     image: 'images/items/zero_discard_order.png',
     category: 'evidence',
     desc: '[의문의 단서 ④] 2중 암호 블록으로 봉인된 기밀 지시서. B1 심층 코어 좌측 [보조 백업 서버 랙]에서 2중 해시 복호화를 완료해야 열람된다.'
-  }
+  },
+  kernel_patch_note: {
+  id: 'kernel_patch_note',
+  name: '커널 패치 노트 (v1.0)',
+  icon: '📜',
+  image: 'images/items/kernel_patch_note.png',
+  category: 'evidence',
+  desc: '[의문의 단서 ⑤] 구버전 패치 규정 메모. 1F 북쪽 워크스테이션 PC [단서 복원기]에서 SHA-256 버전·해시 대조를 완료해야 한다.'
+}
 };
 
 window.ROOM1_RECIPES = [

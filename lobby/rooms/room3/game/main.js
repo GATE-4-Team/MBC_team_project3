@@ -17,7 +17,7 @@ const T0 = Date.now() - (saved?.spent || 0);   // 해시·자시·축시 시각�
 const snapshot = () => ({ S, bookSeen, bagSeen, clueSeen, spent: Date.now() - T0 });
 const save = () => { if (saveKey) try { sessionStorage.setItem(saveKey, JSON.stringify(snapshot())); } catch {} };
 addEventListener('pagehide', save);   // 다른 페이지로 넘어가는 순간의 시각까지 남김
-// 로비 [중간 저장]: 지금 상태를 돌려줌 (로비 game.js askGameState). 부모 창이 보낸 것만 받음
+// 로비 [중간 저장]: 지금 상태를 돌려줌 (로비 flow.js askGameState). 부모 창이 보낸 것만 받음
 addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'save-request') window.parent.postMessage({ type: 'save-state', data: snapshot() }, '*'); });
 const bagCount = () => Object.keys(S.items).length;
 
@@ -107,13 +107,14 @@ $('form').onsubmit = (e) => {
 };
 function send(text, o) {
   bubble(text, 'me'); goPick = false;
+  if (!$('place').hidden) o = { ...o, map: true };   // 이미 애기씨와 밖에 나와 있으면(큰 그림) 채팅·선택지로 보내도 함께 감
   const from = S.at, lidWas = S.lid, r = reply(S, text, o);
-  const moved = S.at !== from, lidNow = S.lid && !lidWas;   // lidNow: 박 서방이 방금 뚜껑을 엶 → 우물가로 옮겨 닫힌 그림에서 열린 그림으로
-  const together = moved && (o?.map || r.together) && viewable(S);   // 지도로 짚었거나 "같이 가 주겠소" 하고 달래서 함께 감 → 큰 그림. 그냥 채팅으로 보내면 아씨 혼자 가고 나는 별채에 남음
-  const pre = lidNow ? (from === 'gate' ? [] : [{ src: 'img/place-gate.jpg', alt: PLACES.gate.name }])   // 다른 곳에서 부탁하면 먼저 대문간에 들름 → 대문간 그림부터
-    : moved && !together ? [{ src: placeSrc(), alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳을 대화창 그림으로
-  if (lidNow) { const i = r.lines.indexOf(LID_ASK); r.lines.splice(i, 0, { src: 'img/place-well.jpg', alt: '우물가', lid: true }); }
-  if (moved) { if (together) showPlace(); else hidePlace(); steps(); }
+  const lidNow = S.lid && !lidWas, moved = S.at !== from || lidNow;   // lidNow: 박 서방이 방금 뚜껑을 엶 → 우물가로 옮겨 닫힌 그림에서 열린 그림으로
+  const together = moved && (o?.map || r.together) && viewable(S);   // 지도로 짚었거나, 이미 함께 나와 있거나, "같이 가 주겠소" 하고 달래서 함께 감 → 큰 그림. 별당 안에서 그냥 채팅으로 보내면 아씨 혼자 가고 나는 별당에 남음
+  const pre = together ? [] : lidNow ? (from === 'gate' ? [] : [{ src: 'img/place-gate.jpg', alt: PLACES.gate.name }])   // 다른 곳에서 부탁하면 먼저 대문간에 들름 → 대문간 그림부터
+    : moved ? [{ src: placeSrc(), alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳을 대화창 그림으로
+  if (lidNow && !together) { const i = r.lines.indexOf(LID_ASK); r.lines.splice(i, 0, { src: 'img/place-well.jpg', alt: '우물가', lid: true }); }
+  if (moved) { if (together) { showPlace(); if (lidNow) lidFade($('placeImg')); } else hidePlace(); steps(); }   // 함께 있을 때 뚜껑을 열면 큰 그림에서 열림 (touch 와 같음)
   if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'r3-hint' }, '*');   // '*': file:// 로 열면 origin 이 'null' 이라 주소를 지정하면 오류. 받는 쪽(story.js)이 origin 을 확인함   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
   refresh();
   say(r.haze || r.chat ? aiLines(r.lines, text, r.chat, r.talk, r.servant) : r.lines, () => { if (r.pick) { goPick = true; refresh(); } if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
@@ -348,7 +349,7 @@ function openBook() {
   };
 }
 // 빈칸에 틀린 이름을 썼을 때: 판정은 대본, 애기씨의 반응만 AI가 쓴 이름에 맞춰 바꿈 (실패하면 대본 대사). 정답 이름은 서버가 그 장에서 거름
-const wrongLines = (ev, v) => aiLines(onEvent(S, ev), `세책본 빈칸에 「${v.trim().slice(0, 20)}」라고 써 넣었는데 책이 받아들이지 않았다`, true, true);
+const wrongLines = (ev, v) => aiLines(onEvent(S, ev), `세책본 빈칸에 「${v.trim().slice(0, 20)}」라고 써넣었는데 책이 받아들이지 않았다`, true, true);
 $('book').onclick = openBook;
 // 틀리면 3초 동안 다시 못 함 (자물쇠·시각·증거·이름을 마구 눌러 맞히지 못하게). 창을 닫았다 열어도 같음
 let coolUntil = 0;

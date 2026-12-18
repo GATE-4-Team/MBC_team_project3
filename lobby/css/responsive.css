@@ -37,7 +37,7 @@
   .hero h2 { font-size: 44px; }
 }
 
-/* 휴대폰(터치)을 세로로 들고 방 안에 있으면 "가로로 돌려 주세요" 로 덮음. 방에 들어갈 때 가로 고정을 먼저 시도함 (js/screens/game.js landscape) */
+/* 휴대폰(터치)을 세로로 들고 방 안에 있으면 "가로로 돌려 주세요" 로 덮음. 방에 들어갈 때 가로 고정을 먼저 시도함 (frontend/src/flow.js landscape) */
 #rotateHint { display: none; }
 @media (orientation: portrait) and (max-width: 760px) and (pointer: coarse) {
   #scr-game.active ~ #rotateHint { display: flex; position: fixed; inset: 0; z-index: 60; align-items: center; justify-content: center; text-align: center;

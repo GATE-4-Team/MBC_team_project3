@@ -49,7 +49,7 @@
 @keyframes cardBack { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes cardFace { 0%, 49.9% { opacity: 0; } 50%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cardbox, .cardbox > *, .cardbox::before { animation: none; } }
-/* --rx/--ry/--mx/--my 는 select.js 가 마우스 자리로 칸(.cardbox)에 넣음. 기울기도 칸 단위라 [?] 가 카드와 한 몸으로 기욺 */
+/* --rx/--ry/--mx/--my 는 Select.jsx 가 마우스 자리로 칸(.cardbox)에 넣음. 기울기도 칸 단위라 [?] 가 카드와 한 몸으로 기욺 */
 .cardbox:hover, .cardbox:has(.card:focus-visible) { transform: perspective(900px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
 .cardbox:hover { transition: transform .15s ease-out; }
 .cardbox:hover .card, .card:focus-visible { border-color: var(--c); outline: none; box-shadow: 0 28px 60px rgba(0,0,0,.65), 0 0 0 1px var(--glow), 0 0 48px var(--glow), inset 0 1px 0 rgba(255,250,235,.28); }

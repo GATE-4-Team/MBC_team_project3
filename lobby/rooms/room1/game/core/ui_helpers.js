@@ -40,9 +40,8 @@ window.ZDUI = (() => {
     const titleEl = $('modalTitle');
     const bodyEl = $('modalBody');
     const notes = ZD ? ZD.state.notes : [];
-const matchedNotes = notes.filter((n) => relatedNoteKeys.includes(n.key));
+    const matchedNotes = notes.filter((n) => relatedNoteKeys.includes(n.key));
 
-    // 기존에 생성된 상단 단서/도움말 컨테이너 제거
     const oldMeta = document.getElementById('modalMetaContainer');
     if (oldMeta) oldMeta.remove();
 
@@ -56,7 +55,6 @@ const matchedNotes = notes.filter((n) => relatedNoteKeys.includes(n.key));
       </div>
     `;
 
-    // modalBody 바깥(바로 위)에 독립 컨테이너로 삽입하여 render(body)가 덮어쓰지 못하게 함
     if (matchedNotes.length || helpText) {
       const metaDiv = document.createElement('div');
       metaDiv.id = 'modalMetaContainer';
@@ -97,6 +95,7 @@ const matchedNotes = notes.filter((n) => relatedNoteKeys.includes(n.key));
     }
 
     bodyEl.innerHTML = html;
+    bodyEl.scrollTop = 0;
     $('modalBackdrop').classList.remove('hidden');
 
     if (onMount) onMount(bodyEl);
@@ -104,7 +103,7 @@ const matchedNotes = notes.filter((n) => relatedNoteKeys.includes(n.key));
 
   function closeModal() {
     $('modalBackdrop').classList.add('hidden');
-  document.getElementById('modalMetaContainer')?.remove();
+    document.getElementById('modalMetaContainer')?.remove();
   }
 
   function showMissingClue(msgEl) {

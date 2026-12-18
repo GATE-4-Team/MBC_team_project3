@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ESCAPE — 4개의 방, 4개의 세계</title>
+<!-- 탭 아이콘: 먹빛 동그라미 안 금빛 자물쇠 (따로 파일 없이 SVG 를 바로 씀) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2314100c' stroke='%23c9a45c' stroke-width='2'/%3E%3Cg fill='none' stroke='%23ecd7a4' stroke-width='3.5' stroke-linecap='round'%3E%3Crect x='20' y='29' width='24' height='18' rx='3'/%3E%3Cpath d='M25 29v-5a7 7 0 0 1 14 0v5M32 36v4'/%3E%3C/g%3E%3C/svg%3E" />
+
+<!-- 글꼴: 제목 Noto Serif KR, 본문 Pretendard (못 받으면 base.css 의 시스템 글꼴로) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&display=swap" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<!-- 스타일·연출·방 파일은 lobby/ 의 것을 그대로 씀 (vite-ignore: 묶지 않고 주소 그대로 둠) -->
+<link vite-ignore rel="stylesheet" href="/css/base.css" />
+<link vite-ignore rel="stylesheet" href="/css/auth.css" />
+<link vite-ignore rel="stylesheet" href="/css/intro.css" />
+<link vite-ignore rel="stylesheet" href="/css/select.css" />
+<link vite-ignore rel="stylesheet" href="/css/enter-fx.css" />
+<link vite-ignore rel="stylesheet" href="/css/game.css" />
+<link vite-ignore rel="stylesheet" href="/css/result.css" />
+<link vite-ignore rel="stylesheet" href="/css/modal.css" />
+<link vite-ignore rel="stylesheet" href="/css/film.css" />
+<link vite-ignore rel="stylesheet" href="/css/chat.css" />
+<link vite-ignore rel="stylesheet" href="/css/responsive.css" />
+<!-- 방별 스타일 -->
+<link vite-ignore rel="stylesheet" href="/rooms/room1/enter.css" />
+<link vite-ignore rel="stylesheet" href="/rooms/room2/enter.css" />
+<link vite-ignore rel="stylesheet" href="/rooms/room3/enter.css" />
+<link vite-ignore rel="stylesheet" href="/rooms/room4/enter.css" />
+
+<script type="module" src="/src/main.jsx"></script>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div id="bgGlow"></div>
+<div id="root"></div>
+
+<!-- 순서 중요! head 의 main.jsx 가 화면 뼈대(#scr-game, #fx …)를 먼저 그린 뒤, 그 요소를 찾아 쓰는 아래 defer 파일들이 차례로 실행됨
+     (head 에 두면 묶을 때 Vite 가 main.jsx 를 이 파일들 뒤로 옮겨서 순서가 뒤집힘) -->
+<script vite-ignore defer src="/js/core/rooms.js"></script>
+<script vite-ignore defer src="/js/core/utils.js"></script>
+<script vite-ignore defer src="/js/core/sound.js"></script>
+<script vite-ignore defer src="/js/core/bgm.js"></script>
+<script vite-ignore defer src="/js/core/background.js"></script>
+<script vite-ignore defer src="/js/effects/enter-fx.js"></script>
+<script vite-ignore defer src="/js/film/engine.js"></script>
+<script vite-ignore defer src="/js/film/materials.js"></script>
+<script vite-ignore defer src="/js/film/labyrinth.js"></script>
+<!-- 방별 파일 (팀원 각자 담당) -->
+<script vite-ignore defer src="/rooms/room1/config.js"></script>
+<script vite-ignore defer src="/rooms/room1/story.js"></script>
+<script vite-ignore defer src="/rooms/room1/enter.js"></script>
+<script vite-ignore defer src="/rooms/room2/config.js"></script>
+<script vite-ignore defer src="/rooms/room2/story.js"></script>
+<script vite-ignore defer src="/rooms/room2/enter.js"></script>
+<script vite-ignore defer src="/rooms/room3/config.js"></script>
+<script vite-ignore defer src="/rooms/room3/epilogue.js"></script>
+<script vite-ignore defer src="/rooms/room3/story.js"></script>
+<script vite-ignore defer src="/rooms/room3/enter.js"></script>
+<script vite-ignore defer src="/rooms/room4/config.js"></script>
+<script vite-ignore defer src="/rooms/room4/story.js"></script>
+<script vite-ignore defer src="/rooms/room4/enter.js"></script>
+</body>
+</html>
