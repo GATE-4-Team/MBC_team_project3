@@ -34,6 +34,7 @@ window.ROOM1_SCENES = (() => {
       passcodeText: 'ZERO-EXIT-0419',
       f1SubCircuitText: '4-2-5-1',
       uvSymbolText: '[ 🛡️ - ⚙️ - 📡 - 💎 ]',
+      f2Delta: 32,
       f2RelayOffsetText: '42',
       magicGrid: [
         { val: 17, locked: true },  { val: 0, locked: false },  { val: 1, locked: true },   { val: 8, locked: true },   { val: 0, locked: false },
@@ -75,6 +76,7 @@ window.ROOM1_SCENES = (() => {
       passcodeText: 'ZERO-EXIT-0827',
       f1SubCircuitText: '3-5-1-4',
       uvSymbolText: '[ 🔑 - 📡 - 💎 - 🛡️ ]',
+      f2Delta: 58,
       f2RelayOffsetText: '68',
       magicGrid: [
         { val: 0, locked: false },  { val: 24, locked: true },  { val: 1, locked: true },   { val: 8, locked: true },   { val: 15, locked: true },
@@ -116,6 +118,7 @@ window.ROOM1_SCENES = (() => {
       passcodeText: 'ZERO-EXIT-0913',
       f1SubCircuitText: '2-4-1-3',
       uvSymbolText: '[ ⚙️ - 🛡️ - 💎 - 🔑 ]',
+      f2Delta: 75,
       f2RelayOffsetText: '85',
       magicGrid: [
         { val: 17, locked: true },  { val: 24, locked: true },  { val: 0, locked: false },  { val: 8, locked: true },   { val: 15, locked: true },
@@ -138,7 +141,20 @@ window.ROOM1_SCENES = (() => {
   ];
 
   const getSeed = (seedId) => SEEDS[seedId] || SEEDS[0];
-  const verify = (seedId, key, rawInput) => getSeed(seedId).hashes[key] === hashCode(rawInput);
+  const normalizeInput = (key, rawInput) => {
+    const s = String(rawInput ?? '').trim().toUpperCase();
+    if (key === 'tape') {
+      const [spd, freq] = s.split('|');
+      const normFreq = String(Number(String(freq ?? '').trim()));
+      return `${String(spd ?? '').trim()}|${normFreq === 'NaN' ? String(freq ?? '').trim() : normFreq}`;
+    }
+    if (key === 'dial') {
+      return s.split('-').map((p) => String(Number(p.trim()))).join('-');
+    }
+    return s;
+  };
+  const verify = (seedId, key, rawInput) =>
+    getSeed(seedId).hashes[key] === hashCode(normalizeInput(key, rawInput));
 
   return {
     SEEDS,
@@ -247,9 +263,11 @@ window.ROOM1_SCENES = (() => {
           { id: 'f1_attic_hatch',     icon: '🔒', label: '천장 2F 다락방 해치', x: 15, y: 1,  w: 18, h: 12 },
           { id: 'f1_exit_door',       icon: '🚪', label: '주 출입 보안문', x: 41, y: 12, w: 21, h: 66 },
           { id: 'f1_south_blueprint', icon: '📄', label: '좌측 벽면 배선 설계도 & 메모', x: 17, y: 20, w: 18, h: 26 },
-      { id: 'f1_south_binder',    icon: '🗂️', label: '우측 책장 상단 서버 백업 바인더', x: 87, y: 16, w: 11, h: 24 },
+          { id: 'f1_south_binder',    icon: '🗂️', label: '우측 책장 상단 서버 백업 바인더', x: 87, y: 16, w: 11, h: 24 },
           { id: 'f1_south_shoe_note', icon: '📋', label: '우측 신발장 위 탈출 절차 메모', x: 63, y: 58, w: 11, h: 12 },
-{ id: 'f1_south_shelf',     icon: '🪜', label: '우측 대형 책장 하단 틈새 (사다리)', x: 68, y: 71, w: 11, h: 18 },
+          { id: 'south_mat', label: '🚪 현관 발매트', x: 45, y: 84, w: 14, h: 9, action: () => window.ZDFloor1.openSouthMat() },
+          { id: 'f1_south_shelf',     icon: '🪜', label: '우측 대형 책장 하단 틈새 (사다리)', x: 68, y: 71, w: 11, h: 18 },
+          { id: 'f1_south_book_3', icon: '📕', label: '신발장 하단 틈새 양장본 서적', x: 63, y: 74, w: 7, h: 10 },
           { id: 'f1_breaker',         icon: '⚡', label: '우측 벽면 배전 차단기함', x: 70, y: 24, w: 12, h: 22 },
         ]
       },
@@ -269,8 +287,10 @@ window.ROOM1_SCENES = (() => {
           { id: 'f1_charger',   icon: '🔌', label: '모니터 좌측 휴대폰 충전 패드', x: 50, y: 58, w: 5,  h: 5 },
           { id: 'f1_note_book', icon: '📖', label: '책상 위 OCR 실험 노트', x: 55, y: 59, w: 6,  h: 5 },
           { id: 'f1_tablet',    icon: '🖥️', label: '듀얼 모니터 PC', x: 53, y: 34, w: 27, h: 20 },
+          { id: 'f1_north_shelf_book', icon: '📘', label: '선반 우측 양장본 서적', x: 34, y: 58, w: 8, h: 11 },
           { id: 'f1_rgb_pc',    icon: '🖲️', label: '우측 RGB 수랭 본체', x: 84, y: 41, w: 12, h: 22 },
           { id: 'f1_drawer',    icon: '🗄️', label: '책상 좌측 상단 서랍', x: 48, y: 69, w: 16, h: 9 },
+          { id: 'north_clock', label: '🕰️ 벽면 시계', x: 52, y: 18, w: 9, h: 15, action: () => window.ZDFloor1.openNorthWallClock() },
         ]
       },
       f1_east: {
@@ -283,8 +303,12 @@ window.ROOM1_SCENES = (() => {
         hotspots: [
           { id: 'f1_mug',     icon: '☕', label: 'GHT 머그컵', x: 56, y: 63, w: 4, h: 7 },
 { id: 'f1_glasses', icon: '👓', label: '테이블 위 도수 안경', x: 56, y: 72, w: 6, h: 5 },
+{ id: 'f1_east_panel', icon: '🔩', label: '좌측 벽면 점검 패널 (나사 고정)', x: 18, y: 52, w: 9, h: 14 },
           { id: 'f1_receipts',     icon: '🧾', label: '테이블 위 영수증 2장', x: 61, y: 69, w: 6,  h: 7 },
           { id: 'f1_floor_papers', icon: '🗞️', label: '소파 쿠션 틈새 구겨진 종이', x: 78, y: 62, w: 9,  h: 13 },
+          { id: 'east_window', label: '🪟 창문', x: 46, y: 20, w: 20, h: 28, action: () => window.ZDFloor1.openEastWindow() },
+          { id: 'f1_east_memo2', icon: '📄', label: '테이블 아래 구겨진 메모 조각', x: 52, y: 80, w: 7, h: 8, action: () => window.ZDFloor1.takeMemoPart('memo_part_2') },
+          { id: 'f1_east_book_2', icon: '📗', label: '소파 뒤 선반 양장본 서적', x: 86, y: 50, w: 7, h: 12 },
           { id: 'f1_worldmap',     icon: '✉️', label: '우측 벽면 감사 통지서 액자', x: 78, y: 26, w: 8,  h: 20 }
         ]
       },
@@ -298,6 +322,9 @@ window.ROOM1_SCENES = (() => {
         hotspots: [
           { id: 'f1_bookshelf', icon: '📚', label: '중앙 책장 고서적 칸 (장치)', x: 31, y: 40, w: 15, h: 12 },
           { id: 'f1_crevice',   icon: '🪛', label: '좌·중앙 책장 사이 틈새', x: 10, y: 55, w: 12, h: 16 },
+          { id: 'west_plant', label: '🪴 바닥 화분', x: 86, y: 82, w: 9, h: 14, action: () => window.ZDFloor1.openWestPlant() },
+          { id: 'west_pipe', label: '🔧 벽면 배관', x: 2, y: 34, w: 7, h: 36, action: () => window.ZDFloor1.openWestPipeValve() },
+          { id: 'f1_west_memo3', icon: '📄', label: '책장 상단 틈새 메모 조각', x: 24, y: 18, w: 7, h: 9, action: () => window.ZDFloor1.takeMemoPart('memo_part_3') },
           { id: 'f1_poster',    icon: '🎬', label: '우측 벽면 설계도 액자', x: 81, y: 26, w: 11, h: 28 }
         ]
       },
@@ -315,6 +342,9 @@ window.ROOM1_SCENES = (() => {
           { id: 'vault_vent',      icon: '🌬️', label: '좌측 상단 벽면 보안 배전함', x: 3,  y: 3,  w: 23, h: 19 },
           { id: 'vault_bio_safe',     icon: '🔐', label: '좌측 하단 이중 보안 금고', x: 12, y: 69, w: 17, h: 26 },
           { id: 'vault_film_reel', icon: '🎞️', label: '선반 3단 좌측 원형 보안 필름 릴', x: 41, y: 39, w: 6, h: 12 },
+          { id: 'vault_chip_red', icon: '🟥', label: '선반 2단 연산 모듈 [RED]', x: 56, y: 40, w: 7, h: 9, action: () => window.ZDFloor1.takeCoreChip('core_chip_red') },
+          { id: 'vault_dummy_1', label: '📦 백업 박스', x: 38, y: 20, w: 10, h: 12, action: () => window.ZDFloor1.openVaultDummyBox('tape') },
+{ id: 'vault_dummy_2', label: '📦 회계 장부', x: 52, y: 60, w: 10, h: 12, action: () => window.ZDFloor1.openVaultDummyBox('ledger') },
           { id: 'vault_locker',    icon: '💾', label: '선반 3단 우측 기밀 보관함 & 바인더', x: 71, y: 29, w: 16, h: 16 },
           { id: 'vault_hatch',     icon: '🕳️', label: '우하단 바닥 B1 지하 해치', x: 80, y: 79, w: 19, h: 20 }
         ]
@@ -328,6 +358,9 @@ window.ROOM1_SCENES = (() => {
         introLine: '2층 다락방 남쪽이다. 좌측 바닥의 1층 하강 해치와 중앙 창문, 우측 작업 책상이 보인다.',
         hotspots: [
           { id: 'f2_down_hatch', icon: '🪜', label: '1F 하강 사다리 해치', x: 6,  y: 66, w: 26, h: 28, portal: true },
+          { id: 'f2_south_coil', icon: '➰', label: '우측 작업 책상 (안테나 코일)', x: 76, y: 58, w: 12, h: 14, action: () => window.ZDFloor2.takeAntennaCoil() },
+          { id: 'south_stool', label: '🪑 나무 스툴', x: 54, y: 74, w: 10, h: 14, action: () => window.ZDFloor2.openSouthStool() },
+          { id: 'f2_window_bolt', icon: '🔧', label: '창틀 좌측 녹슨 육각 걸쇠', x: 42, y: 38, w: 6, h: 10 },
           { id: 'f2_window',     icon: '🪟', label: '중앙 창문 틈새 쪽지', x: 46, y: 26, w: 24, h: 28 }
         ]
       },
@@ -342,7 +375,9 @@ window.ROOM1_SCENES = (() => {
           { id: 'f2_chalkboard',   icon: '📋', label: '좌측 벽면 코르크 메모 보드', x: 1,  y: 28, w: 9,  h: 23 },
           { id: 'f2_pcb_shelf',       icon: '🔌', label: '좌측 선반 위 점퍼 케이블', x: 5, y: 56, w: 12, h: 18 },
       { id: 'f2_mattress',        icon: '🛏️', label: '매트리스 베개 밑', x: 26, y: 62, w: 26, h: 16 },
+      { id: 'west_lamp', label: '💡 머리맡 스탠드', x: 24, y: 50, w: 7, h: 12, action: () => window.ZDFloor2.openBedsideLamp() },
           { id: 'f2_circuit_safe', icon: '🎡', label: '우측 컬러 박스 회로 잠금함', x: 71, y: 56, w: 12, h: 24 },
+          { id: 'west_bed_under', label: '📓 침대 아래', x: 45, y: 76, w: 22, h: 10, action: () => window.ZDFloor2.openBedUnderFrame() },
           { id: 'f2_cassette',     icon: '📻', label: '우측 나무 상자 위 라디오 수신기', x: 85, y: 49, w: 12, h: 28 }
         ]
       },
@@ -355,6 +390,8 @@ window.ROOM1_SCENES = (() => {
         introLine: '다락방 북쪽 벽면 전체를 차지하는 대형 화이트보드와 우측 구석의 아카이브 박스가 있다.',
         hotspots: [
           { id: 'f2_antenna',         icon: '📐', label: '대형 수식 화이트보드', x: 22, y: 28, w: 56, h: 36 },
+          { id: 'f2_north_book_box', icon: '📙', label: '좌측 하단 종이 상자 (서적)', x: 4, y: 70, w: 12, h: 20 },
+          { id: 'f2_north_chip_green', icon: '🟩', label: '좌측 하단 상자 옆 연산 모듈 [GREEN]', x: 18, y: 74, w: 8, h: 11, action: () => window.ZDFloor2.takeCoreChip('core_chip_green') },
           { id: 'f2_archives', icon: '📦', label: '우측 종이 아카이브 박스', x: 92, y: 68, w: 8,  h: 24 }
         ]
       },
@@ -367,9 +404,12 @@ window.ROOM1_SCENES = (() => {
         introLine: '벽면 공구 페그보드와 메모, 빨간 철제 공구함이 놓인 작업 테이블, 그리고 좌측 트렁크 상자가 보인다.',
         hotspots: [
           { id: 'f2_cabinet',       icon: '🧰', label: '좌측 트렁크 & 잠긴 철제 보관함', x: 1,  y: 57, w: 14, h: 28 },
+          { id: 'east_lights', label: '💡 전구 줄', x: 30, y: 12, w: 40, h: 10, action: () => window.ZDFloor2.openEastStringLights() },
           { id: 'f2_corkboard',     icon: '📐', label: '중앙 벽면 공구 보드 & B1 설계도 메모', x: 45, y: 41, w: 16, h: 16 },
           { id: 'f2_optical_sync',  icon: '🎛️', label: '우측 벽면 1F 광학 동기화 모듈', x: 64, y: 43, w: 6,  h: 15 },
+          { id: 'f2_east_tube', icon: '💡', label: '공구 페그보드 (예비 진공관)', x: 34, y: 40, w: 8, h: 13, action: () => window.ZDFloor2.takeVacuumTube() },
           { id: 'f2_spanner_table',   icon: '🔧', label: '우측 빨간 공구함 & 작업 테이블', x: 74, y: 62, w: 20, h: 20 },
+          { id: 'f2_east_panel', icon: '🪛', label: '작업대 하단 제어 패널', x: 76, y: 80, w: 14, h: 12 },
         ]
       },
       b1_back: {
@@ -397,6 +437,8 @@ window.ROOM1_SCENES = (() => {
           { id: 'b1_terminal',     icon: '💿', label: '중앙 메인 서버 콘솔', x: 38, y: 40, w: 24, h: 48 },
           { id: 'b1_cables',          icon: '🪢', label: '좌측 서버 랙 & 배선', x: 6, y: 28, w: 26, h: 50 },
       { id: 'b1_cables_right',    icon: '🪢', label: '우측 서버 랙 & 냉각 배선', x: 67, y: 28, w: 26, h: 50 },
+      { id: 'b1_rack_chip_blue', icon: '🟦', label: '우측 서버 랙 슬롯 연산 모듈 [BLUE]', x: 76, y: 58, w: 9, h: 12, action: () => window.ZDFloorB1.takeCoreChip('core_chip_blue') },
+      { id: 'b1_rack_led', label: '🟢 서버 랙 LED', x: 20, y: 40, w: 12, h: 28, action: () => window.ZDFloorB1.openB1ServerRackLed() },
         ]
       },
       b1_core: {
@@ -413,6 +455,9 @@ window.ROOM1_SCENES = (() => {
           { id: 'core_rack_left',     icon: '🖥️', label: '좌측 보조 백업 서버 랙', x: 4, y: 12, w: 26, h: 74 },
       { id: 'core_rack_right',    icon: '📡', label: '우측 광통신 중계 서버 랙', x: 80, y: 12, w: 17, h: 72 },
           { id: 'core_holo_panel', icon: '🧬', label: '중앙 6모니터 코어 콘솔 (5×5)', x: 36, y: 16, w: 28, h: 40 },
+          { id: 'sec_mon_l', label: '📹 CCTV 로그', x: 30, y: 28, w: 12, h: 14, action: () => window.ZDFloorB1.openSecretMonitor('cctv') },
+{ id: 'sec_mon_c', label: '🤖 ZERO 원본 로그', x: 44, y: 28, w: 12, h: 14, action: () => window.ZDFloorB1.openSecretMonitor('zero') },
+{ id: 'sec_mon_r', label: '🚨 출동 현황', x: 58, y: 28, w: 12, h: 14, action: () => window.ZDFloorB1.openSecretMonitor('dispatch') },
         ]
       }
     }

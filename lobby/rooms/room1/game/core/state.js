@@ -13,7 +13,13 @@ window.ZDState = (() => {
   const PURSUIT_DURATION_SEC = 720;
   const WRONG_TIME_PENALTY_SEC = 60;
   const LOCKED_CLUE_MSG = '아직 관련 단서를 찾지 못한 것 같아… 집 안을 더 조사해 보자.';
-  const EVIDENCE_IDS = ['crumpled_alibi', 'patch_sheet', 'film_reel', 'zero_discard_order'];
+  const EVIDENCE_IDS = [
+  'crumpled_alibi',
+  'patch_sheet',
+  'film_reel',
+  'zero_discard_order',
+  'kernel_patch_note',
+];
   const MUTE_KEY = 'protocol_zeroday_muted';
   const SAVE_KEY = 'protocol_zeroday_v17_extended';
 
@@ -32,8 +38,8 @@ window.ZDState = (() => {
     invPage: 0,
     notes: [],
     rgbMirrorGrid: null,
-atticPipeTiles: null,
-b1ActivePhases: [false, false, false],
+    atticPipeTiles: null,
+    b1ActivePhases: [false, false, false],
 
     zeroAwakened: false,
     elapsedSec: 0,
@@ -43,9 +49,10 @@ b1ActivePhases: [false, false, false],
     hintsLeft: 5,
     revealedHintSteps: [],
     revealedAnswerSteps: [],
+    submittedByRound: {},
+    patchVeilValues: { ir: 10, emi: 20, mag: 80 },
     gameOver: false,
 
-    /* 교차 퍼즐 & 단서 복원 진행 상태 */
     f1SubBreakerSolved: false,
     f2RelayAligned: false,
     restoredEvidence: {
@@ -53,15 +60,18 @@ b1ActivePhases: [false, false, false],
       patch_sheet: false,
       film_reel: false,
       zero_discard_order: false,
+      kernel_patch_note: false,
     },
 
-    /* 1F 진행 */
     memoOrder: [2, 0, 3, 1],
     memoSolved: false,
     northBooksRead: false,
     f1VaultHintRead: false,
     blueprintInspected: false,
     posterInspected: false,
+    westPlantInspected: false,
+    southMatInspected: false,
+    westPipeChecked: false,
     tabletUnlocked: false,
     rgbBiosUnlocked: false,
     deskSafeOpened: false,
@@ -71,11 +81,21 @@ b1ActivePhases: [false, false, false],
     booksOrder: SCENES_DATA.booksInitial.map((b) => ({ ...b })),
     vaultUnlocked: false,
 
-    /* AI ZERO & 워크스테이션 PC */
+    driverUsedEastPanel: false,
+    driverUsedF2Panel: false,
+    spannerUsedF2Window: false,
+    spannerUsedB1Pipe: false,
+
+    booksInstalled: [1],
+    fusesInstalled: [],
+    memoPartsFound: [],
+    radioPartsInstalled: [],
+    coreChipsInstalled: [],
+
     zeroChatLog: [
       {
         role: 'zero',
-        text: '충전 단말기 연결 감지 — 개인 보안 작업실 전담 AI [ZERO] 가 활성화되었습니다.\n현재 부재중인 거주자 김재윤 님의 비상 프로토콜에 따라 주 출입 보안문이 락다운 상태입니다. 외부로 나가시려면 작업실 내부의 보안 해제 코드를 확보해 락다운을 해제하셔야 합니다.',
+        text: '충전 단말기 대기 중 — 연결이 확인되면 개인 보안 작업실 전담 AI [ZERO] 가 활성화됩니다.',
       },
     ],
     financeHopChoices: [null, null, null, null],
@@ -85,13 +105,11 @@ b1ActivePhases: [false, false, false],
     packetStage: 0,
     snifferDone: false,
 
-    /* 1F 금고실 & B1 진입 */
     vaultKeyUsed: false,
     vaultBioOpened: false,
     hatchBoltLoosened: false,
     b1Unlocked: false,
 
-    /* 2F 다락방 진행 */
     tapeSpeed: '1.0x',
     tapeFreq: '98.5',
     tapeRestored: false,
@@ -103,8 +121,9 @@ b1ActivePhases: [false, false, false],
     atticDialOpened: false,
     ventScrewsUnscrewed: [],
     ventOpened: false,
+    lampOff: false,
+    underBedDiaryRead: false,
 
-    /* B1 서버실 */
     jugs: [16, 0, 0, 0],
     coolantSet: false,
     wiringFixed: false,
@@ -114,7 +133,6 @@ b1ActivePhases: [false, false, false],
     magicGrid: SCENES_DATA.getSeed(initialSeedId).magicGrid.map((c) => ({ ...c })),
     deepCoreReassembled: false,
 
-    /* 1F 남쪽 탈출구 & 경찰서 멀티 엔딩 */
     breakers: [false, false, false, false],
     powerRestored: false,
     doorOpened: false,
@@ -122,6 +140,7 @@ b1ActivePhases: [false, false, false],
     policeMistakes: 0,
     stanceHistory: [],
     submittedEvidences: [],
+    endingStance: null,
     cleared: false,
   };
 
@@ -137,14 +156,13 @@ b1ActivePhases: [false, false, false],
   function isNoteUsed(key) {
     switch (key) {
       case 'clue_receipt_time':
-      case 'clue_login_rule': // ✅ 누락되었던 PC 로그인 규칙 단서 추가
+      case 'clue_login_rule':
         return state.tabletUnlocked;
       case 'clue_mug_timezone':
         return state.tabletUnlocked && Boolean(state.restoredEvidence?.crumpled_alibi);
       case 'clue_ocr_contrast':
         return Boolean(state.restoredEvidence?.crumpled_alibi);
       case 'clue_audit_time':
-        return state.snifferDone;
       case 'clue_core_hash_algo':
         return Boolean(state.restoredEvidence?.zero_discard_order);
       case 'clue_uv_attic':
@@ -156,11 +174,10 @@ b1ActivePhases: [false, false, false],
       case 'clue_tape_dial':
         return state.cabinetOpened;
       case 'clue_uv_circuit':
-        return state.f1SubBreakerSolved;
       case 'clue_blueprint_channels':
         return state.f1SubBreakerSolved;
       case 'clue_f2_timeline':
-        return state.snifferDone;
+        return Boolean(state.cleared || (state.restoredEvidence?.film_reel && state.restoredEvidence?.patch_sheet));
       case 'clue_poster_note':
       case 'clue_badge_screw':
         return state.ventOpened;
@@ -173,7 +190,7 @@ b1ActivePhases: [false, false, false],
       case 'clue_b1_blueprint':
         return state.leverUp;
       case 'clue_emergency_otp':
-        return state.pcLockdownBypassed;
+        return state.pcLockdownBypassed || state.snifferDone;
       case 'clue_patch_breaker':
         return state.powerRestored;
       case 'clue_final_passcode':
@@ -186,13 +203,21 @@ b1ActivePhases: [false, false, false],
         return state.vaultUnlocked;
       case 'clue_shoe_manual':
         return state.doorOpened;
+      case 'clue_west_plant':
+        return [2, 3, 4, 5].every((n) => state.booksInstalled.includes(n));
+      case 'clue_south_mat':
+        return Boolean(state.restoredEvidence?.crumpled_alibi) || state.doorOpened;
+      case 'clue_lamp_glow':
+        return state.cabinetOpened;
+      case 'clue_diary_fragment':
+        return Boolean(state.restoredEvidence?.kernel_patch_note) || state.doorOpened;
       default:
         return false;
     }
   }
 
   function registerMistake() {
-  if (state.gameOver || state.cleared) return;
+    if (state.gameOver || state.cleared) return;
     state.alertLevel = Math.min(MAX_ALERT_LEVEL, state.alertLevel + 1);
     if (state.pursuitActive) {
       state.timeLeft = Math.max(0, state.timeLeft - WRONG_TIME_PENALTY_SEC);
@@ -220,7 +245,7 @@ b1ActivePhases: [false, false, false],
     if (state.gameOver || state.cleared) return;
     state.gameOver = true;
     state.paused = false;
-    stopGameTimer(); // 타이머 즉시 정지
+    stopGameTimer();
     $('pauseOverlay')?.classList.add('hidden');
     localStorage.removeItem(SAVE_KEY);
     FX.alarm();
@@ -235,9 +260,11 @@ b1ActivePhases: [false, false, false],
     `, (body) => {
       body.querySelector('#retryBadEndBtn').onclick = () => location.reload();
     });
-    setTimeout(() => {
-      window.parent.postMessage({ type: 'escape-fail', reason: reasonTitle }, '*');
-    }, 2000);
+    if (window.parent !== window) {
+      setTimeout(() => {
+        window.parent.postMessage({ type: 'escape-fail', reason: reasonTitle }, '*');
+      }, 2000);
+    }
   }
 
   function renderTimer() {
@@ -256,32 +283,38 @@ b1ActivePhases: [false, false, false],
     }
   }
 
-  // 로비 상단 시계가 게임 시계를 그대로 보여 줌: 추격 전엔 경과 시간, 추격 중엔 남은 파기 시간 (오답 −60초, 0초 포함)
-  const timeToLobby = () => window.parent !== window && window.parent.postMessage(state.pursuitActive ? { type: 'room-time', left: state.timeLeft } : { type: 'room-time', up: state.elapsedSec }, '*');
+  const timeToLobby = () => window.parent !== window && window.parent.postMessage(
+    state.pursuitActive ? { type: 'room-time', left: state.timeLeft } : { type: 'room-time', up: state.elapsedSec },
+    '*'
+  );
 
   function startGameTimer() {
     stopGameTimer();
-    gameTimerId = setInterval(() => { try {
-      if (state.cleared || state.gameOver) {
-        stopGameTimer();
-        return;
-      }
-      if (state.paused || state.doorOpened) return;
-
-      if (!state.pursuitActive) {
-        state.elapsedSec++;
-        renderTimer();
-      } else if (state.timeLeft > 0) {
-        state.timeLeft--;
-        renderTimer();
-        if (state.timeLeft === 0) {
-          triggerBadEnding(
-            '보안 시스템 자동 파기 및 영구 봉쇄',
-            '제한 시간이 초과되어 오피스텔 서버 데이터가 전소되고 모든 출입문이 영구 봉쇄되었습니다.'
-          );
+    gameTimerId = setInterval(() => {
+      try {
+        if (state.cleared || state.gameOver) {
+          stopGameTimer();
+          return;
         }
+        if (state.paused || state.doorOpened) return;
+
+        if (!state.pursuitActive) {
+          state.elapsedSec++;
+          renderTimer();
+        } else if (state.timeLeft > 0) {
+          state.timeLeft--;
+          renderTimer();
+          if (state.timeLeft === 0) {
+            triggerBadEnding(
+              '보안 시스템 자동 파기 및 영구 봉쇄',
+              '제한 시간이 초과되어 오피스텔 서버 데이터가 전소되고 모든 출입문이 영구 봉쇄되었습니다.'
+            );
+          }
+        }
+      } finally {
+        timeToLobby();
       }
-    } finally { timeToLobby(); } }, 1000);
+    }, 1000);
   }
 
   startGameTimer();
@@ -298,44 +331,103 @@ b1ActivePhases: [false, false, false],
   }
 
   function saveProgress() {
-    if (state.gameOver || state.cleared) return;
+    if (state.gameOver) return;
     try {
       const { paused, muted, ...rest } = state;
-      const serializable = { ...rest, consumedItems: Array.from(state.consumedItems) };
+      const serializable = {
+        ...rest,
+        consumedItems: Array.from(state.consumedItems || []),
+      };
       const payload = JSON.stringify(serializable);
       localStorage.setItem(SAVE_KEY, JSON.stringify({ payload, sig: computeSaveSig(payload) }));
     } catch (e) {}
   }
 
   function loadProgress() {
+    if (!state.submittedByRound || typeof state.submittedByRound !== 'object') {
+      state.submittedByRound = {};
+    }
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return false;
-      const parsed = JSON.parse(raw);
-      if (!parsed.payload || parsed.sig !== computeSaveSig(parsed.payload)) {
-        localStorage.removeItem(SAVE_KEY);
-        return false;
+      const rawText = localStorage.getItem(SAVE_KEY);
+      if (!rawText) return false;
+
+      const parsedEnvelope = JSON.parse(rawText);
+      if (!parsedEnvelope || typeof parsedEnvelope.payload !== 'string') return false;
+
+      if (typeof computeSaveSig === 'function' && parsedEnvelope.sig) {
+        const expectedSig = computeSaveSig(parsedEnvelope.payload);
+        if (expectedSig !== parsedEnvelope.sig) return false;
       }
-      const saved = JSON.parse(parsed.payload);
-      if (saved.cleared || saved.gameOver || (saved.pursuitActive && saved.timeLeft <= 0)) return false;
-      Object.assign(state, saved, {
-        paused: false,
-        muted: localStorage.getItem(MUTE_KEY) === '1',
-        consumedItems: new Set(saved.consumedItems || []),
-        revealedHintSteps: Array.isArray(saved.revealedHintSteps) ? saved.revealedHintSteps : [],
-        revealedAnswerSteps: Array.isArray(saved.revealedAnswerSteps) ? saved.revealedAnswerSteps : [],
-        restoredEvidence: {
-          crumpled_alibi: false,
-          patch_sheet: false,
-          film_reel: false,
-          zero_discard_order: false,
-          ...(saved.restoredEvidence || {}),
-        },
-      });
-      $('noteCnt').textContent = state.notes.length;
-      renderTimer();
+
+      const saved = JSON.parse(parsedEnvelope.payload);
+      if (!saved || typeof saved !== 'object') return false;
+
+      Object.assign(state, saved);
+      if (!Array.isArray(state.memoPartsFound)) state.memoPartsFound = [];
+      if (!Array.isArray(state.radioPartsInstalled)) state.radioPartsInstalled = [];
+      if (!Array.isArray(state.coreChipsInstalled)) state.coreChipsInstalled = [];
+
+      const rawChatLog = saved.zeroChatLog;
+      state.zeroChatLog = Array.isArray(rawChatLog) && rawChatLog.length
+        ? rawChatLog.filter((entry) => entry && typeof entry === 'object' && (entry.role === 'user' || entry.role === 'zero'))
+        : [
+            {
+              role: 'zero',
+              text: '충전 단말기 대기 중 — 연결이 확인되면 개인 보안 작업실 전담 AI [ZERO] 가 활성화됩니다.',
+            },
+          ];
+
+      const seedCount = Array.isArray(SCENES_DATA.SEEDS) ? SCENES_DATA.SEEDS.length : 1;
+      if (typeof state.seedId !== 'number' || state.seedId < 0 || state.seedId >= seedCount) {
+        state.seedId = 0;
+      }
+      state.consumedItems = new Set(Array.isArray(saved.consumedItems) ? saved.consumedItems : []);
+      if (!Array.isArray(state.items)) state.items = [];
+      if (!Array.isArray(state.notes)) state.notes = [];
+      if (!Array.isArray(state.breakers) || state.breakers.length !== 4) state.breakers = [false, false, false, false];
+      if (!Array.isArray(state.dialValues) || state.dialValues.length !== 3) state.dialValues = [0, 0, 0];
+      if (!Array.isArray(state.jugs) || state.jugs.length !== 4) state.jugs = [16, 0, 0, 0];
+      if (!Array.isArray(state.b1ActivePhases) || state.b1ActivePhases.length !== 3) state.b1ActivePhases = [false, false, false];
+      if (!Array.isArray(state.financeHopChoices) || state.financeHopChoices.length !== 4) state.financeHopChoices = [null, null, null, null];
+      if (!Array.isArray(state.booksOrder) || state.booksOrder.length !== 5) {
+        state.booksOrder = SCENES_DATA.booksInitial.map((b) => ({ ...b }));
+      }
+      if (!Array.isArray(state.magicGrid) || state.magicGrid.length !== 25) {
+        state.magicGrid = SCENES_DATA.getSeed(state.seedId).magicGrid.map((c) => ({ ...c }));
+      }
+      state.restoredEvidence = {
+        crumpled_alibi: Boolean(saved.restoredEvidence?.crumpled_alibi),
+        patch_sheet: Boolean(saved.restoredEvidence?.patch_sheet),
+        film_reel: Boolean(saved.restoredEvidence?.film_reel),
+        zero_discard_order: Boolean(saved.restoredEvidence?.zero_discard_order),
+        kernel_patch_note: Boolean(saved.restoredEvidence?.kernel_patch_note),
+      };
+      if (!state.patchVeilValues || typeof state.patchVeilValues !== 'object') {
+        state.patchVeilValues = { ir: 10, emi: 20, mag: 80 };
+      } else {
+        const toFiniteOr = (v, fallback) => {
+          const n = Number(v);
+          return Number.isFinite(n) ? n : fallback;
+        };
+        state.patchVeilValues = {
+          ir: toFiniteOr(state.patchVeilValues.ir, 10),
+          emi: toFiniteOr(state.patchVeilValues.emi, 20),
+          mag: toFiniteOr(state.patchVeilValues.mag, 80),
+        };
+      }
+      if (!state.submittedByRound || typeof state.submittedByRound !== 'object') {
+        state.submittedByRound = {};
+      }
+      if (!Array.isArray(state.submittedEvidences)) state.submittedEvidences = [];
+      if (!Array.isArray(state.stanceHistory)) state.stanceHistory = [];
+      if (state.selectedItem && !state.items.includes(state.selectedItem)) {
+        state.selectedItem = null;
+      }
       return true;
-    } catch (e) { return false; }
+    } catch (err) {
+      console.warn('[save] loadProgress failed:', err);
+      return false;
+    }
   }
 
   return {

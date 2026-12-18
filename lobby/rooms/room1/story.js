@@ -73,8 +73,8 @@ defineRoom(1, { story: {
         fullImg('cut_intro_trapped', 'f1_south'),
         bigSub(
           '작업실 자동 보안 시스템',
-  '거주자 김재윤 부재 시간 초과 — 비상 격리 프로토콜 [ZERO-DAY] 자동 가동. 주 출입 보안문과 외부 통신망이 즉시 봉쇄됩니다.<br><span style="color:#cbd5e1;font-size:19.5px">(철컥— 육중한 강철 빗장이 내려앉으며 현관 보안문이 굳게 잠겨버렸다!)</span>',
-  '#f87171'
+          '거주자 김재윤 부재 시간 초과 — 비상 격리 프로토콜 [ZERO-DAY] 자동 가동. 주 출입 보안문과 외부 통신망이 즉시 봉쇄됩니다.<br><span style="color:#cbd5e1;font-size:19.5px">(철컥— 육중한 강철 빗장이 내려앉으며 현관 보안문이 굳게 잠겨버렸다!)</span>',
+          '#f87171'
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
@@ -101,7 +101,7 @@ defineRoom(1, { story: {
         fullImg('f1_south', 'cut_intro_trapped', 'brightness(0.9)'),
         bigSub(
           '나 (방문자)',
-          '우선 책상 쪽에서 휴대폰 충전기부터 찾아야 해. 그리고 이 작업실 보안 시스템을 풀어야 밖으로 나갈 수 있어.<br>재윤이에게 대체 무슨 일이 생긴 건지 단서들을 모으면서 탈출할 방법을 찾아보자!',
+          '우선 1층 북쪽 책상에서 휴대폰 충전기부터 찾아야 해. 그리고 이 작업실 보안 시스템을 풀어야 밖으로 나갈 수 있어.<br>재윤이에게 대체 무슨 일이 생긴 건지 단서들을 모으면서 탈출할 방법을 찾아보자!',
           '#38bdf8'
         ),
       ],
@@ -129,13 +129,13 @@ defineRoom(1, { story: {
     {
       dur: 6400,
       layers: [
-        fullImg('cut_clear_dawn', 'f1_south', 'brightness(0.6)'),
+        fullImg('cut_ending_a', 'cut_clear_dawn', 'brightness(0.75)'),
         centerCard(`
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
             <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[ENDING A · WHITE HACKER CLEARED]</div>
             <div style="font-size:25px;font-weight:800;color:#4ade80;margin:8px 0">비밀 수사 협조자 김재윤의 무죄 입증</div>
-            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 4 / 4 EXHIBITS</div>
-            <div style="font-size:18.5px">“끝까지 친구를 믿고 제시한 알리바이와 역침입 백업 필름을 통해<br>김재윤이 해킹 조직을 역추적하던 화이트 해커였음이 밝혀졌다.”</div>
+            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 5 / 5 EXHIBITS</div>
+            <div style="font-size:18.5px">“끝까지 친구를 믿고 제시한 알리바이와 역침입 백업 필름, 커널 패치 노트를 통해<br>김재윤이 해킹 조직을 역추적하던 화이트 해커였음이 밝혀졌다.”</div>
           </div>
         `),
         bigSub(
@@ -150,10 +150,10 @@ defineRoom(1, { story: {
     {
       dur: 5600, out: 'white', fx: 'sparkle',
       layers: [
-        fullImg('cut_clear_dawn', 'f1_south', 'brightness(1.06)'),
+        fullImg('cut_ending_a', 'cut_clear_dawn', 'brightness(1.0)'),
         bigSub(
           '나 (방문자)',
-          '(차가운 새벽 공기가 밀려 들어왔다. 경찰서 심문실에서 모든 진실을 소명한 뒤, 나는 무사히 풀려났다.)',
+          '(차가운 새벽 공기가 밀려 들어왔다. 경찰서 5차 심문에서 모든 진실을 소명한 뒤, 나와 재윤이는 함께 무사히 풀려났다.)',
           '#4ade80'
         ),
       ],
@@ -181,13 +181,13 @@ defineRoom(1, { story: {
     {
       dur: 6400,
       layers: [
-        fullImg('cut_clear_dawn', 'f1_south', 'brightness(0.6)'),
+        fullImg('cut_ending_b', 'cut_clear_dawn', 'brightness(0.7)'),
         centerCard(`
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
             <div style="color:#fbbf24;font-size:16px;letter-spacing:.1em">[ENDING B · CULPRIT APPREHENDED]</div>
             <div style="font-size:25px;font-weight:800;color:#fbbf24;margin:8px 0">기간망 해킹 주범 김재윤 검거 완료</div>
-            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 4 / 4 EXHIBITS</div>
-            <div style="font-size:18.5px">“작업실 지하 비밀 서버실과 서명된 코어 접근 지시서를 제출하여<br>치밀하게 범행을 설계한 진범을 검거하고 참고인으로 석방되었다.”</div>
+            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 5 / 5 EXHIBITS</div>
+            <div style="font-size:18.5px">“작업실 지하 비밀 서버실과 서명된 코어 접근 지시서, 커널 패치 노트를 제출하여<br>치밀하게 범행을 설계한 진범을 검거하고 참고인으로 석방되었다.”</div>
           </div>
         `),
         bigSub(
@@ -202,7 +202,7 @@ defineRoom(1, { story: {
     {
       dur: 5600, out: 'white',
       layers: [
-        fullImg('cut_clear_dawn', 'f1_south', 'brightness(0.95)'),
+        fullImg('cut_ending_b', 'cut_clear_dawn', 'brightness(0.95)'),
         bigSub(
           '나 (방문자)',
           '(가장 믿었던 친구가 사건의 배후였다는 씁쓸한 진실을 뒤로한 채, 나는 경찰서 심문실에서 모든 진술을 마치고 무사히 풀려났다.)',
@@ -233,12 +233,13 @@ defineRoom(1, { story: {
     {
       dur: 6400, out: 'white',
       layers: [
-        fullImg('cut_clear_dawn', 'f1_south', 'brightness(0.75)'),
+        fullImg('cut_ending_c', 'cut_clear_dawn', 'brightness(0.7)'),
         centerCard(`
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
             <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[ENDING C · CLASSIFIED CASE]</div>
             <div style="font-size:25px;font-weight:800;color:#38bdf8;margin:8px 0">회색지대의 진실 · 기밀 수사 전환</div>
-            <div style="font-size:18.5px">“4대 핵심 물증을 모두 입증해 무혐의로 석방되었으나,<br>엇갈린 진술 속에 김재윤의 진짜 정체는 기밀 파일로 봉인되었다.”</div>
+            <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 5 / 5 EXHIBITS</div>
+            <div style="font-size:18.5px">“5대 핵심 물증을 모두 입증해 무혐의로 석방되었으나,<br>엇갈린 진술 속에 김재윤의 진짜 정체는 기밀 파일로 봉인되었다.”</div>
           </div>
         `),
         bigSub(
@@ -271,7 +272,7 @@ defineRoom(1, { story: {
     {
       dur: 5600, out: 'hold',
       layers: [
-        fullImg('f1_south', 'cut_intro_trapped', 'brightness(0.45) grayscale(0.4)'),
+        fullImg('cut_ending_bad', 'cut_intro_trapped', 'brightness(0.7)'),
         centerCard(`
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
             <div style="color:#ef4444;font-size:16px;letter-spacing:.1em">[BAD ENDING · PROTOCOL LOCKDOWN]</div>
