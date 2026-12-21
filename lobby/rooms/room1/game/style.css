@@ -1000,3 +1000,23 @@ html, body {
   border-color: #ef4444;
   color: #fca5a5;
 }
+#viewport.lamp-off::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+  pointer-events: none;
+}
+@keyframes dangerPulse {
+  0%, 100% { box-shadow: inset 0 0 60px rgba(220, 38, 38, 0.25); }
+  50% { box-shadow: inset 0 0 110px rgba(220, 38, 38, 0.65); }
+}
+
+body.countdown-danger::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  animation: dangerPulse 1.4s ease-in-out infinite;
+}

@@ -402,7 +402,7 @@ window.ZDFloorB1 = (() => {
           <div class="card-box" style="border-color:var(--cyan);text-align:center">
             <h3 style="color:var(--cyan);margin-bottom:8px">🧬 심층 코어 연산 칩 누락 (${state.coreChipsInstalled.length} / 3)</h3>
             <p class="muted" style="font-size:13px;margin-bottom:12px">
-              <b>RED</b>(1F 금고실), <b>GREEN</b>(2F 북쪽 하단), <b>BLUE</b>(B1 우측 서버 랙) 칩을 손에 든 상태로 슬롯에 장착하세요.
+              심층 코어 연산 칩 3개(RED · GREEN · BLUE)를 찾아 손에 든 상태로 슬롯에 장착하세요.
             </p>
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
               ${chipDefs.map((c) => state.coreChipsInstalled.includes(c.id)
@@ -718,29 +718,58 @@ function takeCoreChip(id) {
   }
 
   function openB1ServerRackLed() {
-    const ZD = window.ZD;
-    const state = ZD.state;
-    const { openModal, say } = window.ZDUI;
-    const breakers = Array.isArray(state.breakers) ? state.breakers : [false, false, false, false];
+  const state = window.ZD.state;
+  state.flags = state.flags || {};
 
-    openModal('🟢 B1 서버 랙 — 전원 LED 상태 표시등', `
-      <div class="card-box" style="background:#020617;border-color:#334155">
-        <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:8px">RACK POWER SYNC // 1F BREAKER STATUS</div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center">
-          ${breakers.map((on, i) => `
-            <div style="padding:10px 6px;border-radius:6px;border:1px solid ${on ? '#22c55e' : '#ef4444'};background:${on ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)'}">
-              <div class="mono" style="font-size:11px;color:#cbd5e1">SW-${i + 1}</div>
-              <div class="mono" style="font-size:14px;font-weight:800;color:${on ? '#4ade80' : '#f87171'};margin-top:4px">${on ? '● ON' : '○ OFF'}</div>
-            </div>
-          `).join('')}
-        </div>
-        <p class="muted" style="font-size:12px;margin:10px 0 0;text-align:center">
-          1F 남쪽 투명 차단기함의 현재 스위치 상태가 실시간으로 표시되고 있다.
-        </p>
-      </div>
-    `);
-    say('양옆 서버 랙의 LED가 1F 남쪽 투명 차단기함의 스위치 상태와 실시간으로 연동되어 있다.');
+  if (state.flags.serverLedSolved) {
+    window.ZDUI.openModal('서버 랙 LED', '<p>모든 상태등이 안정(초록) 상태로 유지되고 있다.</p>', [
+      { label: '닫기', onClick: () => window.ZDUI.closeModal() }
+    ]);
+    return;
   }
+
+  let leds = [false, true, false]; // 목표: [true, true, true]
+
+  const renderLedModal = () => `
+    <p>서버 랙 상태등이 불안정하다. 3개의 LED를 모두 <strong>초록(정상)</strong>으로 맞추면 보안 경계도가 낮아질 것 같다.</p>
+    <div style="display:flex;gap:12px;margin:12px 0;">
+      ${leds.map((on, i) => `
+        <button id="led-btn-${i}" style="padding:10px 16px;border-radius:6px;border:none;font-weight:bold;color:#fff;background:${on ? '#22c55e' : '#ef4444'};">
+          LED ${i + 1}: ${on ? '정상' : '오류'}
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  const bindLed = () => {
+    leds.forEach((_, idx) => {
+      const btn = document.getElementById(`led-btn-${idx}`);
+      if (!btn) return;
+      btn.onclick = () => {
+        // 클릭한 LED와 인접 LED 토글
+        leds[idx] = !leds[idx];
+        if (idx > 0) leds[idx - 1] = !leds[idx - 1];
+        if (idx < leds.length - 1) leds[idx + 1] = !leds[idx + 1];
+
+        if (leds.every(Boolean)) {
+          state.flags.serverLedSolved = true;
+          if (state.alertLevel > 0) state.alertLevel -= 1;
+          if (window.ZD.saveState) window.ZD.saveState();
+          window.ZD.addLog('B1 서버 랙 LED를 정상화하여 경계도가 1 감소했다!');
+          window.ZDUI.openModal('정상화 완료', '<p>모든 LED가 초록불로 안정되었다! <strong>보안 경계도가 1 감소</strong>했다.</p>', [
+            { label: '닫기', onClick: () => window.ZDUI.closeModal() }
+          ]);
+        } else {
+          window.ZDUI.openModal('서버 랙 LED', renderLedModal(), [{ label: '닫기', onClick: () => window.ZDUI.closeModal() }]);
+          bindLed();
+        }
+      };
+    });
+  };
+
+  window.ZDUI.openModal('서버 랙 LED', renderLedModal(), [{ label: '닫기', onClick: () => window.ZDUI.closeModal() }]);
+  bindLed();
+}
 
   return {
     openB1Valve,
