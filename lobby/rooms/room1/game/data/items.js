@@ -127,7 +127,7 @@ window.ROOM1_ITEMS = {
     id: 'memo_part_1',
     name: '파쇄 메모 조각 #1',
     icon: '📄',
-    image: 'images/items/memo_part.png',
+    image: 'images/items/shredded_memo1.png',
     category: 'tool',
     desc: '철망 쓰레기통에서 찾은 파쇄 메모 조각 (규칙 #1 앞부분).'
   },
@@ -135,7 +135,7 @@ window.ROOM1_ITEMS = {
     id: 'memo_part_2',
     name: '파쇄 메모 조각 #2',
     icon: '📄',
-    image: 'images/items/memo_part.png',
+    image: 'images/items/shredded_memo2.png',
     category: 'tool',
     desc: '1F 동쪽 테이블 아래에서 찾은 파쇄 메모 조각.'
   },
@@ -143,7 +143,7 @@ window.ROOM1_ITEMS = {
     id: 'memo_part_3',
     name: '파쇄 메모 조각 #3',
     icon: '📄',
-    image: 'images/items/memo_part.png',
+    image: 'images/items/shredded_memo3.png',
     category: 'tool',
     desc: '1F 서쪽 책장 상단에서 찾은 파쇄 메모 조각.'
   },
@@ -151,7 +151,7 @@ window.ROOM1_ITEMS = {
     id: 'memo_part_4',
     name: '파쇄 메모 조각 #4',
     icon: '📄',
-    image: 'images/items/memo_part.png',
+    image: 'images/items/shredded_memo4.png',
     category: 'tool',
     desc: '철망 쓰레기통 바닥에 남아 있던 마지막 파쇄 메모 조각.'
   },
@@ -199,7 +199,7 @@ window.ROOM1_ITEMS = {
     id: 'book_part_alpha',
     name: '양장본: 커널 아키텍처',
     icon: '📘',
-    image: 'images/book_4.png',
+    image: 'images/items/book_1.png',
     category: 'tool',
     desc: '1F 서쪽 슬라이딩 책장에서 빠져 있던 2번째 양장본 서적.'
   },
@@ -207,7 +207,7 @@ window.ROOM1_ITEMS = {
     id: 'book_part_2',
     name: '양장본: 네트워크 프로토콜',
     icon: '📗',
-    image: 'images/book_2.png',
+    image: 'images/items/book_2.png',
     category: 'tool',
     desc: '1F 서쪽 슬라이딩 책장에서 빠져 있던 3번째 양장본 서적.'
   },
@@ -215,7 +215,7 @@ window.ROOM1_ITEMS = {
     id: 'book_part_3',
     name: '양장본: 제로-데이 방어론',
     icon: '📕',
-    image: 'images/book_3.png',
+    image: 'images/items/book_3.png',
     category: 'tool',
     desc: '1F 서쪽 슬라이딩 책장에서 빠져 있던 4번째 양장본 서적.'
   },
@@ -223,7 +223,7 @@ window.ROOM1_ITEMS = {
     id: 'book_part_beta',
     name: '양장본: 광통신 신호처리',
     icon: '📙',
-    image: 'images/book_5.png',
+    image: 'images/items/book_5.png',
     category: 'tool',
     desc: '1F 서쪽 슬라이딩 책장에서 빠져 있던 5번째 양장본 서적.'
   },
@@ -281,7 +281,7 @@ window.ROOM1_ITEMS = {
   id: 'kernel_patch_note',
   name: '커널 패치 노트 (v1.0)',
   icon: '📜',
-  image: 'images/items/kernel_patch_note.png',
+  image: 'images/items/kernel_patch_notes.png',
   category: 'evidence',
   desc: '[의문의 단서 ⑤] 구버전 패치 규정 메모. 1F 북쪽 워크스테이션 PC [단서 복원기]에서 SHA-256 버전·해시 대조를 완료해야 한다.'
 }

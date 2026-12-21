@@ -9,8 +9,16 @@ window.ZeroAI = (() => {
     const { sceneBadge, inventoryNames, noteTitles, maxAlertLevel, receiptTime } = context;
     const s = window.ZDState.getCurSeed();
 
-    let currentObjective = `1F 동쪽 테이블(영수증 ${receiptTime || s.receipt1Time}, 머그컵 ${s.tzMugText})과 1F 북쪽 선반 포스트잇(${context.clockOffsetText || s.clockOffsetText})을 조합해 1F PC에 로그인하기`;
-    if (state.tabletUnlocked && !state.uvBoardScanned) {
+    let currentObjective = '1F 사무실에서 단서를 모아 워크스테이션 PC에 로그인하라.';
+    if (state.escapeReady) {
+  currentObjective = '모든 핵심 증거와 탈출 준비가 끝났다. 1F 남쪽 출입문으로 이동해 탈출하라.';
+} else if (state.b1CoreUnlocked) {
+  currentObjective = 'B1 심층 코어에서 증거를 확보하고 탈출 시퀀스를 가동하라.';
+} else if (state.f2Unlocked || state.f1SubBreakerSolved) {
+  currentObjective = '2F 다락방과 B1 지하실로 이어지는 단서를 확보하고 보안 장치를 해제하라.';
+} else if (state.northClockChecked) {
+  currentObjective = '북쪽 벽시계의 오차 힌트를 이용해 1F 워크스테이션 PC에 로그인하라.';
+} else if (state.tabletUnlocked && !state.uvBoardScanned) {
       currentObjective = '책상 상단 서랍의 건전지와 하단 파형 자물쇠 칸의 UV 손전등을 조합해 1F 북쪽 코르크 보드 비추기';
     } else if (state.uvBoardScanned && !state.atticUnlocked) {
       currentObjective = '1F 남쪽 책장 옆 사다리로 천장 해치에 4자리 번호를 입력해 2F 다락방 열기';
@@ -73,28 +81,42 @@ window.ZeroAI = (() => {
     const q = rawText.trim().toLowerCase();
 
     if (q.includes('뭘 할 수') || q.includes('뭐 할 수') || q.includes('역할') || q.includes('누구') || q.includes('소개')) {
-      return '저는 거주자 김재윤 님의 개인 보안 작업실 전담 AI [ZERO] 입니다. 보안 해제 절차 안내, 각 층 시설 가이드, 다음 탐색 위치 브리핑을 도와드릴 수 있습니다.';
+      return '저는 거주자 김재윤 님의 개인 보안 작업실 전담 AI [ZERO] 입니다. 현재 보안 해제 흐름에 맞는 간접적인 방향 안내를 도와드릴 수 있습니다.';
     }
-    if (q.includes('다락방') || q.includes('사다리') || q.includes('천장') || q.includes('해치')) {
-      return state.atticUnlocked
-        ? '2F 다락방 해치는 이미 열려 있습니다! 사다리를 타고 올라가 무선 장비와 배전함을 조사하세요.'
-        : '1F 남쪽 우측 대형 책장 하단 틈새에서 [접이식 나무 사다리]를 찾아 장착한 뒤 천장 해치에 설치하고, 1F 북쪽 보드 UV 스캔으로 확인한 4자리 번호를 입력하세요.';
+    if (!state.tabletUnlocked) {
+      return '외부망이 차단된 워크스테이션은 시간 동기화가 생명입니다. 결제 흔적과 이 방의 시간이 어긋나 있는 이유부터 찾아보시죠.';
     }
-    if (q.includes('pc') || q.includes('로그인') || q.includes('시계') || q.includes('영수증') || q.includes('머그')) {
-      return `1F 동쪽 테이블의 영수증 결제 시각(${s.receipt1Time})에 머그컵 타임존 보정(${s.tzMugText})과 로컬 시계 오차(${s.clockOffsetText})를 합산한 4자리 시각(HHMM)으로 로그인하세요.`;
+    if (!state.uvBoardScanned) {
+      return '눈에 보이는 것만이 전부는 아닙니다. 특수 파장의 광원을 만들어 어두운 잉크가 숨어 있는 보드를 비춰보시는 건 어떨까요?';
     }
-    if (!state.tabletUnlocked) return '먼저 1F 동쪽 테이블의 영수증·머그컵과 1F 북쪽 선반 포스트잇을 조합해 1F PC에 로그인해 보세요.';
-    if (!state.uvBoardScanned) return '책상 서랍 건전지와 파형 자물쇠 칸의 UV 손전등을 조합해 1F 북쪽 코르크 보드를 비춰보세요.';
-    if (!state.atticUnlocked) return '1F 남쪽 책장 옆에서 사다리를 찾아 천장 해치를 열고 2F 다락방으로 올라갈 차례입니다.';
-    if (!state.f2RelayAligned) return '2F 북쪽 수식 화이트보드를 [도수 안경]으로 읽고, 2F 동쪽 벽면 B1 설계도 메모의 목표 유량과 더한 보정값을 2F 동쪽 광학 동기화 모듈에 입력하세요.';
-if (!state.f1SubBreakerSolved) return '2F 다락방 서쪽 코르크 보드를 UV로 스캔해 심볼 순서를 확인하고, 1F 남쪽 배선 설계도와 대조해 우측 투명 차단기함 1단계 원격 릴레이를 해제하세요.';
-if (!state.vaultUnlocked) return '1F 북쪽 RGB 본체에서 보안 키를 얻고, 코르크 보드 UV 스캔 순서대로 1F 서쪽 슬라이딩 책장을 정렬해 비밀 금고실을 여세요.';
-if (!state.b1Unlocked) return '2F 다락방 스패너와 1F 금고실 상단 배전함의 B1 마스터 키카드로 1F 금고실 바닥 해치를 여세요.';
-    if (!state.deepCoreReassembled) return 'B1 서버실 제어 장치를 모두 맞춘 뒤 해독된 코어 USB를 꽂아 심층 코어 5×5 마방진을 안정화하세요.';
-    if (!state.emergencyOtpIssued) return '🚨 2F 다락방 서쪽 라디오 수신기에서 비상 복구 OTP 6자리를 발급받으세요!';
-    if (!state.restoredEvidence?.film_reel) return '1F PC 탈출 코드기 2단계를 통과하려면 2F 다락방 서쪽 라디오 수신기에서 [원형 보안 필름 릴]을 먼저 복원하세요.';
-    if (!state.snifferDone) return '1F 북쪽 PC [탈출 코드기]에 비상 OTP를 입력하고 무결성 검증 채널을 통과해 최종 패스코드를 뽑아내세요.';
-    return '5대 핵심 증거 복원 여부를 확인한 뒤 1F 남쪽 차단기함을 복구하고 주 출입 보안문으로 나가세요.';
+    if (!state.atticUnlocked) {
+      return '시선을 위로 돌려볼 차례입니다. 손이 닿지 않는 높은 곳으로 오를 수단을 먼저 확보해 보세요.';
+    }
+    if (!state.f2RelayAligned) {
+      return '위층과 아래층의 설비가 서로 맞물려 있습니다. 흐릿한 수식을 선명하게 읽을 수 있는 도구와 설비 설계도를 함께 대조해 보세요.';
+    }
+    if (!state.f1SubBreakerSolved) {
+      return '보이지 않던 심볼 순서와 1층의 배선 도표를 연결해야 원격 릴레이의 잠금을 풀 수 있습니다.';
+    }
+    if (!state.vaultUnlocked) {
+      return '서재의 빈자리를 모두 채우고 광학 보안 키를 확보해야 닫혀 있던 비밀 공간이 열릴 겁니다.';
+    }
+    if (!state.b1Unlocked) {
+      return '금고실 너머 더 깊은 공간으로 내려가려면, 배전함의 물리적 잠금과 바닥 해치의 볼트를 차례로 해제할 공구가 필요합니다.';
+    }
+    if (!state.deepCoreReassembled) {
+      return '지하 제어실의 유압과 전력을 정상화한 뒤, 복호화한 접근 키로 심층 코어의 균형을 맞춰보시죠.';
+    }
+    if (!state.emergencyOtpIssued) {
+      return '🚨 경고. 자동 파기 프로토콜이 가동되었습니다. 위층의 비상 통신 장비로 먼저 접근해 복구 코드를 확보하십시오.';
+    }
+    if (!state.restoredEvidence?.film_reel) {
+      return '탈출 코드기의 시간 검증 단계를 통과하려면 손상된 아날로그 기록 매체를 먼저 복원해야 합니다.';
+    }
+    if (!state.snifferDone) {
+      return '이제 동결된 1층 워크스테이션의 비상 세션을 복구하고 무결성 검증 채널을 통과할 차례입니다.';
+    }
+    return '핵심 물증의 손상 상태를 모두 복원하셨다면, 전력 복구 후 주 출입 보안문을 해제하십시오.';
   }
 
   function escapeHtml(str) {

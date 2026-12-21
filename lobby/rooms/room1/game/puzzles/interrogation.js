@@ -347,18 +347,18 @@ window.ZDInterrogation = (() => {
   let endingKey = 'clear_neutral';
   let finalReply = optObj.reply;
 
-  if (dCount >= 3 && dCount > aCount) {
-    state.endingStance = 'defend';
-    endingKey = 'clear_defend';
-    finalReply = `형사: "${optObj.reply} 최종 방어 진술과 물증이 모두 정합성을 갖췄습니다."`;
-  } else if (aCount >= 3 && aCount > dCount) {
-    state.endingStance = 'accuse';
-    endingKey = 'clear_accuse';
-    finalReply = `형사: "${optObj.reply} 제출된 물증과 진술이 범행 구조를 가리킵니다."`;
-  } else {
+   if (state.policeMistakes >= 2 || Math.abs(dCount - aCount) <= 1) {
+  endingKey = 'clear_neutral';
     state.endingStance = 'neutral';
-    endingKey = 'clear_neutral';
     finalReply = '형사: "제출된 물증은 모두 진본이지만, 앞선 진술과 마지막 판단이 엇갈리는군요. 김재윤 씨가 공조자인지 이중 스파이인지는 본청 기밀 수사팀에서 직접 조사하겠습니다. 협조 감사합니다."';
+  } else if (dCount > aCount) {
+  endingKey = 'clear_defend';
+    state.endingStance = 'defend';
+    finalReply = `형사: "${optObj.reply} 최종 방어 진술과 물증이 모두 정합성을 갖췄습니다."`;
+  } else {
+  endingKey = 'clear_accuse';
+    state.endingStance = 'accuse';
+    finalReply = `형사: "${optObj.reply} 제출된 물증과 진술이 범행 구조를 가리킵니다."`;
   }
 
           say(endingKey === 'clear_defend'
