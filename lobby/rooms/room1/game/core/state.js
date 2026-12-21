@@ -52,6 +52,7 @@ window.ZDState = (() => {
     submittedByRound: {},
     patchVeilValues: { ir: 10, emi: 20, mag: 80 },
     gameOver: false,
+    flags: {},
 
     f1SubBreakerSolved: false,
     f2RelayAligned: false,
@@ -72,6 +73,8 @@ window.ZDState = (() => {
     westPlantInspected: false,
     southMatInspected: false,
     westPipeChecked: false,
+    northClockChecked: false,
+    pcTab: null,
     tabletUnlocked: false,
     rgbBiosUnlocked: false,
     deskSafeOpened: false,
@@ -123,6 +126,10 @@ window.ZDState = (() => {
     ventOpened: false,
     lampOff: false,
     underBedDiaryRead: false,
+    f2ArchiveSolved: false,
+f2LightsSolved: false,
+southDiaryRead: false,
+eastToolboxOpened: false,
 
     jugs: [16, 0, 0, 0],
     coolantSet: false,
@@ -158,19 +165,21 @@ window.ZDState = (() => {
       case 'clue_receipt_time':
       case 'clue_login_rule':
         return state.tabletUnlocked;
+      case 'clue_clock_offset':
+        return state.tabletUnlocked;
       case 'clue_mug_timezone':
         return state.tabletUnlocked && Boolean(state.restoredEvidence?.crumpled_alibi);
       case 'clue_ocr_contrast':
         return Boolean(state.restoredEvidence?.crumpled_alibi);
       case 'clue_audit_time':
       case 'clue_core_hash_algo':
-        return Boolean(state.restoredEvidence?.zero_discard_order);
+        return Boolean(state.restoredEvidence?.zero_discard_order) && Boolean(state.restoredEvidence?.kernel_patch_note);
       case 'clue_uv_attic':
         return state.atticUnlocked;
       case 'clue_uv_bookshelf':
         return state.vaultUnlocked;
       case 'clue_freq_board':
-        return state.tapeRestored;
+        return state.tapeRestored && Boolean(state.restoredEvidence?.film_reel);
       case 'clue_tape_dial':
         return state.cabinetOpened;
       case 'clue_uv_circuit':
@@ -211,6 +220,18 @@ window.ZDState = (() => {
         return state.cabinetOpened;
       case 'clue_diary_fragment':
         return Boolean(state.restoredEvidence?.kernel_patch_note) || state.doorOpened;
+      case 'clue_east_toolbox':
+  return Boolean(state.driverUsedF2Panel || state.f2ArchiveSolved);
+case 'clue_f2_light_order':
+  return Boolean(state.f2LightsSolved);
+case 'clue_f2_east_panel':
+  return Boolean(state.driverUsedF2Panel);
+case 'clue_south_diary':
+  return !!state.underBedDiaryRead;
+case 'clue_f2_calendar':
+  return !!state.f2ArchiveSolved;
+case 'clue_kernel_diff':
+  return !!state.tapeRestored || !!state.interrogationDone;
       default:
         return false;
     }
