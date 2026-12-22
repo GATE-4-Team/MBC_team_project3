@@ -1,4 +1,4 @@
-"""3번 방 대사를 Claude 로 만들기 (yeonhwa_ai.py 가 ANTHROPIC_API_KEY 있을 때 부름)
+"""Claude 부르기: 3번 방 대사 (yeonhwa_ai.py), 로비 안내 AI (guide_ai.py)
   환경 변수:  ANTHROPIC_API_KEY, ANTHROPIC_MODEL (기본 claude-haiku-5-5: 짧은 대사라 가장 싸고 빠른 모델)
   실패·거절·시간 초과면 None → 게임은 대본 대사를 씀. 키는 서버에만 있음 (브라우저로 보내지 않음)
 """
@@ -23,7 +23,8 @@ def text_of(msg) -> str | None:
     return ''.join(b.text for b in msg.content if b.type == 'text') or None
 
 
-async def ask_claude(system: str, user: str, max_tokens: int = 1024, timeout: float = 8) -> str | None:
+async def ask_claude(system: str, user: str | list[dict], max_tokens: int = 1024, timeout: float = 8) -> str | None:
+    # user: 한마디면 글자, 주고받은 대화면 messages 목록
     # 게임 화면이 "…" 로 기다리므로 정한 시간에 끊고 다시 시도하지 않음 (실패하면 대본 대사가 대신 나옴)
     try:
         return text_of(await client().messages.create(
@@ -31,7 +32,7 @@ async def ask_claude(system: str, user: str, max_tokens: int = 1024, timeout: fl
             max_tokens=max_tokens,              # 대사는 짧지만 생각(thinking) 토큰도 여기서 함께 씀 (후일담 JSON 은 더 크게)
             output_config={'effort': 'low'},    # 한두 문장 대사라 깊이 생각할 필요 없음 → 빠르고 쌈
             system=system,
-            messages=[{'role': 'user', 'content': user}],
+            messages=[{'role': 'user', 'content': user}] if isinstance(user, str) else user,
             timeout=timeout,
         ))
     except anthropic.AuthenticationError:

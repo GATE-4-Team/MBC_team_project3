@@ -9,7 +9,7 @@ from types import SimpleNamespace as NS
 for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY'):
     os.environ[key] = ''   # .env 에 진짜 키가 있어도 쓰지 않게 (config 보다 먼저)
 
-from . import auth, chat, claude_ai, http_utils, jhohno_ai, voice   # noqa: E402
+from . import auth, chat, claude_ai, guide_ai, http_utils, jhohno_ai, voice   # noqa: E402
 from .yeonhwa_ai import epi_check, knows, tidy   # noqa: E402
 from .yeonhwa_prompts import SERVANT   # noqa: E402
 
@@ -75,6 +75,23 @@ def test_claude_text():
     assert claude_ai.text_of(NS(stop_reason='end_turn', content=[think, text])) == text.text
     assert claude_ai.text_of(NS(stop_reason='refusal', content=[text])) is None and claude_ai.text_of(None) is None
     assert asyncio.run(claude_ai.ask_claude('시험', '안녕')) is None   # 키가 비어 있어도 멈추지 않음
+
+
+def test_guide():
+    for n, title in enumerate(('제로-데이', '조오노', '붉은 댕기', '경성 제2병원'), 1):
+        card = guide_ai.room_card(n)
+        assert title in card and '줄거리: ' in card and len(card) > 200 and '결말 A' not in card, card
+        js = (guide_ai.LOBBY / 'rooms' / f'room{n}' / 'config.js').read_text(encoding='utf-8')
+        for name in re.findall(r"^\s*\['([^']+)', '", js.split('endings:')[1], re.M):   # 결말은 미리 말하지 않음
+            assert name not in card, name
+    assert '제한 시간 20분)' in guide_ai.room_card(3) and '제한 시간 8분 30초' in guide_ai.room_card(4) and guide_ai.room_card(9) == '' and guide_ai.rooms()['easy'] == '3번 방 (별 2개)'
+    assert guide_ai.split_mood('[joy]\n축하해!') == {'mood': 'joy', 'text': '축하해!'}
+    assert guide_ai.split_mood('[evil] 안녕') == {'mood': 'happy', 'text': '안녕'} and guide_ai.split_mood('안녕')['text'] == '안녕' and guide_ai.split_mood('[sad]')['text'] is None
+    me, bot = {'me': True, 'text': '안녕'}, {'me': False, 'text': '반가워', 'mood': 'joy'}
+    assert guide_ai.talk([bot, me, bot, me]) == [{'role': 'user', 'content': '안녕'}, {'role': 'assistant', 'content': '[joy]\n반가워'}, {'role': 'user', 'content': '안녕'}]
+    assert guide_ai.talk([me, bot]) == [] and guide_ai.talk('x') == [] and guide_ai.talk([3, None, {'me': True}]) == []
+    assert guide_ai.talk([{**bot, 'mood': ['x']}, me, {**bot, 'mood': ['x']}, me])[1]['content'].startswith('[happy]')
+    assert len(guide_ai.talk([me] * 50)) == guide_ai.KEEP
 
 
 def test_http_utils():

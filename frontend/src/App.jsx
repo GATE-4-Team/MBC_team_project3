@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { closeModal, useStore } from './store.js';
 import Auth from './screens/Auth.jsx';
+import Bot from './screens/Bot.jsx';
 import Chat from './screens/Chat.jsx';
 import Game from './screens/Game.jsx';
 import Intro from './screens/Intro.jsx';
@@ -21,6 +22,7 @@ export default function App() {
     <Modal />
     <RotateHint />
     {user && screen !== 'scr-auth' && <Chat key={user} />}
+    {user && screen !== 'scr-auth' && <Bot key={`bot-${user}`} />}
   </>;
 }
 
