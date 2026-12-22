@@ -100,7 +100,8 @@ export default function Bot() {
       const messages = next.filter((m) => !m.fail).slice(-12).map(({ me, text, mood }) => ({ me: !!me, text, mood }));
       const r = await fetch('/ai/guide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: NAME, messages }) });
       const j = await r.json();
-      a = r.status === 429 ? oops('side', '잠깐, 말이 너무 빨라! 조금만 쉬었다가 다시 말해 줘.')
+      a = j.day ? oops('sad', '오늘은 말을 너무 많이 해서 목이 쉬었어. 내일 다시 놀자!')
+        : r.status === 429 ? oops('side', '잠깐, 말이 너무 빨라! 조금만 쉬었다가 다시 말해 줘.')
         : j.text ? j : oops('sad', '미안, 지금은 대답하기가 어려워. 조금 있다가 다시 말 걸어 줘!');
     } catch { a = oops('sad', '서버랑 연결이 끊겼나 봐. 조금 있다가 다시 말 걸어 줘!'); }
     setMsgs((m) => [...m, a]); setBusy(false);
