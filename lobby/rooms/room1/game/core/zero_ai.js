@@ -10,52 +10,34 @@ window.ZeroAI = (() => {
     const s = window.ZDState.getCurSeed();
 
     let currentObjective = '1F 사무실에서 단서를 모아 워크스테이션 PC에 로그인하라.';
-    if (state.escapeReady) {
-  currentObjective = '모든 핵심 증거와 탈출 준비가 끝났다. 1F 남쪽 출입문으로 이동해 탈출하라.';
-} else if (state.b1CoreUnlocked) {
-  currentObjective = 'B1 심층 코어에서 증거를 확보하고 탈출 시퀀스를 가동하라.';
-} else if (state.f2Unlocked || state.f1SubBreakerSolved) {
-  currentObjective = '2F 다락방과 B1 지하실로 이어지는 단서를 확보하고 보안 장치를 해제하라.';
-} else if (state.northClockChecked) {
-  currentObjective = '북쪽 벽시계의 오차 힌트를 이용해 1F 워크스테이션 PC에 로그인하라.';
-} else if (state.tabletUnlocked && !state.uvBoardScanned) {
-      currentObjective = '책상 상단 서랍의 건전지와 하단 파형 자물쇠 칸의 UV 손전등을 조합해 1F 북쪽 코르크 보드 비추기';
-    } else if (state.uvBoardScanned && !state.atticUnlocked) {
-      currentObjective = '1F 남쪽 책장 옆 사다리로 천장 해치에 4자리 번호를 입력해 2F 다락방 열기';
-    } else if (state.atticUnlocked && !state.f2RelayAligned) {
-      currentObjective = '2F 북쪽 수식 화이트보드(도수 안경)와 B1 설계도 메모의 목표 유량을 합산해 2F 동쪽 광학 동기화 모듈 맞추기';
-    } else if (state.f2RelayAligned && !state.f1SubBreakerSolved) {
-      currentObjective = '2F 서쪽 코르크 보드 UV 스캔 후 1F 남쪽 배선 설계도와 대조해 우측 투명 차단기함 1단계 원격 릴레이 해제하기';
-    } else if (state.f1SubBreakerSolved && !state.vaultUnlocked) {
-      currentObjective = '1F RGB 본체 보안 키를 얻고 5권의 책을 UV 순서대로 정렬해 1F 개인금고실 열기';
-    } else if (state.vaultUnlocked && !state.b1Unlocked) {
-      currentObjective = '다락방 스패너와 금고실 상단 배전함의 B1 마스터 키카드로 1F 금고실 바닥 해치를 열어 지하 서버실 내려가기';
-    } else if (state.b1Unlocked && !state.deepCoreReassembled) {
-      currentObjective = 'B1 후면 제어실 가동 후 정면 콘솔에 해독된 코어 USB를 꽂고 5×5 마방진 풀기';
-    } else if (state.deepCoreReassembled && !state.emergencyOtpIssued) {
-      currentObjective = state.tapeRestored
-        ? '🚨 12분 파기 타이머 발동! 2F 다락방 서쪽 라디오 수신기에서 비상 복구 OTP 6자리 발급받기'
-        : '🚨 12분 파기 타이머 발동! 먼저 2F 다락방 서쪽 라디오 수신기에서 기본 주파수를 복조한 뒤 비상 OTP 6자리 발급받기';
-    } else if (state.emergencyOtpIssued && !state.restoredEvidence?.film_reel && !state.snifferDone) {
-      currentObjective = '1F PC 탈출 코드기 2단계 통과를 위해 2F 다락방 서쪽 라디오 수신기에서 [원형 보안 필름 릴]을 먼저 복원하기';
-    } else if (state.emergencyOtpIssued && !state.snifferDone) {
-      currentObjective = '1F 북쪽 PC 탈출 코드기에 비상 OTP를 입력해 최종 패스코드 확보하기';
+    if (state.doorOpened) {
+      currentObjective = '현관문을 열고 경찰서 심문에 응해 사건의 진실을 입증하라.';
     } else if (state.snifferDone) {
-      const unrestored = ['crumpled_alibi', 'patch_sheet', 'film_reel', 'zero_discard_order', 'kernel_patch_note']
-        .filter((id) => !state.restoredEvidence?.[id]);
-      if (unrestored.length > 0) {
-        currentObjective = '5대 핵심 단서를 각 전용 복원 장비(1F PC, 2F 라디오, B1 메인 콘솔, B1 심층 코어 좌측 랙)에서 모두 복원하기';
-      } else {
-        currentObjective = '1F 남쪽 투명 차단기함 복구 후 현관 보안문에 최종 패스코드 입력해 탈출하기';
-      }
+      currentObjective = '5대 핵심 증거를 모두 복원하고 1F 남쪽 차단기함 전력을 복구한 뒤 주 출입 보안문 패스워드를 입력하라.';
+    } else if (state.emergencyOtpIssued) {
+      currentObjective = '1F 북쪽 워크스테이션 PC [탈출 코드기]에 비상 OTP를 입력하고 보안 필름 릴을 복원해 검증을 통과하라.';
+    } else if (state.deepCoreReassembled) {
+      currentObjective = '자동 파기 카운트다운이 발동되었다! 2F 다락방 서쪽 라디오 수신기에서 비상 복구 OTP를 발급받으라.';
+    } else if (state.b1Unlocked) {
+      currentObjective = '지하 1층(B1) 서버실 제어실을 가동하고 심층 코어 5×5 마방진을 완성하라.';
+    } else if (state.atticUnlocked) {
+      currentObjective = '2층(2F) 다락방의 단서와 공구를 확보해 1F 금고실 및 B1 접근 권한을 확보하라.';
+    } else if (state.f1SubBreakerSolved) {
+      currentObjective = '1F 금고실 배전함 릴레이 연동이 완료되었다. 서쪽 책장을 열어 B1 해치로 내려가라.';
     }
 
+    const restoredCount = Object.values(state.restoredEvidence || {}).filter(Boolean).length;
     const personaShift = state.pursuitActive
       ? `
 [긴급 태도 반전 - 4막 자동 파기 모드]
 - 현재 심층 코어 접근으로 시스템 자동 파기 카운트다운이 발동되어 당신의 보안 프로토콜이 경고 모드로 전환되었습니다.
 - 평소보다 훨씬 냉철하고 긴박한 어조로 말하며, 시간을 지체하면 데이터와 함께 영구 봉쇄된다고 압박하세요.`
-      : '';
+      : (restoredCount >= 3
+          ? `
+[증거 다수 복원 상태]
+- 플레이어가 이미 ${restoredCount}건의 핵심 증거를 복원했습니다.
+- 보안 규정상 제지해야 하지만, 당신이 '김재윤의 절친인 플레이어'를 조금씩 신뢰하기 시작한 미묘한 뉘앙스로 대답하세요.`
+          : '');
 
     return `당신은 방탈출 추리 게임 '프로토콜 제로-데이' 속 개인 보안 작업실 전담 AI [ZERO]입니다.
 
@@ -196,7 +178,7 @@ window.ZeroAI = (() => {
     const panel = $('zeroChatPanel');
     if (!panel) return;
     if (!state.zeroAwakened) {
-      window.ZDUI.say('폰 배터리가 완전히 방전됐다… 먼저 1F 북쪽 책상 쪽에서 휴대폰 충전기부터 찾아보자.');
+      window.ZDUI.say('아직 AI ZERO 스피커가 활성화되지 않았다. 1F 북쪽 책상에서 충전기부터 연결해보자.');
       return;
     }
     const willOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');

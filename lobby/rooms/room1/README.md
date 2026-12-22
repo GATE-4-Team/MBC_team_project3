@@ -23,3 +23,12 @@ window.parent.postMessage({ type: 'escape-clear' }, '*');
 - 장면 하나 = `{ dur, layers, cam, subs, cues, amb, fx, in }`
 - 쓸 수 있는 도구(`room3d`, `E`, `D`, `sky`, `doorH`, `C.sfx` 등)는 `js/film/engine.js` 맨 위 설명 참고
 - 세트를 새로 만들 때는 이름이 다른 방과 겹치지 않게 (예: `room1Hall`)
+
+## Room1 음원 출처
+* **메인곡 (`bgm_main.mp3`):** *Ethereal Mystery Cinematic Ambient Piano Loop* by **sonican** (Pixabay)
+* **컷신 처음 / 인트로 (`bgm_intro.mp3`):** *Minimal Minimalist* by **SolarFLEX** (Pixabay)
+* **타이머 흐른 후 (`bgm_timer.mp3`):** *Mystery* by **leberch** (Pixabay)
+* **엔딩 A (`bgm_ending1.mp3`):** *Your Inner Strength* by **audiocoffee** (Pixabay #166261)
+* **엔딩 B (`bgm_ending2.mp3`):** *Subtle* by **The_Mountain** (Pixabay #513390)
+* **엔딩 C (`bgm_ending3.mp3`):** *Midnight Inkwell v2* by **turning_pages** (Pixabay #537909)
+* **배드 엔딩 (`bgm_ending4.mp3`):** *Suspense* by **AtlasAudio** (Pixabay)

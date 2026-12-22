@@ -457,10 +457,10 @@ window.ROOM1_SCENES = (() => {
         hotspots: [
           { id: 'f2_cabinet',       icon: '🧰', label: '좌측 트렁크 & 잠긴 철제 보관함', x: 1,  y: 57, w: 14, h: 28 },
           { id: 'east_lights',      label: '💡 전구 줄', x: 30, y: 12, w: 40, h: 10, action: () => window.ZDFloor2.openEastStringLights() },
-          { id: 'f2_corkboard',     icon: '📐', label: '중앙 벽면 공구 보드 & B1 설계도 메모', x: 45, y: 41, w: 17, h: 16 },
+          { id: 'f2_corkboard',     icon: '📐', label: '중앙 벽면 공구 보드 & B1 설계도 메모', x: 42, y: 38, w: 15, h: 15 },
           { id: 'f2_optical_sync',  icon: '🎛️', label: '우측 벽면 1F 광학 동기화 모듈', x: 64, y: 43, w: 6,  h: 15 },
-          {id: 'f2_east_toolbox', label: '붉은 공구함', x: 54, y: 48, w: 13, h: 18, action: () => window.ZDFloor2.openEastToolbox() },
-          { id: 'f2_east_tube',     icon: '💡', label: '작업대 위 예비 진공관', x: 63, y: 56, w: 8,  h: 12, action: () => window.ZDFloor2.takeVacuumTube() },
+          {id: 'f2_east_toolbox', label: '붉은 공구함', x: 54, y: 50, w: 10, h: 16, action: () => window.ZDFloor2.openEastToolbox() },
+          { id: 'f2_east_tube',     icon: '💡', label: '작업대 위 예비 진공관', x: 65, y: 54, w: 9,  h: 14, action: () => window.ZDFloor2.takeVacuumTube() },
           { id: 'f2_spanner_table', icon: '🔧', label: '우측 빨간 공구함 & 작업 테이블', x: 69, y: 46, w: 14, h: 22 },
           { id: 'f2_east_panel',    icon: '🪛', label: '작업대 하단 제어 패널', x: 66, y: 71, w: 28, h: 15 },
         ]
@@ -507,9 +507,9 @@ window.ROOM1_SCENES = (() => {
         hotspots: [
           { id: 'core_rack_left',  icon: '🖥️', label: '좌측 보조 백업 서버 랙', x: 2,  y: 8,  w: 27, h: 80 },
           { id: 'core_rack_right', icon: '📡', label: '우측 광통신 중계 서버 랙', x: 71, y: 8,  w: 27, h: 80 },
-          { id: 'b1_mon_cctv', label: '현관 CCTV 모니터', x: 18, y: 34, w: 12, h: 10, action: () => window.ZDUI.showMonitorModal('cctv') },
-{ id: 'b1_mon_zero', label: 'ZERO 락다운 로그', x: 32, y: 34, w: 12, h: 10, action: () => window.ZDUI.showMonitorModal('zero') },
-{ id: 'b1_mon_dispatch', label: '외부 출동 현황', x: 46, y: 34, w: 12, h: 10, action: () => window.ZDUI.showMonitorModal('dispatch') },
+          { id: 'b1_mon_cctv', label: '현관 CCTV 모니터', x: 18, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('cctv') },
+{ id: 'b1_mon_zero', label: 'ZERO 락다운 로그', x: 32, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('zero') },
+{ id: 'b1_mon_dispatch', label: '외부 출동 현황', x: 46, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('dispatch') },
           { id: 'core_holo_panel', icon: '🧬', label: '중앙 6모니터 코어 콘솔 (5×5)', x: 32, y: 41, w: 36, h: 15 },
         ]
       }

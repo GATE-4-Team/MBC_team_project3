@@ -12,7 +12,7 @@ defineRoom(1, {
   clues: ['🗞️', '📋', '🎞️', '📄'],
   url: 'rooms/room1/game/index.html',
   gameClock: true,            // 게임이 제 시계를 로비에 알려 줌(room-time): 상단 시계가 게임 시계를 그대로 보여 주고, 첫 알림 전엔 --:--
-  score: { base: 3600, hint: 100 },   // 점수: 기준 시간(초)·유료 힌트 1개당 감점 (js/screens/result.js). 40분 기준, 무료 힌트 5회는 감점 없음
+  score: { base: 16200, hint: 100 }, // 1시간 30분(5400초) 클리어 & 노힌트 = 1000점
   tease: '약속을 잡고 찾아간 친구의 작업실, 문이 잠기고 숨겨진 비밀이 드러난다',
   // 방 카드 [?] 안내 창 (정답은 드러내지 않음)
   info: {

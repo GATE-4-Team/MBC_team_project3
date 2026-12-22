@@ -1,3 +1,18 @@
+let _cutBgm = null;
+const playCutBgm = (name) => {
+  try {
+    if (_cutBgm) {
+      _cutBgm.pause();
+      _cutBgm.currentTime = 0;
+    }
+    const a = new Audio(`/rooms/room1/game/audio/bgm_${name}.mp3`);
+    a.loop = true;
+    a.volume = 0.35;
+    a.play().catch(() => {});
+    _cutBgm = a;
+  } catch (e) {}
+};
+
 /* 1번 방 스토리 영상 — 프로토콜: 제로-데이 */
 
 const fullImg = (name, fallback, filter = 'none') => {
@@ -81,6 +96,7 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
+      cues: [[100, () => playCutBgm('intro')]],
       subs: [],
     },
     {
@@ -153,7 +169,10 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[500, C.sfx('unlock')]],
+      cues: [
+  [100, () => playCutBgm('ending1')],
+  [500, C.sfx('unlock')],
+],
       subs: [],
     },
     {
@@ -206,7 +225,10 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[500, C.sfx('unlock')]],
+      cues: [
+  [100, () => playCutBgm('ending2')],
+  [500, C.sfx('unlock')],
+],
       subs: [],
     },
     {
@@ -258,7 +280,10 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[500, C.sfx('unlock')]],
+      cues: [
+  [100, () => playCutBgm('ending3')],
+  [500, C.sfx('unlock')],
+],
       subs: [],
     },
     {
@@ -281,7 +306,10 @@ defineRoom(1, { story: {
       ],
       cam: [{ z: 0 }, { z: 0 }],
       subs: [],
-      cues: [[200, C.sfx('boom')], [500, C.shake()], [600, C.tint('rgba(220,38,38,0.35)', 3000)], [100, () => { window.ZDAudio?.setBgm?.('ending2'); }]],
+      cues: [
+  [100, () => { window.ZDAudio?.setBgm?.('ending3'); }],
+  [300, C.sfx('whisper')]
+],
     },
   ],
 
@@ -298,7 +326,12 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[200, C.sfx('boom')], [500, C.shake()], [600, C.tint('rgba(220,38,38,0.35)', 3000)]],
+      cues: [
+  [100, () => playCutBgm('ending4')],
+  [200, C.sfx('boom')],
+  [500, C.shake()],
+  [600, C.tint('rgba(220,38,38,0.35)', 3000)],
+],
       subs: [],
     },
     {

@@ -34,36 +34,51 @@ window.ZDUI = (() => {
     }, 16);
   }
 
-  function openModal(title, html, onMount) {
-  const modal = document.getElementById('modal');
+  function openModal(title, html, onMount, hintText = '', clueKeys = []) {
+  const backdrop = document.getElementById('modalBackdrop');
   const titleEl = document.getElementById('modalTitle');
   const bodyEl = document.getElementById('modalBody');
-  if (!modal || !titleEl || !bodyEl) return;
+  const hintBox = document.getElementById('modalHintBox'); // HTML에 없으면 bodyEl 하단에 동적 생성
 
-  titleEl.textContent = title;
-  bodyEl.innerHTML = html;
-  modal.classList.remove('hidden');
+  if (!backdrop || !titleEl || !bodyEl) {
+    console.warn('모달 DOM 요소(modalBackdrop/modalTitle/modalBody)를 찾을 수 없습니다.');
+    return;
+  }
 
-  // 버튼 배열이 넘어온 경우
-  if (Array.isArray(onMount)) {
-    const actionsDiv = document.createElement('div');
-    actionsDiv.className = 'modal-actions';
-    actionsDiv.style.marginTop = '14px';
-    actionsDiv.style.display = 'flex';
-    actionsDiv.style.gap = '8px';
-    actionsDiv.style.justifyContent = 'flex-end';
-    onMount.forEach(btnInfo => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = btnInfo.primary ? 'btn primary' : 'btn';
-      btn.textContent = btnInfo.label;
-      btn.addEventListener('click', () => {
-        if (typeof btnInfo.onClick === 'function') btnInfo.onClick();
-      });
-      actionsDiv.appendChild(btn);
-    });
-    bodyEl.appendChild(actionsDiv);
-  } else if (typeof onMount === 'function') {
+  titleEl.textContent = title || '';
+
+  // 힌트 & 관련 단서 HTML 추가
+  let extraHtml = '';
+  if (hintText) {
+    extraHtml += `
+      <div class="mt-3 pt-2 border-t border-white/10">
+        <button type="button" id="btnToggleModalHint" class="text-xs px-2.5 py-1 rounded bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30">
+          💡 힌트 보기
+        </button>
+        <div id="modalHintText" class="hidden mt-2 text-xs text-amber-100/90 bg-black/40 p-2.5 rounded border border-amber-400/20">
+          ${hintText}
+        </div>
+      </div>`;
+  }
+  if (Array.isArray(clueKeys) && clueKeys.length > 0) {
+    extraHtml += `
+      <div class="mt-2 flex flex-wrap gap-1.5 text-[11px] text-cyan-200/80">
+        <span>관련 단서:</span>
+        ${clueKeys.map(k => `<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/30">${k}</span>`).join('')}
+      </div>`;
+  }
+
+  bodyEl.innerHTML = (html || '') + extraHtml;
+  backdrop.classList.remove('hidden');
+  backdrop.classList.add('flex');
+
+  const btnHint = bodyEl.querySelector('#btnToggleModalHint');
+  const hintTextEl = bodyEl.querySelector('#modalHintText');
+  if (btnHint && hintTextEl) {
+    btnHint.onclick = () => hintTextEl.classList.toggle('hidden');
+  }
+
+  if (typeof onMount === 'function') {
     onMount(bodyEl);
   }
 }
@@ -106,5 +121,17 @@ window.ZDUI = (() => {
     setTimeout(() => banner.remove(), 3800);
   }
 
-  return { say, openModal, closeModal, showMissingClue, triggerShake, showPursuitBanner };
+  function triggerVfx(type = 'alert') {
+  const vp = document.getElementById('viewport');
+  if (!vp) return;
+  const cls = type === 'success' ? 'success-flash' : (type === 'shake' ? 'shake-effect' : 'alert-flash');
+  vp.classList.remove('alert-flash', 'success-flash', 'shake-effect');
+  void vp.offsetWidth; // 리플로우 강제 (연속 재생용)
+  vp.classList.add(cls);
+  if (type === 'alert') {
+    vp.classList.add('shake-effect');
+  }
+}
+
+  return { say, openModal, closeModal, showMissingClue, triggerShake, showPursuitBanner, triggerVfx };
 })();

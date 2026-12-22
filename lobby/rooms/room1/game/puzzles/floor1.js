@@ -1007,7 +1007,7 @@ window.ZDFloor1 = (() => {
         <div style="width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #334155 0%, #1e293b 58%, #0f172a 100%);border:6px solid #64748b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px">
           <div class="mono" style="font-size:18px;font-weight:800;color:#f8fafc">GHT · K.J.Y</div>
           <div class="mono" style="font-size:12px;font-weight:800;color:#38bdf8;margin-top:6px">${s.tzMugText}</div>
-          <div style="font-size:11px;color:#fbbf24;font-weight:700">KST 보정 (+${s.tzOffset}시간)</div>
+          <div style="font-size:11px;color:#fbbf24;font-weight:700">해외 클라우드 POS 보정 (+${s.tzOffset}시간)</div>
         </div>
       </div>
     `);
@@ -1953,24 +1953,14 @@ window.ZDFloor1 = (() => {
   state.flags.matSolved = true;
   if (typeof saveState === 'function') saveState();
 
-  const html = `
-    <p>현관 발매트 아래에 누군가 급히 밀어 넣은 듯한 종이 조각과 흙자국이 있다.</p>
-    <div class="note-box">
-      발매트 안쪽에서 오래된 출입 동선 흔적을 확인했다.
+  openModal('현관 매트', `
+    <div class="card-box">
+      <p>현관 매트 아래를 들춰보니 먼지 쌓인 바닥만 보인다. 특별한 단서는 없다.</p>
+      <button class="btn-ghost" id="closeMatBtn" style="margin-top:10px;width:100%">닫기</button>
     </div>
-  `;
-
-  openModal('현관 발매트', html, [
-    {
-      label: '확인',
-      primary: true,
-      onClick: () => {
-        if (FX?.playClick) FX.playClick();
-        say('현관 발매트 아래를 확인했다.');
-        closeModal();
-      }
-    }
-  ]);
+  `, (body) => {
+    body.querySelector('#closeMatBtn').onclick = () => closeModal();
+  });
 }
 
 function checkMatPattern(selected) {
@@ -2012,39 +2002,30 @@ function checkMatPattern(selected) {
     ${uvNote}
   `;
 
-  openModal('북쪽 벽시계', html, [
-    {
-      label: '닫기',
-      primary: true,
-      onClick: () => {
-        if (FX?.playClick) FX.playClick();
-        say('벽시계의 오차를 확인했다.');
-        closeModal();
-      }
-    }
-  ]);
+  openModal('북쪽 벽시계', html + `<button class="btn-ghost" id="closeClockBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
+    body.querySelector('#closeClockBtn')?.addEventListener('click', () => {
+      if (FX?.playClick) FX.playClick();
+      say('벽시계의 오차를 확인했다.');
+      closeModal();
+    });
+  });
 }
 
   function openEastWindow() {
-  const { openModal, closeModal, say } = window.ZDUI;
-  const FX = window.ZDAudio;
-
-  const html = `
-    <p>동쪽 창문 밖으로 비가 들이친다. 유리에는 바깥에서 강제로 연 흔적이 없다.</p>
-  `;
-
-  openModal('동쪽 창문', html, [
-    {
-      label: '닫기',
-      primary: true,
-      onClick: () => {
+    const { openModal, closeModal, say } = window.ZDUI;
+    const FX = window.ZDAudio;
+    const html = `
+      <p>동쪽 창문 밖으로 비가 들이친다. 유리에는 바깥에서 강제로 연 흔적이 없다.</p>
+      <p class="muted" style="font-size:12.5px;margin-top:8px;">저 멀리 골목 어귀에 <b>경광등이 꺼진 승합차 한 대</b>가 비상등만 켠 채 대기하고 있는 것이 보인다… 불길하다.</p>
+    `;
+    openModal('동쪽 창문', html + `<button class="btn-ghost" id="closeEastWinBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
+      body.querySelector('#closeEastWinBtn')?.addEventListener('click', () => {
         if (FX?.playClick) FX.playClick();
-        say('동쪽 창문은 안쪽에서 잠겨 있다.');
+        say('밖에서 누군가 지켜보는 기분이다. 서둘러 단서를 모아 나가자.');
         closeModal();
-      }
-    }
-  ]);
-}
+      });
+    });
+  }
 
   function openWestPipeValve() {
     const ZD = window.ZD;
@@ -2079,17 +2060,13 @@ function checkMatPattern(selected) {
     <p>1층 벽면의 백업 박스다. 외부에는 별다른 자물쇠가 없지만, 내부 배선은 이미 차단되어 있다.</p>
   `;
 
-  openModal('백업 박스', html, [
-    {
-      label: '닫기',
-      primary: true,
-      onClick: () => {
-        if (FX?.playClick) FX.playClick();
-        say('비어 있는 백업 박스다.');
-        closeModal();
-      }
-    }
-  ]);
+  openModal('백업 박스', html + `<button class="btn-ghost" id="closeDummyBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
+    body.querySelector('#closeDummyBtn')?.addEventListener('click', () => {
+      if (FX?.playClick) FX.playClick();
+      say('비어 있는 백업 박스다.');
+      closeModal();
+    });
+  });
 }
 
   return {

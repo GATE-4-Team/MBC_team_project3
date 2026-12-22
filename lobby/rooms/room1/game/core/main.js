@@ -25,7 +25,7 @@
 
   function updateHintBtnUI() {
     const btn = $('hintBtn');
-    if (btn) btn.textContent = state.hintsLeft > 0 ? `💡 힌트 (${state.hintsLeft}/5)` : '💡 힌트 (0/5 · 경계+1)';
+    if (btn) btn.textContent = state.hintsLeft > 0 ? `💡 힌트 (${state.hintsLeft}/5 · 총 ${state.hintsUsed || 0}회)` : `💡 힌트 (0/5 · 총 ${state.hintsUsed || 0}회)`;
   }
 
   function updateSoundBtnUI() {
@@ -138,12 +138,12 @@
 
       if (isEv && state.zeroAwakened) {
         const zeroWarnings = {
-  crumpled_alibi: '경고: 출입 로그 파기본(crumpled_alibi) 접근이 감지되었습니다. 불필요한 복원은 권장하지 않습니다.',
-  patch_sheet: '경고: 패치 시트 원본(patch_sheet) 열람이 기록되었습니다. 시스템 정합성에 영향을 줄 수 있습니다.',
-  film_reel: '경고: CCTV 필름 릴(film_reel) 추출이 확인되었습니다. 외부 반출 시 보안 정책 위반입니다.',
-  zero_discard_order: '중대 경고: 폐기 지시서(zero_discard_order)는 이미 만료된 내부 문서입니다. 즉시 파기하십시오.',
-  kernel_patch_note: '중대 경고: 커널 패치 노트(kernel_patch_note) 접근이 감지되었습니다. 버전 변조 흔적 대조를 중단하십시오.'
-};
+          crumpled_alibi: '보안 알림: 출입 로그 파기본 접근이 감지되었습니다. 인가되지 않은 열람은 기록에 남습니다.',
+          patch_sheet: '보안 알림: 패치 시트 원본 열람이 확인되었습니다. 외부 유출 시 보안 프로토콜이 작동합니다.',
+          film_reel: '경고: 아날로그 필름 릴 추출 감지. 본 데이터는 거주자 김재윤 님의 최상위 기밀입니다.',
+          zero_discard_order: '중대 경고: 폐기 지시서 접근이 감지되었습니다. 권한 검증 전까지 해당 문서는 봉인 대상입니다.',
+          kernel_patch_note: '중대 경고: 구버전 커널 패치 노트 접근. 버전 변조 대조는 관리자 승인 절차가 필요합니다.'
+        };
         if (zeroWarnings[id]) window.ZeroAI.pushMessage('zero', zeroWarnings[id]);
       }
     }
@@ -415,7 +415,6 @@
       (id === 'f2_window_bolt' && state.spannerUsedF2Window) ||
       (id === 'f2_east_panel' && state.driverUsedF2Panel) ||
       (id === 'west_bed_under' && state.underBedDiaryRead) ||
-      (id === 'south_mat' && state.southMatInspected) ||
       (id === 'west_plant' && state.westPlantInspected) ||
       (id === 'west_pipe' && state.westPipeChecked) ||
       (id === 'north_clock' && state.northClockChecked) ||
@@ -674,7 +673,7 @@ case 'west_pipe':        return F1.openWestPipeValve();
       case 'vault_bio_safe':  return F1.openVaultBioSafe();
       case 'vault_hatch':     return F1.openVaultHatch();
       case 'f2_window':        return F2.openAtticWindow();
-      case 'f2_antenna':       return F2.openAtticAntenna();
+      case 'north_wb_marker':
       case 'f2_mattress':      return F2.takeCipherTable();
       case 'f2_cassette':      return F2.openCassette();
       case 'f2_archives':      return F2.openArchives();
@@ -689,7 +688,10 @@ case 'west_pipe':        return F1.openWestPipeValve();
       case 'f2_north_book_box':return F2.takeMissingBookBeta();
       case 'f2_window_bolt':   return F2.openWindowBolt();
       case 'f2_east_panel':    return F2.openEastToolPanel();
-      case 'f2_east_lights':   return F2.openEastStringLights();
+      case 'f2_bed_under':
+        return F2.openBedUnderFrame();
+case 'f2_east_lights':
+      return F2.openEastStringLights();
 case 'west_bed_under':   return F2.openBedUnderFrame();
 case 'south_diary':      return F2.openSouthDiary();
 case 'south_lamp':  return F2.openBedsideLamp();
@@ -748,13 +750,14 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
       openModal('📋 수집한 단서 노트', `${evStatusHtml}<p class="muted">아직 기록된 조사 단서가 없습니다. 집 안의 메모, 보드, 영수증 등을 조사해 보세요.</p>`);
       return;
     }
+    const sortedNotes = [...state.notes].sort((a, b) => Number(S.isNoteUsed(a.key)) - Number(S.isNoteUsed(b.key)));
     openModal(`📋 수집한 단서 노트 (${state.notes.length}건)`, `
       ${evStatusHtml}
       <div style="display:flex;flex-direction:column;gap:8px">
-        ${state.notes.map((n) => {
+        ${sortedNotes.map((n) => {
           const used = S.isNoteUsed(n.key);
           return `
-            <div class="card-box" style="margin:0;opacity:${used ? '0.6' : '1'};border-color:${used ? '#334155' : 'rgba(56,189,248,0.45)'}">
+            <div class="card-box" style="margin:0;opacity:${used ? '0.55' : '1'};border-color:${used ? '#334155' : 'rgba(56,189,248,0.45)'}">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
                 <b style="color:${used ? '#94a3b8' : '#38bdf8'}">${n.title}</b>
                 <span class="mono" style="font-size:11px;color:${used ? '#4ade80' : '#fbbf24'}">${used ? '✅ 사용 완료' : '● 활성 단서'}</span>
@@ -773,6 +776,14 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
 
   function getDirectHintStep() {
     const s = getCurSeed();
+    if (!state.zeroAwakened) {
+  return {
+    key: 'step_wake_zero',
+    title: 'STEP 0 · 휴대폰 충전기 찾기',
+    clue: '먼저 1F 북쪽 책상이나 주변 바닥에서 휴대폰 충전기/케이블을 찾아 AI ZERO 단말기를 깨우세요.',
+    answer: '1F 북쪽 책상 조사 → 충전기 획득 → AI ZERO 활성화'
+  };
+}
     if (!state.tabletUnlocked) {
       return {
         key: 'step_pc_login',
@@ -937,7 +948,8 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
       `, (body) => {
         body.querySelector('#unlockStep1Btn')?.addEventListener('click', () => {
           FX.success();
-          state.hintsLeft--;
+          state.hintsLeft = Math.max(0, state.hintsLeft - 1);
+          state.hintsUsed = (state.hintsUsed || 0) + 1;
           if (window.parent !== window) window.parent.postMessage({ type: 'room-hint', free: true }, '*');
           if (!state.revealedHintSteps.includes(step.key)) state.revealedHintSteps.push(step.key);
           updateHintBtnUI();
@@ -946,6 +958,7 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
         });
         body.querySelector('#unlockStep1PenaltyBtn')?.addEventListener('click', () => {
           FX.click();
+          state.hintsUsed = (state.hintsUsed || 0) + 1;
           if (window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');
           if (!state.revealedHintSteps.includes(step.key)) state.revealedHintSteps.push(step.key);
           updateHintBtnUI();
@@ -965,9 +978,18 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
         });
         body.querySelector('#unlockStep2Btn')?.addEventListener('click', () => {
           FX.click();
+          if (state.hintsLeft > 0) {
+            state.hintsLeft--;
+            if (window.parent !== window) window.parent.postMessage({ type: 'room-hint', free: true }, '*');
+          } else {
+            if (window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');
+            S.registerMistake();
+          }
+          state.hintsUsed = (state.hintsUsed || 0) + 1;
           if (!state.revealedAnswerSteps.includes(step.key)) state.revealedAnswerSteps.push(step.key);
+          updateHintBtnUI();
           S.saveProgress();
-          renderHintModal();
+          if (!state.gameOver) renderHintModal();
         });
       });
     };
