@@ -3,175 +3,61 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>제3병실 : 기억의 잔향 - 경성 비밀 병실</title>
+  <title>432Hz · 731호 방탈출 통합판</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A9%B8%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:,">
 </head>
 <body>
-  <div id="app-shell">
-    <header id="top-hud">
-      <div class="hud-left">
-        <span id="hud-location" class="badge-loc">제1구역 : 경성 비밀 병실</span>
-        <div class="hp-meter">
-          <span class="hp-label">HP</span>
-          <div class="hp-track"><div id="hud-hp-fill" class="hp-fill"></div></div>
-          <span id="hud-hp-text" class="hp-num">100/100</span>
-        </div>
-        <span id="hud-weapon" class="badge-wp">장착: 맨손 (+5)</span>
-      </div>
 
-      <div class="hud-right">
-        <span id="hud-timer" class="badge-loc">⏳ 08:30</span>
-        <button type="button" class="btn-hud" data-modal="tactical">전술 · 실험실 [T]</button>
-        <button type="button" class="btn-hud" data-modal="archive">엔딩 도감 (<span id="hud-ending-cnt">0</span>/5)</button>
-        <button type="button" id="btn-sound" class="btn-hud">🔊 사운드 ON</button>
-        <button type="button" id="btn-reset-game" class="btn-hud">재시작</button>
-      </div>
-    </header>
-
-    <div id="quest-bar">
-      <span class="quest-tag">현재 목표</span>
-      <span id="quest-text">[1관문] 화면 위 4개 사물 핀(침대·약장·거울·환기구)을 모두 탐색하십시오. (0/4)</span>
-      <div class="quest-stats">
-        <span id="hud-ap-badge" class="stat-ap">⚡ 행동력: 100/100</span>
-        <span id="hud-contam-badge" class="stat-contam">🌀 432Hz 오염: 10%</span>
-        <button type="button" id="btn-rest-ap" class="btn-hud btn-rest">😮‍💨 호흡 (+AP)</button>
-      </div>
+  <!-- ================= 상단 상태바 (HUD) ================= -->
+  <header class="top-hud">
+    <div class="hud-title">
+      <strong style="color: var(--gold); font-size: 15px;">432Hz · 731호 방탈출</strong>
+      <button type="button" id="hud-timer" class="pill accent" title="클릭 시 00:00 도달 동작 전환">⏳ 08:30</button>
     </div>
 
-    <main id="visual-stage">
-      <div id="stage-parallax-bg"></div>
-      <div class="light-beam"></div>
+    <div class="hud-stats">
+      <span id="hud-hp" class="pill">HP 100/100</span>
+      <span id="hud-contam" class="pill">오염 0%</span>
+      <span id="hud-shards" class="pill">혈석 300</span>
+      <span id="hud-dose" class="pill">묘약 0/5 (1일밤)</span>
+      <span id="hud-keys" class="pill">열쇠 0/4</span>
+      <span id="hud-equip" class="pill">장착: 맨손</span>
+      <!-- JS(syncTopHud)에서 [사건 수첩], [훼방], [BGM], [진우 흔들림] 버튼이 이 앞에 자동 삽입됩니다 -->
+      <button type="button" id="btn-reset-run" class="btn-ghost">처음부터</button>
+    </div>
+  </header>
 
-      <section class="cast-grid">
-        <article id="card-sehee" class="cast-card" data-char="sehee">
-          <div id="portrait-sehee" class="cast-portrait"></div>
-          <div class="cast-meta">
-            <div class="cast-top">
-              <strong>강세희</strong>
-              <span id="role-sehee" class="role-pill">의문의 수간호사</span>
-            </div>
-            <div class="mini-hp-track">
-              <div id="hp-sehee" class="mini-hp-fill fill-sehee"></div>
-            </div>
-            <div class="cast-sub">소지품: 은빛 회중시계</div>
-          </div>
-        </article>
+  <!-- ================= 방 선택 탭 메뉴 ================= -->
+  <nav id="room-menu" class="room-menu" aria-label="방 이동 메뉴"></nav>
 
-        <article id="card-hyosun" class="cast-card" data-char="hyosun">
-          <div id="portrait-hyosun" class="cast-portrait"></div>
-          <div class="cast-meta">
-            <div class="cast-top">
-              <strong>최효선</strong>
-              <span id="role-hyosun" class="role-pill">병동 감시자</span>
-            </div>
-            <div class="mini-hp-track">
-              <div id="hp-hyosun" class="mini-hp-fill fill-hyosun"></div>
-            </div>
-            <div class="cast-sub">무기: 432Hz 튜닝포크</div>
-          </div>
-        </article>
+  <!-- JS에서 #evidence-bar(증거 인벤토리)와 #case-notebook-panel(사건 수첩)이 자동 생성되어 삽입됩니다 -->
 
-        <article id="card-jinwoo" class="cast-card" data-char="jinwoo">
-          <div id="portrait-jinwoo" class="cast-portrait"></div>
-          <div class="cast-meta">
-            <div class="cast-top">
-              <strong id="name-jinwoo">서진우</strong>
-              <span id="role-jinwoo" class="role-pill">경무국장 아들</span>
-            </div>
-            <div class="mini-hp-track">
-              <div id="hp-jinwoo" class="mini-hp-fill fill-jinwoo"></div>
-            </div>
-            <div class="cast-sub">무기: 신경 마비 독침</div>
-          </div>
-        </article>
-      </section>
+  <!-- ================= 메인 게임 스테이지 ================= -->
+  <main id="room-stage" class="room-stage"></main>
 
-      <div id="pin-layer"></div>
-
-      <div id="stage-standing-art">
-        <img id="standing-char-img" src="images/nurse.jpg" alt="등장인물" onerror="this.style.display='none'">
-      </div>
-      <div id="center-artifact">탐색 대기 중 · 병실 내부 스캔</div>
-
-      <section id="vn-box" title="클릭하면 문장이 즉시 완성됩니다">
-        <div id="vn-speaker" class="vn-speaker">현장 브리핑</div>
-        <div id="vn-text" class="vn-text">차가운 철문이 잠긴 경성 비밀 병실. 귓가를 울리는 낮은 공명음 속에서 조사를 시작합니다.</div>
-      </section>
-    </main>
-
-    <div id="live-chat-bar">
-      <input id="live-chat-input" type="text" placeholder="최효선 · 서진우 · 강세희에게 건넬 말이나 추궁을 입력하세요...">
-      <button type="button" id="live-chat-send" class="btn-hud">💬 말 걸기</button>
+  <!-- ================= 하단 대화창 및 채팅 도크 ================= -->
+  <footer class="dialogue-dock">
+    <div class="vn-box">
+      <div id="vn-speaker" class="vn-speaker">731호 당직실</div>
+      <p id="vn-text" class="vn-text">1방부터 차례대로 미션을 풀어 열쇠 4개를 모으세요.</p>
     </div>
 
-    <nav id="action-dock">
-      <button type="button" id="btn-investigate" class="btn-action">🔍 수색 현황 확인</button>
-      <button type="button" id="btn-attack" class="btn-action btn-danger">⚔️ 급소 타격</button>
-      <button type="button" id="btn-snack-menu" class="btn-action">🍪 비상 간식 · 배식</button>
-      <button type="button" id="btn-arena-menu" class="btn-action btn-accent">🕹️ 빙의 결투장 (1vs2)</button>
-      <button type="button" id="btn-morphine" class="btn-action btn-heal hidden">💉 응급 모르핀 (+45 HP)</button>
-      <button type="button" id="btn-biolab-toggle" class="btn-action btn-accent hidden">🧬 제3 생체실험실 진입</button>
-      <button type="button" id="btn-escape" class="btn-action btn-primary">🚪 탈출구 열기</button>
-    </nav>
+    <form id="chat-form" class="chat-row">
+      <input type="text" id="live-chat-input" placeholder="등장인물에게 말 걸기 또는 병맛 드립 입력..." autocomplete="off">
+      <button type="submit" class="btn-primary">말 걸기</button>
+    </form>
 
-    <section id="compact-log" aria-live="polite"></section>
-  </div>
+    <!-- JS에서 #drip-quick-bar(병맛 드립 추천 버튼)가 자동 생성됩니다 -->
 
-  <div id="intro-overlay" class="overlay-screen active">
-    <div class="intro-box">
-      <div id="intro-title-view">
-        <div class="intro-kicker">1945 · KYUNGSEONG SECRET WARD</div>
-        <h1 class="intro-title">제3병실 : 기억의 잔향</h1>
-        <p class="intro-desc">차가운 철문 너머, 누군가 당신의 기억을 덧씌웠습니다. 진실을 마주할 준비가 되었다면 병실의 문을 여십시오.</p>
-        <div class="intro-timer-row">
-          <label for="intro-time-select">⏳ 제한 시간</label>
-          <select id="intro-time-select">
-            <option value="510" selected>08:30 (표준)</option>
-            <option value="300">05:00 (긴박 모드)</option>
-            <option value="900">15:00 (여유 탐색)</option>
-          </select>
-        </div>
-        <button type="button" id="btn-open-door" class="btn-primary full-btn">병실의 문을 연다</button>
-      </div>
+    <ul id="event-log" class="event-log"></ul>
+  </footer>
 
-      <div id="intro-prologue-view" class="hidden">
-        <div id="prologue-lines"></div>
-        <button type="button" id="btn-start-game" class="btn-primary full-btn">어둠 속으로 발을 들인다</button>
-      </div>
-    </div>
-  </div>
+  <!-- ================= 전환 & 엔딩 오버레이 ================= -->
+  <div id="transition-ov" class="overlay hidden"></div>
+  <div id="dream-ov" class="overlay hidden"></div>
 
-  <div id="death-overlay" class="overlay-screen">
-    <div class="intro-box">
-      <h2 class="death-title">의식이 어둠 속으로 가라앉습니다</h2>
-      <p class="intro-desc">치명상을 입었으나 장비와 단서는 그대로 남아 있습니다.</p>
-      <div class="death-actions">
-        <button type="button" id="btn-revive" class="btn-primary">직전 체크포인트에서 이어하기 (HP 60 회복)</button>
-        <button type="button" id="btn-death-reset" class="btn-hud">루프를 받아들이고 처음부터 시작</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="modal-backdrop" class="modal-backdrop">
-    <div class="modal-window">
-      <div class="modal-head">
-        <h2 id="modal-title">메뉴</h2>
-        <button type="button" id="btn-close-modal" class="btn-hud">닫기 [ESC]</button>
-      </div>
-      <div id="modal-content"></div>
-    </div>
-  </div>
-
-  <div id="hellgate-cutscene">
-    <div class="gate-seal">432Hz · 지옥행 게이트 개방</div>
-  </div>
-
- <script src="script.js"></script>
-  <script src="expansion.js"></script>
-  <script src="arena_plus.js"></script>
-  <script src="potion_brainwash.js"></script>
-  <script src="yama_room.js"></script>
-  <script src="timer_fix.js?v=2"></script>
+  <!-- 통합판 메인 스크립트 (source 1 파일명) -->
+  <script src="app.js"></script>
 </body>
 </html>
