@@ -1,3 +1,18 @@
+let _cutBgm = null;
+const playCutBgm = (name) => {
+  try {
+    if (_cutBgm) {
+      _cutBgm.pause();
+      _cutBgm.currentTime = 0;
+    }
+    const a = new Audio(`/rooms/room1/game/audio/bgm_${name}.mp3`);
+    a.loop = true;
+    a.volume = 0.35;
+    a.play().catch(() => {});
+    _cutBgm = a;
+  } catch (e) {}
+};
+
 /* 1번 방 스토리 영상 — 프로토콜: 제로-데이 */
 
 const fullImg = (name, fallback, filter = 'none') => {
@@ -13,25 +28,55 @@ const fullImg = (name, fallback, filter = 'none') => {
     `game/images/${fallback}.jpg`,
   ];
   const onErr = `const p=${JSON.stringify(paths)};let i=(+this.dataset.i||0)+1;if(i<p.length){this.dataset.i=i;this.src=p[i];}`;
-  return D(0, 0, -260, 1280, 720, 'overflow:hidden;background:#090d16', {
+  // z좌표를 0으로 맞추고 width/height를 100%로 꽉 채웁니다.
+  return D(0, 0, 0, 1280, 720, 'overflow:hidden;background:#090d16', {
     html: `<img src="${paths[0]}" data-i="0" onerror='${onErr}' style="width:100%;height:100%;object-fit:cover;display:block;filter:${filter}">`
   });
 };
 
 const bigSub = (speaker, htmlText, accent = '#38bdf8') =>
-  D(0, 222, -240, 1040, 175, 'pointer-events:none', {
+  // x: 0 (정중앙), z: 0, width: 1080으로 배경과 같은 평면에 대칭 배치
+  D(0, 215, 0, 1080, 150, 'pointer-events:none;box-sizing:border-box', {
     html: `
-      <div style="width:100%;height:100%;background:rgba(2,6,23,0.92);border:1.5px solid rgba(148,163,184,0.45);border-left:6px solid ${accent};border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,0.9);padding:18px 26px;box-sizing:border-box;text-align:left;display:flex;flex-direction:column;justify-content:center">
-        ${speaker ? `<div style="font-family:monospace;font-size:18px;font-weight:800;color:${accent};letter-spacing:0.04em;margin-bottom:7px">${speaker}</div>` : ''}
-        <div style="font-size:21.5px;font-weight:500;line-height:1.5;color:#f8fafc;word-break:keep-all">${htmlText}</div>
+      <div style="
+        width:100%;
+        height:100%;
+        background:rgba(2,6,23,0.88);
+        backdrop-filter:blur(8px);
+        border:1px solid rgba(148,163,184,0.35);
+        border-left:5px solid ${accent};
+        border-radius:10px;
+        box-shadow:0 12px 32px rgba(0,0,0,0.75);
+        padding:18px 28px;
+        box-sizing:border-box;
+        text-align:left;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+      ">
+        ${speaker ? `<div style="font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;color:${accent};letter-spacing:0.06em;margin-bottom:6px">${speaker}</div>` : ''}
+        <div style="font-size:18px;font-weight:400;line-height:1.55;color:#f1f5f9;word-break:keep-all">${htmlText}</div>
       </div>
     `
   });
 
 const centerCard = (html) =>
-  D(0, -65, -240, 880, 300, 'pointer-events:none', {
+  D(0, -60, 0, 860, 280, 'pointer-events:none;box-sizing:border-box', {
     html: `
-      <div style="width:100%;height:100%;background:rgba(2,6,23,0.9);border:1.5px solid rgba(56,189,248,0.55);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,0.9);padding:28px 34px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center">
+      <div style="
+        width:100%;
+        height:100%;
+        background:rgba(2,6,23,0.9);
+        backdrop-filter:blur(10px);
+        border:1px solid rgba(56,189,248,0.45);
+        border-radius:12px;
+        box-shadow:0 18px 44px rgba(0,0,0,0.85);
+        padding:26px 34px;
+        box-sizing:border-box;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+      ">
         ${html}
       </div>
     `
@@ -51,6 +96,7 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
+      cues: [[100, () => playCutBgm('intro')]],
       subs: [],
     },
     {
@@ -123,7 +169,10 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[500, C.sfx('unlock')]],
+      cues: [
+  [100, () => playCutBgm('ending1')],
+  [500, C.sfx('unlock')],
+],
       subs: [],
     },
     {
@@ -159,6 +208,7 @@ defineRoom(1, { story: {
       ],
       cam: [{ z: 0 }, { z: 0 }],
       subs: [],
+      cues: [[100, () => { window.ZDAudio?.setBgm?.('ending1'); }]],
     },
   ],
 
@@ -175,7 +225,10 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[500, C.sfx('unlock')]],
+      cues: [
+  [100, () => playCutBgm('ending2')],
+  [500, C.sfx('unlock')],
+],
       subs: [],
     },
     {
@@ -227,7 +280,10 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[500, C.sfx('unlock')]],
+      cues: [
+  [100, () => playCutBgm('ending3')],
+  [500, C.sfx('unlock')],
+],
       subs: [],
     },
     {
@@ -250,6 +306,10 @@ defineRoom(1, { story: {
       ],
       cam: [{ z: 0 }, { z: 0 }],
       subs: [],
+      cues: [
+  [100, () => { window.ZDAudio?.setBgm?.('ending3'); }],
+  [300, C.sfx('whisper')]
+],
     },
   ],
 
@@ -266,7 +326,12 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[200, C.sfx('boom')], [500, C.shake()], [600, C.tint('rgba(220,38,38,0.35)', 3000)]],
+      cues: [
+  [100, () => playCutBgm('ending4')],
+  [200, C.sfx('boom')],
+  [500, C.shake()],
+  [600, C.tint('rgba(220,38,38,0.35)', 3000)],
+],
       subs: [],
     },
     {

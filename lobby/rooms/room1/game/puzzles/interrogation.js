@@ -7,26 +7,35 @@ window.ZDInterrogation = (() => {
     const pursuitSpent = state.pursuitActive
       ? Math.max(0, ZD.PURSUIT_DURATION_SEC - (state.timeLeft || 0))
       : 0;
-    const totalSec = state.elapsedSec + pursuitSpent;
+    const totalSec = (state.elapsedSec || 0) + pursuitSpent;
     const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
     const secs = String(totalSec % 60).padStart(2, '0');
-    const usedHints = Math.max(0, 5 - state.hintsLeft);
+    const usedHints = state.hintsUsed ?? Math.max(0, 5 - (state.hintsLeft ?? 5));
+    const paidHints = usedHints >= 5 ? (usedHints - 4) : 0;
 
-    let score = 100 - usedHints * 5 - state.alertLevel * 7 - state.policeMistakes * 8 - (totalSec > 2700 ? 6 : 0);
-    let rank = 'C', rankColor = '#94a3b8', comment = '끝까지 포기하지 않고 오피스텔 탈출과 진술 소명에 성공했습니다.';
-    if (score >= 82) { rank = 'S'; rankColor = '#fbbf24'; comment = '완벽한 단서 복원과 침착한 추리로 사건의 전말을 꿰뚫은 특급 프로파일러!'; }
-    else if (score >= 65) { rank = 'A'; rankColor = '#38bdf8'; comment = '층간 교차 단서를 정확히 연결해 낸 노련한 현장 조사관입니다.'; }
-    else if (score >= 45) { rank = 'B'; rankColor = '#4ade80'; comment = '위기 상황을 무사히 돌파하고 진실에 도달했습니다.'; }
+
+    // Room1Score(1000점 만점, 1시간 30분 기준) 연동
+    const r1 = window.Room1Score
+      ? window.Room1Score.calculate(totalSec, paidHints)
+      : { score: Math.max(100, Math.min(1000, 1000 - Math.floor(Math.max(0, totalSec - 5400) / 60) * 10 - paidHints * 100)) };
+    const score = r1.score;
+
+    let rank = 'F', rankColor = '#ef4444', comment = '우여곡절 끝에 탈출했지만 많은 흔적과 시간이 지체되었습니다. 다음엔 더 신속하게 움직여 보세요.';
+    if (score >= 950) { rank = 'S'; rankColor = '#fbbf24'; comment = '완벽한 단서 복원과 침착한 추리로 사건의 전말을 꿰뚫은 특급 프로파일러!'; }
+    else if (score >= 850) { rank = 'A'; rankColor = '#38bdf8'; comment = '층간 교차 단서를 정확히 연결해 낸 노련한 현장 조사관입니다.'; }
+    else if (score >= 700) { rank = 'B'; rankColor = '#4ade80'; comment = '위기 상황을 무사히 돌파하고 진실에 도달했습니다.'; }
+    else if (score >= 500) { rank = 'C'; rankColor = '#94a3b8'; comment = '끝까지 포기하지 않고 오피스텔 탈출과 진술 소명에 성공했습니다.'; }
+    else if (score >= 300) { rank = 'D'; rankColor = '#fb923c'; comment = '아슬아슬하게 단서를 맞추며 사건을 마무리했습니다.'; }
 
     return `
       <div style="background:#020617;border:1px solid #334155;border-radius:8px;padding:12px;margin-top:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:8px">
-          <span class="mono" style="font-size:11.5px;color:#94a3b8">INVESTIGATION REPORT // SCORE ${Math.max(0, score)}PT</span>
+          <span class="mono" style="font-size:11.5px;color:#94a3b8">INVESTIGATION REPORT // SCORE ${score} / 1000 PT</span>
           <span class="mono" style="font-size:20px;font-weight:900;color:${rankColor}">RANK ${rank}</span>
         </div>
         <div class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#e2e8f0">
           <div>⏱️ 총 소요 시간: <b>${mins}:${secs}</b></div>
-          <div>💡 사용한 힌트: <b>${usedHints} / 5회</b></div>
+          <div>💡 사용한 힌트: <b>${usedHints}회${paidHints > 0 ? ` (감점 ${paidHints}회)` : ''}</b></div>
           <div>⚠️ 보안 경계 레벨: <b>LV.${state.alertLevel} / ${ZD.MAX_ALERT_LEVEL}</b></div>
           <div>⚖️ 심문 실수: <b>${state.policeMistakes} / 3회</b></div>
         </div>
@@ -36,9 +45,32 @@ window.ZDInterrogation = (() => {
   }
 
   function sendClearToLobby(endingId) {
-    localStorage.removeItem(window.ZD.SAVE_KEY);
+    const ZD = window.ZD;
+    const st = ZD?.state || {};
+
+    // buildEndingReportHtml()와 똑같은 공식으로 실제 경과 시간 계산
+    const pursuitSpent = st.pursuitActive
+      ? Math.max(0, (ZD.PURSUIT_DURATION_SEC || 0) - (st.timeLeft || 0))
+      : 0;
+    const totalSec = (st.elapsedSec || 0) + pursuitSpent;
+
+    // 5회 초과(유료/추가) 힌트 계산 (기본 힌트 5회만 쓰면 0)
+    const usedHints = st.hintsUsed ?? Math.max(0, 5 - (st.hintsLeft ?? 5));
+    const paidHints = usedHints >= 5 ? (usedHints - 4) : 0;
+
+    let customScore = null;
+    if (window.Room1Score) {
+      const r1 = window.Room1Score.calculate(totalSec, paidHints);
+      window.Room1Score.save(r1);
+      customScore = r1.score;
+    }
+
+    localStorage.removeItem(ZD.SAVE_KEY);
     if (window.parent !== window) {
-      window.parent.postMessage({ type: 'escape-clear', roomId: 1, endingId: endingId || 'clear_defend' }, '*');
+      window.parent.postMessage(
+        { type: 'escape-clear', roomId: 1, endingId: endingId || 'clear_defend', score: customScore },
+        '*'
+      );
     }
   }
 
@@ -183,57 +215,57 @@ window.ZDInterrogation = (() => {
     }
 
     const rounds = [
-  {
-    id: 'r1',
-    title: '1차 심문 — CCTV 공백',
-    detective: '형사 K',
-    q: '05:15 외출 이후 05:25 강변북로 이동 기록과 05:29:44 B1 역침입 경보가 겹치는 경위를 설명하십시오.',
-    options: [
-      { id: 'defend', label: '방어 진술', text: '방어 진술: 김재윤은 05:15에 외출해 05:25 당시 강변북로를 이동 중이었으며, 택시 GPS 기록이 이를 입증합니다.', stance: 'defend', requiredEvidence: 'crumpled_alibi', reply: '이동 기록과 현장 진술을 대조해 봅니다.' },
-      { id: 'accuse', label: '고발 진술', text: '고발 진술: 그 시각 출입 권한을 가진 쪽은 관리 라인입니다.', stance: 'accuse', requiredEvidence: 'crumpled_alibi', reply: '이동 기록과 출입 권한 이력을 대조해 기록합니다.' }
-    ]
-  },
-  {
-    id: 'r2',
-    title: '2차 심문 — 패치 로그',
-    detective: '형사 K',
-    q: '원격 자동화 스크립트가 내부 권한으로 실행됐다는 점은 어떻게 봅니까?',
-    options: [
-      { id: 'defend', label: '방어 진술', text: '방어 진술: 패치 시트의 서명 누락을 근거로 외부 침투 가능성을 제기합니다.', stance: 'defend', requiredEvidence: 'patch_sheet', reply: '서명 누락은 내부 단독 범행과 다른 결을 보입니다. 외부 경유 흔적을 추가 대조합니다.' },
-      { id: 'accuse', label: '고발 진술', text: '고발 진술: 패치 시트의 물리 입력 부재로 내부 권한자의 사전 조작을 입증합니다.', stance: 'accuse', requiredEvidence: 'patch_sheet', reply: '로컬 입력 0건 기록이 확인되었습니다. 내부 개입 가능성을 기록합니다.' }
-    ]
-  },
-  {
-    id: 'r3',
-    title: '3차 심문 — 우회 경로',
-    detective: '형사 K',
-    q: '트래픽이 자택 서버를 스쳤다는 점은 치명적입니다.',
-    options: [
-      { id: 'defend', label: '방어 진술', text: '방어 진술: 필름 릴의 역침입 타임코드로 외부 경유 위조 정황을 반박합니다.', stance: 'defend', requiredEvidence: 'film_reel', reply: '중계 기록의 타임코드가 어긋나 있습니다. 회선 스푸핑 가능성을 기록에 남깁니다.' },
-      { id: 'accuse', label: '고발 진술', text: '고발 진술: 필름 릴의 경로 기록으로 자택 노드가 관여했음을 지적합니다.', stance: 'accuse', requiredEvidence: 'film_reel', reply: '경유 노드 이력이 남아 있습니다. 추가 감식을 진행합니다.' }
-    ]
-  },
-  {
-    id: 'r4',
-    title: '4차 심문 — 최종 결심',
-    detective: '형사 K',
-    q: '코어 권한 탈취의 최종 책임을 누구에게 물을 것인가?',
-    options: [
-      { id: 'defend', label: '방어 진술', text: '방어 진술: 접근 지시서의 역추적 트랩 연동으로 누명 구조를 확정합니다.', stance: 'defend', requiredEvidence: 'zero_discard_order', reply: '역추적 연동 흔적이 확인되었습니다. 피의자 단독 범행 프레임을 재검토합니다.' },
-      { id: 'accuse', label: '고발 진술', text: '고발 진술: 접근 지시서의 서명과 명세를 근거로 배후 설계를 특정합니다.', stance: 'accuse', requiredEvidence: 'zero_discard_order', reply: '지시서 명세가 확인되었습니다. 책임 소재를 상부에 보고합니다.' }
-    ]
-  },
-  {
-    id: 'r5',
-    title: '5차 심문 — 버전 충돌 검증',
-    detective: '형사 K',
-    q: '현장에서 회수된 구버전 커널 패치 노트가 실제 침투 시점의 규정과 어긋나는 이유는 무엇입니까?',
-    options: [
-      { id: 'defend', label: '방어 진술', text: '방어 진술: 구버전(v1.0) 노트와 최신 로그의 불일치는 외부 조작이나 사후 개입 흔적을 보여줍니다.', stance: 'defend', requiredEvidence: 'kernel_patch_note', reply: '버전 불일치 기록을 확보했습니다. 방어 진술의 정합성을 반영합니다.' },
-      { id: 'accuse', label: '고발 진술', text: '고발 진술: 폐기되어야 할 구버전 노트가 남아 있다는 점은 내부 관리 체계의 의도적 은폐를 시사합니다.', stance: 'accuse', requiredEvidence: 'kernel_patch_note', reply: '구버전 문서 잔존 이력을 기록했습니다. 고발 진술의 근거로 남깁니다.' }
-    ]
-  }
-];
+      {
+        id: 'r1',
+        title: '1차 심문 — CCTV 공백',
+        detective: '형사 K',
+        q: '05:15 외출 이후 05:25 강변북로 이동 기록과 05:29:44 B1 역침입 경보가 겹치는 경위를 설명하십시오.',
+        options: [
+          { id: 'defend', label: '방어 진술', text: '김재윤은 05:15에 외출해 05:25 당시 강변북로를 이동 중이었으며, 택시 GPS 기록이 현장 부재를 입증합니다.', stance: 'defend', requiredEvidence: 'crumpled_alibi', reply: '현장 부재 기록과 역침입 시각이 맞물리지 않습니다. 알리바이 신빙성을 인정합니다.' },
+          { id: 'accuse', label: '고발 진술', text: '사건 직전 의도적으로 외출해 완벽한 알리바이를 만든 뒤 원격으로 침입을 유발한 정황입니다.', stance: 'accuse', requiredEvidence: 'crumpled_alibi', reply: '사건 직전 동선이 지나치게 맞아떨어집니다. 계획적 알리바이 가능성을 기록합니다.' }
+        ]
+      },
+      {
+        id: 'r2',
+        title: '2차 심문 — 패치 로그',
+        detective: '형사 K',
+        q: '원격 자동화 스크립트가 내부 권한으로 실행됐다는 점은 어떻게 봅니까?',
+        options: [
+          { id: 'defend', label: '방어 진술', text: '패치 시트의 물리 입력이 0건이라는 점은 외부에서 권한을 탈취해 원격 침투했다는 증거입니다.', stance: 'defend', requiredEvidence: 'patch_sheet', reply: '로컬 입력 부재는 외부 원격 해킹 가능성과 일치합니다. 외부 경유 흔적을 추가 대조합니다.' },
+          { id: 'accuse', label: '고발 진술', text: '물리 입력이 0건인 것은 사전 예약된 자동화 스크립트로 내부 권한자가 조작했음을 뜻합니다.', stance: 'accuse', requiredEvidence: 'patch_sheet', reply: '사전 자동화 조작 가능성이 확인되었습니다. 내부 개입 정황으로 기록합니다.' }
+        ]
+      },
+      {
+        id: 'r3',
+        title: '3차 심문 — 우회 경로',
+        detective: '형사 K',
+        q: '트래픽이 자택 서버를 스쳤다는 점은 치명적입니다.',
+        options: [
+          { id: 'defend', label: '방어 진술', text: '필름 릴의 역침입 타임코드로 외부 경유 위조 정황을 반박합니다.', stance: 'defend', requiredEvidence: 'film_reel', reply: '중계 기록의 타임코드가 어긋나 있습니다. 회선 스푸핑 가능성을 기록에 남깁니다.' },
+          { id: 'accuse', label: '고발 진술', text: '필름 릴의 경로 기록으로 자택 노드가 관여했음을 지적합니다.', stance: 'accuse', requiredEvidence: 'film_reel', reply: '경유 노드 이력이 남아 있습니다. 추가 감식을 진행합니다.' }
+        ]
+      },
+      {
+        id: 'r4',
+        title: '4차 심문 — 최종 결심',
+        detective: '형사 K',
+        q: '코어 권한 탈취의 최종 책임을 누구에게 물을 것인가?',
+        options: [
+          { id: 'defend', label: '방어 진술', text: '접근 지시서의 역추적 트랩 연동으로 누명 구조를 확정합니다.', stance: 'defend', requiredEvidence: 'zero_discard_order', reply: '역추적 연동 흔적이 확인되었습니다. 피의자 단독 범행 프레임을 재검토합니다.' },
+          { id: 'accuse', label: '고발 진술', text: '접근 지시서의 서명과 명세를 근거로 배후 설계를 특정합니다.', stance: 'accuse', requiredEvidence: 'zero_discard_order', reply: '지시서 명세가 확인되었습니다. 책임 소재를 상부에 보고합니다.' }
+        ]
+      },
+      {
+        id: 'r5',
+        title: '5차 심문 — 버전 충돌 검증',
+        detective: '형사 K',
+        q: '현장에서 회수된 구버전 커널 패치 노트가 실제 침투 시점의 규정과 어긋나는 이유는 무엇입니까?',
+        options: [
+          { id: 'defend', label: '방어 진술', text: '구버전(v1.0) 노트와 최신 로그의 불일치는 외부 조작이나 사후 개입 흔적을 보여줍니다.', stance: 'defend', requiredEvidence: 'kernel_patch_note', reply: '버전 불일치 기록을 확보했습니다. 방어 진술의 정합성을 반영합니다.' },
+          { id: 'accuse', label: '고발 진술', text: '폐기되어야 할 구버전 노트가 남아 있다는 점은 내부 관리 체계의 의도적 은폐를 시사합니다.', stance: 'accuse', requiredEvidence: 'kernel_patch_note', reply: '구버전 문서 잔존 이력을 기록했습니다. 고발 진술의 근거로 남깁니다.' }
+        ]
+      }
+    ];
 
     const availableItems = ZD.EVIDENCE_IDS.filter((id) => ZD.hasEverObtained(id));
     let chosenOptIdx = null, chosenItemId = null;
@@ -319,6 +351,8 @@ window.ZDInterrogation = (() => {
         if (chosenItemId !== optObj.requiredEvidence) {
           FX.alarm();
           state.policeMistakes++;
+          chosenOptIdx = null;
+          chosenItemId = null;
           if (state.policeMistakes >= 3) {
             ZD.triggerBadEnding('물증 제시 실패 (공범 의심 구속)', '진술을 뒷받침하는 핵심 물리 단서를 제시하지 못해 혐의를 벗지 못했습니다.');
             return;
@@ -347,18 +381,18 @@ window.ZDInterrogation = (() => {
   let endingKey = 'clear_neutral';
   let finalReply = optObj.reply;
 
-  if (dCount >= 3 && dCount > aCount) {
-    state.endingStance = 'defend';
-    endingKey = 'clear_defend';
-    finalReply = `형사: "${optObj.reply} 최종 방어 진술과 물증이 모두 정합성을 갖췄습니다."`;
-  } else if (aCount >= 3 && aCount > dCount) {
-    state.endingStance = 'accuse';
-    endingKey = 'clear_accuse';
-    finalReply = `형사: "${optObj.reply} 제출된 물증과 진술이 범행 구조를 가리킵니다."`;
-  } else {
+   if (Math.abs(dCount - aCount) <= 1) {
+  endingKey = 'clear_neutral';
     state.endingStance = 'neutral';
-    endingKey = 'clear_neutral';
     finalReply = '형사: "제출된 물증은 모두 진본이지만, 앞선 진술과 마지막 판단이 엇갈리는군요. 김재윤 씨가 공조자인지 이중 스파이인지는 본청 기밀 수사팀에서 직접 조사하겠습니다. 협조 감사합니다."';
+  } else if (dCount > aCount) {
+  endingKey = 'clear_defend';
+    state.endingStance = 'defend';
+    finalReply = `형사: "${optObj.reply} 최종 방어 진술과 물증이 모두 정합성을 갖췄습니다."`;
+  } else {
+  endingKey = 'clear_accuse';
+    state.endingStance = 'accuse';
+    finalReply = `형사: "${optObj.reply} 제출된 물증과 진술이 범행 구조를 가리킵니다."`;
   }
 
           say(endingKey === 'clear_defend'

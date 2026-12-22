@@ -57,7 +57,7 @@ window.ZDFloor1 = (() => {
     const renderUnlockedPC = (body) => {
       const needsAlibiRestore = ZD.hasEverObtained('crumpled_alibi') && !state.restoredEvidence?.crumpled_alibi;
       const needsKernelRestore = ZD.hasEverObtained('kernel_patch_note') && !state.restoredEvidence?.kernel_patch_note;
-      if (!state.pcTab) {
+      if (!state.pcTab || !['tracker', 'restore', 'sniffer'].includes(state.pcTab)) {
         state.pcTab = (state.pursuitActive && state.deepCoreReassembled && !state.snifferDone)
           ? 'sniffer'
           : ((needsAlibiRestore || needsKernelRestore) ? 'restore' : 'tracker');
@@ -203,13 +203,15 @@ window.ZDFloor1 = (() => {
               '🚨 시각 불일치 패킷입니다! 원형 보안 필름 릴에 기록된 실제 외부 접속 시각(KST) 기준 체인을 선택하세요.',
               '🚨 함정 회선입니다! 주 출입 보안문 락다운을 직접 해제하는 직통 회선을 선택하세요.'
             ];
+            const needFilmRestore = state.packetStage === 1 && !state.restoredEvidence?.film_reel;
             content.innerHTML = `
               <div>
                 <h3 style="color:var(--cyan);margin-bottom:4px">🛡️ ${st.title} (${state.packetStage + 1}/3)</h3>
                 <p class="muted" style="font-size:12px;margin-bottom:8px">💡 ${st.cluePrompt}</p>
+                ${needFilmRestore ? `<div class="err-msg" style="margin-bottom:8px">🔒 실제 외부 접속 시각(KST)을 검증하려면 1F 금고실의 <b>[원형 보안 필름 릴]</b>을 2F 라디오 수신기에서 먼저 복원해야 합니다.</div>` : ''}
                 <div style="display:flex;flex-direction:column;gap:6px">
                   ${st.options.map((opt) => `
-                    <button class="btn-ghost" data-pkt="${opt.id}" style="text-align:left;padding:8px 10px;font-size:12px">
+                    <button class="btn-ghost" data-pkt="${opt.id}" ${needFilmRestore ? 'disabled' : ''} style="text-align:left;padding:8px 10px;font-size:12px;opacity:${needFilmRestore ? '0.55' : '1'}">
                       ${opt.label}
                     </button>
                   `).join('')}
@@ -377,7 +379,7 @@ window.ZDFloor1 = (() => {
     if (!state.tabletUnlocked) {
       const hasReceiptNote = state.notes.some((n) => n.key === 'clue_receipt_time');
       const hasMugNote = state.notes.some((n) => n.key === 'clue_mug_timezone');
-      const canSolve = hasReceiptNote && hasMugNote && state.northBooksRead;
+      const canSolve = hasReceiptNote && hasMugNote && state.northBooksRead && state.northClockChecked;
 
       openModal('🖥️ 듀얼 모니터 — 워크스테이션 PC 잠금', `
         <div style="background:#020617;border:2px solid #334155;border-radius:10px;padding:20px;box-shadow:inset 0 0 30px rgba(56,189,248,0.12)">
@@ -393,11 +395,7 @@ window.ZDFloor1 = (() => {
         const submit = () => {
           const msg = body.querySelector('#tabPinMsg');
           if (!canSolve) {
-            const missing = [];
-            if (!hasReceiptNote) missing.push('[구겨진 영수증 2장]');
-            if (!hasMugNote) missing.push('[GHT 머그컵]');
-            if (!state.northBooksRead) missing.push('[선반 위 서적의 포스트잇]');
-            msg.innerHTML = `<div class="err-msg">🔒 로그인 시각을 계산하려면 <b>${missing.join(', ')}</b> 단서를 먼저 확보해야 합니다.</div>`;
+            msg.innerHTML = `<div class="err-msg">🔒 아직 로그인 시각을 계산할 단서가 부족합니다. 집 안을 더 조사해 보세요.</div>`;
             return;
           }
           if (SCENES_DATA.verify(state.seedId, 'tablet', body.querySelector('#tabPinInp').value)) {
@@ -431,18 +429,20 @@ window.ZDFloor1 = (() => {
     const FX = window.ZDAudio.FX;
     const { openModal, closeModal, say } = window.ZDUI;
     const requiredParts = ['memo_part_1', 'memo_part_2', 'memo_part_3', 'memo_part_4'];
+    let justFound = false;
     if (!ZD.hasEverObtained('memo_part_1')) {
       ZD.addItem('memo_part_1');
       ZD.addItem('memo_part_4');
       ZD.renderInventory();
       ZD.saveProgress();
+      justFound = true;
       say('철망 쓰레기통에서 [파쇄 메모 조각 #1, #4] 를 찾았다! 나머지 2조각도 1F 동쪽·서쪽에서 찾아오자.');
-      return;
     }
     const missing = requiredParts.filter((id) => !ZD.hasEverObtained(id));
     if (missing.length > 0) {
       openModal('🗑️ 철망 쓰레기통 — 파쇄 메모 조각 부족', `
         <div class="card-box" style="border-color:var(--amber);text-align:center">
+          ${justFound ? `<p style="color:#4ade80;font-size:13px;font-weight:700;margin:0 0 8px">✅ 방금 [파쇄 메모 조각 #1, #4] 를 회수했습니다!</p>` : ''}
           <h3 style="color:var(--amber);margin-bottom:8px">📄 파쇄 메모 조각이 부족합니다 (${4 - missing.length} / 4)</h3>
           <p class="muted" style="font-size:13px;margin:0">
             문서를 복원하려면 <b>1F 동쪽 테이블 아래</b>와 <b>1F 서쪽 책장 상단</b>에서 나머지 조각을 모두 찾아오세요.
@@ -500,6 +500,7 @@ window.ZDFloor1 = (() => {
           FX.success();
           state.memoSolved = true;
           ZD.addNote('clue_node_ping', '노드 판별 조건 ① (응답 지연 Ping)', '복원된 파쇄 메모: 응답 지연(Ping) 수치가 50ms 미만인 고속 중계 노드만 통과시킬 것.');
+          ZD.cleanupUsedItems();
           ZD.renderHotspots();
           ZD.renderInventory();
           ZD.saveProgress();
@@ -1006,7 +1007,7 @@ window.ZDFloor1 = (() => {
         <div style="width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #334155 0%, #1e293b 58%, #0f172a 100%);border:6px solid #64748b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px">
           <div class="mono" style="font-size:18px;font-weight:800;color:#f8fafc">GHT · K.J.Y</div>
           <div class="mono" style="font-size:12px;font-weight:800;color:#38bdf8;margin-top:6px">${s.tzMugText}</div>
-          <div style="font-size:11px;color:#fbbf24;font-weight:700">KST 보정 (+${s.tzOffset}시간)</div>
+          <div style="font-size:11px;color:#fbbf24;font-weight:700">해외 클라우드 POS 보정 (+${s.tzOffset}시간)</div>
         </div>
       </div>
     `);
@@ -1516,7 +1517,7 @@ window.ZDFloor1 = (() => {
       { id: 'patch_sheet', loc: 'B1 후면 3상 패널 → B1 정면 메인 콘솔' },
       { id: 'film_reel', loc: '1F 비밀금고실 선반 3단 좌측 → 2F 서쪽 라디오 수신기 (기본 복조 후 동기화)' },
       { id: 'zero_discard_order', loc: '2F 동쪽 좌측 철제 보관함 → B1 심층 코어 좌측 랙' },
-      { id: 'kernel_patch_note', loc: '2F 서쪽 침대 아래(스탠드 소등 후) → 1F 북쪽 PC [단서 복원기]' },
+      { id: 'kernel_patch_note', loc: '2F 서쪽 침대 아래 (남쪽 책상 스탠드 소등 후) → 1F 북쪽 PC [단서 복원기]' },
     ];
 
     const unrestoredEv = ZD.EVIDENCE_IDS.filter((id) => !state.restoredEvidence?.[id]);
@@ -1540,7 +1541,7 @@ window.ZDFloor1 = (() => {
                     <b>${ZD.ITEMS?.[ev.id]?.icon || '📄'} ${ZD.ITEMS?.[ev.id]?.name || ev.id}</b>
                     ${badge}
                   </div>
-                  <div class="muted" style="font-size:11px;margin-top:3px">📍 경로: ${ev.loc}</div>
+                  ${done ? '' : `<div class="muted" style="font-size:11px;margin-top:4px">📍 ${ev.loc}</div>`}
                 </div>
               `;
             }).join('')}
@@ -1943,67 +1944,87 @@ window.ZDFloor1 = (() => {
   }
 
   function openSouthMat() {
-    const ZD = window.ZD;
-    const state = ZD.state;
-    const FX = window.ZDAudio.FX;
-    const { openModal, say } = window.ZDUI;
+  const { state, saveState } = window.ZD;
+  const { openModal, closeModal, say } = window.ZDUI;
+  const FX = window.ZDAudio;
 
-    if (!state.southMatInspected) {
-      FX.success();
-      state.southMatInspected = true;
-      ZD.addNote(
-        'clue_south_mat',
-        '현관 발매트 아래 외출 흔적',
-        '05:15 KST 김재윤 외출 당시 젖은 밑창 자국과 비상 키 트레이 위치 확인. 신발장 위에 외출용 구두가 없다.'
-      );
-      ZD.saveProgress();
-      say('발매트를 들춰 보니 빗물 자국과 함께 사건 당시 외출 흔적이 남아 있다!');
-    }
+  state.southMatInspected = true;
+  if (!state.flags) state.flags = {};
+  state.flags.matSolved = true;
+  if (typeof saveState === 'function') saveState();
 
-    openModal('🚪 1F 남쪽 — 현관 발매트 아래', `
-      <div class="card-box" style="background:#0f172a;border-color:#334155">
-        <p style="font-size:13.5px;line-height:1.7;margin:0;color:#e2e8f0">
-          발매트를 들춰 보니 <b>외출용 구두의 젖은 밑창 자국</b>이 문 밖 방향으로 이어져 있다.<br>
-          <span class="muted" style="font-size:12px">• 05:15 KST에 누군가 급하게 외출한 흔적과 일치한다. (택시 호출 내역서와 대조 가능)</span>
-        </p>
-      </div>
-    `);
+  openModal('현관 매트', `
+    <div class="card-box">
+      <p>현관 매트 아래를 들춰보니 먼지 쌓인 바닥만 보인다. 특별한 단서는 없다.</p>
+      <button class="btn-ghost" id="closeMatBtn" style="margin-top:10px;width:100%">닫기</button>
+    </div>
+  `, (body) => {
+    body.querySelector('#closeMatBtn').onclick = () => closeModal();
+  });
+}
+
+function checkMatPattern(selected) {
+  const { closeModal, openModal, say } = window.ZDUI;
+  const { FX } = window.ZDAudio;
+  const answer = [0, 4, 8]; // 필요 시 원래 정답 인덱스로 맞추세요
+  const ok = selected.size === answer.length && answer.every((v) => selected.has(v));
+
+  if (ok) {
+    FX.success();
+    window.ZD.state.flags.matSolved = true;
+    closeModal();
+    openModal('현관 매트', `<p>덜컥! 매트 모서리가 들리며 아래에서 낡은 메모가 나타났다.</p>`);
+    say('매트 아래에서 단서를 찾았다!');
+  } else {
+    FX.error();
+    say('아무 반응이 없다. 패턴이 틀린 것 같다.');
   }
+}
 
   function openNorthWallClock() {
-    const ZD = window.ZD;
-    const { openModal, say } = window.ZDUI;
-    const s = ZD.getCurSeed();
-    ZD.state.northClockChecked = true;
-    ZD.renderHotspots();
-    ZD.saveProgress();
+  const { state, getCurSeed, hasItem, saveState } = window.ZD;
+  const { openModal, closeModal, say } = window.ZDUI;
+  const FX = window.ZDAudio;
+  const seed = getCurSeed();
 
-    openModal('🕰️ 1F 북쪽 — 벽면 아날로그 시계', `
-      <div class="card-box" style="text-align:center;background:#090d16;border-color:#38bdf8">
-        <div style="width:140px;height:140px;border-radius:50%;margin:0 auto 14px;background:radial-gradient(circle,#f8fafc 60%,#cbd5e1 100%);border:6px solid #475569;position:relative;box-shadow:0 8px 24px rgba(0,0,0,0.6)">
-          <div style="position:absolute;top:50%;left:50%;width:4px;height:42px;background:#0f172a;transform-origin:bottom center;transform:translate(-50%,-100%) rotate(15deg);border-radius:2px"></div>
-          <div style="position:absolute;top:50%;left:50%;width:3px;height:54px;background:#dc2626;transform-origin:bottom center;transform:translate(-50%,-100%) rotate(120deg);border-radius:2px"></div>
-          <div style="position:absolute;top:50%;left:50%;width:10px;height:10px;background:#0f172a;border-radius:50%;transform:translate(-50%,-50%)"></div>
-        </div>
-        <div class="mono" style="font-size:13px;color:#38bdf8;margin-bottom:6px">LOCAL CLOCK OFFSET // SYNC CHECK</div>
-        <p style="font-size:13px;color:#e2e8f0;margin:0;line-height:1.6">
-          이 방의 벽면 시계와 워크스테이션 시스템 시계는 표준시 대비 오차가 있다.<br>
-          <span class="muted" style="font-size:12px">• 현재 보정 기준 메모: <b>${s.clockOffsetText}</b></span>
-        </p>
-      </div>
-    `);
-    say(`벽면 시계를 확인했다. 로컬 시스템 시계 오차(${s.clockOffsetText})를 계산에 반영하자.`);
-  }
+  state.northClockChecked = true;
+  if (typeof saveState === 'function') saveState();
+
+  const uvNote = (hasItem('uv_light') && state.uvOn)
+    ? `<div class="note-box uv-glow" style="margin-top:10px;">[UV 형광 메모] 실제 서버 기준 시각 대비: <b>${seed.clockOffsetText}</b></div>`
+    : `<div class="muted" style="margin-top:10px;">시계 아래쪽에 흐릿한 얼룩이 있다. UV 손전등으로 비춰볼 수 있을 것 같다.</div>`;
+
+  const html = `
+    <p>벽시계가 멎어 있지는 않지만, 미세하게 오차가 있어 보인다.</p>
+    <div class="clue-card">
+      <div><b>현재 시계 오차 기록:</b> ${seed.clockOffsetText}</div>
+    </div>
+    ${uvNote}
+  `;
+
+  openModal('북쪽 벽시계', html + `<button class="btn-ghost" id="closeClockBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
+    body.querySelector('#closeClockBtn')?.addEventListener('click', () => {
+      if (FX?.playClick) FX.playClick();
+      say('벽시계의 오차를 확인했다.');
+      closeModal();
+    });
+  });
+}
 
   function openEastWindow() {
-    const ZD = window.ZD;
-    const { say } = window.ZDUI;
-    if (ZD.state.pursuitActive) {
-      window.ZDAudio.FX.alarm();
-      say('창밖 멀리 골목 입구에서 붉고 푸른 경광등이 비치기 시작했다… 시간이 얼마 남지 않았어!');
-    } else {
-      say('새벽 빗방울이 창틀에 고여 있다. 아직 문 밖의 조용한 골목에는 아무런 움직임이 보이지 않는다.');
-    }
+    const { openModal, closeModal, say } = window.ZDUI;
+    const FX = window.ZDAudio;
+    const html = `
+      <p>동쪽 창문 밖으로 비가 들이친다. 유리에는 바깥에서 강제로 연 흔적이 없다.</p>
+      <p class="muted" style="font-size:12.5px;margin-top:8px;">저 멀리 골목 어귀에 <b>경광등이 꺼진 승합차 한 대</b>가 비상등만 켠 채 대기하고 있는 것이 보인다… 불길하다.</p>
+    `;
+    openModal('동쪽 창문', html + `<button class="btn-ghost" id="closeEastWinBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
+      body.querySelector('#closeEastWinBtn')?.addEventListener('click', () => {
+        if (FX?.playClick) FX.playClick();
+        say('밖에서 누군가 지켜보는 기분이다. 서둘러 단서를 모아 나가자.');
+        closeModal();
+      });
+    });
   }
 
   function openWestPipeValve() {
@@ -2031,14 +2052,22 @@ window.ZDFloor1 = (() => {
     say('철컥— [🔧 철제 스패너] 로 1F 서쪽 벽면 배관 너트를 조여 B1으로 향하는 냉각수 압력을 안정화했다!');
   }
 
-  function openVaultDummyBox(type) {
-    const { say } = window.ZDUI;
-    if (type === 'tape') {
-      say('먼지 쌓인 오래된 백업 테이프 상자다. 전부 비어 있거나 폐기된 자료뿐이다.');
-    } else {
-      say('지난 분기 일반 회계 장부 박스다. 이번 보안 침해 사건과는 무관해 보인다.');
-    }
-  }
+  function openVaultDummy() {
+  const { openModal, closeModal, say } = window.ZDUI;
+  const FX = window.ZDAudio;
+
+  const html = `
+    <p>1층 벽면의 백업 박스다. 외부에는 별다른 자물쇠가 없지만, 내부 배선은 이미 차단되어 있다.</p>
+  `;
+
+  openModal('백업 박스', html + `<button class="btn-ghost" id="closeDummyBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
+    body.querySelector('#closeDummyBtn')?.addEventListener('click', () => {
+      if (FX?.playClick) FX.playClick();
+      say('비어 있는 백업 박스다.');
+      closeModal();
+    });
+  });
+}
 
   return {
     openChargerAndZero,
@@ -2080,7 +2109,7 @@ window.ZDFloor1 = (() => {
     openNorthWallClock,
     openEastWindow,
     openWestPipeValve,
-    openVaultDummyBox,
+    openVaultDummyBox: openVaultDummy,
     openVaultHatch
   };
 })();

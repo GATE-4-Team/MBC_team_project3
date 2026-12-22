@@ -27,6 +27,7 @@ window.ZDFloor2 = (() => {
         `무전 수신기 복조 수치 (${s.tapeSpeed} / ${s.tapeFreq} MHz)`,
         `도수 안경으로 해독한 화이트보드 주석: 복조 배속 = ${s.tapeSpeed} / 수신 주파수 = ${s.tapeFreq} MHz / 기본 편차 상수(Δ) = ${s.f2Delta}`
       );
+      ZD.removeItem('glasses');
       ZD.renderHotspots();
       ZD.renderInventory();
       ZD.saveProgress();
@@ -56,7 +57,11 @@ window.ZDFloor2 = (() => {
     const ZD = window.ZD;
     if (!ZD.state.notes.some((n) => n.key === 'clue_node_sig')) {
       window.ZDAudio.FX.success();
-      ZD.addNote('clue_node_sig', '노드 판별 조건 ③ (유효 서명 접두사)', '중계 노드 무결성 검증표: 유효 서명 접두사는 SIG-0x9A 또는 SIG-0x4F 뿐이며, SIG-0x00 은 만료된 더미 키다.');
+      ZD.addNote(
+        'clue_node_sig',
+        '중계 노드 무결성 검증표 (서명 판별)',
+        '정상 서명은 SIG-0x9A 또는 SIG-0x4F 로 시작한다. SIG-0x00 은 만료된 가짜 키이므로 제외할 것.'
+      );
       ZD.renderHotspots();
       ZD.saveProgress();
     }
@@ -64,11 +69,11 @@ window.ZDFloor2 = (() => {
       <div style="background:#090d16;border:1.5px solid #38bdf8;border-radius:8px;padding:16px">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div style="background:rgba(34,197,94,0.1);border:1px solid #22c55e;border-radius:6px;padding:10px">
-            <div style="font-size:11px;color:#4ade80;font-weight:700;margin-bottom:4px">✅ 유효 서명 접두사</div>
+            <div style="font-size:11px;color:#4ade80;font-weight:700;margin-bottom:4px">✅ 통과 (정상 서명)</div>
             <div class="mono" style="font-size:13.5px;color:#f8fafc;font-weight:700">SIG-0x9A / SIG-0x4F</div>
           </div>
           <div style="background:rgba(239,68,68,0.1);border:1px solid #ef4444;border-radius:6px;padding:10px">
-            <div style="font-size:11px;color:#f87171;font-weight:700;margin-bottom:4px">⛔ 만료 더미 키</div>
+            <div style="font-size:11px;color:#f87171;font-weight:700;margin-bottom:4px">⛔ 제외 (가짜 키)</div>
             <div class="mono" style="font-size:13.5px;color:#fca5a5;font-weight:700">SIG-0x00</div>
           </div>
         </div>
@@ -91,7 +96,7 @@ window.ZDFloor2 = (() => {
           <div class="card-box" style="border-color:var(--amber);text-align:center">
             <h3 style="color:var(--amber);margin-bottom:8px">📻 라디오 수신기 부품 누락 (${state.radioPartsInstalled.length} / 2)</h3>
             <p class="muted" style="font-size:13px;margin-bottom:12px">
-              <b>고주파 안테나 코일</b>(2F 남쪽 작업 책상)과 <b>예비 진공관</b>(2F 동쪽 공구 페그보드)을 손에 든 상태로 장착해야 수신기가 작동합니다.
+              수신기 내부의 핵심 부품 2개가 빠져 있습니다. 부품을 찾아 손에 든 상태로 장착하세요.
             </p>
             <div style="display:flex;gap:8px;justify-content:center">
               ${hasCoil ? '<span class="mono" style="color:#4ade80">✅ 코일 장착됨</span>' : `<button class="btn-primary" id="insCoilBtn" ${ZD.isEquipped('antenna_coil') ? '' : 'disabled'}>➰ 안테나 코일 장착</button>`}
@@ -328,26 +333,116 @@ function takeAntennaCoil() {
     window.ZDUI.say(`[${ZD.ITEMS[id].name}] 을(를) 획득했다!`);
   }
 
-  function openArchives() {
+  function getStringLightOrder() {
     const ZD = window.ZD;
-    if (!ZD.state.notes.some((n) => n.key === 'clue_f2_timeline')) {
-      ZD.addNote(
-        'clue_f2_timeline',
-        '아카이브 박스 — 사건 당일 새벽 타임라인',
-        '05:10 암호화 USB 금고실 보관 → 05:15 김재윤 외출 → 05:29 B1 코어 외부 노드 원격 접속 감지'
-      );
-      ZD.saveProgress();
-    }
-    window.ZDUI.openModal('📦 종이 아카이브 박스 4개', `
-      <div style="background:#fafaf9;color:#1c1917;border:1.5px solid #44403c;border-radius:4px;padding:14px 16px">
-        <div class="mono" style="font-size:13px;line-height:1.85">
-          <div><b style="color:#0369a1">05:10</b> — 암호화 USB 개인금고실 보관 완료</div>
-          <div><b style="color:#15803d">05:15</b> — 김재윤 작업실 외부 외출</div>
-          <div><b style="color:#b91c1c">05:29</b> — B1 코어 외부 노드 원격 접속 감지</div>
+  const state = ZD.state;
+    const s = ZD.getCurSeed?.();
+    const seedIdx = Number(s?.id ?? s?.seed ?? 0) % 3;
+    const orders = [
+      ['yellow', 'red', 'blue', 'green'],
+      ['red', 'blue', 'green', 'yellow'],
+      ['blue', 'yellow', 'red', 'green']
+    ];
+    return orders[seedIdx] || orders[0];
+  }
+
+  const LIGHT_META = {
+    yellow: { label: '노랑', color: '#facc15', glow: 'rgba(250,204,21,0.45)' },
+    red: { label: '빨강', color: '#f87171', glow: 'rgba(248,113,113,0.45)' },
+    blue: { label: '파랑', color: '#60a5fa', glow: 'rgba(96,165,250,0.45)' },
+    green: { label: '초록', color: '#4ade80', glow: 'rgba(74,222,128,0.45)' }
+  };
+
+  function openF2Archives() {
+  const ZD = window.ZD;
+  const state = ZD.state;
+  const FX = window.ZDAudio?.FX;
+  const { openModal, say } = window.ZDUI;
+    const order = getStringLightOrder();
+    const orderText = order.map((k) => LIGHT_META[k].label).join(' → ');
+
+    if (state.f2ArchiveSolved) {
+      openModal('🗂️ 2F 서류 보관함 (확인 완료)', `
+        <div class="card-box" style="border-color:#22c55e">
+          <h3 style="color:#4ade80;margin-bottom:6px">✅ 숨겨진 봉투 회수 완료</h3>
+          <p class="muted" style="font-size:13px;margin:0">
+            봉투에 적힌 2F 동쪽 전구 점검 순서: <b style="color:#fde047">${orderText}</b>
+          </p>
         </div>
+      `);
+      return;
+    }
+
+    const folders = [
+      { id: 'f01', code: '01', title: '2024 회계 감사', color: '#334155', odd: false },
+      { id: 'f02', code: '02', title: '장비 반입 대장', color: '#334155', odd: false },
+      { id: 'f99', code: '??', title: '색 바랜 감사 봉투', color: '#7f1d1d', odd: true },
+      { id: 'f04', code: '04', title: '보안 출입 기록', color: '#334155', odd: false },
+      { id: 'f05', code: '05', title: '야간 전력 일지', color: '#334155', odd: false }
+    ];
+
+    openModal('🗂️ 2F 서류 보관함', `
+      <div class="card-box">
+        <p class="muted" style="font-size:13px;margin-bottom:12px">
+          서류철이 번호순으로 꽂혀 있다. 중간에 흐름을 깨는 어색한 파일을 하나 골라 꺼내보자.
+        </p>
+        <div id="archiveList" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+          ${folders.map((f) => `
+            <button
+              class="btn-ghost"
+              data-folder="${f.id}"
+              style="height:120px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:10px 6px;background:${f.color};border:1px solid ${f.odd ? '#ef4444' : '#475569'}"
+            >
+              <span style="font-weight:800;font-size:14px;color:${f.odd ? '#fca5a5' : '#cbd5e1'}">${f.code}</span>
+              <span style="font-size:11px;line-height:1.3;text-align:center;color:#e2e8f0">${f.title}</span>
+              <span style="font-size:10px;opacity:0.7">FILE</span>
+            </button>
+          `).join('')}
+        </div>
+        <div id="archiveMsg" style="margin-top:10px"></div>
       </div>
     `);
-    window.ZDUI.say('아카이브 박스 틈새에서 사건 당일 새벽 타임라인 기록을 확인하고 단서 노트에 기록했다!');
+
+    const msg = document.getElementById('archiveMsg');
+    document.querySelectorAll('#archiveList [data-folder]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const picked = folders.find((f) => f.id === btn.dataset.folder);
+        if (!picked) return;
+        if (!picked.odd) {
+          FX?.error?.();
+          msg.innerHTML = `<div class="err-msg">평범한 [${picked.code}] ${picked.title} 서류철이다. 번호나 색이 다른 파일을 찾아보자.</div>`;
+          return;
+        }
+
+        FX?.success?.();
+        state.f2ArchiveSolved = true;
+        ZD.addNote(
+          'clue_f2_timeline',
+          '2F 서류 보관함 타임라인',
+          '색 바랜 감사 봉투에서 사건 당일 야간 출입 및 장비 점검 시간표가 담긴 원본 사본을 확보했다.'
+        );
+        ZD.addNote(
+          'clue_f2_light_order',
+          '2F 동쪽 전구 점검 순서',
+          `보안 봉투 내부 메모: "동쪽 작업대 보조 전원을 켜려면 전구 줄을 [${orderText}] 순서로 점등할 것."`
+        );
+        ZD.renderHotspots();
+        ZD.saveProgress();
+        say(`서류함에서 [전구 점검 순서: ${orderText}] 메모와 타임라인 단서를 찾았다!`);
+        openModal('🗂️ 2F 서류 보관함 — 숨겨진 봉투 발견', `
+          <div class="card-box" style="border-color:#22c55e">
+            <h3 style="color:#4ade80;margin-bottom:8px">✅ 숨겨진 감사 봉투 확보!</h3>
+            <p style="font-size:13px;margin:0 0 8px">
+              안쪽에서 <b>사건 타임라인 기록</b>과 함께 쪽지 한 장이 떨어졌다.
+            </p>
+            <div style="background:#020617;border:1px solid #334155;border-radius:6px;padding:10px;text-align:center">
+              <div class="muted" style="font-size:11px;margin-bottom:4px">2F 동쪽 전구 줄 점검 순서</div>
+              <b style="color:#fde047;font-size:15px">${orderText}</b>
+            </div>
+          </div>
+        `);
+      });
+    });
   }
 
   function openCorkboard() {
@@ -623,7 +718,7 @@ function takeAntennaCoil() {
         <div class="card-box" style="border-color:var(--amber);text-align:center">
           <h3 style="color:var(--amber);margin-bottom:8px">🔌 회로 브릿지 칩이 빠졌습니다 (${state.fusesInstalled.length} / 2)</h3>
           <p class="muted" style="font-size:13px;margin-bottom:12px">
-            단선된 회로 슬롯에 <b>브릿지 칩 A</b>(1F 동쪽 벽면 패널)와 <b>브릿지 칩 B</b>(2F 남쪽 창틀 걸쇠)를 손에 든 상태로 꽂아주세요.
+            단선된 회로 슬롯에 브릿지 칩 2개가 빠져 있습니다. 칩을 찾아 손에 든 상태로 꽂아주세요.
           </p>
           <div style="display:flex;gap:8px;justify-content:center">
             ${!state.fusesInstalled.includes('fuse_chip_a')
@@ -841,6 +936,10 @@ function takeAntennaCoil() {
       say('작업대 하단 제어 패널은 이미 점검을 마쳤다.');
       return;
     }
+    if (!state.f2LightsSolved) {
+      say('작업대 아래가 너무 어두워 나사 위치가 보이지 않는다. 2F 동쪽 전구 줄을 먼저 켜야 할 것 같다.');
+      return;
+    }
     if (!ZD.isEquipped('screwdriver')) {
       FX.error();
       say(ZD.hasItem('screwdriver')
@@ -850,9 +949,16 @@ function takeAntennaCoil() {
     }
     FX.success();
     state.driverUsedF2Panel = true;
+    ZD.addNote(
+      'clue_f2_east_panel',
+      '2F 작업대 하단 배선 점검 메모',
+      '작업대 내부 쪽지: "B1 3상 보조 셀은 A(+3V) + C(+2V) 조합으로 +5V를 맞춘 뒤 점퍼 케이블을 연결할 것."'
+    );
+    ZD.cleanupUsedItems();
+    ZD.renderHotspots();
     ZD.renderInventory();
     ZD.saveProgress();
-    say('드라이버로 작업대 하단 패널을 열어 내부 배선 상태를 확인했다! (일자 드라이버 다회용 점검 완료)');
+    say('드라이버로 작업대 하단 패널을 열어 B1 3상 배선(+5V) 점검 메모를 확보했다!');
   }
 
   function openBedsideLamp() {
@@ -868,48 +974,152 @@ function takeAntennaCoil() {
     if (state.lampOff) {
       ZD.addNote(
         'clue_lamp_glow',
-        '벽면 야광 메모 (스탠드 소등)',
-        `어둠 속에서 빛나는 숫자: 로터리 다이얼 첫 번째 눈금 참고 → [${s.dialText.split('-')[0]}] / UV 손전등과 병행 확인 권장.`
+        '다락방 야광 메모 (스탠드 소등)',
+        `어둠 속에서 빛나는 숫자: 로터리 다이얼 첫 번째 눈금 참고 → [${s.dialText.split('-')[0].trim()}] / 2F 남쪽 일기장 & 서쪽 침대 아래 확인 가능.`
       );
       ZD.saveProgress();
-      say('딸깍— 스탠드를 끄자 어두워진 벽면에 야광 숫자가 희미하게 떠올랐다!');
-      openModal('🌙 2F 서쪽 — 침대 머리맡 스탠드 (소등됨)', `
+      say('딸깍— 책상 스탠드를 끄자 다락방 전체가 어두워지며 야광 메모가 떠올랐다! 옆 일기장과 서쪽 침대 아래도 살펴보자.');
+      openModal('🌙 2F 남쪽 — 책상 스탠드 (소등됨)', `
         <div style="background:#020617;border:2px solid #22c55e;border-radius:10px;padding:24px;text-align:center;box-shadow:inset 0 0 36px rgba(34,197,94,0.2)">
           <div class="mono" style="font-size:11px;color:#4ade80;margin-bottom:8px">PHOSPHORESCENT INK // VISIBLE IN DARK</div>
           <div class="mono" style="font-size:32px;font-weight:800;color:#86efac;letter-spacing:6px;text-shadow:0 0 14px #22c55e">
-            DIAL #1 → ${s.dialText.split('-')[0]}
+            DIAL #1 → ${s.dialText.split('-')[0].trim()}
           </div>
-          <p class="muted" style="font-size:12px;margin:10px 0 0">불을 끄니 벽면에 발라둔 야광 도료가 선명하게 보인다. 다시 클릭하면 스탠드가 켜진다.</p>
+          <p class="muted" style="font-size:12px;margin:10px 0 0">불을 끄니 옆에 펼쳐진 일기장의 야광 잉크와 서쪽 침대 아래 틈새가 보일 것 같다. 다시 클릭하면 스탠드가 켜진다.</p>
         </div>
       `);
     } else {
-      openModal('☀️ 2F 서쪽 — 침대 머리맡 스탠드 (점등됨)', `
+      openModal('☀️ 2F 남쪽 — 책상 스탠드 (점등됨)', `
         <div class="card-box" style="text-align:center">
-          <p style="margin:0">스탠드 조명이 켜졌습니다. 침대 아래 틈새를 확인하려면 다시 클릭해 소등하세요.</p>
+          <p style="margin:0">스탠드 조명이 켜졌습니다. 일기장의 야광 메모와 서쪽 침대 아래 틈새를 확인하려면 다시 클릭해 소등하세요.</p>
         </div>
       `);
-      say('딸깍— 침대 머리맡 스탠드를 다시 켰다.');
+      say('딸깍— 남쪽 책상 스탠드를 다시 켰다.');
     }
   }
 
-  function openEastStringLights() {
+  function openSouthDiary() {
+    const ZD = window.ZD;
+    const state = ZD.state;
     const { openModal, say } = window.ZDUI;
-    openModal('💡 2F 동쪽 — 천장 스트링 라이트', `
-      <div class="card-box" style="background:#090d16;border-color:#fbbf24;text-align:center">
-        <div style="display:flex;justify-content:center;gap:14px;margin:8px 0 14px">
-          <span style="font-size:20px;filter:drop-shadow(0 0 8px #fbbf24)">💡</span>
-          <span style="font-size:20px;opacity:0.2">⚫</span>
-          <span style="font-size:20px;filter:drop-shadow(0 0 8px #fbbf24)">💡</span>
-          <span style="font-size:20px;filter:drop-shadow(0 0 8px #fbbf24)">💡</span>
-          <span style="font-size:20px;opacity:0.2">⚫</span>
+    const s = ZD.getCurSeed();
+
+    if (!state.lampOff) {
+      openModal('📓 펼쳐진 일기장', `
+        <div class="card-box">
+          <p class="muted" style="font-size:13px;line-height:1.6;margin:0">
+            책상 위 스탠드 불빛이 너무 밝아 종이 위에 덧칠된 야광 잉크가 제대로 보이지 않는다.<br>
+            <b>옆에 있는 스탠드를 꺼서</b> 주변을 어둡게 만들어야 할 것 같다.
+          </p>
         </div>
-        <p class="muted" style="font-size:12.5px;margin:0">
-          다락방 전구 줄의 2번째와 5번째 전구가 깜빡이고 있다.<br>
-          회로 금고(7×5)를 연결하기 전에 <b>브릿지 칩 A·B</b>가 제대로 꽂혔는지 확인하자.
+      `);
+      return;
+    }
+
+    state.southDiaryRead = true;
+    ZD.addNote(
+      'clue_south_diary',
+      '남쪽 책상 일기장 (야광 메모)',
+      `GHT 내부 감사망을 피하려면 2층 서쪽 침대 아래 숨긴 커널 패치 노트와 대조할 것. (다이얼 #1: ${s.dialText.split('-')[0].trim()})`
+    );
+    ZD.saveProgress();
+    say('어둠 속에서 일기장 여백의 야광 메모를 읽었다! 2층 서쪽 침대 아래에 뭔가가 숨겨져 있어.');
+    openModal('📓 펼쳐진 일기장 (어둠 속 야광 메모)', `
+      <div class="card-box" style="background:#020617;border-color:#22d3ee">
+        <p style="font-size:13px;line-height:1.7;margin:0;color:#e2e8f0">
+          스탠드를 끄자 일기장 여백에 숨겨져 있던 <b>야광 잉크 메모</b>가 희미하게 빛난다.<br><br>
+          <span style="color:#67e8f9;font-weight:bold;">“GHT 내부 감사망을 피하려면 2층 서쪽 침대 아래 숨긴 패치 노트와 대조할 것.”</span><br>
+          <span class="muted" style="font-size:12px;">(다이얼 첫 번째 자리 힌트: ${s.dialText.split('-')[0].trim()})</span>
         </p>
       </div>
     `);
-    say('천장 전구 2개가 불규칙하게 깜빡이고 있다. 다락방 배선이 어딘가 단선된 것 같아.');
+  }
+
+  function openEastStringLights() {
+    const ZD = window.ZD;
+    const FX = window.ZDAudio.FX;
+    const { openModal, closeModal, say } = window.ZDUI;
+    const state = ZD.state;
+
+    if (state.f2LightsSolved) {
+      openModal('💡 동쪽 천장 전구 줄', `
+        <div class="card-box" style="border-color:var(--ok)">
+          <p style="color:var(--ok);font-weight:700;margin:0">✅ 전구 배열 점검이 완료되었습니다.</p>
+          <p class="muted" style="margin:6px 0 0;font-size:13px">작업대 하단 패널 잠금이 이미 해제되어 있습니다.</p>
+        </div>
+      `);
+      return;
+    }
+
+    const targetOrder = getStringLightOrder();
+    let inputSeq = [];
+    const colorLabels = { red: '빨강', yellow: '노랑', blue: '파랑', green: '초록' };
+    const colorStyles = {
+      red: 'background:#ef4444;color:#fff;',
+      yellow: 'background:#eab308;color:#0f172a;',
+      blue: 'background:#3b82f6;color:#fff;',
+      green: 'background:#22c55e;color:#0f172a;'
+    };
+
+    const render = (body, feedbackHtml = '') => {
+      body.innerHTML = `
+        <div class="card-box" style="background:#090d16;border-color:#334155">
+          <p class="muted" style="font-size:13px;margin:0 0 10px">서류 보관함의 배선 색 순서를 참고해 4개의 전구 스위치를 차례대로 누르세요.</p>
+          <div class="mono" style="background:#020617;border:1px solid #1e293b;border-radius:6px;padding:10px;text-align:center;font-size:13px;margin-bottom:12px">
+            현재 입력: <b style="color:#fde047">${inputSeq.map((c) => colorLabels[c]).join(' → ') || '(없음)'}</b>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px">
+            ${['red', 'yellow', 'blue', 'green'].map((c) => `
+              <button type="button" data-bulb="${c}" style="${colorStyles[c]}padding:12px 6px;border:none;border-radius:6px;font-weight:800;cursor:pointer">
+                ${colorLabels[c]}
+              </button>
+            `).join('')}
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-ghost" id="bulbResetBtn" style="flex:1">↺ 초기화</button>
+            <button type="button" class="btn-ghost" id="bulbCloseBtn" style="flex:1">닫기</button>
+          </div>
+          <div id="bulbMsg" style="margin-top:8px">${feedbackHtml}</div>
+        </div>
+      `;
+
+      body.querySelector('#bulbResetBtn').onclick = () => {
+        FX.click();
+        inputSeq = [];
+        render(body);
+      };
+      body.querySelector('#bulbCloseBtn').onclick = () => {
+        FX.click();
+        closeModal();
+      };
+      body.querySelectorAll('[data-bulb]').forEach((btn) => {
+        btn.onclick = () => {
+          FX.click();
+          inputSeq.push(btn.dataset.bulb);
+          if (inputSeq.length === targetOrder.length) {
+            if (inputSeq.join(',') === targetOrder.join(',')) {
+              FX.success();
+              state.f2LightsSolved = true;
+              state.stringLightsSolved = true;
+              ZD.renderHotspots();
+              ZD.saveProgress();
+              closeModal();
+              say('딸깍! 전구가 안정적으로 켜지며 2F 동쪽 작업대 하단 패널의 잠금이 해제되었다!');
+            } else {
+              FX.error();
+              inputSeq = [];
+              ZD.registerMistake();
+              say('전구 순서가 틀려 회로가 초기화되었다.');
+              render(body, `<div class="err-msg">❌ 순서가 틀려 회로가 초기화되었습니다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`);
+            }
+          } else {
+            render(body);
+          }
+        };
+      });
+    };
+
+    openModal('💡 2F 동쪽 — 천장 전구 줄', '', render, '2F 서류 보관함의 색 바랜 감사 봉투에서 확인한 색 순서대로 전구 스위치를 누르세요.', ['clue_f2_light_order']);
   }
 
   function openSouthStool() {
@@ -950,11 +1160,105 @@ function takeAntennaCoil() {
     say('불을 끈 어둠 속에서 침대 아래 틈새에 끼어 있던 김재윤의 일기장 조각을 발견했다!');
   }
 
+  function openEastToolbox() {
+    const ZD = window.ZD;
+    const state = ZD.state;
+    const { openModal, say } = window.ZDUI;
+
+    if (!state.eastToolboxOpened) {
+      state.eastToolboxOpened = true;
+      ZD.addNote(
+        'clue_east_toolbox',
+        '2F 붉은 공구함 작업 쪽지 (서류함 힌트)',
+        '보안 감사 봉투(번호가 빠진 빨간 파일)는 2F 서류 보관함에 숨겨두었다. 동쪽 전구 점검 순서가 안에 들어 있음.'
+      );
+      ZD.saveProgress();
+      say('붉은 공구함 안에서 2F 서류 보관함을 가리키는 작업 쪽지를 발견했다!');
+      openModal('🧰 붉은 공구함', `
+        <div class="card-box">
+          <p style="font-size:13px;line-height:1.65;margin:0">
+            기름 냄새가 밴 붉은 철제 공구함이다. 안쪽에서 구겨진 작업 쪽지를 발견했다.<br><br>
+            <i>“전구 점검 순서 메모가 든 <b>보안 감사 봉투(번호가 빠진 빨간 파일)</b>는 2F 서류 보관함에 따로 숨겨두었다.”</i>
+          </p>
+        </div>
+      `);
+    } else {
+      openModal('🧰 붉은 공구함', `
+        <div class="card-box">
+          <p class="muted" style="font-size:13px;margin:0">이미 내부의 작업 쪽지를 확인했다. 남은 공구들은 녹이 슬어 쓸 수 없다.</p>
+        </div>
+      `);
+    }
+  }
+
+  function openNorthBoardItem(part) {
+    const ZD = window.ZD;
+    const { openModal, say } = window.ZDUI;
+
+    if (part === 'news_left') {
+      openModal('📰 신문 스크랩: GHT 데이터 센터 화재', `
+        <div class="card-box">
+          <p style="font-size:13px;line-height:1.65;margin:0">
+            3년 전 지역 신문 1면 기사다. ‘GHT 외곽 백업 센터, 원인 미상의 전력 과부하로 서버 전소…’<br>
+            김재윤이 빨간 펜으로 <b>“사고 아님. 내부 로그 삭제 흔적”</b>이라고 적어 두었다.
+          </p>
+        </div>
+      `);
+    } else if (part === 'news_mid') {
+      openModal('📰 노란 기사 & 인물 사진', `
+        <div class="card-box">
+          <p style="font-size:13px;line-height:1.65;margin:0">
+            GHT 보안 아키텍트 김재윤의 인터뷰 스크랩이다. 당시 그는 AI 자동 파기 프로토콜의 위험성을 경고했다가 한직으로 밀려났다고 적혀 있다.
+          </p>
+        </div>
+      `);
+    } else if (part === 'photo_mid') {
+      openModal('📸 중앙 현장 사진 & 포스트잇', `
+        <div class="card-box">
+          <p style="font-size:13px;line-height:1.65;margin:0">
+            화재 직전 촬영된 서버실 내부 사진. 랙 구석에 작게 적힌 스티커가 보인다.<br>
+            <span class="muted" style="font-size:12px;">“광학 동기화 보정 시 <b>도수 안경</b>을 착용해야 흐릿한 수식(붉은 마커)이 정확히 읽힌다.”</span>
+          </p>
+        </div>
+      `);
+    } else if (part === 'marker_formula') {
+      openAtticAntenna();
+    } else if (part === 'calendar') {
+      if (!ZD.state.notes.some((n) => n.key === 'clue_f2_calendar')) {
+        ZD.addNote(
+          'clue_f2_calendar',
+          '2F 벽걸이 달력 (최종 백업 시각)',
+          '05:29:44 — 외부 비인가 역침입 감지 시각 (백업 로그 중단)"'
+        );
+        ZD.saveProgress();
+        say('벽걸이 달력에서 백업 로그 중단 시각(05:29:44) 메모를 단서 노트에 기록했다!');
+      }
+      openModal('📅 벽걸이 달력', `
+        <div class="card-box">
+          <p style="font-size:13px;line-height:1.65;margin:0">
+            달력의 특정 날짜마다 붉은 동그라미가 쳐져 있다. GHT 감사팀의 정기 점검일이다.<br>
+            맨 아래에는 <b>“백업 로그 중단 시각: 05:29:44”</b>라는 작은 메모가 붙어 있다.
+          </p>
+        </div>
+      `);
+    } else if (part === 'rolls') {
+      say('바닥 도면 통에서 유압 배선 도면 메모를 확인했다.');
+      openModal('📐 바닥 도면 통', `
+        <div class="card-box">
+          <p style="font-size:13px;line-height:1.65;margin:0">
+            다락방과 지하 서버실을 관통하는 배선·유압 도면들이 둥글게 말려 있다.<br>
+            귀퉁이에 <b>‘B1 보조 릴레이 편차(Δ)는 화이트보드 우측의 붉은 마커 수식을 도수 안경으로 판독할 것’</b>이라는 연필 흔적이 남아 있다.
+          </p>
+        </div>
+      `);
+    }
+  }
+
   return {
     openAtticAntenna,
     takeCipherTable,
     openCassette,
-    openArchives,
+    openArchives: openF2Archives,
     openCorkboard,
     openOpticalSync,
     takeSpanner,
@@ -973,5 +1277,8 @@ function takeAntennaCoil() {
     openBedUnderFrame,
     openEastToolPanel,
     openBedsideLamp,
+    openSouthDiary,
+    openEastToolbox,
+    openNorthBoardItem,
   };
 })();
