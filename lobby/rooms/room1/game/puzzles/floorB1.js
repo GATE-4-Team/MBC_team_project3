@@ -549,9 +549,9 @@ window.ZDFloorB1 = (() => {
           showPursuitBanner();
           window.ZeroAI.pushMessage(
             'zero',
-            '🚨 [CRITICAL ALERT] 심층 코어 원본 해시 반출 감지! 거주자 김재윤 님이 사전 설정한 자동 파기 프로토콜 [PURGE]가 작동합니다.\n' +
+            '🚨 [CRITICAL ALERT] 심층 코어 원본 해시 반출 감지! 외부 침입자와 아군을 구분하기 위해 거주자 김재윤 님이 설정한 최후의 방어 프로토콜 [PURGE]가 작동합니다.\n' +
             '12분 후 모든 서버 데이터가 영구 소각되며 1F 워크스테이션 세션이 동결됩니다.\n' +
-            '[시스템 로그: 2F 다락방 비상 백업 라우터(라디오 수신기)에서 관리자 비상 OTP를 발급받으면 동결을 해제할 수 있습니다.]'
+            '[시스템 로그: 2F 다락방 비상 백업 라우터(라디오 수신기)에서 관리자 비상 OTP를 발급받으면 동결을 해제하고 신뢰 권한을 입증할 수 있습니다.]'
           );
           window.ZeroAI.toggleChat(true);
           say('🚨 [원본 서버 해시 로그] 를 추출하자마자 보안 방어 프로토콜이 가동돼 12분 파기 타이머와 1F PC 동결이 걸렸다! 2F 다락방 라디오 수신기로 가자!');
@@ -718,58 +718,69 @@ function takeCoreChip(id) {
   }
 
   function openB1ServerRackLed() {
-  const state = window.ZD.state;
-  state.flags = state.flags || {};
+    const ZD = window.ZD;
+    const state = ZD.state;
+    const FX = window.ZDAudio.FX;
+    const { openModal, closeModal, say } = window.ZDUI;
+    state.flags = state.flags || {};
 
-  if (state.flags.serverLedSolved) {
-    window.ZDUI.openModal('서버 랙 LED', '<p>모든 상태등이 안정(초록) 상태로 유지되고 있다.</p>', [
-      { label: '닫기', onClick: () => window.ZDUI.closeModal() }
-    ]);
-    return;
-  }
+    if (state.flags.serverLedSolved) {
+      openModal('🟢 B1 서버 랙 LED', `
+        <div class="card-box" style="border-color:var(--ok)">
+          <p style="color:var(--ok);font-weight:700;margin:0">✅ 모든 상태등이 안정(초록) 상태로 유지되고 있습니다.</p>
+        </div>
+      `);
+      return;
+    }
 
-  let leds = [false, true, false]; // 목표: [true, true, true]
+    let leds = [false, true, false];
 
-  const renderLedModal = () => `
-    <p>서버 랙 상태등이 불안정하다. 3개의 LED를 모두 <strong>초록(정상)</strong>으로 맞추면 보안 경계도가 낮아질 것 같다.</p>
-    <div style="display:flex;gap:12px;margin:12px 0;">
-      ${leds.map((on, i) => `
-        <button id="led-btn-${i}" style="padding:10px 16px;border-radius:6px;border:none;font-weight:bold;color:#fff;background:${on ? '#22c55e' : '#ef4444'};">
-          LED ${i + 1}: ${on ? '정상' : '오류'}
-        </button>
-      `).join('')}
-    </div>
-  `;
+    const render = (body) => {
+      body.innerHTML = `
+        <div class="card-box" style="background:#090d16;border-color:#334155">
+          <p class="muted" style="font-size:13px;margin:0 0 12px">
+            서버 랙 상태등이 불안정합니다. 버튼을 누르면 해당 LED와 인접한 LED가 함께 전환됩니다. 3개를 모두 <b>초록(정상)</b>으로 맞추면 보안 경계도가 1 감소합니다.
+          </p>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
+            ${leds.map((on, i) => `
+              <button type="button" data-led="${i}" style="padding:14px 8px;border-radius:8px;border:1.5px solid ${on ? '#22c55e' : '#ef4444'};font-weight:800;color:#fff;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(239,68,68,0.22)'};cursor:pointer">
+                LED ${i + 1}<br><span class="mono" style="font-size:12px;color:${on ? '#4ade80' : '#fca5a5'}">${on ? '● 정상' : '○ 오류'}</span>
+              </button>
+            `).join('')}
+          </div>
+          <button type="button" class="btn-ghost" id="ledCloseBtn" style="width:100%">닫기</button>
+        </div>
+      `;
 
-  const bindLed = () => {
-    leds.forEach((_, idx) => {
-      const btn = document.getElementById(`led-btn-${idx}`);
-      if (!btn) return;
-      btn.onclick = () => {
-        // 클릭한 LED와 인접 LED 토글
-        leds[idx] = !leds[idx];
-        if (idx > 0) leds[idx - 1] = !leds[idx - 1];
-        if (idx < leds.length - 1) leds[idx + 1] = !leds[idx + 1];
-
-        if (leds.every(Boolean)) {
-          state.flags.serverLedSolved = true;
-          if (state.alertLevel > 0) state.alertLevel -= 1;
-          if (window.ZD.saveState) window.ZD.saveState();
-          window.ZD.addLog('B1 서버 랙 LED를 정상화하여 경계도가 1 감소했다!');
-          window.ZDUI.openModal('정상화 완료', '<p>모든 LED가 초록불로 안정되었다! <strong>보안 경계도가 1 감소</strong>했다.</p>', [
-            { label: '닫기', onClick: () => window.ZDUI.closeModal() }
-          ]);
-        } else {
-          window.ZDUI.openModal('서버 랙 LED', renderLedModal(), [{ label: '닫기', onClick: () => window.ZDUI.closeModal() }]);
-          bindLed();
-        }
+      body.querySelector('#ledCloseBtn').onclick = () => {
+        FX.click();
+        closeModal();
       };
-    });
-  };
+      body.querySelectorAll('[data-led]').forEach((btn) => {
+        btn.onclick = () => {
+          FX.click();
+          const idx = Number(btn.dataset.led);
+          leds[idx] = !leds[idx];
+          if (idx > 0) leds[idx - 1] = !leds[idx - 1];
+          if (idx < leds.length - 1) leds[idx + 1] = !leds[idx + 1];
 
-  window.ZDUI.openModal('서버 랙 LED', renderLedModal(), [{ label: '닫기', onClick: () => window.ZDUI.closeModal() }]);
-  bindLed();
-}
+          if (leds.every(Boolean)) {
+            FX.success();
+            state.flags.serverLedSolved = true;
+            if (state.alertLevel > 0) state.alertLevel -= 1;
+            ZD.renderTimer();
+            ZD.saveProgress();
+            closeModal();
+            say('모든 LED가 초록불로 안정되었다! 보안 경계도가 1 감소했다!');
+          } else {
+            render(body);
+          }
+        };
+      });
+    };
+
+    openModal('🚨 B1 서버 랙 — 상태등 LED 정상화', '', render);
+  }
 
   return {
     openB1Valve,

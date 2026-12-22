@@ -1036,84 +1036,91 @@ function takeAntennaCoil() {
   }
 
   function openEastStringLights() {
-  const state = window.ZD.state;
-  if (state.f2LightsSolved) {
-    window.ZDUI.openModal('동쪽 전구 줄', '<p>이미 올바른 순서로 점등되어 하단 패널 잠금이 해제되었습니다.</p>', [
-      { label: '닫기', onClick: () => window.ZDUI.closeModal() }
-    ]);
-    return;
-  }
+    const ZD = window.ZD;
+    const FX = window.ZDAudio.FX;
+    const { openModal, closeModal, say } = window.ZDUI;
+    const state = ZD.state;
 
-  if (seq.join(',') === target.join(',')) {
-  state.f2LightsSolved = true;
-  if (typeof window.ZD.saveState === 'function') window.ZD.saveState();
-  say('전구 줄이 올바른 순서로 점등되었다!');
-  closeModal();
-} else {
-  window.ZD.registerMistake('전구 줄 배열 오답');
-  say('전구 줄 순서가 맞지 않는다. 다시 시도하자.');
-  seq.length = 0;
-}
+    if (state.f2LightsSolved) {
+      openModal('💡 동쪽 천장 전구 줄', `
+        <div class="card-box" style="border-color:var(--ok)">
+          <p style="color:var(--ok);font-weight:700;margin:0">✅ 전구 배열 점검이 완료되었습니다.</p>
+          <p class="muted" style="margin:6px 0 0;font-size:13px">작업대 하단 패널 잠금이 이미 해제되어 있습니다.</p>
+        </div>
+      `);
+      return;
+    }
 
-  const targetOrder = getStringLightOrder(); // ['yellow', 'red', 'blue', 'green']
-  let inputSeq = [];
+    const targetOrder = getStringLightOrder();
+    let inputSeq = [];
+    const colorLabels = { red: '빨강', yellow: '노랑', blue: '파랑', green: '초록' };
+    const colorStyles = {
+      red: 'background:#ef4444;color:#fff;',
+      yellow: 'background:#eab308;color:#0f172a;',
+      blue: 'background:#3b82f6;color:#fff;',
+      green: 'background:#22c55e;color:#0f172a;'
+    };
 
-  const colorLabels = {
-    red: '빨강',
-    yellow: '노랑',
-    blue: '파랑',
-    green: '초록'
-  };
+    const render = (body, feedbackHtml = '') => {
+      body.innerHTML = `
+        <div class="card-box" style="background:#090d16;border-color:#334155">
+          <p class="muted" style="font-size:13px;margin:0 0 10px">서류 보관함의 배선 색 순서를 참고해 4개의 전구 스위치를 차례대로 누르세요.</p>
+          <div class="mono" style="background:#020617;border:1px solid #1e293b;border-radius:6px;padding:10px;text-align:center;font-size:13px;margin-bottom:12px">
+            현재 입력: <b style="color:#fde047">${inputSeq.map((c) => colorLabels[c]).join(' → ') || '(없음)'}</b>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px">
+            ${['red', 'yellow', 'blue', 'green'].map((c) => `
+              <button type="button" data-bulb="${c}" style="${colorStyles[c]}padding:12px 6px;border:none;border-radius:6px;font-weight:800;cursor:pointer">
+                ${colorLabels[c]}
+              </button>
+            `).join('')}
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-ghost" id="bulbResetBtn" style="flex:1">↺ 초기화</button>
+            <button type="button" class="btn-ghost" id="bulbCloseBtn" style="flex:1">닫기</button>
+          </div>
+          <div id="bulbMsg" style="margin-top:8px">${feedbackHtml}</div>
+        </div>
+      `;
 
-  const renderHtml = () => `
-    <p>서류 보관함의 배선 색 순서를 참고해 4개의 전구 스위치를 차례대로 누르세요.</p>
-    <p>현재 입력: <strong>${inputSeq.map(c => colorLabels[c]).join(' → ') || '(없음)'}</strong></p>
-    <div style="display:flex;gap:8px;margin-top:12px;">
-      <button id="bulb-red" style="background:#ef4444;color:#fff;padding:8px 12px;border:none;border-radius:4px;">빨강</button>
-      <button id="bulb-yellow" style="background:#eab308;color:#000;padding:8px 12px;border:none;border-radius:4px;">노랑</button>
-      <button id="bulb-blue" style="background:#3b82f6;color:#fff;padding:8px 12px;border:none;border-radius:4px;">파랑</button>
-      <button id="bulb-green" style="background:#22c55e;color:#fff;padding:8px 12px;border:none;border-radius:4px;">초록</button>
-    </div>
-  `;
-
-  const bindEvents = () => {
-    ['red', 'yellow', 'blue', 'green'].forEach(color => {
-      const btn = document.getElementById(`bulb-${color}`);
-      if (!btn) return;
-      btn.onclick = () => {
-        inputSeq.push(color);
-        if (inputSeq.length === targetOrder.length) {
-          if (inputSeq.join(',') === targetOrder.join(',')) {
-            state.f2LightsSolved = true;
-            if (window.ZD.saveState) window.ZD.saveState();
-            window.ZD.addLog('2F 동쪽 전구 줄을 올바른 순서로 연결해 작업대 하단 패널이 열렸다!');
-            window.ZDUI.openModal('성공', '<p>딸깍! 전구가 안정적으로 켜지며 <strong>작업대 하단 패널</strong>의 잠금이 해제되었다.</p>', [
-              { label: '닫기', onClick: () => window.ZDUI.closeModal() }
-            ]);
-          } else {
-            inputSeq = [];
-            window.ZD.addLog('전구 순서가 틀려 회로가 초기화되었다.');
-            window.ZDUI.openModal('전구 줄', renderHtml() + '<p style="color:#f87171;">순서가 틀렸습니다. 다시 입력하세요.</p>', [
-              { label: '닫기', onClick: () => window.ZDUI.closeModal() }
-            ]);
-            bindEvents();
-          }
-        } else {
-          window.ZDUI.openModal('동쪽 전구 줄', renderHtml(), [
-            { label: '초기화', onClick: () => { inputSeq = []; window.ZDUI.openModal('동쪽 전구 줄', renderHtml(), [{ label: '닫기', onClick: () => window.ZDUI.closeModal() }]); bindEvents(); } },
-            { label: '닫기', onClick: () => window.ZDUI.closeModal() }
-          ]);
-          bindEvents();
-        }
+      body.querySelector('#bulbResetBtn').onclick = () => {
+        FX.click();
+        inputSeq = [];
+        render(body);
       };
-    });
-  };
+      body.querySelector('#bulbCloseBtn').onclick = () => {
+        FX.click();
+        closeModal();
+      };
+      body.querySelectorAll('[data-bulb]').forEach((btn) => {
+        btn.onclick = () => {
+          FX.click();
+          inputSeq.push(btn.dataset.bulb);
+          if (inputSeq.length === targetOrder.length) {
+            if (inputSeq.join(',') === targetOrder.join(',')) {
+              FX.success();
+              state.f2LightsSolved = true;
+              state.stringLightsSolved = true;
+              ZD.renderHotspots();
+              ZD.saveProgress();
+              closeModal();
+              say('딸깍! 전구가 안정적으로 켜지며 2F 동쪽 작업대 하단 패널의 잠금이 해제되었다!');
+            } else {
+              FX.error();
+              inputSeq = [];
+              ZD.registerMistake();
+              say('전구 순서가 틀려 회로가 초기화되었다.');
+              render(body, `<div class="err-msg">❌ 순서가 틀려 회로가 초기화되었습니다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`);
+            }
+          } else {
+            render(body);
+          }
+        };
+      });
+    };
 
-  window.ZDUI.openModal('동쪽 전구 줄', renderHtml(), [
-    { label: '닫기', onClick: () => window.ZDUI.closeModal() }
-  ]);
-  bindEvents();
-}
+    openModal('💡 2F 동쪽 — 천장 전구 줄', '', render, '2F 서류 보관함의 색 바랜 감사 봉투에서 확인한 색 순서대로 전구 스위치를 누르세요.', ['clue_f2_light_order']);
+  }
 
   function openSouthStool() {
     const { say } = window.ZDUI;
@@ -1221,16 +1228,16 @@ function takeAntennaCoil() {
         ZD.addNote(
           'clue_f2_calendar',
           '2F 벽걸이 달력 (최종 백업 시각)',
-          'GHT 감사팀 정기 점검일 메모: "최종 백업 완료 시각: 05:29:44"'
+          '05:29:44 — 외부 비인가 역침입 감지 시각 (백업 로그 중단)"'
         );
         ZD.saveProgress();
-        say('벽걸이 달력에서 최종 백업 완료 시각(05:29:44) 메모를 단서 노트에 기록했다!');
+        say('벽걸이 달력에서 백업 로그 중단 시각(05:29:44) 메모를 단서 노트에 기록했다!');
       }
       openModal('📅 벽걸이 달력', `
         <div class="card-box">
           <p style="font-size:13px;line-height:1.65;margin:0">
             달력의 특정 날짜마다 붉은 동그라미가 쳐져 있다. GHT 감사팀의 정기 점검일이다.<br>
-            맨 아래에는 <b>“최종 백업 완료 시각: 05:29:44”</b>라는 작은 메모가 붙어 있다.
+            맨 아래에는 <b>“백업 로그 중단 시각: 05:29:44”</b>라는 작은 메모가 붙어 있다.
           </p>
         </div>
       `);

@@ -1020,3 +1020,55 @@ body.countdown-danger::after {
   z-index: 900;
   animation: dangerPulse 1.4s ease-in-out infinite;
 }
+
+/* 1) 뷰포트 미세 스캔라인 (과하지 않게 은은한 분위기) */
+#viewport::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 2) 일반 핫스팟 마우스 올릴 때 미세한 조준 피드백 */
+.hotspot:not(.portal):hover {
+  background: rgba(56, 189, 248, 0.08);
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+}
+
+/* 3) 보안 경계 레벨 상승 시 붉은 플래시 */
+.alert-flash {
+  animation: alertFlashAnim 0.45s ease;
+}
+@keyframes alertFlashAnim {
+  0%   { box-shadow: inset 0 0 0 rgba(239, 68, 68, 0); }
+  30%  { box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.75); }
+  100% { box-shadow: inset 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+/* 4) 퍼즐 해결 시 시안색 성공 플래시 */
+.success-flash {
+  animation: successFlashAnim 0.55s ease;
+}
+@keyframes successFlashAnim {
+  0%   { box-shadow: inset 0 0 0 rgba(34, 197, 94, 0); }
+  35%  { box-shadow: inset 0 0 80px rgba(34, 197, 94, 0.6); }
+  100% { box-shadow: inset 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+#viewport.glitch-flash {
+  box-shadow: inset 0 0 80px rgba(239, 68, 68, 0.45);
+  animation: purgePulse 1.6s infinite alternate;
+}
+@keyframes purgePulse {
+  from { box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.25); }
+  to   { box-shadow: inset 0 0 110px rgba(239, 68, 68, 0.65); }
+}

@@ -47,6 +47,7 @@ window.ZDState = (() => {
     timeLeft: PURSUIT_DURATION_SEC,
     alertLevel: 0,
     hintsLeft: 5,
+    hintsUsed: 0,
     revealedHintSteps: [],
     revealedAnswerSteps: [],
     submittedByRound: {},
@@ -301,6 +302,15 @@ case 'clue_kernel_diff':
       const s = String(state.timeLeft % 60).padStart(2, '0');
       el.textContent = `🚨 파기 카운트다운: ${m}:${s} | ⚠️ LV.${state.alertLevel}/${MAX_ALERT_LEVEL}`;
       el.classList.add('urgent');
+      const vp = document.getElementById('viewport');
+      if (vp) {
+        vp.classList.add('glitch-flash');
+        if (state.timeLeft <= 60) {
+          vp.style.boxShadow = 'inset 0 0 90px rgba(239, 68, 68, 0.75)';
+        } else if (state.timeLeft <= 180) {
+          vp.style.boxShadow = 'inset 0 0 55px rgba(239, 68, 68, 0.45)';
+        }
+      }
     }
   }
 

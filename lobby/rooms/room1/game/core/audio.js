@@ -6,19 +6,24 @@ window.ZDAudio = (() => {
   let actx = null;
   let ambInterval = null;
 
-  /* 실제 MP3 배경음 4곡 설정 */
   const BGM_PATHS = {
     main: 'audio/bgm_main.mp3',
-    timer: 'audio/bgm_timer.mp3',
-    ending1: 'audio/bgm_ending1.mp3',
-    ending2: 'audio/bgm_ending2.mp3',
+    intro: 'audio/bgm_intro.mp3',     // 추가: 컷신 처음
+    timer: 'audio/bgm_timer.mp3',     // 타이머 흐른 후
+    ending1: 'audio/bgm_ending1.mp3', // 엔딩 A
+    ending2: 'audio/bgm_ending2.mp3', // 엔딩 B
+    ending3: 'audio/bgm_ending3.mp3', // 추가: 엔딩 C
+    ending4: 'audio/bgm_ending4.mp3', // 추가: 배드 엔딩
   };
 
   const BGM_VOLUMES = {
     main: 0.28,
+    intro: 0.30,
     timer: 0.32,
     ending1: 0.35,
     ending2: 0.35,
+    ending3: 0.35,
+    ending4: 0.35,
   };
 
   const bgmTracks = {};
@@ -160,7 +165,7 @@ window.ZDAudio = (() => {
     let desired = manualBgmKey;
     if (!desired) {
       if (st.cleared) desired = 'ending1';
-      else if (st.gameOver) desired = 'ending2';
+      else if (st.gameOver) desired = 'ending4';
       else if (st.pursuitActive) desired = 'timer';
       else desired = 'main';
     }
@@ -188,6 +193,7 @@ window.ZDAudio = (() => {
 
   const FX = {
     click: () => playTone(320, 'sine', 0.04, 0.045),
+    playClick: () => playTone(320, 'sine', 0.04, 0.045),
     tick: () => playTone(480, 'triangle', 0.025, 0.03),
     pickup: () => playTone(220, 'sine', 0.06, 0.06, 150),
     combine: () => {

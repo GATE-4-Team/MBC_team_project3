@@ -1,0 +1,45 @@
+/* 1번 방 전용 독립 점수 계산기 (rooms/room1/game/score.js) */
+window.Room1Score = (() => {
+  const MAX_SCORE = 1000;
+  const LIMIT_SEC = 5400; // 1시간 30분 (90분 × 60초)
+  const TIME_PENALTY_PER_MIN = 10; // 1시간 30분 초과 시 1분당 감점
+  const HINT_PENALTY = 100; // 기본 힌트 외 추가(유료) 힌트 1개당 감점
+  const MIN_SCORE = 100;
+
+  /**
+   * @param {number} elapsedSec - 클리어까지 걸린 시간(초)
+   * @param {number} paidHints  - 기본 힌트 외 사용한 추가 힌트 수
+   */
+  function calculate(elapsedSec, paidHints = 0) {
+    const overSec = Math.max(0, elapsedSec - LIMIT_SEC);
+    const timePenalty = Math.floor(overSec / 60) * TIME_PENALTY_PER_MIN;
+    const hintPenalty = Math.max(0, paidHints) * HINT_PENALTY;
+
+    const score = Math.max(MIN_SCORE, Math.min(MAX_SCORE, MAX_SCORE - timePenalty - hintPenalty));
+    const stars = (elapsedSec <= LIMIT_SEC && paidHints === 0)
+      ? 3
+      : (elapsedSec <= LIMIT_SEC || paidHints === 0)
+        ? 2
+        : 1;
+
+    return {
+      score,
+      stars,
+      elapsedSec,
+      paidHints,
+      withinTime: elapsedSec <= LIMIT_SEC,
+      noPaidHints: paidHints === 0,
+    };
+  }
+
+  function save(result) {
+    try {
+      const key = 'room1_custom_scores';
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      list.push({ ...result, at: Date.now() });
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  return { calculate, save, MAX_SCORE, LIMIT_SEC };
+})();
