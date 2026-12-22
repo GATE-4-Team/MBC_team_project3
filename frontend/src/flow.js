@@ -16,6 +16,12 @@ export function login(nick, account = null, silent = false) {
   set({ user: nick, account, saves: {} }); show('scr-select');
   if (account) loadSaves(account);
 }
+// 게스트가 방 안에서 바로 회원가입·로그인함 (Game.jsx): 화면과 하던 판은 그대로 두고 회원으로만 바꾼 뒤 게임에 알림
+export function joinInRoom(account) {
+  SFX.select(); closeModal();
+  set({ user: account.nickname, account, saves: {} }); loadSaves(account);
+  gameFrame()?.postMessage({ type: 'room-login' }, '*');
+}
 async function loadSaves(account) {   // 계정 중간 저장이 있으면 카드에 [하던 곳에서 이어 하기]
   try {
     const j = await (await fetch('/api/save')).json();
