@@ -271,6 +271,11 @@ addEventListener('message', (e) => {
   if (e.data.type === 'r3-ending') r3Ending = e.data.ending;
   if (e.data.type === 'r3-stage' && R3_FAIL_AT[e.data.stage]) r3Stage = e.data.stage;   // 'done'(결말)은 실패 결말이 없어 그대로 둠
   if (e.data.type === 'r3-hint' && G && !G.done) { G.hints++; $('hintCnt').textContent = G.hints; }
+  // 게스트가 로그인 안내에 막힌 동안 시계를 멈춤 (가입하는 사이 시간이 다 되지 않게): G.end 가 있으면 로비 시계가 그때에 멈춤 (flow.js clock)
+  if (e.data.type === 'r3-wall' && G && !G.done) {
+    if (e.data.on) G.end ??= performance.now();
+    else if (G.end) { G.t0 += performance.now() - G.end; G.end = null; }
+  }
 });
 // 로비 상단 "힌트" 버튼: iframe 게임엔 공통 처리가 없어서, 3번 방일 땐 애기씨에게 힌트를 묻게 함 (공통 onclick 은 그대로 둠)
 document.addEventListener('click', (e) => {

@@ -21,6 +21,27 @@ addEventListener('pagehide', save);   // 다른 페이지로 넘어가는 순간
 addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'save-request') window.parent.postMessage({ type: 'save-state', data: snapshot() }, '*'); });
 const bagCount = () => Object.keys(S.items).length;
 
+/* ---------- 게스트는 놋쇠 자물쇠(영모당)까지만 ---------- */
+// shortcut: 화면에서만 막음 (개발자 도구로 풀 수 있음), 꼭 막아야 하면 정답 판정을 서버로 옮길 것
+const app = document.querySelector('.app');
+const toLobby = (type, more) => window.parent.postMessage({ type, ...more }, '*');
+let guest = false;   // 로그인 여부는 서버에 물음. 못 물어봤으면(서버 끊김) 회원을 잘못 막지 않게 그대로 둠
+const askGuest = () => fetch('/api/auth/me').then((r) => r.json()).then((d) => { guest = d.user === null; guestWall(); }).catch(() => {});
+if (window.parent !== window) askGuest();
+function guestWall() {   // 자물쇠를 푼 뒤(이어 하기로 돌아온 때도)엔 바로 못 누르게 하고, 아씨 말이 끝나면 어둡게
+  if (!guest) {   // 회원이거나, 막힌 자리에서 방금 가입·로그인함 → 걷고 그대로 이어 함
+    if (app.inert) toLobby('r3-wall', { on: false });
+    app.inert = false; app.classList.remove('dim'); $('wall').hidden = true;
+    return;
+  }
+  if (S.stage === 'locked') return;
+  app.inert = true; toLobby('r3-wall', { on: true });   // 로비 시계도 멈춤 (room3/story.js)
+  queue = queue.then(() => { app.classList.add('dim'); $('wall').hidden = false; });
+}
+$('wallHome').onclick = () => toLobby('room-home');
+$('wallJoin').onclick = () => toLobby('room-join');   // 로비(Game.jsx)가 회원가입·로그인 창을 띄우고, 들어가면 room-login 을 보냄
+addEventListener('message', (e) => { if (e.source === window.parent && e.data?.type === 'room-login') askGuest(); });
+
 /* ---------- 대화 ---------- */
 let queue = Promise.resolve();
 // 아씨가 전해 주는 증언: 말풍선 머리에 그 사람 얼굴 (얼굴 그림이 있는 사람만)
@@ -189,7 +210,7 @@ function refresh() {
 
 // 로비 상단 "힌트" 버튼 (room3/story.js 가 보냄) → 채팅에 "힌트 줘"를 보낸 것처럼
 addEventListener('message', (e) => {
-  if (e.origin !== location.origin || e.data?.type !== 'r3-ask-hint' || S.stage === 'done') return;   // 책이 덮이는 동안엔 힌트를 세지 않음
+  if (e.origin !== location.origin || e.data?.type !== 'r3-ask-hint' || S.stage === 'done' || app.inert) return;   // 책이 덮이는 동안과 게스트가 막힌 뒤엔 힌트를 세지 않음
   if (S.haze) return queue = queue.then(() => bubble('애기씨는 넋을 놓은 듯 대답이 없다. 먼저 말을 걸어 깨우자.', 'sys'));   // 엉뚱한 대답만 나와 고장처럼 보이지 않게
   send('힌트 주세요');
 });
@@ -421,7 +442,7 @@ $('door').onclick = () => {
   });
   $('tryLock').onclick = () => {
     if (cooling()) return;
-    if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); clank(); vox('door', SFX_GAIN); say(onEvent(S, 'unlock'), noteClearer); refresh(); }
+    if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); clank(); vox('door', SFX_GAIN); say(onEvent(S, 'unlock'), noteClearer); refresh(); guestWall(); }
     else { shake(); cool($('tryLock')); say(onEvent(S, 'lockFail')); }
   };
 };
