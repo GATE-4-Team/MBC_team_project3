@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { login } from '../flow.js';
 import Settings from './Settings.jsx';
 
-const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
+export const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
   ['userid', /^[a-zA-Z0-9]{6,50}$/, '아이디는 영문과 숫자만 사용하여 6~50자로 입력해 주세요.'],
   ['name', /^[가-힣a-zA-Z0-9 ]{1,50}$/, '이름은 한글, 영문, 숫자만 입력해 주세요.'],
   ['email', /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, '올바른 이메일 형식(영문·숫자)으로 입력해 주세요.'],

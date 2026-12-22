@@ -4,6 +4,7 @@ import { enterRoom, logout, savedRun } from '../flow.js';
 import { gpuName } from '../gpu.js';
 import { myRecords, seenEndings } from '../records.js';
 import { closeModal, get, openModal, useStore } from '../store.js';
+import { Me } from './Profile.jsx';
 import Rank from './Rank.jsx';
 import Settings from './Settings.jsx';
 
@@ -27,7 +28,7 @@ function onKey(e) {
 }
 
 export default function Select() {
-  const { user } = useStore(), lastHover = useRef(null);
+  const lastHover = useRef(null);
   useEffect(() => { addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey); }, []);
   const hover = (i) => { if (lastHover.current !== i) { lastHover.current = i; hum(i); } };
   return <>
@@ -35,7 +36,7 @@ export default function Select() {
       <div className="logo serif"><i className="ic ic-lock" /> ESCAPE</div>
       <button className="chip chip-btn" id="rankBtn" onClick={() => { SFX.click(); openModal(<><i className="ic ic-trophy" /> 랭킹</>, <Rank />); }}><i className="ic ic-trophy" /> 랭킹</button>
       <button className="chip chip-btn" id="setBtn" onClick={() => { SFX.click(); openModal(<><i className="ic ic-gear" /> 설정</>, <Settings />); }}><i className="ic ic-gear" /> 설정</button>
-      <div className="chip"><i className="ic ic-user" /> <span id="nick">{user}</span></div>
+      <Me />
       <button className="chip chip-btn" id="logoutBtn" onClick={logout}><i className="ic ic-door" /> 로그아웃</button>
     </div>
     <div className="sel-head">

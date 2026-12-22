@@ -18,6 +18,17 @@ test('별점', () => {
   assert.deepEqual([[400, 0], [400, 1], [800, 0], [801, 0]].map(([t, paid]) => R.starsOf(room, t, paid, 6000)), [3, 2, 2, 1]);
 });
 
+test('닉네임을 바꾸면 기록과 본 결말이 새 이름으로 따라감', () => {
+  assert.equal(R.followName({ id: 7, nickname: '옛이름' }), null);
+  R.saveRecord('옛이름', { room: 0, score: 500 }); R.saveEnding('옛이름', 2, 'true'); R.saveEnding('새이름', 2, 'fail'); R.saveRecord('남', { room: 0, score: 1 });
+  assert.equal(R.followName({ id: 7, nickname: '새이름' }), '옛이름');
+  assert.equal(R.myRecords('새이름').length, 1); assert.equal(R.myRecords('옛이름').length, 0); assert.equal(R.myRecords('남').length, 1);
+  assert.deepEqual(R.seenEndings('새이름', 2), ['fail', 'true']); assert.deepEqual(R.seenEndings('옛이름', 2), []);
+  assert.equal(R.followName({ id: 7, nickname: '새이름' }), null);
+  R.forgetName({ id: 7, nickname: '새이름' });   // 탈퇴
+  assert.equal(R.myRecords('새이름').length, 0); assert.deepEqual(R.seenEndings('새이름', 2), []); assert.equal(R.myRecords('남').length, 1);
+});
+
 test('기록: 방별 최고 점수만 더하고, 예전 공식(v 없음) 기록은 점수에서 뺌', () => {
   const at = Date.now();
   for (const r of [{ room: 0, score: 500, v: 2, at }, { room: 0, score: 700, v: 2, at }, { room: 1, score: 300, v: 2, at }, { room: 2, score: 9999, at }, { room: 3, score: 100, v: 2, at: at - 10 * 864e5 }]) R.saveRecord('가람', r);

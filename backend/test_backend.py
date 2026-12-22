@@ -115,6 +115,44 @@ def test_password():
     assert auth.bcrypt.checkpw(long, auth.bcrypt.hashpw(long, auth.bcrypt.gensalt(4)))
 
 
+def test_profile():
+    saved, jpg = [], 'data:image/jpeg;base64,/9j/4AAQ'
+    real, auth.save_profile = auth.save_profile, lambda *a: saved.append(a)
+
+    def ask(body, sid='me', do=auth.profile):
+        async def stream():
+            yield json.dumps(body).encode()
+        r = asyncio.run(do(NS(cookies={'esc_sid': sid}, stream=stream)))
+        return r.status_code, json.loads(r.body)
+    until = auth.time.time() + 60
+    auth.sessions.update({k: ({'id': i, 'nickname': '옛이름', 'photo': ''}, until) for k, i in (('me', 1), ('phone', 1), ('other', 2))})
+    assert ask({'nickname': '새이름', 'photo': jpg})[1]['user'] == {'id': 1, 'nickname': '새이름', 'photo': jpg} and saved == [(1, '새이름', jpg)]
+    assert [auth.sessions[k][0]['nickname'] for k in ('phone', 'other')] == ['새이름', '옛이름']   # 같은 계정의 다른 기기만 따라 바뀜
+    assert ask({'nickname': '새이름', 'photo': ''})[0] == 200 and auth.sessions['phone'][0]['photo'] == ''
+    for bad in ({'nickname': '새 이름', 'photo': ''}, {'nickname': '가' * 31, 'photo': ''}, {'nickname': '가', 'photo': 'https://example.com/a.jpg'},
+                {'nickname': '가', 'photo': 'data:image/svg+xml;base64,PHN2Zz4='}, {'nickname': '가', 'photo': jpg + '"onerror='}, {'nickname': '가', 'photo': jpg + 'A' * 60000}):
+        assert ask(bad)[0] == 400, bad
+    assert ask({'nickname': '가', 'photo': ''}, sid='none')[0] == 401 and len(saved) == 2
+    assert ask({'photo': jpg})[1]['user'] == {'id': 1, 'nickname': '새이름', 'photo': jpg} and ask({'nickname': '둘'})[1]['user']['photo'] == jpg   # 보낸 것만 바뀜
+    auth.save_profile = real
+
+    done, real = [], (auth.find_user, auth.save_password, auth.delete_user)
+    auth.find_user = lambda userid, pw: pw == 'oldpass1234'
+    auth.save_password, auth.delete_user = lambda *a: done.append(a), lambda *a: done.append(a)
+    for user, _ in auth.sessions.values():
+        user['userid'] = 'member'
+    old, new = {'password': 'oldpass1234'}, {'next': 'newpass5678', 'next2': 'newpass5678'}
+    for do in (auth.password, auth.withdraw):
+        assert [ask(b, sid, do)[0] for b, sid in (({**new}, 'me'), ({**new, 'password': 'wrong'}, 'me'), ({**new, 'password': ['x']}, 'me'), ({**old, **new}, 'none'))] == [403, 403, 403, 401]
+    for bad in ({}, {'next': 'short', 'next2': 'short'}, {**new, 'next2': 'other56789'}):
+        assert ask({**old, **bad}, do=auth.password)[0] == 400
+    assert not done and len(auth.sessions) == 3
+    assert ask({**old, **new}, do=auth.password)[0] == 200 and done == [(1, 'newpass5678')] and set(auth.sessions) == {'me', 'other'}   # 다른 기기만 로그아웃
+    assert ask(old, do=auth.withdraw)[0] == 200 and done[1:] == [(1,)] and set(auth.sessions) == {'other'}
+    auth.find_user, auth.save_password, auth.delete_user = real
+    auth.sessions.clear()
+
+
 def test_voice():
     b64 = base64.b64encode(b'MP3').decode()
     assert asyncio.run(voice.speak_lines([('헌책방 주인', '그렇소.')])) is None   # 키가 없으면 만들지 않음
