@@ -1,11 +1,12 @@
 """로비 안내 AI (화면: frontend/src/screens/Bot.jsx)
   POST /ai/guide  { name, messages: [{ me: true|false, text, mood }] }  →  { mood, text }
-                  (키가 없거나 실패하면 text 가 null, 너무 자주 보내면 429)
+                  (키가 없거나 실패하면 text 가 null, 너무 자주 보내면 429, 하루 몫을 다 쓰면 429 에 day: true)
   환경 변수: ANTHROPIC_API_KEY, ANTHROPIC_MODEL (claude_ai.py)
   방 설명은 각 방 config.js 를 그때그때 읽음 → 방 담당자가 카드 글을 고치면 안내도 따라 바뀜. 결말은 읽지 않음 (미리 말해 버리지 않게)
 """
 import re
-from datetime import datetime
+from collections import Counter
+from datetime import date, datetime
 
 from fastapi import APIRouter, Request
 
@@ -15,6 +16,7 @@ from .http_utils import clean, items, limiter, read_json, reply
 
 router = APIRouter(tags=['로비 안내 AI'])
 limited = limiter(60, 12)   # IP당 1분에 12번 (비용 보호)
+DAY_EACH, DAY_ALL = 100, 1000   # 하루에 IP당, 모두 합쳐서 (밤 12시에 다시 셈)
 KEEP = 12                   # 함께 보내는 최근 대화 수
 
 # 표정 이름은 Bot.jsx 의 MOOD 와 같아야 함
@@ -116,6 +118,21 @@ def talk(value) -> list[dict]:
     return out if out and out[-1]['role'] == 'user' else []
 
 
+day = {'date': None, 'used': Counter()}   # shortcut: 서버를 다시 켜면 0부터 셈, 서버를 여러 대로 늘리거나 엄격히 막아야 하면 DB 로
+
+
+def over_day(who: str, today: date | None = None) -> bool:
+    """하루 몫을 다 썼으면 True, 아니면 한 번 쓴 것으로 셈 (막힌 요청은 세지 않음)"""
+    today = today or date.today()
+    if day['date'] != today:
+        day.update(date=today, used=Counter())
+    used = day['used']
+    if used[who] >= DAY_EACH or used.total() >= DAY_ALL:
+        return True
+    used[who] += 1
+    return False
+
+
 @router.post('/ai/guide')
 async def guide(req: Request):
     if limited(req.client.host):
@@ -127,6 +144,8 @@ async def guide(req: Request):
     messages = talk(b.get('messages'))
     if not messages:
         return reply({'error': '보낼 말이 없어요'}, 400)
+    if over_day(req.client.host):
+        return reply({'error': '오늘 쓸 수 있는 만큼 다 썼어요', 'day': True}, 429)
     now = datetime.now()
     system = SYSTEM.format(today=f'{now.year}년 {now.month}월 {now.day}일 {"월화수목금토일"[now.weekday()]}요일',
                            name=clean(b.get('name'), 12) or '안내 친구', moods=', '.join(f'{k}({v})' for k, v in MOODS.items()), **rooms())

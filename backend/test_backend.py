@@ -4,6 +4,7 @@ import base64
 import json
 import os
 import re
+from datetime import date
 from types import SimpleNamespace as NS
 
 for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY'):
@@ -92,6 +93,15 @@ def test_guide():
     assert guide_ai.talk([me, bot]) == [] and guide_ai.talk('x') == [] and guide_ai.talk([3, None, {'me': True}]) == []
     assert guide_ai.talk([{**bot, 'mood': ['x']}, me, {**bot, 'mood': ['x']}, me])[1]['content'].startswith('[happy]')
     assert len(guide_ai.talk([me] * 50)) == guide_ai.KEEP
+
+
+def test_guide_day():
+    d1, d2 = date(2026, 1, 1), date(2026, 1, 2)
+    each, everyone = guide_ai.DAY_EACH, guide_ai.DAY_ALL
+    assert [guide_ai.over_day('a', d1) for _ in range(each + 2)] == [False] * each + [True, True]   # 한 사람 몫
+    assert not guide_ai.over_day('b', d1) and not guide_ai.over_day('a', d2)                        # 다른 사람은 되고, 다음 날엔 다시 됨
+    assert sum(not guide_ai.over_day(f'ip{n}', d2) for n in range(everyone + 5)) == everyone - 1    # 모두 합친 몫 (앞의 a 하나)
+    guide_ai.day.update(date=None)
 
 
 def test_http_utils():
