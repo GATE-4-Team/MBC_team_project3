@@ -1,0 +1,72 @@
+/* 로비 안내 AI (Bot.jsx): 네온 얼굴 + 대화창. 자리와 대화창 크기는 botPlace.js 가 정함 */
+
+#botBtn { position: fixed; z-index: 46; width: 42px; height: 42px; padding: 2px; border: 0; border-radius: 50%; touch-action: none; user-select: none;   /* 46: 펼친 채팅(45)보다 앞 */
+  background: radial-gradient(circle, rgba(8,6,5,.82) 60%, rgba(8,6,5,0) 72%); transition: transform .2s; }
+#botBtn:active { cursor: grabbing; }
+/* 혼자 있을 때 제자리 둘레 10px 안에서 통통 튐. 누르려 할 때(마우스를 올림)는 멈추고, 잡거나 대화창을 열면 제자리로 */
+#botBtn[aria-expanded="false"]:not(:active):not(:has(.dizzy)) { animation: botHop 7s infinite; }
+#botBtn:hover { animation-play-state: paused !important; }
+@keyframes botHop {
+  0%, 12%, 24%, 36%, 48%, 60%, 100% { animation-timing-function: cubic-bezier(.2,.7,.4,1); }      /* 뛰어오름: 빠르게 시작 */
+  6%, 18%, 30%, 42%, 54% { animation-timing-function: cubic-bezier(.6,0,.8,.3); }                /* 떨어짐: 점점 빠르게 */
+  0% { translate: 0 0; scale: 1; }
+  6% { translate: -4px -9px; scale: .96 1.05; }   12% { translate: -8px 0; scale: 1.07 .92; }
+  18% { translate: -4px -9px; scale: .96 1.05; }  24% { translate: 0 0; scale: 1.07 .92; }
+  30% { translate: 4px -9px; scale: .96 1.05; }   36% { translate: 8px 0; scale: 1.07 .92; }
+  42% { translate: 4px -9px; scale: .96 1.05; }   48% { translate: 0 0; scale: 1.07 .92; }
+  54% { translate: 0 -5px; scale: 1; }            60%, 100% { translate: 0 0; scale: 1; }       /* 작게 한 번 더 튀고 쉼 */
+}
+/* 처음 자리에 있으면 펼친 채팅의 오른쪽 아래와 겹침 → 마지막 글이 얼굴 위에서 끝나게 */
+#chat:not(.min):has(~ #botBtn:not(.moved)) .ch-body { padding-bottom: 54px; }
+#botBtn:hover { transform: scale(1.07); }
+
+/* 얼굴: 칠 없이 선만, 네온사인처럼 빛나고 가끔 깜빡임 */
+#botBtn .face { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #fff4d2; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 1px #ffd98a) drop-shadow(0 0 4px #f0a93c) drop-shadow(0 0 9px rgba(240,150,40,.75)); animation: neon 7s infinite; }
+#botBtn .face :is(.eyes, .mouth) { transform-box: fill-box; transform-origin: center; }
+#botBtn .face.happy .eyes { animation: botBlink 4.6s infinite; }
+#botBtn .face.talk .mouth { animation: botTalk .34s infinite alternate; }
+/* 잡고 돌리거나 흔들었을 때: 얼굴이 비틀거리고 연둣빛 줄기를 토함 */
+#botBtn .face.dizzy { animation: botWobble .5s infinite alternate ease-in-out; }
+#botBtn .puke { stroke: #b9f27c; stroke-width: 3.4; stroke-dasharray: 9 4; filter: drop-shadow(0 0 3px #7ed957); animation: botPuke .35s infinite linear; }
+@keyframes botWobble { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
+@keyframes botPuke { to { stroke-dashoffset: -13; } }
+@keyframes neon { 0%, 91%, 94%, 97%, 100% { opacity: 1; } 92.5% { opacity: .45; } 95.5% { opacity: .7; } }
+@keyframes botBlink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.12); } }
+@keyframes botTalk { to { transform: scaleX(.45); } }
+
+/* 말풍선: 얼굴 옆에 잠깐씩 떠서 말을 검. 채팅을 펼쳐 두면 글을 가리지 않게 숨김 */
+#botSay { position: fixed; z-index: 46; width: max-content; padding: 8px 13px; border: 1px solid var(--gold); border-radius: 14px; background: rgba(14,10,8,.96); color: #fff4d2;
+  font-size: 13.5px; line-height: 1.4; word-break: keep-all; cursor: pointer; box-shadow: 0 0 12px rgba(240,150,40,.3); transform: translateY(-50%); animation: botSay .3s ease-out; }
+#botSay::after { content: ''; position: absolute; top: 50%; width: 9px; height: 9px; background: #0e0a08; border: solid var(--gold); border-width: 1px 1px 0 0; }
+#botSay.left::after { right: -5.5px; transform: translateY(-50%) rotate(45deg); }
+#botSay.right::after { left: -5.5px; transform: translateY(-50%) rotate(-135deg); }
+#botSay.dizzy, #botSay.dizzy::after { border-color: #b9f27c; }
+#botSay.dizzy { font-weight: 700; }
+#chat:not(.min) ~ #botSay:not(.dizzy) { display: none; }
+@keyframes botSay { from { opacity: 0; transform: translateY(-50%) scale(.9); } }
+
+#bot { position: fixed; z-index: 46;
+  display: flex; flex-direction: column; background: rgba(14,10,8,.985); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.6); overflow: hidden; }
+#bot .bot-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 11px 12px 11px 16px; }
+#bot .bot-head b { font-family: "Noto Serif KR", Georgia, serif; font-size: 15px; letter-spacing: .06em; color: var(--gold-2); }
+#bot .bot-head small { margin-right: auto; font-size: 12.5px; color: var(--mute); }
+#bot .bot-x { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: none; font-size: 12px; color: var(--gold-2); }
+#bot .bot-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-top: 1px solid var(--line-2);
+  font-size: 14px; line-height: 1.55; scrollbar-color: #333 transparent; }
+#bot .say { flex: none; align-self: flex-start; max-width: 86%; padding: 9px 13px; border-radius: 14px 14px 14px 4px; background: rgba(201,164,92,.13); white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+#bot .say.me { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: linear-gradient(180deg, #ecca83, #b08a3c); color: #261a06; font-weight: 600; }
+#bot .kao { display: block; margin-top: 4px; font: 17px/1.4 "Segoe UI", "Segoe UI Symbol", "Malgun Gothic", sans-serif; white-space: nowrap; color: #fff4d2; text-shadow: 0 0 4px #ffcf73, 0 0 11px rgba(240,150,40,.9); }
+#bot .wait i { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--gold); animation: botDot 1s infinite alternate; }
+#bot .wait i:nth-child(2) { animation-delay: .2s; } #bot .wait i:nth-child(3) { animation-delay: .4s; }
+@keyframes botDot { from { opacity: .25; } }
+#bot .bot-asks { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; overflow-x: auto; scrollbar-width: none; }
+#bot .bot-asks button { flex: none; padding: 7px 12px; border: 1px solid var(--line); border-radius: 99px; background: none; font-size: 13px; color: var(--gold-2); }
+#bot .bot-asks button:hover { background: rgba(201,164,92,.12); }
+#bot button:disabled { opacity: .5; cursor: default; }
+#bot .bot-form { flex: none; display: flex; flex-direction: row; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line-2); }
+#bot .bot-form input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: 10px; font-size: 14px; }
+#bot .bot-form button { padding: 0 14px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #ecca83, #b08a3c); color: #261a06; font-weight: 800; }
+
+@media (max-height: 480px) { #bot .bot-asks { flex-wrap: nowrap; } }   /* 휴대폰 가로 */
+@media (prefers-reduced-motion: reduce) { #botBtn, #botBtn .face, #botBtn .face *, #botSay, #bot .wait i { animation: none !important; } }

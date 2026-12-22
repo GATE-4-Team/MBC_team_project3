@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import auth, chat, jhohno_ai, saves, yeonhwa_ai, zero_ai
+from . import auth, chat, guide_ai, jhohno_ai, saves, yeonhwa_ai, zero_ai
 from .config import LOBBY, PORT, REACT
 from .db import check_connection
 
@@ -42,7 +42,7 @@ class Lobby(StaticFiles):
 
 
 app = FastAPI(title='ESCAPE 방탈출 서버', lifespan=lifespan)
-for module in (auth, saves, chat, zero_ai, jhohno_ai, yeonhwa_ai):
+for module in (auth, saves, chat, guide_ai, zero_ai, jhohno_ai, yeonhwa_ai):
     app.include_router(module.router)
 
 

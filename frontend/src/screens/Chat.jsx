@@ -2,7 +2,7 @@
    [전체] = 'lobby' 채널: 로그인해 있는 동안 로비·모든 방에서 늘 연결 (같은 대화가 어디서나 보임)
    [방]   = 'room-1' ~ 'room-4': 그 방에 있는 동안만 함께 연결, 입력칸 위 탭으로 골라 봄 */
 import { useEffect, useLayoutEffect, useReducer, useRef } from 'react';
-import { useStore } from '../store.js';
+import { set, useStore } from '../store.js';
 
 // 닉네임 색: 사람마다 다르되 금빛 패널에 어울리게 채도를 낮춘 색 (금·하늘·장미·쑥·연보라·주홍·옥·산호)
 const NICK_COLORS = ['#e0b65a', '#9fb8d6', '#d79aa8', '#9cc59a', '#b8a5d8', '#d9976a', '#86c2b8', '#d98f86'];
@@ -38,7 +38,7 @@ function reduce(s, a) {
 }
 
 export default function Chat() {
-  const { user, screen, run, shown } = useStore();
+  const { user, screen, run, shown, bot } = useStore();
   const inRoom = screen === 'scr-game' && run, room = inRoom ? `room-${run.i + 1}` : null;
   const [s, act] = useReducer(reduce, start), { tab, min, unread } = s, ch = s.chans[tab] || empty;
   const body = useRef(null), input = useRef(null), atBottom = useRef(true);
@@ -57,6 +57,7 @@ export default function Chat() {
   useEffect(() => connect(room), [room]);
   // 어느 화면이든 처음엔 접어 둠 → 화살표를 눌러야 펼침. 방 안에선 방 채널부터
   useEffect(() => { act({ do: 'tab', ch: room || 'lobby' }); act({ do: 'min', min: true }); }, [shown]);
+  useEffect(() => { if (bot) act({ do: 'min', min: true }); }, [bot]);   // 안내 AI 창과 둘 중 하나만 폄
   useEffect(() => { if (unread) tone(880, 0.06, { vol: 0.06 }); }, [unread]);
 
   // 맨 아래를 보고 있었거나 내가 보낸 글이면 따라 내려감. 탭을 바꾸거나 펼치면 맨 아래로
@@ -82,7 +83,7 @@ export default function Chat() {
   const tabButton = (id, label) => <button type="button" role="tab" data-ch={id} aria-selected={tab === id} className={`${tab === id ? 'on' : ''}${s.chans[id]?.fresh ? ' new' : ''}`}
     onClick={() => { act({ do: 'tab', ch: id }); input.current.focus(); }}>{label}</button>;
   return <div id="chat" className={min ? 'min' : ''} data-tab={tab}>
-    <div className="ch-head" id="chHead" onClick={() => act({ do: 'min', min: !min })}>
+    <div className="ch-head" id="chHead" onClick={() => { act({ do: 'min', min: !min }); set({ bot: false }); }}>
       <span className="ch-title">채팅</span>
       <span className="ch-online" title={ch.users?.length ? `접속 중: ${ch.users.join(', ')}` : ''}><span className={`dot${ch.online ? ' on' : ''}`} />{ch.online === false ? '연결 끊김' : count || '연결 중…'}</span>
       {unread > 0 && <span className="badge" id="chBadge">{unread}</span>}
