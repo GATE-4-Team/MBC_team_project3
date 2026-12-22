@@ -21,6 +21,29 @@ export function saveEnding(user, i, id) {
   if (!s.includes(id)) { s.push(id); localStorage.setItem('esc_endings', JSON.stringify(a)); }
 }
 
+/* 닉네임을 바꾸면 이 브라우저의 기록·본 결말도 새 이름으로 옮김. 계정마다 마지막 닉네임을 적어 두므로 다른 기기에서 바꾼 것도 다음 로그인 때 따라감.
+   옮겼으면 예전 이름을 돌려줌 */
+export function followName({ id, nickname }) {
+  const names = load('esc_names'), old = names[id];
+  if (old === nickname) return null;
+  if (old) {
+    const recs = load('esc_records'), ends = load('esc_endings');
+    if (recs[old]) { recs[nickname] = [...(recs[nickname] || []), ...recs[old]]; delete recs[old]; localStorage.setItem('esc_records', JSON.stringify(recs)); }
+    if (ends[old]) {
+      const to = (ends[nickname] ||= {});
+      for (const i in ends[old]) to[i] = [...new Set([...(to[i] || []), ...ends[old][i]])];
+      delete ends[old]; localStorage.setItem('esc_endings', JSON.stringify(ends));
+    }
+  }
+  localStorage.setItem('esc_names', JSON.stringify({ ...names, [id]: nickname }));
+  return old || null;
+}
+
+// 탈퇴: 이 브라우저에 남은 기록도 지움 (나중에 같은 닉네임을 쓰는 사람에게 보이지 않게)
+export function forgetName({ id, nickname }) {
+  for (const [key, k] of [['esc_records', nickname], ['esc_endings', nickname], ['esc_names', id]]) { const a = load(key); delete a[k]; localStorage.setItem(key, JSON.stringify(a)); }
+}
+
 export function myTotal(user, days) {
   const since = Date.now() - days * 864e5, best = {};
   scored(myRecords(user)).filter((r) => r.at >= since).forEach((r) => { best[r.room] = Math.max(best[r.room] || 0, r.score); });

@@ -14,6 +14,7 @@
   .topbar { flex-wrap: wrap; gap: 6px; padding-bottom: 14px; }
   .topbar .logo { flex-basis: 100%; margin-bottom: 6px; font-size: 20px; }
   .topbar .chip { flex: 1 1 auto; justify-content: center; gap: 4px; min-width: 0; padding: 7px 8px; font-size: 12.5px; overflow: hidden; }
+  .topbar .me { flex: 1 1 auto; } .topbar .me .chip { width: 100%; }
   .topbar .chip span { overflow: hidden; text-overflow: ellipsis; }   /* 긴 닉네임은 말줄임 */
   .sel-head { margin: 22px 0 18px; }
   .sel-head h2 { gap: 10px; font-size: 21px; letter-spacing: .04em; white-space: nowrap; }

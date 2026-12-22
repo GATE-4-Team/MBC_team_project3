@@ -32,7 +32,7 @@ backend/.venv/Scripts/python -m backend.main
 backend/                  서버 (Python FastAPI)
   main.py                 시작점, 로비 화면과 lobby/ 파일 제공
   config.py, db.py        설정값(.env), MySQL 연결
-  auth.py, saves.py       로그인 / 중간 저장
+  auth.py, saves.py       로그인·회원정보 / 중간 저장
   chat.py                 실시간 채팅
   guide_ai.py             로비 안내 AI (방 설명은 각 방 config.js 에서 읽음)
   zero_ai.py              1번 방 AI
@@ -49,7 +49,7 @@ frontend/                 로비 화면 (React + Vite)
   src/flow.js             로그인, 방 입장, 시간, 탈출·실패 처리
   src/records.js          점수, 별점, 랭킹 계산 (records.test.js 점검)
   src/botPlace.js         로비 안내 AI 자리·흔들기 계산 (botPlace.test.js 점검)
-  src/screens/            Intro(로그인 앞 영상), Auth, Settings, Select, Game, Result, Rank, Chat, Bot(로비 안내 AI)
+  src/screens/            Intro(로그인 앞 영상), Auth, Settings, Select, Profile(이름 메뉴·회원정보), Game, Result, Rank, Chat, Bot(로비 안내 AI)
 
 lobby/                    ── 방 게임과, 로비가 함께 쓰는 스타일·소리·영상 ──
   css/

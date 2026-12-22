@@ -65,3 +65,10 @@ CREATE TABLE IF NOT EXISTS user_endings (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (room) REFERENCES rooms(room_code) ON DELETE CASCADE
 );
+
+-- 6. 프로필 사진 테이블 (backend/auth.py 와 동일한 정의, 없으면 서버가 스스로 만듦)
+CREATE TABLE IF NOT EXISTS user_photos (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  photo MEDIUMTEXT NOT NULL,               -- 160x160 JPEG (data:image/jpeg;base64,...)
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
