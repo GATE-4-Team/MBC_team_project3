@@ -52,6 +52,7 @@ frontend/                 로비 화면 (React + Vite)
   src/store.js            화면 상태
   src/flow.js             로그인, 방 입장, 시간, 탈출·실패 처리
   src/records.js          점수, 별점, 랭킹 계산 (records.test.js 점검)
+  src/fit.js              해상도가 달라도 로비를 같은 모양으로 확대·축소 (fit.test.js 점검)
   src/botPlace.js         로비 안내 AI 자리·흔들기 계산 (botPlace.test.js 점검)
   src/screens/            Intro(로그인 앞 영상), Auth, Settings, Select, Profile(이름 메뉴·회원정보), Game, Result, Rank, Chat, Bot(로비 안내 AI)
 

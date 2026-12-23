@@ -118,3 +118,11 @@
 /* 소개 문구는 늘 두 줄 자리 (한 줄이면 아래를 비우고, 더 길면 두 줄에서 말줄임) → 네 카드의 제목 높이가 맞음 */
 .card .tease { margin-top: 8px; font-family: "Noto Serif KR", Georgia, serif; font-size: 13px; line-height: 1.55; color: #c8b993; word-break: keep-all;
   min-height: 3.1em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+
+/* 해상도가 달라도 같은 모양 (frontend/src/fit.js 가 .fit 과 --fit 을 넣음, 작은 화면은 안 넣음): 크기를 고정하고 통째로 확대·축소. 남는 높이는 위아래로 나눔 */
+.fit #scr-select, .fit #scr-select.active ~ :is(#chat, #botBtn, #botSay, #bot), .fit #scr-select.active ~ #modal .rbox { zoom: var(--fit); }
+.fit #scr-select.active ~ #modal .rbox { max-height: calc(90vh / var(--fit)); }
+.fit .sel-head { margin: auto 0 0; padding: 30px 0 28px; }
+.fit .sel-head h2 { font-size: 38px; }
+.fit .cards { flex: none; height: 688px; margin-bottom: auto; }
+.fit .card .art { height: 380px; }

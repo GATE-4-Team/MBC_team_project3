@@ -4,12 +4,18 @@ const load = (key) => JSON.parse(localStorage.getItem(key) || '{}');
 export const myRecords = (user) => load('esc_records')[user] || [];
 // 점수 공식 버전: 방별 기준 시간·힌트 감점(v2)부터. 점수 비교(최고 점수·주간/월간 합계·새 기록)는 같은 공식 기록끼리만. 걸린 시간·클리어 횟수는 예전 기록도 셈
 export const SCORE_V = 2;
-export const scored = (rs) => rs.filter((r) => r.v >= SCORE_V);
+// 방이 제 방식(config.js score.parts)을 쓰면 버전도 방마다 따로 (score.v)
+export const scoreV = (i) => ROOMS[i]?.score?.v ?? SCORE_V;
+export const scored = (rs) => rs.filter((r) => r.v >= scoreV(r.room));
 export const scoreBase = (r, limit) => r.score?.base || r.time || limit;   // 방 기준 시간(초): 점수·별점에 씀
 export function saveRecord(user, r) { const a = load('esc_records'); (a[user] ||= []).push(r); localStorage.setItem('esc_records', JSON.stringify(a)); }
 
 // 점수 = 1000 + 난이도×50 − 600×(걸린 시간÷방 기준 시간) − 유료 힌트×방별 감점 (최저 100). 방 config.js 의 score: { base: 기준 초, hint: 힌트당 감점 }
 export const scoreOf = (r, time, paid, limit) => Math.max(100, Math.round(1000 + r.level * 50 - 600 * time / scoreBase(r, limit) - paid * (r.score?.hint ?? 100)));
+// 방마다의 방식: config.js score.parts(판) 이 돌려준 [이름, 점수] 들의 합 (최저 100), 별은 score.stars 점수로. 안 정한 방은 위 공통 식
+export const partsOf = (r, run) => r.score?.parts?.(run);
+export const sumOf = (parts) => Math.max(100, parts.reduce((a, [, n]) => a + n, 0));
+export const starsAt = (r, score) => 1 + r.score.stars.filter((n) => score >= n).length;
 // 방 기준 시간의 1/3 안·노힌트 = ★3, 2/3 안 = ★2
 export const starsOf = (r, time, paid, limit) => { const base = scoreBase(r, limit); return time <= base / 3 && !paid ? 3 : time <= base * 2 / 3 ? 2 : 1; };
 
