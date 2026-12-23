@@ -7,10 +7,10 @@ import { Join } from './Auth.jsx';
 
 export default function Game() {
   const { run } = useStore(), [, redraw] = useReducer((n) => n + 1, 0);
-  // 판(run = window.G)은 흐름 코드와 3번 방 story.js 가 직접 고치므로 0.25초마다 다시 그려 시계·힌트 수를 맞춤
+  // 판(run = window.G)은 흐름 코드와 3번 방 story.js 가 직접 고치므로 0.25초마다 다시 그려 시계·힌트 수를 맞춤. watchSound: 모바일에서 창이 내려가면 방 소리도 멈추게 (lobby/js/core/hush.js, 창마다 한 번만 일함)
   useEffect(() => {
     if (!run) return;
-    const t = setInterval(() => { tick(); redraw(); }, 250);
+    const t = setInterval(() => { tick(); redraw(); watchSound(gameFrame()); }, 250);
     return () => clearInterval(t);
   }, [run]);
   // 게임 안 게스트 안내의 단추 (3번 방): [로비로], [로그인/회원가입]
