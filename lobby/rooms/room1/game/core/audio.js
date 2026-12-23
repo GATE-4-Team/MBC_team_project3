@@ -72,6 +72,7 @@ window.ZDAudio = (() => {
   }
 
   function playBgm(key, fadeMs = 1400) {
+    isStoppedManually = false;
     const ZD = window.ZD;
     const muted = ZD && ZD.state && ZD.state.muted;
     const paused = ZD && ZD.state && ZD.state.paused;
@@ -110,11 +111,22 @@ window.ZDAudio = (() => {
   }
 
   function setBgm(key) {
+    isStoppedManually = false;
     manualBgmKey = key;
     playBgm(key, 1200);
   }
 
+  function clearManualBgm() {
+    manualBgmKey = null;
+    syncBgmByState();
+  }
+
+  let isStoppedManually = false;
+
   function stopBgm(fadeMs = 600) {
+    isStoppedManually = true;
+    manualBgmKey = null;
+    currentBgmKey = null;
     Object.values(bgmTracks).forEach((a) => {
       fadeVolume(a, 0, fadeMs, true);
     });
@@ -150,6 +162,7 @@ window.ZDAudio = (() => {
 
   /* 게임 상태에 따라 자동으로 BGM 선택·전환 */
   function syncBgmByState() {
+    if (isStoppedManually) return;
     const ZD = window.ZD;
     if (!ZD || !ZD.state) return;
     const st = ZD.state;
@@ -164,8 +177,7 @@ window.ZDAudio = (() => {
 
     let desired = manualBgmKey;
     if (!desired) {
-      if (st.cleared) desired = 'ending1';
-      else if (st.gameOver) desired = 'ending4';
+      if (st.cleared || st.gameOver) return;
       else if (st.pursuitActive) desired = 'timer';
       else desired = 'main';
     }
@@ -224,5 +236,5 @@ window.ZDAudio = (() => {
     },
   };
 
-  return { playTone, FX, setBgm, stopBgm, stopDrone: stopBgm };
+  return { playTone, FX, setBgm, clearManualBgm, stopBgm, stopDrone: stopBgm };
 })();

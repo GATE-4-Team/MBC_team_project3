@@ -1123,8 +1123,25 @@ function takeAntennaCoil() {
   }
 
   function openSouthStool() {
-    const { say } = window.ZDUI;
-    say('김재윤이 창밖을 감시할 때 올려두던 작은 나무 스툴이다. 다리 밑에 최근에 긁힌 자국이 선명하다.');
+    const ZD = window.ZD;
+    const { openModal, say } = window.ZDUI;
+    if (!ZD.state.notes.some((n) => n.key === 'clue_stool_watch')) {
+      ZD.addNote(
+        'clue_stool_watch',
+        '2F 나무 스툴 (외부 감시 흔적)',
+        '재윤이 창밖을 감시하던 스툴 밑에 검은색 승합차 번호 일부와 "감시자 교대 05:10"이라는 메모가 붙어 있었다.'
+      );
+      ZD.saveProgress();
+    }
+    openModal('🪑 2F 남쪽 — 나무 스툴', `
+      <div class="card-box">
+        <p style="margin:0;font-size:13px;line-height:1.65">
+          김재윤이 창밖을 감시할 때 올려두던 작은 나무 스툴이다. 다리 밑을 만져보니 얇은 테이프로 붙여둔 메모가 만져진다.<br><br>
+          <b style="color:#fbbf24">"골목 검은 승합차 감시자 교대 시각: 05:10. 내가 자리를 비우는 틈을 노릴 것이다."</b>
+        </p>
+      </div>
+    `);
+    say('스툴 밑에서 외부 감시자 교대 시각(05:10)이 적힌 재윤의 메모를 발견했다!');
   }
 
   function openBedUnderFrame() {
@@ -1150,14 +1167,17 @@ function takeAntennaCoil() {
       ZD.renderInventory();
       ZD.saveProgress();
     }
-    openModal('📓 침대 아래 틈새 — 찢어진 일기장 조각', `
+    openModal('📓 침대 아래 틈새 — 일기장 조각 & 커널 패치 노트', `
       <div style="background:#fefce8;color:#1e293b;padding:16px 18px;border-radius:6px;border-left:6px solid #78350f;font-size:13.5px;line-height:1.7">
         <div class="mono" style="font-size:11px;color:#92400e;margin-bottom:6px">DIARY FRAGMENT // K.J.Y</div>
         <i>"누군가 내 코어 서버에 손을 대려 한다. 만약 락다운이 걸리면,<br>
         AI ZERO는 5대 핵심 증거를 모두 복원한 사람에게만 출입문을 열어줄 것이다."</i>
       </div>
+      <div style="margin-top:10px;padding:10px 12px;background:#0f172a;border:1px solid #38bdf8;border-radius:6px;font-size:12.5px;color:#e0f2fe">
+        📜 <b>추가 획득:</b> 일기장 조각 뒤에서 <b>[커널 패치 노트 (v1.0)]</b>를 함께 회수했습니다! (1F 북쪽 PC 단서 복원기에서 검증 가능)
+      </div>
     `);
-    say('불을 끈 어둠 속에서 침대 아래 틈새에 끼어 있던 김재윤의 일기장 조각을 발견했다!');
+    say('불을 끈 어둠 속에서 일기장 조각과 [📜 커널 패치 노트 (v1.0)] 를 함께 발견했다!');
   }
 
   function openEastToolbox() {

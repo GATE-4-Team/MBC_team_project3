@@ -8,7 +8,7 @@ export const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
   ['name', /^[가-힣a-zA-Z0-9 ]{1,50}$/, '이름은 한글, 영문, 숫자만 입력해 주세요.'],
   ['email', /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, '올바른 이메일 형식(영문·숫자)으로 입력해 주세요.'],
   ['nickname', /^[가-힣a-zA-Z0-9]{1,30}$/, '닉네임은 한글, 영문, 숫자만 사용하여 1~30자로 입력해 주세요.'],
-  ['password', /^[a-zA-Z0-9]{10,100}$/, '비밀번호는 영문과 숫자만 사용하여 10자 이상 입력해 주세요.'],
+  ['password', /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?`~])[\x21-\x7E]{10,100}$/, '비밀번호는 영문, 숫자, 특수문자를 모두 포함하여 10자 이상 입력해 주세요.'],
 ];
 const TABS = [['login', '로그인'], ['signup', '회원가입'], ['settings', <><i className="ic ic-gear" /> 설정</>]];
 
@@ -59,7 +59,7 @@ const SignupFields = ({ p, sending, autoFocus }) => <>
   <Field label="이름" id={`${p}name`} name="name" autoComplete="name" maxLength={50} placeholder="본인 확인용 이름" />
   <Field label="이메일" id={`${p}email`} name="email" type="email" autoComplete="email" maxLength={255} placeholder="이메일 주소 (예: user@example.com)" />
   <Field label="닉네임" id={`${p}nick`} name="nickname" autoComplete="off" maxLength={30} placeholder="게임 내 표시될 닉네임" />
-  <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="new-password" placeholder="영문·숫자 10자 이상" />
+  <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="new-password" placeholder="영문·숫자·특수문자 10자 이상" />
   <Field label="비밀번호 확인" id={`${p}pw2`} name="password2" type="password" autoComplete="new-password" placeholder="비밀번호 다시 입력" />
   <button className="btn-main" type="submit" disabled={sending}>회원가입</button>
 </>;

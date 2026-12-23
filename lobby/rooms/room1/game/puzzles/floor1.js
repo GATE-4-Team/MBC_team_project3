@@ -81,7 +81,7 @@ window.ZDFloor1 = (() => {
                   🌐 노드 추적기<br><span class="mono" style="font-size:10px;color:${state.financeTraced ? '#4ade80' : '#94a3b8'}">${state.financeTraced ? '[추적 완료]' : '[대기 중]'}</span>
                 </button>
                 <button id="pcTabRestore" style="text-align:left;padding:9px;border-radius:7px;border:1px solid ${pcTab === 'restore' ? '#38bdf8' : '#1e293b'};background:${pcTab === 'restore' ? 'rgba(56,189,248,0.16)' : '#0f172a'};color:#f1f5f9;font-size:12px;font-weight:700;cursor:pointer">
-                  🧪 단서 복원기<br><span class="mono" style="font-size:10px;color:${restorePendingCount === 0 && (alibiDone || kernelDone) ? '#4ade80' : '#fbbf24'}">${restorePendingCount > 0 ? `[미복원 ${restorePendingCount}건]` : '[복원 완료]'}</span>
+                  🧪 단서 복원기<br><span class="mono" style="font-size:10px;color:${restorePendingCount === 0 && (alibiDone || kernelDone) ? '#4ade80' : (restorePendingCount > 0 ? '#fbbf24' : '#94a3b8')}">${restorePendingCount > 0 ? `[미복원 ${restorePendingCount}건]` : ((alibiDone || kernelDone) ? '[복원 완료]' : '[대기 중]')}</span>
                 </button>
                 <button id="pcTabSniffer" style="text-align:left;padding:9px;border-radius:7px;border:1px solid ${pcTab === 'sniffer' ? '#38bdf8' : '#1e293b'};background:${pcTab === 'sniffer' ? 'rgba(56,189,248,0.16)' : '#0f172a'};color:#f1f5f9;font-size:12px;font-weight:700;cursor:pointer">
                   📡 탈출 코드기<br><span class="mono" style="font-size:10px;color:${state.snifferDone ? '#4ade80' : '#94a3b8'}">${state.snifferDone ? '[발급 완료]' : '[코어 로그 필요]'}</span>
@@ -296,7 +296,7 @@ window.ZDFloor1 = (() => {
                   <div style="border:1px solid #38bdf8;border-radius:8px;padding:12px">
                     <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:4px">KERNEL_DIFF // PATCH NOTE VERIFIER</div>
                     <h3 style="margin-bottom:6px">📜 커널 패치 노트 (v1.0) 버전·해시 대조</h3>
-                    <p class="muted" style="font-size:12px;margin-bottom:8px">B1 심층 코어 규격(SHA-256)과 05:29:44 역침입 시각을 대조해 구버전 노트의 위·변조 여부를 확정하세요.</p>
+                    <p class="muted" style="font-size:12px;margin-bottom:8px">B1 심층 코어 우측 랙의 <b>표준 해시 규격</b>과 1F 동쪽 감사 통지서의 <b>역침입 시각</b>을 대조해 구버전 노트의 위·변조 여부를 확정하세요.</p>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
                       <select class="inp mono" id="kernelAlgoSel">
                         <option value="MD5">MD5</option>
@@ -436,7 +436,7 @@ window.ZDFloor1 = (() => {
       ZD.renderInventory();
       ZD.saveProgress();
       justFound = true;
-      say('철망 쓰레기통에서 [파쇄 메모 조각 #1, #4] 를 찾았다! 나머지 2조각도 1F 동쪽·서쪽에서 찾아오자.');
+      say('철망 쓰레기통 안에 뭉쳐져 있던 [파쇄 메모 조각 #1, #4] 를 찾았다! 나머지 2조각도 1F 동쪽·서쪽에서 찾아오자.');
     }
     const missing = requiredParts.filter((id) => !ZD.hasEverObtained(id));
     if (missing.length > 0) {
@@ -804,7 +804,7 @@ window.ZDFloor1 = (() => {
         window.ZDAudio.FX.success();
         ZD.state.uvBoardScanned = true;
         ZD.addNote('clue_uv_attic', `2F 다락방 천장 해치 비밀번호 (${s.atticPinText})`, `1F 북쪽 보드 UV 형광 잉크: 2F 다락방 천장 해치 4자리 자물쇠 번호 = [ ${s.atticPinText} ]`);
-        ZD.addNote('clue_uv_bookshelf', '1F 서쪽 슬라이딩 책장 배열 순서', '1F 북쪽 보드 UV 형광 잉크: 잠금 해제 순서는 [양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리] 순이다.');
+        ZD.addNote('clue_uv_bookshelf', '1F 서쪽 슬라이딩 책장 배열 순서', '1F 북쪽 보드 UV 형광 잉크: 잠금 해제 순서는 [기초 이론 → 시스템 코어 → 통신망 → 방어 기법 → 물리 신호] 순이다.');
         ZD.renderHotspots();
         ZD.renderUV?.();
         ZD.saveProgress();
@@ -1944,129 +1944,132 @@ window.ZDFloor1 = (() => {
   }
 
   function openSouthMat() {
-  const { state, saveState } = window.ZD;
-  const { openModal, closeModal, say } = window.ZDUI;
-  const FX = window.ZDAudio;
+    const { state, saveState } = window.ZD;
+    const { openModal, say } = window.ZDUI;
 
-  state.southMatInspected = true;
-  if (!state.flags) state.flags = {};
-  state.flags.matSolved = true;
-  if (typeof saveState === 'function') saveState();
+    state.southMatInspected = true;
+    if (!state.flags) state.flags = {};
+    state.flags.matSolved = true;
+    if (typeof saveState === 'function') saveState();
 
-  openModal('현관 매트', `
-    <div class="card-box">
-      <p>현관 매트 아래를 들춰보니 먼지 쌓인 바닥만 보인다. 특별한 단서는 없다.</p>
-      <button class="btn-ghost" id="closeMatBtn" style="margin-top:10px;width:100%">닫기</button>
-    </div>
-  `, (body) => {
-    body.querySelector('#closeMatBtn').onclick = () => closeModal();
-  });
-}
+    if (state.pursuitActive) {
+      if (state.alertLevel > 0 && !state.flags.matAlertReduced) {
+        state.alertLevel -= 1;
+        state.flags.matAlertReduced = true;
+        window.ZD.renderTimer?.();
+      }
+      openModal('현관 매트 (비상 메모 발견)', `
+        <div class="card-box" style="border-color:var(--amber)">
+          <p style="margin:0;line-height:1.65">
+            매트 아래 깊숙한 곳에서 락다운 시에만 떨어지도록 테이프로 붙여둔 작은 쪽지를 찾았다!<br>
+            <b style="color:#fde047">"만약 ZERO가 파기 모드로 전환됐다면, 2F 라디오 수신기에서 OTP를 먼저 뽑아라. 경계도를 낮추는 비상 디버깅 코드가 함께 기록돼 있다."</b>
+          </p>
+        </div>
+      `);
+      say('추격전 도중 현관 매트 아래에서 재윤의 비상 메모를 발견했다! (경계 레벨 -1)');
+      return;
+    }
 
-function checkMatPattern(selected) {
-  const { closeModal, openModal, say } = window.ZDUI;
-  const { FX } = window.ZDAudio;
-  const answer = [0, 4, 8]; // 필요 시 원래 정답 인덱스로 맞추세요
-  const ok = selected.size === answer.length && answer.every((v) => selected.has(v));
-
-  if (ok) {
-    FX.success();
-    window.ZD.state.flags.matSolved = true;
-    closeModal();
-    openModal('현관 매트', `<p>덜컥! 매트 모서리가 들리며 아래에서 낡은 메모가 나타났다.</p>`);
-    say('매트 아래에서 단서를 찾았다!');
-  } else {
-    FX.error();
-    say('아무 반응이 없다. 패턴이 틀린 것 같다.');
+    openModal('현관 매트', `
+      <div class="card-box">
+        <p style="margin:0">현관 매트 아래를 들춰보니 먼지 쌓인 바닥만 보인다. 특별한 단서는 없다.</p>
+      </div>
+    `);
   }
-}
 
   function openNorthWallClock() {
-  const { state, getCurSeed, hasItem, saveState } = window.ZD;
-  const { openModal, closeModal, say } = window.ZDUI;
-  const FX = window.ZDAudio;
-  const seed = getCurSeed();
+    const { state, getCurSeed, hasItem, saveState } = window.ZD;
+    const { openModal, say } = window.ZDUI;
+    const seed = getCurSeed();
 
-  state.northClockChecked = true;
-  if (typeof saveState === 'function') saveState();
+    state.northClockChecked = true;
+    if (typeof saveState === 'function') saveState();
 
-  const uvNote = (hasItem('uv_light') && state.uvOn)
-    ? `<div class="note-box uv-glow" style="margin-top:10px;">[UV 형광 메모] 실제 서버 기준 시각 대비: <b>${seed.clockOffsetText}</b></div>`
-    : `<div class="muted" style="margin-top:10px;">시계 아래쪽에 흐릿한 얼룩이 있다. UV 손전등으로 비춰볼 수 있을 것 같다.</div>`;
+    const isUvActive = hasItem('uv_light') && state.uvOn;
+    const uvNote = isUvActive
+      ? `<div class="note-box uv-glow" style="margin-top:10px;">[UV 형광 메모] 실제 서버 기준 시각 대비: <b>${seed.clockOffsetText}</b></div>`
+      : `<div class="muted" style="margin-top:10px;">시계 아래쪽에 흐릿한 얼룩이 있다. UV 손전등을 켜면 숨겨진 오차 메모가 보일 것 같다.</div>`;
 
-  const html = `
-    <p>벽시계가 멎어 있지는 않지만, 미세하게 오차가 있어 보인다.</p>
-    <div class="clue-card">
-      <div><b>현재 시계 오차 기록:</b> ${seed.clockOffsetText}</div>
-    </div>
-    ${uvNote}
-  `;
-
-  openModal('북쪽 벽시계', html + `<button class="btn-ghost" id="closeClockBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
-    body.querySelector('#closeClockBtn')?.addEventListener('click', () => {
-      if (FX?.playClick) FX.playClick();
-      say('벽시계의 오차를 확인했다.');
-      closeModal();
-    });
-  });
-}
+    openModal('북쪽 벽시계', `
+      <p>벽시계가 멎어 있지는 않지만, 미세하게 오차가 있어 보인다.</p>
+      <div class="clue-card">
+        <div><b>현재 시계 오차 기록:</b> ${isUvActive ? seed.clockOffsetText : '판독 불가 (UV 조명 필요)'}</div>
+      </div>
+      ${uvNote}
+    `);
+    say('벽시계의 오차를 확인했다.');
+  }
 
   function openEastWindow() {
-    const { openModal, closeModal, say } = window.ZDUI;
-    const FX = window.ZDAudio;
-    const html = `
+    const { state } = window.ZD;
+    const { openModal, say } = window.ZDUI;
+    if (state.pursuitActive) {
+      openModal('동쪽 창문 (긴급 상황)', `
+        <p style="color:#fca5a5"><b>창밖 골목에 붉은 경광등이 깜빡이고 있다!</b></p>
+        <p class="muted" style="font-size:12.5px;margin-top:8px;">아까 대기하던 승합차 주변으로 경찰 순찰차까지 도착한 것 같다. 증거를 모두 복원하고 서둘러 나가야 한다!</p>
+      `);
+      say('밖이 소란스럽다… 경찰과 외부 세력 모두 코앞까지 온 것 같아!');
+      return;
+    }
+    openModal('동쪽 창문', `
       <p>동쪽 창문 밖으로 비가 들이친다. 유리에는 바깥에서 강제로 연 흔적이 없다.</p>
       <p class="muted" style="font-size:12.5px;margin-top:8px;">저 멀리 골목 어귀에 <b>경광등이 꺼진 승합차 한 대</b>가 비상등만 켠 채 대기하고 있는 것이 보인다… 불길하다.</p>
-    `;
-    openModal('동쪽 창문', html + `<button class="btn-ghost" id="closeEastWinBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
-      body.querySelector('#closeEastWinBtn')?.addEventListener('click', () => {
-        if (FX?.playClick) FX.playClick();
-        say('밖에서 누군가 지켜보는 기분이다. 서둘러 단서를 모아 나가자.');
-        closeModal();
-      });
-    });
+    `);
+    say('밖에서 누군가 지켜보는 기분이다. 서둘러 단서를 모아 나가자.');
+  }
+
+  function openVaultDummy(type) {
+  const isTape = type === 'tape';
+  const label = isTape ? '백업 테이프' : '구버전 장부';
+    const ZD = window.ZD;
+    const { state } = ZD;
+    const { openModal, say } = window.ZDUI;
+    if (!state.flags) state.flags = {};
+    if (!state.flags.dummyTokenUsed) {
+      state.flags.dummyTokenUsed = true;
+      if (state.alertLevel > 0) {
+        state.alertLevel -= 1;
+        ZD.renderTimer?.();
+      }
+      ZD.saveProgress();
+      openModal('백업 박스 — 비상 디버깅 토큰 발견', `
+        <div class="card-box" style="border-color:var(--ok)">
+          <p style="margin:0;line-height:1.65">내부 배선은 차단되어 있지만, 구석에 꽂혀 있던 <b>비상 디버깅 토큰</b>을 작동시켜 시스템 경계 레벨을 1 낮췄습니다! (현재 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</p>
+        </div>
+      `);
+      say('비어 있는 줄 알았던 백업 박스에서 비상 디버깅 토큰을 찾아 경계 레벨을 1 낮췄다!');
+      return;
+    }
+    openModal('백업 박스', `
+      <p style="margin:0">이미 비상 디버깅 토큰을 사용해 비어 있는 백업 박스다.</p>
+    `);
+    say('비어 있는 백업 박스다.');
   }
 
   function openWestPipeValve() {
-    const ZD = window.ZD;
-    const state = ZD.state;
-    const FX = window.ZDAudio.FX;
-    const { say } = window.ZDUI;
+  const ZD = window.ZD;
+  const state = ZD.state;
+  const FX = window.ZDAudio.FX;
+  const { say } = window.ZDUI;
 
-    if (state.westPipeChecked) {
-      say('벽면 냉각수 배관 밸브는 이미 압력 점검을 마쳤다. B1 서버실과 안정적으로 연결되어 있다.');
-      return;
-    }
-    if (!ZD.isEquipped('spanner')) {
-      FX.error();
-      say(ZD.hasItem('spanner')
-        ? '인벤토리에서 [🔧 철제 스패너] 를 클릭해 손에 든 상태로 밸브 너트를 돌려보자.'
-        : '벽을 타고 B1으로 내려가는 배관 너트가 헐거워져 있다. [🔧 철제 스패너] 가 필요해.');
-      return;
-    }
-    FX.success();
-    state.westPipeChecked = true;
-    ZD.cleanupUsedItems();
-    ZD.renderInventory();
-    ZD.saveProgress();
-    say('철컥— [🔧 철제 스패너] 로 1F 서쪽 벽면 배관 너트를 조여 B1으로 향하는 냉각수 압력을 안정화했다!');
+  if (state.westPipeChecked) {
+    say('벽면 배관은 이미 점검을 마쳤다.');
+    return;
   }
-
-  function openVaultDummy() {
-  const { openModal, closeModal, say } = window.ZDUI;
-  const FX = window.ZDAudio;
-
-  const html = `
-    <p>1층 벽면의 백업 박스다. 외부에는 별다른 자물쇠가 없지만, 내부 배선은 이미 차단되어 있다.</p>
-  `;
-
-  openModal('백업 박스', html + `<button class="btn-ghost" id="closeDummyBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
-    body.querySelector('#closeDummyBtn')?.addEventListener('click', () => {
-      if (FX?.playClick) FX.playClick();
-      say('비어 있는 백업 박스다.');
-      closeModal();
-    });
-  });
+  if (!ZD.isEquipped('spanner')) {
+    FX.error();
+    say(ZD.hasItem('spanner')
+      ? '인벤토리에서 [🔧 철제 스패너] 를 손에 든 상태로 배관을 점검하자.'
+      : '배관 밸브가 빡빡하게 잠겨 있다. [🔧 철제 스패너] 가 필요해.');
+    return;
+  }
+  FX.success();
+  state.westPipeChecked = true;
+  ZD.cleanupUsedItems();
+  ZD.renderHotspots();
+  ZD.renderInventory();
+  ZD.saveProgress();
+  say('스패너로 벽면 배관 밸브의 유압 상태를 점검했다.');
 }
 
   return {
@@ -2108,8 +2111,8 @@ function checkMatPattern(selected) {
     openSouthMat,
     openNorthWallClock,
     openEastWindow,
-    openWestPipeValve,
     openVaultDummyBox: openVaultDummy,
-    openVaultHatch
+    openVaultHatch,
+    openWestPipeValve
   };
 })();
