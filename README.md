@@ -89,6 +89,8 @@ lobby/                    ── 방 게임과, 로비가 함께 쓰는 스타�
     core/rooms.js         방 목록 + defineRoom() (각 방이 스스로 등록)
     core/utils.js         $, wait 등 공통 함수
     core/sound.js         효과음 (WebAudio)
+    core/bgm.js           배경음 (로그인 창부터 방 선택까지)
+    core/hush.js          모바일에서 창이 내려가면 로비·방 소리 멈춤
     core/background.js    배경 불씨 효과
     effects/enter-fx.js   입장 연출 공통 (파티클, 철창 갇힘)
     film/engine.js        🎬 영상 엔진 (카메라, 자막, 전환, 배경음)
