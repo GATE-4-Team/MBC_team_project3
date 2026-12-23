@@ -11,6 +11,11 @@ window.ZDFloor1 = (() => {
     const { openModal, say } = window.ZDUI;
 
     if (!state.zeroAwakened) {
+      if (!ZD.checkLoggedIn()) {
+        ZD.showLoginRequiredModal();
+        say('로그인 후 진행 가능합니다. 로비에서 로그인한 뒤 다시 시도해 주세요.');
+        return;
+      }
       FX.success();
       state.zeroAwakened = true;
       const northSc = ZD.SCENES_DATA.scenes.f1_north;
