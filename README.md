@@ -21,7 +21,7 @@ npm --prefix frontend run build
 backend/.venv/Scripts/python -m backend.main
 ```
 → 브라우저에서 http://localhost:3000 (API 설명서는 http://localhost:3000/docs). 다른 포트로 켜려면 뒤에 `--port=5174`
-로그인·채팅을 메모리에 두므로 서버는 한 개만 띄우기.
+채팅과 접속 중인 로그인을 메모리에 두므로 서버는 한 개만 띄우기. 로그인은 DB 에도 적어 두어 서버를 다시 켜도 7일 동안 이어짐.
 
 **화면을 고칠 때**: 서버를 `--port=5174` 로 켜 둔 채 `npm --prefix frontend run dev` → http://localhost:5173 (저장하면 바로 바뀜)
 

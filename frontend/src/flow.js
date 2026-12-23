@@ -92,7 +92,7 @@ function turned() {
     upright.addEventListener('change', check); check();
   });
 }
-// 방에서 로비로 나올 때: 휴대폰은 세로로 고정 (전체 화면을 풀면 고정도 풀려서 그대로 둠). 태블릿이나 고정이 안 되는 기기는 가로 고정·전체 화면을 풂
+// 방에서 로비로 나올 때: 휴대폰은 세로로 고정 (전체 화면을 풀면 고정도 풀려서 그대로 둠). 태블릿이나 고정이 안 되는 기기는 가로 고정·전체 화면을 풂 (고정이 안 되는 휴대폰은 #uprightHint 안내가 덮음)
 export function toLobby() {
   show('scr-select');
   if (touch() && Math.min(screen.width, screen.height) <= 760 && screen.orientation?.lock) turn('portrait').catch(unlock);
@@ -102,6 +102,13 @@ function unlock() {
   if (!document.fullscreenElement) return;
   try { screen.orientation?.unlock?.(); } catch {}
   document.exitFullscreen?.().catch(() => {});
+}
+// 로비 로고: 새로고침한 것처럼 로비를 처음부터 다시 떠오르게 하고 중간 저장도 다시 받음 (진짜 새로고침은 게스트를 로그인 화면으로 보내므로 안 씀)
+export async function reloadLobby() {
+  if (busy) return;
+  SFX.click(); closeModal(); document.querySelector('#scr-select').scrollTop = 0;
+  show(null); await raf2(); show('scr-select');
+  if (get().account) loadSaves(get().account);
 }
 export async function enterRoom(i) {
   if (busy) return; window.busy = true; closeModal(); landscape();

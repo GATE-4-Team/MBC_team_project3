@@ -277,10 +277,34 @@ def test_profile():
     for bad in ({}, {'next': 'short', 'next2': 'short'}, {**new, 'next2': 'other56789'}):
         assert ask({**old, **bad}, do=auth.password)[0] == 400
     assert not done and len(auth.sessions) == 3
-    assert ask({**old, **new}, do=auth.password)[0] == 200 and done == [(1, 'newpass567!')] and set(auth.sessions) == {'me', 'other'}   # 다른 기기만 로그아웃
+    assert ask({**old, **new}, do=auth.password)[0] == 200 and done == [(1, 'newpass567!', 'me')] and set(auth.sessions) == {'me', 'other'}   # 다른 기기만 로그아웃
     assert ask(old, do=auth.withdraw)[0] == 200 and done[1:] == [(1,)] and set(auth.sessions) == {'other'}
     auth.find_user, auth.save_password, auth.delete_user = real
     auth.sessions.clear()
+
+
+def test_restore():
+    """서버를 다시 켠 뒤(메모리가 빈 뒤) 쿠키만으로 로그인을 되찾음"""
+    sid, other, asked = 'a' * 64, 'b' * 64, []
+    real = auth.find_session
+
+    def find(s):
+        asked.append(s)
+        if len(asked) == 1:
+            raise auth.pymysql.OperationalError(2003, 'DB 꺼짐')
+        return ({'id': 1}, auth.time.time() + 60) if s == sid else None
+    auth.find_session = find
+    req = lambda s: NS(cookies={'esc_sid': s} if s else {})
+
+    def come(s):
+        asyncio.run(auth.restore(req(s)))
+        return auth.get_session(req(s))
+    assert come(sid) is None and come(sid) == {'id': 1} and come(sid) == {'id': 1} and asked == [sid, sid]   # DB 오류 뒤에는 다시 찾고, 찾은 뒤에는 메모리에서
+    assert come(other) is None and come(other) is None and asked[2:] == [other]   # 없던 쿠키로는 한 번만 찾음
+    assert come('') is None and come("x' OR 1=1") is None and len(asked) == 3   # 우리 쿠키 모양이 아니면 DB 를 부르지 않음
+    auth.find_session = real
+    auth.sessions.clear()
+    auth.gone.clear()
 
 
 def test_voice():

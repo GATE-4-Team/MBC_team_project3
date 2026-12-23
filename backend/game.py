@@ -13,7 +13,6 @@
   POST /api/game/score   { run, score, time, version, ending }  →  { ok }   run 이 같으면 한 번만 저장
 DB: game_tokens (토큰은 해시만 저장), game_runs, game_progress, room_score_logs, user_endings
 """
-import hashlib
 import re
 import secrets
 import time
@@ -23,7 +22,7 @@ import pymysql
 from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
 
-from .auth import get_session
+from .auth import digest, get_session
 from .config import env
 from .db import cursor
 from .http_utils import clean, limiter, read_json, reply
@@ -62,10 +61,6 @@ def make_tables():
             user_id BIGINT UNSIGNED PRIMARY KEY, data MEDIUMTEXT NOT NULL,
             updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)''')
-
-
-def digest(token: str) -> str:
-    return hashlib.sha256(token.encode('utf-8', 'replace')).hexdigest()
 
 
 def new_token(uid: int) -> str:
