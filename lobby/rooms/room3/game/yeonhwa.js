@@ -120,7 +120,7 @@ const FALLBACK = (S) => reached(S, 'page') ? [
 ];
 
 function newState() {
-  return { stage: 'locked', at: 'byeol', asked: {}, told: {}, hintLv: {}, hints: 0, miss: 0, items: {},
+  return { stage: 'locked', at: 'byeol', asked: {}, told: {}, hintLv: {}, hints: 0, miss: 0, wrong: 0, items: {},
     lit: false, dSolved: false, fear: 0, fearAt: null, shrineOk: false, sarangOk: false, defended: false, lid: false, lidSeen: false, t1: false, t2: false, haze: 0, hazeN: 0, hazeWhy: null, ending: null };
 }
 

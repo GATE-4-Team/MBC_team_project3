@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { enterRoom, logout, savedRun } from '../flow.js';
 import { gpuName } from '../gpu.js';
-import { myRecords, seenEndings } from '../records.js';
+import { myRecords, scored, seenEndings } from '../records.js';
 import { closeModal, get, openModal, useStore } from '../store.js';
 import { Me } from './Profile.jsx';
 import Rank from './Rank.jsx';
@@ -59,7 +59,8 @@ function untilt(e) { e.currentTarget.style.removeProperty('--rx'); e.currentTarg
 
 // 카드가 <button> 이라 [?] 는 안에 못 넣고 옆에 겹쳐 둠 (.cardbox)
 function Card({ r, i, onHover }) {
-  const { user } = useStore(), best = myRecords(user).filter((x) => x.room === i).sort((a, b) => a.time - b.time)[0];
+  const { user } = useStore(), recs = myRecords(user).filter((x) => x.room === i);
+  const best = recs.length && Math.min(...recs.map((x) => x.time)), top = Math.max(0, ...scored(recs).map((x) => x.score));
   return <div className="cardbox" style={{ '--c': r.color, '--glow': `${r.color}55` }} onPointerMove={tilt} onPointerLeave={untilt}>
     <button className="card" data-i={i} style={{ '--art': r.art }} onClick={() => enter(i)} onMouseEnter={() => onHover(i)}>
       <div className="art">
@@ -72,7 +73,7 @@ function Card({ r, i, onHover }) {
         <div className="owner">by {r.owner}</div>
         <div className="tease">“{r.tease}”</div>
         <div className="tags"><span className="tag">{CONCEPT[r.concept]} 컨셉</span><span className="tag">{r.type} 방</span><span className="tag">난이도 {level(r)}</span></div>
-        <div className="best">{best ? <>내 최고 기록 <b>{fmt(best.time)}</b> · {best.score}점</> : '아직 탈출 기록 없음'}</div>
+        <div className="best">{recs.length ? <>내 최고 기록 <b>{fmt(best)}</b>{top > 0 && ` · ${top}점`}</> : '아직 탈출 기록 없음'}</div>
         <div className="go">{savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`} →</div>
       </div>
     </button>
