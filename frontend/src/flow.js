@@ -2,6 +2,7 @@
    영상·효과음·입장 연출(playFilm, SFX, add, fxOpen, wait, raf2, esc, fmt, ROOMS …)은 lobby/js, lobby/rooms 의 파일이 만든 공통 이름을 그대로 씀
    window.G(지금 하는 판)와 window.busy(연출 중)는 3번 방 story.js 도 읽고 고치므로 window 에 둠 */
 import { followName, forgetName, myRecords, saveEnding, saveRecord, scored, scoreOf, SCORE_V } from './records.js';
+import { linking } from './screens/GameLink.jsx';
 import { wantIntro } from './screens/Intro.jsx';
 import { closeModal, get, set, show } from './store.js';
 
@@ -9,6 +10,14 @@ window.G = null;
 window.busy = false;
 
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+// 플레이 기록 (관리자 화면용, 회원만): 시작·1분마다·끝날 때. 2번 방은 게임이 스스로 알림
+let logAt = 0;
+function logPlay(result = 'playing', score = null) {
+  if (!get().account || G.i === 1) return;
+  logAt = performance.now();
+  fetch('/api/play', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: G.i + 1, run: G.run, seconds: Math.max(0, Math.round((now() - G.t0) / 1000)), result, score }) }).catch(() => {});
+}
 
 /* ---------- 로그인 ---------- */
 export function login(nick, account = null, silent = false) {
@@ -57,7 +66,8 @@ export async function restoreSession() {
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok && data.user) return login(data.user.nickname, data.user, true);
   } catch { /* 서버 미연결 시 기본 로그인 화면 표시 */ }
-  set({ intro: wantIntro() }); show('scr-auth');
+  set({ intro: !linking() && wantIntro() });   // 게임이 연 로그인 화면이면 인트로 영상 없이 바로
+  show('scr-auth');
 }
 export function logout() {
   SFX.click();
@@ -115,7 +125,7 @@ function endRun() {   // 탈출·실패로 판이 끝남 → 이 탭 자동 저�
 function startGame(i, run) {
   window.G = { i, hints: run?.hints || 0, freeHints: run?.freeHints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()) };
   if (run?.game) try { sessionStorage.setItem(`esc_game_${G.run}`, JSON.stringify(run.game)); } catch {}   // 중간 저장의 게임 상태를 iframe 에 건넴
-  set({ run: G });
+  set({ run: G }); logPlay();
 }
 
 /* ---------- 게임 화면 ---------- */
@@ -135,13 +145,14 @@ export function clock(G) {
 }
 export function tick() {   // 0.25초마다 (Game.jsx)
   if (!G || G.done) return;
+  if (performance.now() - logAt > 60000) logPlay();
   saveRun();   // 페이지를 떠나 있는 동안엔 시간이 흐르지 않음 (마지막으로 저장된 쓴 시간에서 이어 감)
   if (clock(G).over) failRoom();
 }
 // 로비로: 하던 판은 이 탭 자동 저장에 남아 카드에서 [하던 곳에서 이어 하기]
 export function goHome() {
   if (!G || busy) return;
-  SFX.click(); saveRun(); window.G = null; set({ run: null }); toLobby();
+  SFX.click(); saveRun(); logPlay(); window.G = null; set({ run: null }); toLobby();
 }
 // 중간 저장 (회원 계정만): 로비 판 정보 + 게임(iframe) 상태를 서버에. 같은 계정이면 다른 기기·나중에도 카드에서 이어 함
 export async function saveToAccount() {
@@ -184,7 +195,7 @@ const announce = (kind, time = '') => post('/chat/event', { kind, nick: get().us
 /* ---------- 실패: 영원히 갇히는 스토리 → 끝없는 미궁 ---------- */
 export async function failRoom(why = 'time') {
   if (!G || G.done || busy) return;
-  window.busy = true; endRun(); SFX.boom();
+  window.busy = true; endRun(); logPlay('fail'); SFX.boom();
   if (why !== 'lose') saveEnding(get().user, G.i, 'fail');   // 포기·시간 초과. 게임에서 진 결말은 게임이 알려 준 id 로 이미 기록
   announce('fail');
   fxOpen();
@@ -202,7 +213,7 @@ export async function clearRoom(ending) {   // ending: 게임이 알려 준 결�
   const time = Math.round((G.end - G.t0) / 1000), score = scoreOf(r, time, hints - free, TIME_LIMIT);
   const best = Math.max(0, ...scored(myRecords(user)).filter((x) => x.room === room).map((x) => x.score));
   saveRecord(user, { room, time, hints, free, score, at: Date.now(), v: SCORE_V });
-  announce('clear', fmt(time));
+  announce('clear', fmt(time)); logPlay('clear', score);
 
   fxOpen();
   const light = () => { add(`<div class="light"></div>`); add(`<div class="rays"></div>`); };

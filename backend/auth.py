@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 from .config import BCRYPT_ROUNDS
 from .db import cursor
 from .http_utils import clean, read_json, reply
+from .logs import log_login
 
 router = APIRouter(prefix='/api/auth', tags=['로그인'])
 
@@ -34,7 +35,7 @@ RULES = [   # (칸, 맞아야 하는 모양, 틀렸을 때 안내)
     ('name', r'[가-힣a-zA-Z0-9 ]{1,50}', '이름은 한글, 영문, 숫자만 입력해 주세요.'),
     ('email', r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', '올바른 이메일 형식(영문·숫자)으로 입력해 주세요.'),
     ('nickname', r'[가-힣a-zA-Z0-9]{1,30}', '닉네임은 한글, 영문, 숫자만 사용하여 1~30자로 입력해 주세요.'),
-    ('password', r'[a-zA-Z0-9]{10,100}', '비밀번호는 영문과 숫자만 사용하여 10자 이상 입력해 주세요.'),
+    ('password', r'[!-~]{10,100}', '비밀번호는 영문, 숫자, 특수기호만 사용하여 10자 이상 입력해 주세요. (띄어쓰기와 한글은 안 돼요)'),
 ]
 
 PHOTO = re.compile(r'data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}')   # /9j/ = JPEG 파일의 첫머리
@@ -59,11 +60,12 @@ def pw_bytes(password: str) -> bytes:
     return password.encode('utf-8', 'replace')[:72]   # bcrypt 는 72바이트까지만 씀. 예전 Node 서버도 잘라서 썼으므로 똑같이
 
 
-def logged_in(user: dict, status: int) -> Response:
+def logged_in(req: Request, user: dict, status: int) -> Response:
     sid = secrets.token_hex(32)
     sessions[sid] = (user, time.time() + SESSION_TTL)
     res = reply({'ok': True, 'user': user}, status)
-    res.set_cookie(COOKIE, sid, max_age=SESSION_TTL, httponly=True, samesite='lax')
+    res.set_cookie(COOKIE, sid, max_age=SESSION_TTL, httponly=True, samesite='lax', secure=req.scope.get('tunnel', False))
+    res.background = log_login(user['id'], 'signup' if status == 201 else 'login', req.headers.get('user-agent', ''))
     return res
 
 
@@ -101,7 +103,7 @@ def insert_user(u: dict) -> int:
 
 def find_user(userid: str, password: str) -> dict | None:
     with cursor() as cur:
-        cur.execute('SELECT id, userid, password_hash, name, email, nickname FROM users WHERE userid = %s LIMIT 1', (userid,))
+        cur.execute('SELECT id, userid, password_hash, name, email, nickname, role FROM users WHERE userid = %s LIMIT 1', (userid,))
         row = cur.fetchone()
     if not row or not bcrypt.checkpw(pw_bytes(password), row.pop('password_hash').encode()):
         return None
@@ -171,7 +173,7 @@ async def signup(req: Request):
     except pymysql.Error as e:
         return db_error(e)
     del u['password']
-    return logged_in({'id': uid, **u, 'photo': ''}, 201)
+    return logged_in(req, {'id': uid, **u, 'role': 'user', 'photo': ''}, 201)
 
 
 @router.post('/login')
@@ -187,7 +189,7 @@ async def login(req: Request):
         user = await run_in_threadpool(find_user, userid, password)
     except pymysql.Error as e:
         return db_error(e)
-    return logged_in(user, 200) if user else reply({'error': '아이디 또는 비밀번호가 올바르지 않아요.'}, 401)
+    return logged_in(req, user, 200) if user else reply({'error': '아이디 또는 비밀번호가 올바르지 않아요.'}, 401)
 
 
 @router.post('/logout')

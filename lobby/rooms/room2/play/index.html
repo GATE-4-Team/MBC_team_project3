@@ -14,6 +14,12 @@
     <p class="lead">생일 아침, 아무도 내 생일을 기억하지 못한다.<br>공원 벤치에서 찾은 낡은 보드게임 상자를 열고 주사위를 굴린 순간 — 세상이 멈췄다.</p>
   </header>
 
+  <section class="live" id="live" hidden>
+    <div id="screen"></div>
+    <p class="livebtns"><button class="btn" id="web" type="button">▶ 웹에서 바로 하기</button> <button class="btn ghost" id="wait" type="button" hidden>줄 서기</button> <button class="btn ghost" id="full" type="button" hidden>전체 화면</button></p>
+    <p class="note" id="livemsg"></p>
+  </section>
+
   <section class="film">
     <video src="media/ch1_trailer.mp4" controls preload="metadata" poster="../docs/storybook/img/board_view_1430.jpg"></video>
     <p class="cap">1장 · 잊혀진 생일 — 전체 영상 (약 1분)</p>
@@ -62,6 +68,44 @@
   <footer><a href="../docs/storybook/index.html" target="_blank">스토리북 (장면 그림과 이야기 전체) 보기 →</a></footer>
 </main>
 <script>
+// 웹에서 바로 하기 (픽셀 스트리밍): 게임 PC 가 켜져 있을 때만 맨 위에 나옴. 꺼져 있으면 아래 1장 영상과 [실행기 받기]만 보임
+// 한 번에 한 명 → 하는 사람이 있으면 줄을 서고, 몇 명이 기다리는지·내 순서가 보임
+(() => {
+  const $ = (id) => document.getElementById(id), title = document.title; let frame = null, timer = 0, was = false, note = '';
+  const ask = async (path, body) => { const r = await fetch('/api/game/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); return r.json(); };
+  const ding = () => { try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .8); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .8); } catch {} };
+  const show = (s) => {
+    const on = ['loading', 'ready', 'busy', 'hold', 'turn'].includes(s.state), n = s.waiting || 0, line = n ? ` 기다리는 사람 ${n}명.` : ' 기다리는 사람은 없어요.';
+    $('live').hidden = !on; if (!on) { document.title = title; return; }
+    const my = s.can && s.place === 1;
+    $('web').disabled = !s.can; $('web').textContent = my ? '▶ 내 차례! 들어가기' : s.can && s.mine ? '▶ 돌아가서 이어 하기' : '▶ 웹에서 바로 하기';
+    $('wait').hidden = !s.login || s.can || s.mine; $('wait').textContent = s.place ? '줄에서 나가기' : '줄 서기'; $('wait').dataset.in = s.place ? 1 : '';
+    $('livemsg').textContent = (note ? note + ' ' : '') + (
+      my ? `${s.left}초 안에 눌러 주세요. 지나면 다음 사람 차례가 돼요.`
+      : s.can && s.mine ? '나간 지 1분 안이면 하던 곳으로 바로 돌아가요.'
+      : s.can ? '내려받지 않고 여기서 바로 해요. 진행 상황은 내 계정에 저장돼서 다음에 이어 할 수 있어요.'
+      : s.place ? `내 순서는 ${s.place}번째예요 (기다리는 사람 ${n}명). 이 페이지를 열어 두면 차례가 됐을 때 소리로 알려 줘요.`
+      : (s.state === 'loading' ? '게임을 준비하고 있어요 (1~2분).' : s.state === 'ready' ? '지금 바로 할 수 있어요.' : '지금 다른 사람이 하고 있어요. 한 번에 한 명만 할 수 있어요.') + (s.state === 'ready' ? '' : line) + (s.login ? '' : ' 로그인하면 할 수 있어요.'));
+    if (my && !was) ding();
+    was = my; document.title = my ? '🔔 내 차례! — 조오노' : title;
+  };
+  const look = async () => { clearTimeout(timer); if (frame) return; let s = { state: 'off' }; try { s = await ask('stream'); } catch {} if (!frame) { show(s); timer = setTimeout(look, 5000); } };
+  $('web').onclick = async () => {
+    note = ''; $('web').disabled = true; let j = {}; try { j = await ask('play', {}); } catch {}
+    if (!j.url) { look(); return; }
+    clearTimeout(timer); document.title = title;
+    frame = document.createElement('iframe'); frame.src = j.url; frame.allow = 'autoplay; fullscreen; microphone'; frame.title = '조오노';
+    $('screen').replaceChildren(frame); $('web').hidden = $('wait').hidden = true; $('full').hidden = false; $('livemsg').textContent = '화면을 눌러 시작해요. M = 게임 메뉴, Esc = 마우스 꺼내기. 5분 동안 아무것도 안 누르면 다음 사람에게 넘어가요.'; frame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  addEventListener('message', (e) => {   // 게임 화면이 끝났다고 알려 줌
+    if (!frame || e.source !== frame.contentWindow || !e.data?.jhEnd) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    note = e.data.jhEnd === 'idle' ? '5분 동안 움직임이 없어서 나왔어요.' : '게임이 끝났어요.'; frame = null; $('screen').replaceChildren(); $('web').hidden = false; $('web').disabled = true; $('full').hidden = true; look();
+  });
+  $('wait').onclick = async () => { note = ''; try { show(await ask('queue', { leave: !!$('wait').dataset.in })); } catch {} };
+  $('full').onclick = () => $('screen').requestFullscreen?.();
+  look();
+})();
 // 바로 시작: 설치돼 있으면 브라우저가 게임을 켬. 2.5초 안에 창이 그대로면(게임이 안 켜짐) 설치 안내를 보여 줌
 document.getElementById('play').addEventListener('click', () => { let left = false; const off = () => { left = true; }; window.addEventListener('blur', off, { once: true }); setTimeout(() => { if (!left) document.getElementById('noapp').hidden = false; }, 2500); });
 </script>

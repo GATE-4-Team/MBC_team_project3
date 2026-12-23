@@ -10,7 +10,7 @@ from types import SimpleNamespace as NS
 for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY'):
     os.environ[key] = ''   # .env 에 진짜 키가 있어도 쓰지 않게 (config 보다 먼저)
 
-from . import auth, chat, claude_ai, guide_ai, http_utils, jhohno_ai, voice   # noqa: E402
+from . import admin, auth, chat, claude_ai, game, guide_ai, http_utils, jhohno_ai, jhohno_argo, outside, voice   # noqa: E402
 from .yeonhwa_ai import epi_check, knows, tidy   # noqa: E402
 from .yeonhwa_prompts import SERVANT   # noqa: E402
 
@@ -71,6 +71,119 @@ def test_jhohno():
         assert jhohno_ai.quiz_ok({**z, **change}) is None, change
 
 
+def test_jhohno_argo():
+    ok = jhohno_argo.argo_ok
+    assert ok({'line': '아르고: 멍! 같이 가자!', 'hint': 9}) == {'line': '멍! 같이 가자!', 'hint': 3}
+    assert ok({'line': '엔딩은 말이야', 'hint': 2}) == {'line': jhohno_argo.DODGE, 'hint': 0} and ok({'line': None}) is None
+    assert jhohno_argo.number('x', 2) == 0 and jhohno_argo.number(5, 2) == 2
+    assert jhohno_argo.diary_ok({'diary': '짧음'}) is None
+    assert asyncio.run(jhohno_argo.tts({'text': '아르고가 하지 않은 말'})) == {'wav': None}   # 아무 글이나 읽어 주지 않음
+
+
+def test_game():
+    good = {'run': 'abcd1234', 'score': 800, 'time': 60, 'version': 1, 'ending': 'party'}
+    assert game.check_score(good)['stars'] == 3 and game.check_score({**good, 'score': 499})['stars'] == 1
+    for change in ({'score': 1001}, {'score': -1}, {'score': True}, {'score': '9'}, {'run': 'a b'}, {'run': None}, {'ending': 'x'}, {'ending': []}, {'time': -1}, {'version': 0}):
+        assert game.check_score({**good, **change}) is None, change
+
+    def ask(do, body=None, sid='', auth_=''):
+        async def stream():
+            yield json.dumps(body or {}).encode()
+        r = asyncio.run(do(NS(cookies={'esc_sid': sid}, headers={'authorization': auth_}, client=NS(host='t'), stream=stream)))
+        return r.status_code, json.loads(r.body)
+    real, game.new_token = game.new_token, lambda uid: f'token-of-{uid}'
+    auth.sessions['g'] = ({'id': 7, 'nickname': '철수', 'email': 'x'}, auth.time.time() + 60)
+    got = ask(game.link)[1]
+    assert ask(game.poll, got)[1] == {'wait': True} and ask(game.poll, {'secret': 'x'})[0] == 404
+    assert ask(game.approve, got)[0] == 401 and ask(game.approve, {'code': 'ZZZZZZZ'}, 'g')[0] == 404   # 로그인 안 함 / 없는 번호
+    assert ask(game.approve, got, 'g') == (200, {'ok': True}) and ask(game.approve, got, 'g')[0] == 404
+    assert ask(game.poll, got)[1] == {'token': 'token-of-7', 'user': {'id': 7, 'nickname': '철수'}} and ask(game.poll, got)[0] == 404   # 한 번만
+    game.new_token = real
+
+    was, os.environ['JHOHNO_AI_OPEN'] = os.environ.get('JHOHNO_AI_OPEN', ''), ''
+    who = lambda sid: asyncio.run(game.ai_user(NS(cookies={'esc_sid': sid}, headers={})))
+    assert who('') is None and who('g') == 'user7'   # AI 는 로그인한 사람만
+    os.environ['JHOHNO_AI_OPEN'] = was
+    assert ask(game.score, good)[0] == 401
+
+    # 웹에서 바로 하기: 한 명씩 + 대기 줄
+    assert ask(game.get_progress)[0] == ask(game.put_progress, {'data': 'x'})[0] == 401
+    was, os.environ['JHOHNO_STREAM_KEY'] = os.environ.get('JHOHNO_STREAM_KEY', ''), 'k'
+    keep, game.new_token, game.drop_token = (game.new_token, game.drop_token), lambda uid: f'token-of-{uid}', lambda h: None
+    auth.sessions['h'] = ({'id': 8, 'nickname': '영희', 'email': 'y'}, auth.time.time() + 60)
+
+    def pc(do, body, key='k'):
+        async def stream():
+            yield json.dumps(body).encode()
+        r = asyncio.run(do(NS(headers={'x-stream-key': key}, stream=stream)))
+        return r.status_code, json.loads(r.body)
+    beat = lambda state, key='k': pc(game.stream_set, {'url': 'https://a.example.com', 'state': state}, key)[0]
+    see = lambda sid='': ask(game.stream_state, sid=sid)[1]
+    assert see('g')['state'] == 'off' and beat('ready', '') == beat('ready', 'x') == 403 and beat('ready') == 200
+    assert see('g')['can'] and not see()['can'] and ask(game.play)[0] == ask(game.queue)[0] == 401
+    url = ask(game.play, sid='g')[1]['url']
+    ticket = url.split('#t=')[1]
+    assert see('g')['mine'] and see('h')['state'] == 'turn' and ask(game.play, sid='h')[0] == 409   # 철수가 들어오는 중
+    assert pc(game.seat_check, {'ticket': ticket}, 'x')[0] == 403 and pc(game.seat_check, {'ticket': 'no'})[0] == 404
+    assert pc(game.seat_check, {'ticket': ticket}) == (200, {'token': 'token-of-7'}) and beat('busy') == 200
+    ask(game.queue, sid='h')
+    assert (see('h')['waiting'], see('h')['place'], see('h')['can'], see()['waiting']) == (1, 1, False, 1)
+    beat('hold')
+    assert ask(game.play, sid='g')[1]['url'] == url and ask(game.play, sid='h')[0] == 409   # 방금 나간 사람만 돌아올 수 있음
+    beat('loading'), beat('ready')
+    assert pc(game.seat_check, {'ticket': ticket})[0] == 404 and not see('g')['can'] and see('h')['can']   # 줄 선 사람 차례
+    game.line[8]['turn'] = 0
+    assert see('g')['can'] and see('g')['waiting'] == 0   # 차례를 놓치면 줄에서 빠짐
+    ask(game.queue, sid='h')
+    assert ask(game.queue, {'leave': True}, 'h')[1]['waiting'] == 0
+    os.environ['JHOHNO_STREAM_KEY'] = was
+    game.new_token, game.drop_token = keep
+    game.stream.update(until=0)
+    game.seat.clear()
+    del auth.sessions['h']
+    del auth.sessions['g']
+
+
+def test_outside():
+    ask = lambda ip, *heads: outside.outside_ip({'client': (ip, 1), 'headers': [(b'cf-connecting-ip', h) for h in heads]})
+    assert (ask('127.0.0.1', b'1.2.3.4'), ask('127.0.0.1'), ask('192.168.0.5', b'1.2.3.4')) == ('1.2.3.4', None, '192.168.0.5')
+    for path in ('/docs', '/openapi.json', '/rooms/room2/docs/school_rules.md', '/rooms/room2/tools/make_dice.py', '/a/.env', '/a/B.ZIP'):
+        assert outside.refuse('GET', path, 'x').status_code == 404, path
+    for path in ('/', '/rooms/room2/docs/storybook/index.html', '/rooms/room2/play/play.css', '/api/auth/me'):
+        assert outside.refuse('GET', path, 'x') is None, path
+    assert [outside.refuse('POST', '/api/auth/login', 'y') is None for _ in range(11)] == [True] * 10 + [False]
+    assert outside.refuse('POST', '/api/auth/login', 'z') is None   # 다른 사람은 그대로
+
+
+def test_chat_short():
+    async def run():
+        chat.AWAY, was = 0.1, chat.AWAY
+        me = chat.Client('room-4', '다솜')
+        chat.enter(me)
+        first = ''.join([s async for s in chat.listen_short(me, 'n1')])
+        assert 'id: n1' in first and '"history"' in first and chat.waiting['n1'] is me
+        assert chat.waiting.pop('n1') is me   # 바로 다시 이어짐
+        chat.post('room-4', type='msg', nick='가람', text='hi')
+        assert '"hi"' in ''.join([s async for s in chat.listen_short(me, 'n1')])
+        await asyncio.sleep(0.3)   # 안 돌아옴 → 나감
+        assert me not in chat.clients and not chat.waiting
+        chat.AWAY = was
+    asyncio.run(run())
+
+
+def test_admin():
+    good = {'room': 1, 'run': '123', 'seconds': 5}
+    assert admin.check_play(good) == {**good, 'result': 'playing', 'score': None} and admin.check_play({**good, 'result': 'clear', 'score': 900})
+    for change in ({'room': 2}, {'room': True}, {'room': '1'}, {'run': 'a b'}, {'run': None}, {'seconds': -1}, {'seconds': 1.5}, {'result': 'x'}, {'result': []}, {'score': '9'}, {'score': -1}):
+        assert admin.check_play({**good, **change}) is None, change
+    keep, admin.is_admin = admin.is_admin, lambda uid: uid == 1
+    auth.sessions.update(a=({'id': 1}, auth.time.time() + 60), b=({'id': 2}, auth.time.time() + 60))
+    see = lambda sid: asyncio.run(admin.only_admin(NS(cookies={'esc_sid': sid}), lambda: {'secret': 1})).status_code
+    assert (see('a'), see('b'), see('')) == (200, 403, 401)   # 관리자만
+    admin.is_admin = keep
+    del auth.sessions['a'], auth.sessions['b']
+
+
 def test_claude_text():
     text, think = NS(type='text', text='비가 그치지 않소.'), NS(type='thinking', thinking='')
     assert claude_ai.text_of(NS(stop_reason='end_turn', content=[think, text])) == text.text
@@ -111,6 +224,10 @@ def test_http_utils():
 
 
 def test_password():
+    for good in ('abcde12345', 'Ab1!@#$%^&*', r'''a"'<>\/~`|;:,.?'''):   # 특수기호도 됨
+        assert auth.broken('password', good) is None, good
+    for bad in ('abc123!@#', 'abcde 12345', '비밀번호abcde12345', 'abcde12345\n', 'a' * 101):
+        assert auth.broken('password', bad), bad
     long = auth.pw_bytes('a' * 100)   # bcrypt 는 72바이트를 넘으면 오류를 냄
     assert auth.bcrypt.checkpw(long, auth.bcrypt.hashpw(long, auth.bcrypt.gensalt(4)))
 

@@ -46,12 +46,14 @@ export default function Chat() {
   const connect = (ch) => {
     if (!ch) return;
     const es = new EventSource(`/chat/stream?ch=${encodeURIComponent(ch)}&nick=${encodeURIComponent(user)}`);
+    let short = false, t;   // short: 터널로 들어와 짧게 끊어 받는 중 (번호가 붙어 옴) → 끊김은 늘 있는 일이라 35초 동안 안 이어질 때만 알림
     es.onmessage = (e) => {
-      const m = JSON.parse(e.data);
+      const m = JSON.parse(e.data); short = !!e.lastEventId; clearTimeout(t);
+      if (m.type === 'ping') return;
       act(m.type === 'history' || m.type === 'presence' ? { ...m, do: m.type } : { do: 'add', ch, msg: m, mine: m.nick === user });
     };
-    es.onerror = () => act({ do: 'lost', ch });   // 브라우저가 스스로 다시 연결함
-    return () => { es.close(); act({ do: 'close', ch }); };
+    es.onerror = () => { clearTimeout(t); t = setTimeout(() => act({ do: 'lost', ch }), short ? 35000 : 0); };   // 브라우저가 스스로 다시 연결함
+    return () => { es.close(); clearTimeout(t); act({ do: 'close', ch }); };
   };
   useEffect(() => connect('lobby'), []);
   useEffect(() => connect(room), [room]);
