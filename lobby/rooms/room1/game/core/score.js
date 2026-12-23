@@ -10,21 +10,47 @@ window.Room1Score = (() => {
    * @param {number} elapsedSec - 클리어까지 걸린 시간(초)
    * @param {number} paidHints  - 기본 힌트 외 사용한 추가 힌트 수
    */
-  function calculate(elapsedSec, paidHints = 0) {
+  function calculate(elapsedSec, paidHints = 0, gameState = null) {
     const overSec = Math.max(0, elapsedSec - LIMIT_SEC);
     const timePenalty = Math.floor(overSec / 60) * TIME_PENALTY_PER_MIN;
     const hintPenalty = Math.max(0, paidHints) * HINT_PENALTY;
 
-    const score = Math.max(MIN_SCORE, Math.min(MAX_SCORE, MAX_SCORE - timePenalty - hintPenalty));
+    // 서브 조사 완료 보너스 (개당 +20점, 최대 +100점)
+    let subBonus = 0;
+    let subCount = 0;
+    if (gameState) {
+      const subFlags = [
+        gameState.southDiaryRead,
+        gameState.underBedDiaryRead,
+        gameState.westPlantInspected,
+        gameState.northClockChecked,
+        gameState.f2LightsSolved,
+        gameState.southMatInspected,
+      ];
+      subCount = subFlags.filter(Boolean).length;
+      subBonus = Math.min(100, subCount * 20);
+      if (gameState.alertLevel === 0) subBonus += 50; // 무실수(LV.0) 보너스
+    }
+
+    const score = Math.max(MIN_SCORE, Math.min(MAX_SCORE, MAX_SCORE - timePenalty - hintPenalty + subBonus));
     const stars = (elapsedSec <= LIMIT_SEC && paidHints === 0)
       ? 3
       : (elapsedSec <= LIMIT_SEC || paidHints === 0)
         ? 2
         : 1;
 
+    // 칭호 부여
+    let title = '사건 추적자';
+    if (gameState && gameState.alertLevel === 0 && paidHints === 0) title = '고스트 해커';
+    else if (subCount >= 5) title = '완벽주의 프로파일러';
+    else if (elapsedSec <= 2700 && paidHints === 0) title = '속전속결 탈출러';
+
     return {
       score,
       stars,
+      title,
+      subCount,
+      subBonus,
       elapsedSec,
       paidHints,
       withinTime: elapsedSec <= LIMIT_SEC,

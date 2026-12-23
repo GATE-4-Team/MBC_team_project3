@@ -208,7 +208,8 @@ window.ZDFloorB1 = (() => {
   function openB1Lever() {
     const ZD = window.ZD;
     const state = ZD.state;
-    const { say } = window.ZDUI;
+    const FX = window.ZDAudio.FX;
+    const { openModal, closeModal, say } = window.ZDUI;
 
     if (!state.coolantSet || !state.wiringFixed) {
       say('안전 인터록이 걸려 수동 레버가 움직이지 않는다. 먼저 좌측 냉각수 유압 밸브(10L)와 우측 3상 배선 패널을 모두 완료하자.');
@@ -218,11 +219,24 @@ window.ZDFloorB1 = (() => {
       say('우측 수동 오버라이드 제어 패널이 UP 위치에 고정되어 B1 메인 서버 콘솔 전력이 활성화되어 있다.');
       return;
     }
-    window.ZDAudio.FX.success();
-    state.leverUp = true;
-    ZD.renderHotspots();
-    ZD.saveProgress();
-    say('철컥— 수동 오버라이드 레버를 UP 위치로 올렸다! 정면 메인 서버 콘솔의 홀로그램이 활성화되었다.');
+    openModal('🕹️ B1 후면 제어실 — 수동 오버라이드 레버', `
+      <div class="card-box" style="text-align:center">
+        <div class="mono" style="font-size:11px;color:#4ade80;margin-bottom:6px">INTERLOCK CLEARED // COOLANT 10L · POWER +5V</div>
+        <p style="font-size:13px;color:#e2e8f0;margin-bottom:14px">
+          냉각수 유압(10L)과 3상 전력(+5V)이 모두 안정 범위에 들어왔습니다.<br>수동 오버라이드 레버를 <b>UP</b> 위치로 올려 메인 서버 콘솔을 기동하세요.
+        </p>
+        <button class="btn-primary" id="pullLeverBtn" style="width:100%">⬆️ 레버 당겨서 UP 고정</button>
+      </div>
+    `, (body) => {
+      body.querySelector('#pullLeverBtn').onclick = () => {
+        FX.success();
+        state.leverUp = true;
+        ZD.renderHotspots();
+        ZD.saveProgress();
+        closeModal();
+        say('철컥— 수동 오버라이드 레버를 UP 위치로 올렸다! 정면 메인 서버 콘솔의 홀로그램이 활성화되었다.');
+      };
+    });
   }
 
   function openB1Terminal() {
