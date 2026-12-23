@@ -345,13 +345,13 @@ function openBook() {
   document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => showItem(b.dataset.item));
   if ($('dTry')) $('dTry').onclick = () => {
     if (cooling()) return;
-    if (checkTimes(pick('[data-card]', 'card'))) { bell(); say(onEvent(S, 'dOk')); openBook(); } else { shake(); cool($('dTry')); say(onEvent(S, 'dBad')); }
+    if (checkTimes(pick('[data-card]', 'card'))) { bell(); say(onEvent(S, 'dOk')); openBook(); } else { wrong($('dTry'), filled('[data-card]')); say(onEvent(S, 'dBad')); }
   };
   if ($('evTry')) $('evTry').onclick = () => {
     if (cooling()) return;
     const p = pick('[data-ev]', 'ev');
     if (checkMatch(EVIDENCE.map((_, i) => p[i]))) { closePanel(); bell(); say(onEvent(S, 'matchOk'), null, { post: ['rope'] }); }
-    else { shake(); cool($('evTry')); say(onEvent(S, 'matchBad')); }
+    else { wrong($('evTry'), filled('[data-ev]')); say(onEvent(S, 'matchBad')); }
   };
   if ($('nameForm')) $('nameForm').onsubmit = (e) => {
     e.preventDefault();
@@ -359,14 +359,14 @@ function openBook() {
     const v = $('nameIn').value; brush();
     if (checkSuni(v)) { closePanel(); sayEnd(onEvent(S, 'suniEnd')); }   // 첫 결말
     else if (checkName(v) && S.t1 && S.t2) { closePanel(); sayEnd(onEvent(S, 'end')); }   // 단서를 다 모았으면 두 번째 빈칸으로
-    else { shake(); cool($('nameForm').querySelector('button')); $('nameIn').value = ''; const ev = checkName(v) ? 'end' : /돌쇠/.test(v) ? 'notDolsoe' : 'wrongName'; say(ev === 'wrongName' ? wrongLines(ev, v) : onEvent(S, ev)); }   // 'end'는 단서가 모자라면 받지 않고 안내만. 단서가 담긴 notDolsoe·end 는 늘 대본
+    else { const ev = checkName(v) ? 'end' : /돌쇠/.test(v) ? 'notDolsoe' : 'wrongName'; wrong($('nameForm').querySelector('button'), v.trim() && ev !== 'end'); $('nameIn').value = ''; say(ev === 'wrongName' ? wrongLines(ev, v) : onEvent(S, ev)); }   // 'end'는 단서가 모자라면 받지 않고 안내만. 단서가 담긴 notDolsoe·end 는 늘 대본
   };
   if ($('loverForm')) $('loverForm').onsubmit = (e) => {
     e.preventDefault();
     if (cooling()) return;
     brush();
     if (checkLover($('loverIn').value)) { closePanel(); sayEnd(onEvent(S, 'trueEnd')); }
-    else { shake(); cool($('loverForm').querySelector('button')); const v = $('loverIn').value; $('loverIn').value = ''; say(wrongLines('wrongLover', v)); }
+    else { const v = $('loverIn').value; wrong($('loverForm').querySelector('button'), v.trim()); $('loverIn').value = ''; say(wrongLines('wrongLover', v)); }
   };
 }
 // 빈칸에 틀린 이름을 썼을 때: 판정은 대본, 애기씨의 반응만 AI가 쓴 이름에 맞춰 바꿈 (실패하면 대본 대사). 정답 이름은 서버가 그 장에서 거름
@@ -381,10 +381,13 @@ const cooling = () => {   // 기다리는 중에 누르면 한 번 알려 줌 (�
   return true;
 };
 function cool(btn) { coolUntil = Date.now() + 3000; if (btn) { btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 3000); } }
+// 오답: 흔들고 3초 쉬게 함. counts 가 참이면 점수에서도 뺌 (칸을 덜 채웠거나, 맞는 이름인데 단서가 모자란 때는 세지 않음)
+function wrong(btn, counts = true) { shake(); cool(btn); if (counts) S.wrong++; }
+const filled = (sel) => [...document.querySelectorAll(sel)].every((s) => s.value);
 function pickLiar(k, btn) {
   if (cooling()) return;
   const r = accuse(S, k);   // 어멈을 처음 짚으면 애기씨가 막아섬
-  if (!r.event) { if (k !== LIAR) { shake(); cool(btn); } return say(r.lines); }   // 어멈을 감싸는 첫 번째는 틀린 게 아님 (흔들지도 않음)
+  if (!r.event) { if (k !== LIAR) wrong(btn); return say(r.lines); }   // 어멈을 감싸는 첫 번째는 틀린 게 아님 (흔들지도 않음)
   if (r.event === 'truth') bell();
   closePanel(); say(r.lines); refresh();
 }
@@ -443,7 +446,7 @@ $('door').onclick = () => {
   $('tryLock').onclick = () => {
     if (cooling()) return;
     if (checkLock(ringAt.map((r, i) => LOCK_RINGS[i][r]))) { closePanel(); clank(); vox('door', SFX_GAIN); say(onEvent(S, 'unlock'), noteClearer); refresh(); guestWall(); }
-    else { shake(); cool($('tryLock')); say(onEvent(S, 'lockFail')); }
+    else { wrong($('tryLock')); say(onEvent(S, 'lockFail')); }
   };
 };
 
@@ -623,7 +626,7 @@ function closeBook() {
     if (window.parent === window) return;
     window.parent.postMessage({ type: 'r3-ending', ending: S.ending }, '*');   // 로비의 3번 방 story.js 가 결말 영상을 고름
     window.parent.postMessage({ type: 'room-ending', id: S.ending }, '*');     // 로비 [?] 안내 창의 결말 공개 (normal/true)
-    window.parent.postMessage({ type: 'escape-clear' }, '*');
+    window.parent.postMessage({ type: 'escape-clear', ending: S.ending, wrong: S.wrong }, '*');   // 결말·오답 수는 점수에 씀 (../config.js score)
   }, 2000);
 }
 
