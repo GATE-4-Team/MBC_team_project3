@@ -26,9 +26,9 @@ CREATE TABLE IF NOT EXISTS rooms (
 -- 기본 방 데이터 넣기 (이미 있으면 무시)
 INSERT IGNORE INTO rooms (room_code, title, is_active) VALUES
 (1, 'Room 1', 1),
-(2, 'Room 2', 0),
+(2, 'Room 2', 1),
 (3, 'Room 3', 1),
-(4, 'Room 4', 0);
+(4, 'Room 4', 1);
 
 -- 3. 방 중간 저장 테이블 (기존 backend/saves.py 와 동일한 정의)
 CREATE TABLE IF NOT EXISTS game_saves (
@@ -64,4 +64,11 @@ CREATE TABLE IF NOT EXISTS user_endings (
   PRIMARY KEY (user_id, room, ending_id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (room) REFERENCES rooms(room_code) ON DELETE CASCADE
+);
+
+-- 6. 프로필 사진 테이블 (backend/auth.py 와 동일한 정의, 없으면 서버가 스스로 만듦)
+CREATE TABLE IF NOT EXISTS user_photos (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  photo MEDIUMTEXT NOT NULL,               -- 160x160 JPEG (data:image/jpeg;base64,...)
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

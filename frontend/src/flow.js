@@ -1,7 +1,7 @@
 /* 게임 흐름: 로그인 → 입장 연출 → 게임 → 탈출·실패 연출 → 결과
    영상·효과음·입장 연출(playFilm, SFX, add, fxOpen, wait, raf2, esc, fmt, ROOMS …)은 lobby/js, lobby/rooms 의 파일이 만든 공통 이름을 그대로 씀
    window.G(지금 하는 판)와 window.busy(연출 중)는 3번 방 story.js 도 읽고 고치므로 window 에 둠 */
-import { myRecords, saveEnding, saveRecord, scored, scoreOf, SCORE_V } from './records.js';
+import { followName, forgetName, myRecords, saveEnding, saveRecord, scored, scoreOf, SCORE_V } from './records.js';
 import { wantIntro } from './screens/Intro.jsx';
 import { closeModal, get, set, show } from './store.js';
 
@@ -13,13 +13,42 @@ const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Typ
 /* ---------- 로그인 ---------- */
 export function login(nick, account = null, silent = false) {
   if (!silent) { audio(); SFX.select(); }
+  if (account) followName(account);
   set({ user: nick, account, saves: {} }); show('scr-select');
   if (account) loadSaves(account);
+}
+// 게스트가 방 안에서 바로 회원가입·로그인함 (Game.jsx): 화면과 하던 판은 그대로 두고 회원으로만 바꾼 뒤 게임에 알림
+export function joinInRoom(account) {
+  SFX.select(); closeModal(); followName(account);
+  set({ user: account.nickname, account, saves: {} }); loadSaves(account);
+  gameFrame()?.postMessage({ type: 'room-login' }, '*');
+}
+/* 회원정보(Profile.jsx): 잘 되면 아무것도 안 돌려주고, 안 되면 까닭을 돌려줌 */
+async function ask(url, body) {
+  try {
+    const res = await post(url, body), got = await res.json().catch(() => ({}));
+    return res.ok ? got : { error: got.error || '요청을 처리하지 못했어요.' };
+  } catch { return { error: '서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.' }; }
+}
+export async function saveProfile(patch) {   // { nickname } 또는 { photo }
+  const { error, user: account } = await ask('/api/auth/profile', patch);
+  if (error) return error;
+  const old = followName(account);
+  if (old) ROOMS.forEach((_, i) => {   // 이 탭에서 하던 판도 이어 하게
+    try { const v = JSON.parse(sessionStorage.getItem(runKey(i))); if (v?.who === old) sessionStorage.setItem(runKey(i), JSON.stringify({ ...v, who: account.nickname })); } catch {}
+  });
+  set({ user: account.nickname, account });
+}
+export const changePassword = async (d) => (await ask('/api/auth/password', d)).error;
+export async function withdraw(password) {
+  const { error } = await ask('/api/auth/withdraw', { password });
+  if (error) return error;
+  forgetName(get().account); closeModal(); logout();
 }
 async function loadSaves(account) {   // 계정 중간 저장이 있으면 카드에 [하던 곳에서 이어 하기]
   try {
     const j = await (await fetch('/api/save')).json();
-    if (j.ok && get().account === account) set({ saves: Object.fromEntries(Object.entries(j.saves).map(([room, v]) => [room - 1, v])) });
+    if (j.ok && get().account?.id === account.id) set({ saves: Object.fromEntries(Object.entries(j.saves).map(([room, v]) => [room - 1, v])) });
   } catch {}
 }
 export async function restoreSession() {

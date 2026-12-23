@@ -7,6 +7,30 @@
 .chip { display: flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 99px; background: rgba(0,0,0,.35);
   border: 1px solid var(--line-2); font-size: 14px; white-space: nowrap; color: #d9ccb0; transition: border-color .2s, color .2s, background .2s; }
 .chip-btn:hover { border-color: var(--gold); color: var(--gold-2); background: rgba(201,164,92,.08); }
+/* 내 이름 → [회원정보] (Profile.jsx) */
+.topbar .me { position: relative; z-index: 5; min-width: 0; }
+.mypic { width: 22px; height: 22px; margin: -3px 0; border-radius: 50%; object-fit: cover; flex: none; }
+#meMenu { position: absolute; top: calc(100% + 6px); right: 0; min-width: 100%; padding: 5px; border-radius: 12px; background: #17110b; border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(0,0,0,.6); }
+#meMenu button { width: 100%; padding: 10px 14px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 14px; white-space: nowrap; }
+#meMenu button:hover, #meMenu button:focus-visible { background: rgba(201,164,92,.14); color: var(--gold-2); }
+.profile .row { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid rgba(212,175,98,.15); }
+.profile .row > b, .profile .row > label { font-size: 14px; font-weight: 600; color: #d9ccb0; }
+.profile .row input { min-width: 0; height: 44px; }
+.profile input:disabled { opacity: .55; cursor: not-allowed; }
+.profile .btn-sub { width: auto; height: 44px; margin: 0; padding: 0 16px; font-size: 14px; letter-spacing: 0; white-space: nowrap; }
+.profile .btn-sub:disabled { opacity: .5; }
+.profile .btn-sub.on { border-color: var(--gold); color: var(--gold-2); }
+.profile .btn-sub.danger { color: #f7a08f; border-color: rgba(247,160,143,.4); }
+.profile .btn-sub.danger:hover { border-color: #f7a08f; background: rgba(247,160,143,.08); }
+.profile .pic { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,.35); display: grid; place-items: center; overflow: hidden; font-size: 32px; color: var(--mute); }
+.profile .pic .mypic { width: 100%; height: 100%; margin: 0; }
+.profile .acts { display: flex; gap: 8px; }
+.profile .more { display: grid; gap: 12px; padding: 16px; border-radius: 0 0 10px 10px; background: rgba(0,0,0,.25); }
+.profile .more .acts .btn-sub { flex: 1; }
+.profile .more p { margin: 0; font-size: 14px; line-height: 1.65; word-break: keep-all; }
+.profile .row.last { display: flex; border: 0; }
+.profile .err.ok { color: #a9d6a0; }
+@media (max-width: 480px) { .profile .row { grid-template-columns: 68px 1fr auto; gap: 8px; } .profile .btn-sub { padding: 0 11px; font-size: 13px; } }
 .sel-head { text-align: center; margin: 30px 0 28px; }
 /* 제목 양옆 금빛 가는 줄 + 마름모 */
 .sel-head h2 { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 0; font-size: clamp(26px, 3vw, 38px); font-weight: 700;

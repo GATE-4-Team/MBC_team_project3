@@ -259,7 +259,7 @@ window.ROOM1_ITEMS = {
     icon: '📋',
     image: 'images/items/patch_sheet.png',
     category: 'evidence',
-    desc: '[의문의 단서 ②] 파장 간섭 베일로 가려진 하드웨어 패치 로그. B1 정면 메인 콘솔 [파장 간섭 베일 복원]을 거쳐야 해독된다.'
+    desc: '[의문의 단서 ②] 발견: B1 후면/정면 설비 점검 · 복원: B1 정면 메인 콘솔 [파장 간섭 베일 복원]. 파장 간섭 베일로 가려진 하드웨어 패치 로그다.'
   },
   film_reel: {
     id: 'film_reel',
@@ -267,7 +267,7 @@ window.ROOM1_ITEMS = {
     icon: '🎞️',
     image: 'images/items/film_reel.png',
     category: 'evidence',
-    desc: '[의문의 단서 ③] 자기 노이즈가 낀 아날로그 백업 필름 릴. 2F 다락방 [라디오 복조기]에서 프레임 동기화 복원을 완료해야 한다.'
+    desc: '[의문의 단서 ③] 발견: 1F 개인금고실 선반 · 복원: 2F 다락방 서쪽 [라디오 복조기]. 자기 노이즈가 낀 아날로그 백업 필름 릴이다.'
   },
   zero_discard_order: {
     id: 'zero_discard_order',

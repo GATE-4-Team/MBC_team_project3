@@ -1,8 +1,9 @@
 /* 3. 게임 화면: 머리줄 + 팀원 게임(iframe) */
 import { useEffect, useReducer, useState } from 'react';
 import { Screen } from '../App.jsx';
-import { clearRoom, clock, failRoom, gameFrame, goHome, saveToAccount, tick } from '../flow.js';
+import { clearRoom, clock, failRoom, gameFrame, goHome, joinInRoom, saveToAccount, tick } from '../flow.js';
 import { closeModal, openModal, useStore } from '../store.js';
+import { Join } from './Auth.jsx';
 
 export default function Game() {
   const { run } = useStore(), [, redraw] = useReducer((n) => n + 1, 0);
@@ -11,6 +12,16 @@ export default function Game() {
     if (!run) return;
     const t = setInterval(() => { tick(); redraw(); }, 250);
     return () => clearInterval(t);
+  }, [run]);
+  // 게임 안 게스트 안내의 단추 (3번 방): [로비로], [로그인/회원가입]
+  useEffect(() => {
+    if (!run) return;
+    const on = (e) => {
+      if (run.done || e.source !== gameFrame()) return;
+      if (e.data?.type === 'room-home') goHome();
+      if (e.data?.type === 'room-join') openModal('로그인 / 회원가입', <Join onDone={joinInRoom} />);
+    };
+    addEventListener('message', on); return () => removeEventListener('message', on);
   }, [run]);
   if (!run) return <Screen id="scr-game" />;
 

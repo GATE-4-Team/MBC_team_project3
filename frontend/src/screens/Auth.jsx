@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { login } from '../flow.js';
 import Settings from './Settings.jsx';
 
-const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
+export const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
   ['userid', /^[a-zA-Z0-9]{6,50}$/, '아이디는 영문과 숫자만 사용하여 6~50자로 입력해 주세요.'],
   ['name', /^[가-힣a-zA-Z0-9 ]{1,50}$/, '이름은 한글, 영문, 숫자만 입력해 주세요.'],
   ['email', /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, '올바른 이메일 형식(영문·숫자)으로 입력해 주세요.'],
   ['nickname', /^[가-힣a-zA-Z0-9]{1,30}$/, '닉네임은 한글, 영문, 숫자만 사용하여 1~30자로 입력해 주세요.'],
-  ['password', /^[a-zA-Z0-9]{10,100}$/, '비밀번호는 영문과 숫자만 사용하여 10자 이상 입력해 주세요.'],
+  ['password', /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?`~])[\x21-\x7E]{10,100}$/, '비밀번호는 영문, 숫자, 특수문자를 모두 포함하여 10자 이상 입력해 주세요.'],
 ];
 const TABS = [['login', '로그인'], ['signup', '회원가입'], ['settings', <><i className="ic ic-gear" /> 설정</>]];
 
@@ -21,8 +21,9 @@ function guest() {
 
 const Field = ({ label, id, ...input }) => <div className="field"><label htmlFor={id}>{label}</label><input id={id} type="text" {...input} /></div>;
 
-export default function Auth() {
-  const [tab, setTab] = useState('login'), [err, setErr] = useState(null), [sending, setSending] = useState(false), errRef = useRef(null);
+// 보내기 공통: 로그인 화면과 방 안 창(Join)이 같이 씀. onDone = 들어간 뒤 할 일
+function useSubmit(onDone) {
+  const [err, setErr] = useState(null), [sending, setSending] = useState(false), errRef = useRef(null);
   useEffect(() => { if (err) errRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [err]);
   const fail = (text) => { setErr({ text }); SFX.error(); };   // 매번 새 객체 → 같은 말이 다시 나와도 그 자리로 스크롤
 
@@ -38,13 +39,47 @@ export default function Auth() {
       const got = await res.json().catch(() => ({}));
       if (!res.ok) return fail(got.error || '요청을 처리하지 못했어요.');
       form.querySelectorAll('[type=password]').forEach((x) => { x.value = ''; });
-      login(got.user.nickname, got.user);
+      onDone(got.user);
     } catch { fail('서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.'); } finally { setSending(false); }
   };
   const onLogin = submit('/api/auth/login', (d) => (!d.userid || !d.password) && '아이디와 비밀번호를 입력해 주세요.');
   const onSignup = submit('/api/auth/signup', (d) => (Object.values(d).some((v) => !v) && '모든 항목을 입력해 주세요.')
     || RULES.find(([k, re]) => !re.test(d[k]))?.[2] || (d.password !== d.password2 && '비밀번호와 비밀번호 확인이 서로 달라요.'));
+  return { err, setErr, errRef, sending, onLogin, onSignup };
+}
 
+// p: 칸 id 앞글자. 로그인 화면은 늘 뒤에 남아 있어서, 창으로 띄울 땐 id 가 겹치지 않게 다른 글자를 씀
+const LoginFields = ({ p, sending }) => <>
+  <Field label="아이디" id={`${p}id`} name="userid" autoComplete="username" maxLength={50} placeholder="아이디를 입력하세요" />
+  <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="current-password" placeholder="비밀번호를 입력하세요" />
+  <button className="btn-main" type="submit" disabled={sending}>로그인</button>
+</>;
+const SignupFields = ({ p, sending, autoFocus }) => <>
+  <Field label="아이디" id={`${p}id`} name="userid" autoComplete="username" maxLength={50} placeholder="영문·숫자 6자 이상" autoFocus={autoFocus} />
+  <Field label="이름" id={`${p}name`} name="name" autoComplete="name" maxLength={50} placeholder="본인 확인용 이름" />
+  <Field label="이메일" id={`${p}email`} name="email" type="email" autoComplete="email" maxLength={255} placeholder="이메일 주소 (예: user@example.com)" />
+  <Field label="닉네임" id={`${p}nick`} name="nickname" autoComplete="off" maxLength={30} placeholder="게임 내 표시될 닉네임" />
+  <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="new-password" placeholder="영문·숫자·특수문자 10자 이상" />
+  <Field label="비밀번호 확인" id={`${p}pw2`} name="password2" type="password" autoComplete="new-password" placeholder="비밀번호 다시 입력" />
+  <button className="btn-main" type="submit" disabled={sending}>회원가입</button>
+</>;
+
+// 게스트가 방 안에서 여는 회원가입·로그인 창의 내용 (Game.jsx). 회원가입이 먼저 보임
+export function Join({ onDone }) {
+  const [tab, setTab] = useState('signup'), { err, setErr, errRef, sending, onLogin, onSignup } = useSubmit(onDone);
+  const hide = (t) => (tab === t ? undefined : 'hidden');
+  return <>
+    <div className="tabs">
+      {[TABS[1], TABS[0]].map(([t, label]) => <button key={t} className={t === tab ? 'on' : ''} onClick={() => { SFX.click(); setTab(t); setErr(null); }}>{label}</button>)}
+    </div>
+    <form className={hide('signup')} noValidate onSubmit={onSignup}><SignupFields p="ms" sending={sending} autoFocus /></form>
+    <form className={hide('login')} onSubmit={onLogin}><LoginFields p="ml" sending={sending} /></form>
+    <p className="err" role="alert" ref={errRef}>{err?.text}</p>
+  </>;
+}
+
+export default function Auth() {
+  const [tab, setTab] = useState('login'), { err, setErr, errRef, sending, onLogin, onSignup } = useSubmit((u) => login(u.nickname, u));
   const hide = (t) => (tab === t ? undefined : 'hidden');   // 탭을 옮겨도 적던 글이 남게 지우지 않고 숨김
   return <div className="auth">
     <div className="brand">
@@ -56,21 +91,9 @@ export default function Auth() {
       {TABS.map(([t, label]) => <button key={t} className={t === tab ? 'on' : ''} onClick={() => { SFX.click(); setTab(t); setErr(null); }}>{label}</button>)}
     </div>
 
-    <form id="fLogin" className={hide('login')} onSubmit={onLogin}>
-      <Field label="아이디" id="lid" name="userid" autoComplete="username" maxLength={50} placeholder="아이디를 입력하세요" />
-      <Field label="비밀번호" id="lpw" name="password" type="password" autoComplete="current-password" placeholder="비밀번호를 입력하세요" />
-      <button className="btn-main" type="submit" disabled={sending}>로그인</button>
-    </form>
+    <form id="fLogin" className={hide('login')} onSubmit={onLogin}><LoginFields p="l" sending={sending} /></form>
 
-    <form id="fSignup" className={hide('signup')} noValidate onSubmit={onSignup}>
-      <Field label="아이디" id="sid" name="userid" autoComplete="username" maxLength={50} placeholder="영문·숫자 6자 이상" />
-      <Field label="이름" id="sname" name="name" autoComplete="name" maxLength={50} placeholder="본인 확인용 이름" />
-      <Field label="이메일" id="semail" name="email" type="email" autoComplete="email" maxLength={255} placeholder="이메일 주소 (예: user@example.com)" />
-      <Field label="닉네임" id="snick" name="nickname" autoComplete="off" maxLength={30} placeholder="게임 내 표시될 닉네임" />
-      <Field label="비밀번호" id="spw" name="password" type="password" autoComplete="new-password" placeholder="영문·숫자 10자 이상" />
-      <Field label="비밀번호 확인" id="spw2" name="password2" type="password" autoComplete="new-password" placeholder="비밀번호 다시 입력" />
-      <button className="btn-main" type="submit" disabled={sending}>회원가입</button>
-    </form>
+    <form id="fSignup" className={hide('signup')} noValidate onSubmit={onSignup}><SignupFields p="s" sending={sending} /></form>
 
     {tab === 'settings' ? <Settings /> : <div id="authFoot">
       <button className="btn-sub" id="guestBtn" onClick={guest}>게스트로 시작하기</button>

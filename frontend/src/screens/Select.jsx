@@ -1,24 +1,34 @@
 /* 2. 방 선택 */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { enterRoom, logout, savedRun } from '../flow.js';
+import { gpuName } from '../gpu.js';
 import { myRecords, seenEndings } from '../records.js';
-import { get, openModal, useStore } from '../store.js';
+import { closeModal, get, openModal, useStore } from '../store.js';
+import { Me } from './Profile.jsx';
 import Rank from './Rank.jsx';
 import Settings from './Settings.jsx';
 
 const level = (r) => '★'.repeat(r.level) + '☆'.repeat(5 - r.level);
 const hum = (i) => tone(420 + i * 90, 0.06, { vol: 0.06 });
 
+// 카드로 입장: 권장 사양(config 의 spec)이 있는 방은 안내를 먼저 보고 [확인]해야 들어감
+function enter(i) {
+  const r = ROOMS[i];
+  if (!r.spec) return enterRoom(i);
+  if (busy) return;
+  SFX.click(); openModal(`${r.title} 안내`, <Spec r={r} i={i} />);
+}
+
 // 숫자 키: 처음 누르면 그 카드를 고르기만(포커스 → 카드가 들리고 빛남), 같은 숫자를 한 번 더 누르면 입장
 function onKey(e) {
   if (e.target.tagName === 'INPUT' || get().screen !== 'scr-select' || busy || get().modal || !/^[1-4]$/.test(e.key)) return;
   const i = e.key - 1, card = document.querySelector(`.card[data-i="${i}"]`);
-  if (document.activeElement === card) return enterRoom(i);
+  if (document.activeElement === card) return enter(i);
   card.focus(); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); hum(i);
 }
 
 export default function Select() {
-  const { user } = useStore(), lastHover = useRef(null);
+  const lastHover = useRef(null);
   useEffect(() => { addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey); }, []);
   const hover = (i) => { if (lastHover.current !== i) { lastHover.current = i; hum(i); } };
   return <>
@@ -26,7 +36,7 @@ export default function Select() {
       <div className="logo serif"><i className="ic ic-lock" /> ESCAPE</div>
       <button className="chip chip-btn" id="rankBtn" onClick={() => { SFX.click(); openModal(<><i className="ic ic-trophy" /> 랭킹</>, <Rank />); }}><i className="ic ic-trophy" /> 랭킹</button>
       <button className="chip chip-btn" id="setBtn" onClick={() => { SFX.click(); openModal(<><i className="ic ic-gear" /> 설정</>, <Settings />); }}><i className="ic ic-gear" /> 설정</button>
-      <div className="chip"><i className="ic ic-user" /> <span id="nick">{user}</span></div>
+      <Me />
       <button className="chip chip-btn" id="logoutBtn" onClick={logout}><i className="ic ic-door" /> 로그아웃</button>
     </div>
     <div className="sel-head">
@@ -51,7 +61,7 @@ function untilt(e) { e.currentTarget.style.removeProperty('--rx'); e.currentTarg
 function Card({ r, i, onHover }) {
   const { user } = useStore(), best = myRecords(user).filter((x) => x.room === i).sort((a, b) => a.time - b.time)[0];
   return <div className="cardbox" style={{ '--c': r.color, '--glow': `${r.color}55` }} onPointerMove={tilt} onPointerLeave={untilt}>
-    <button className="card" data-i={i} style={{ '--art': r.art }} onClick={() => enterRoom(i)} onMouseEnter={() => onHover(i)}>
+    <button className="card" data-i={i} style={{ '--art': r.art }} onClick={() => enter(i)} onMouseEnter={() => onHover(i)}>
       <div className="art">
         <span className="deco" style={{ top: '22%', left: '12%' }}>{r.deco[0]}</span><span className="deco" style={{ bottom: '14%', right: '12%' }}>{r.deco[1]}</span>
         <span className="deco" style={{ bottom: '18%', left: '18%' }}>{r.deco[2]}</span>{r.icon}
@@ -67,6 +77,20 @@ function Card({ r, i, onHover }) {
       </div>
     </button>
     <button className="help" type="button" aria-label={`${r.title} 게임 안내`} onClick={() => { SFX.click(); openModal(`${r.title} 안내`, <Info r={r} i={i} />); }}>?</button>
+  </div>;
+}
+
+// 입장 전 권장 사양 안내
+function Spec({ r, i }) {
+  const [gpu] = useState(gpuName);
+  return <div className="rinfo" style={{ '--c': r.color }}>
+    <p className="story">{r.spec}</p>
+    <ul className="ends"><li><b>현재 그래픽카드</b>{gpu || '확인할 수 없음'}</li></ul>
+    <p className="meta">브라우저 기준이라, 그래픽카드가 2개인 노트북은 다르게 보일 수 있습니다.</p>
+    <div className="ractions">
+      <button className="btn-main" autoFocus onClick={() => enterRoom(i)}>확인</button>
+      <button className="btn-sub" onClick={() => { SFX.click(); closeModal(); }}>돌아가기</button>
+    </div>
   </div>;
 }
 

@@ -9,7 +9,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .hidden { display: none !important; }
 .mute { color: var(--mute); font-size: 13px; }
 
-.app { display: flex; height: 100%; gap: 12px; padding: 12px; }
+.app { display: flex; height: 100%; gap: 12px; padding: 12px; transition: opacity 1.2s; }
+/* 게스트가 첫 퍼즐을 푼 뒤: 게임 화면은 10%만 보이고 그 위에 로그인 안내 (main.js guestWall) */
+.app.dim { opacity: .1; }
+.wall { position: fixed; inset: 0; z-index: 10; padding: 24px; display: grid; place-items: center; text-align: center; word-break: keep-all;
+  font: 600 clamp(17px, 2.4vw, 26px)/1.7 "Noto Serif KR", "Batang", serif; letter-spacing: .04em; color: var(--gold-2); animation: in 1.2s; }
+.wall[hidden] { display: none; }
+.wall p { margin: 0 0 18px; }
+.wall .act { min-width: 132px; margin: 0 6px 8px; padding: 13px 20px; font-size: 16px; }
 
 /* ---------- 별당 ---------- */
 .room { position: relative; flex: 1.5; min-width: 0; display: flex; border-radius: 14px; overflow: hidden; background: #0d0906; container-type: size; }

@@ -4,12 +4,13 @@ import base64
 import json
 import os
 import re
+from datetime import date
 from types import SimpleNamespace as NS
 
 for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY'):
     os.environ[key] = ''   # .env 에 진짜 키가 있어도 쓰지 않게 (config 보다 먼저)
 
-from . import auth, chat, claude_ai, http_utils, jhohno_ai, voice   # noqa: E402
+from . import auth, chat, claude_ai, guide_ai, http_utils, jhohno_ai, voice   # noqa: E402
 from .yeonhwa_ai import epi_check, knows, tidy   # noqa: E402
 from .yeonhwa_prompts import SERVANT   # noqa: E402
 
@@ -77,6 +78,32 @@ def test_claude_text():
     assert asyncio.run(claude_ai.ask_claude('시험', '안녕')) is None   # 키가 비어 있어도 멈추지 않음
 
 
+def test_guide():
+    for n, title in enumerate(('제로-데이', '조오노', '붉은 댕기', '경성 제2병원'), 1):
+        card = guide_ai.room_card(n)
+        assert title in card and '줄거리: ' in card and len(card) > 200 and '결말 A' not in card, card
+        js = (guide_ai.LOBBY / 'rooms' / f'room{n}' / 'config.js').read_text(encoding='utf-8')
+        for name in re.findall(r"^\s*\['([^']+)', '", js.split('endings:')[1], re.M):   # 결말은 미리 말하지 않음
+            assert name not in card, name
+    assert '제한 시간 20분)' in guide_ai.room_card(3) and '제한 시간 8분 30초' in guide_ai.room_card(4) and guide_ai.room_card(9) == '' and guide_ai.rooms()['easy'] == '3번 방 (별 2개)'
+    assert guide_ai.split_mood('[joy]\n축하해!') == {'mood': 'joy', 'text': '축하해!'}
+    assert guide_ai.split_mood('[evil] 안녕') == {'mood': 'happy', 'text': '안녕'} and guide_ai.split_mood('안녕')['text'] == '안녕' and guide_ai.split_mood('[sad]')['text'] is None
+    me, bot = {'me': True, 'text': '안녕'}, {'me': False, 'text': '반가워', 'mood': 'joy'}
+    assert guide_ai.talk([bot, me, bot, me]) == [{'role': 'user', 'content': '안녕'}, {'role': 'assistant', 'content': '[joy]\n반가워'}, {'role': 'user', 'content': '안녕'}]
+    assert guide_ai.talk([me, bot]) == [] and guide_ai.talk('x') == [] and guide_ai.talk([3, None, {'me': True}]) == []
+    assert guide_ai.talk([{**bot, 'mood': ['x']}, me, {**bot, 'mood': ['x']}, me])[1]['content'].startswith('[happy]')
+    assert len(guide_ai.talk([me] * 50)) == guide_ai.KEEP
+
+
+def test_guide_day():
+    d1, d2 = date(2026, 1, 1), date(2026, 1, 2)
+    each, everyone = guide_ai.DAY_EACH, guide_ai.DAY_ALL
+    assert [guide_ai.over_day('a', d1) for _ in range(each + 2)] == [False] * each + [True, True]   # 한 사람 몫
+    assert not guide_ai.over_day('b', d1) and not guide_ai.over_day('a', d2)                        # 다른 사람은 되고, 다음 날엔 다시 됨
+    assert sum(not guide_ai.over_day(f'ip{n}', d2) for n in range(everyone + 5)) == everyone - 1    # 모두 합친 몫 (앞의 a 하나)
+    guide_ai.day.update(date=None)
+
+
 def test_http_utils():
     assert http_utils.clean(' 가\n나\x00 ', 10) == '가 나' and http_utils.clean(None, 5) == '' and http_utils.clean('\ud800', 5) == '?'
     limited = http_utils.limiter(60, 2)
@@ -86,6 +113,44 @@ def test_http_utils():
 def test_password():
     long = auth.pw_bytes('a' * 100)   # bcrypt 는 72바이트를 넘으면 오류를 냄
     assert auth.bcrypt.checkpw(long, auth.bcrypt.hashpw(long, auth.bcrypt.gensalt(4)))
+
+
+def test_profile():
+    saved, jpg = [], 'data:image/jpeg;base64,/9j/4AAQ'
+    real, auth.save_profile = auth.save_profile, lambda *a: saved.append(a)
+
+    def ask(body, sid='me', do=auth.profile):
+        async def stream():
+            yield json.dumps(body).encode()
+        r = asyncio.run(do(NS(cookies={'esc_sid': sid}, stream=stream)))
+        return r.status_code, json.loads(r.body)
+    until = auth.time.time() + 60
+    auth.sessions.update({k: ({'id': i, 'nickname': '옛이름', 'photo': ''}, until) for k, i in (('me', 1), ('phone', 1), ('other', 2))})
+    assert ask({'nickname': '새이름', 'photo': jpg})[1]['user'] == {'id': 1, 'nickname': '새이름', 'photo': jpg} and saved == [(1, '새이름', jpg)]
+    assert [auth.sessions[k][0]['nickname'] for k in ('phone', 'other')] == ['새이름', '옛이름']   # 같은 계정의 다른 기기만 따라 바뀜
+    assert ask({'nickname': '새이름', 'photo': ''})[0] == 200 and auth.sessions['phone'][0]['photo'] == ''
+    for bad in ({'nickname': '새 이름', 'photo': ''}, {'nickname': '가' * 31, 'photo': ''}, {'nickname': '가', 'photo': 'https://example.com/a.jpg'},
+                {'nickname': '가', 'photo': 'data:image/svg+xml;base64,PHN2Zz4='}, {'nickname': '가', 'photo': jpg + '"onerror='}, {'nickname': '가', 'photo': jpg + 'A' * 60000}):
+        assert ask(bad)[0] == 400, bad
+    assert ask({'nickname': '가', 'photo': ''}, sid='none')[0] == 401 and len(saved) == 2
+    assert ask({'photo': jpg})[1]['user'] == {'id': 1, 'nickname': '새이름', 'photo': jpg} and ask({'nickname': '둘'})[1]['user']['photo'] == jpg   # 보낸 것만 바뀜
+    auth.save_profile = real
+
+    done, real = [], (auth.find_user, auth.save_password, auth.delete_user)
+    auth.find_user = lambda userid, pw: pw == 'oldpass1234'
+    auth.save_password, auth.delete_user = lambda *a: done.append(a), lambda *a: done.append(a)
+    for user, _ in auth.sessions.values():
+        user['userid'] = 'member'
+    old, new = {'password': 'oldpass1234'}, {'next': 'newpass5678', 'next2': 'newpass5678'}
+    for do in (auth.password, auth.withdraw):
+        assert [ask(b, sid, do)[0] for b, sid in (({**new}, 'me'), ({**new, 'password': 'wrong'}, 'me'), ({**new, 'password': ['x']}, 'me'), ({**old, **new}, 'none'))] == [403, 403, 403, 401]
+    for bad in ({}, {'next': 'short', 'next2': 'short'}, {**new, 'next2': 'other56789'}):
+        assert ask({**old, **bad}, do=auth.password)[0] == 400
+    assert not done and len(auth.sessions) == 3
+    assert ask({**old, **new}, do=auth.password)[0] == 200 and done == [(1, 'newpass5678')] and set(auth.sessions) == {'me', 'other'}   # 다른 기기만 로그아웃
+    assert ask(old, do=auth.withdraw)[0] == 200 and done[1:] == [(1,)] and set(auth.sessions) == {'other'}
+    auth.find_user, auth.save_password, auth.delete_user = real
+    auth.sessions.clear()
 
 
 def test_voice():
