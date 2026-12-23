@@ -1087,3 +1087,249 @@ body.countdown-danger::after {
   from { box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.25); }
   to   { box-shadow: inset 0 0 110px rgba(239, 68, 68, 0.65); }
 }
+
+
+/* ===== 모바일 / 낮은 창 전용: 상단 HUD · 하단 도구 ON/OFF 토글 (PC 영향 없음) ===== */
+.mobile-toggle-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  #viewport {
+    touch-action: none;
+  }
+
+  /* 배경 사진: 잘림 없이 비율 유지 */
+  .scene-bg {
+    background-size: contain !important;
+    background-position: center center !important;
+    background-color: #02040a !important;
+  }
+
+  /* 1) 상단 HUD: 화면 맨 위에 딱 붙어서 ON/OFF */
+  body:not(.show-top-hud) #topHud {
+    display: none !important;
+  }
+  body.show-top-hud #topHud {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 95 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;           /* 한 줄 강제 해제 → PC처럼 자연스럽게 */
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 6px 8px !important;
+    border: none !important;
+    border-bottom: 1px solid #38bdf8 !important;
+    border-radius: 0 !important;
+    background: rgba(6, 11, 22, 0.96) !important;
+  }
+  #topHud .hud-group {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  #topHud .hud-pill,
+  #topHud button {
+    font-size: 11px !important;
+    padding: 4px 7px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 2) 하단 독: 맨 아래에 딱 붙고, 대사창(#dialogueBox)은 항상 표시 */
+  #bottomDock {
+    position: relative !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    z-index: 95 !important;
+    padding: 4px 6px !important;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom)) !important;
+    gap: 4px !important;
+    border-top: 1px solid #38bdf8 !important;
+    background: rgba(6, 11, 22, 0.96) !important;
+  }
+  #dialogueBox {
+    padding: 4px 6px !important;
+    min-height: 26px !important;
+    gap: 6px !important;
+  }
+  .speaker-tag {
+    font-size: 10px !important;
+    padding: 2px 5px !important;
+  }
+  #dialogueLine {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* 도구(#inventoryBar)만 ON/OFF */
+  body:not(.show-bottom-dock) #inventoryBar {
+    display: none !important;
+  }
+  body.show-bottom-dock #inventoryBar {
+    position: fixed !important;
+    bottom: 36px !important; /* 대사창 높이에 맞춰 바로 위에 표시 */
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 96 !important;
+    min-height: 36px !important;
+    padding: 4px 6px !important;
+    padding-right: 0 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 4px !important;
+    background: rgba(6, 11, 22, 0.96) !important;
+    border-top: 1px solid #38bdf8 !important;
+  }
+  #inventoryBar::-webkit-scrollbar {
+    display: none !important;
+  }
+  .inv-grid {
+    height: 34px !important;
+  }
+  .inv-slot {
+    max-width: 34px !important;
+    max-height: 34px !important;
+  }
+  .inv-page-btn {
+    width: 24px !important;
+    height: 34px !important;
+  }
+
+  /* 3) ON/OFF 토글 버튼: 메뉴 바의 안쪽(화면 중심 방향)에 위치 */
+  .mobile-toggle-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    z-index: 99;
+    height: 24px;
+    padding: 0 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
+  /* 상단 버튼: 평소엔 top:0, 열리면 #topHud 바로 아래쪽(안쪽)에 붙음 */
+  #btnToggleTopHud {
+    top: 4px;
+    left: 6px;
+    right: auto;
+    transform: none;
+    border-radius: 6px;
+  }
+  body.show-top-hud #btnToggleTopHud {
+    top: 66px;
+    left: 6px;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    background: #0284c7;
+    color: #04101d;
+  }
+
+  /* 하단 도구 버튼: 평소엔 대사창 바로 위, 열리면 대사창+도구창 바로 위(안쪽)에 붙음 */
+  #btnToggleBottomDock {
+    bottom: 38px; /* 대사창 높이에 맞춘 기본 위치 */
+    right: 6px;
+    left: auto;
+    transform: none;
+    border-radius: 6px;
+  }
+  body.show-bottom-dock #btnToggleBottomDock {
+    bottom: 78px; /* 대사창 + 도구창 바로 위로 이동 */
+    right: 6px;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    background: #0284c7;
+    color: #04101d;
+  }
+  /* 4) 일시정지 / 이전 진행 기록 팝업: 스크롤바 없이 한 컷에 쏙 담기 */
+  .pause-backdrop {
+    padding: 6px !important;
+  }
+  .pause-box {
+    width: min(380px, 94vw) !important;
+    max-height: calc(100vh - 12px) !important;
+    overflow: hidden !important;       /* 스크롤바 완전 제거 */
+    padding: 10px 14px !important;
+    border-radius: 12px !important;
+  }
+  .pause-badge {
+    margin-bottom: 4px !important;
+    padding: 2px 8px !important;
+    font-size: 9.5px !important;
+  }
+  .pause-title {
+    font-size: 15px !important;
+    margin-bottom: 5px !important;
+  }
+  .pause-summary {
+    padding: 6px 8px !important;
+    margin-bottom: 8px !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+  /* 버튼 3개를 2줄로 배치: [이어서 하기(전체)] / [효과음 | 처음부터 다시 시작] */
+  .pause-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+  .pause-actions .pause-btn-lg:first-child {
+    grid-column: 1 / -1 !important;    /* '이어서 하기'만 위쪽에 꽉 차게 */
+  }
+  .pause-btn-lg,
+  .pause-btn-danger {
+    padding: 7px 6px !important;
+    font-size: 11.5px !important;
+  }
+  .pause-foot {
+    display: none !important;          /* 낮은 화면에선 하단 안내문 숨김 */
+  }
+  /* 5) 일반 모달(로그인 필요, 단서, 힌트 등): 여백 축소 + 스크롤바 숨김 */
+  .modal-backdrop {
+    padding: 8px !important;
+  }
+  .modal-box {
+    max-height: calc(100vh - 16px) !important;
+    border-radius: 12px !important;
+  }
+  .modal-head {
+    padding: 8px 12px !important;
+  }
+  .modal-title {
+    font-size: 13px !important;
+  }
+  .modal-body {
+    padding: 10px 12px !important;
+    overflow-y: auto !important;
+    scrollbar-width: none !important;        /* 파이어폭스 스크롤바 숨김 */
+    -ms-overflow-style: none !important;     /* 구형 엣지 스크롤바 숨김 */
+  }
+  .modal-body::-webkit-scrollbar {
+    display: none !important;                /* 크롬/사파리 스크롤바 숨김 */
+  }
+  .modal-body .card-box {
+    padding: 10px 12px !important;
+    margin-bottom: 0 !important;
+  }
+  .modal-body .card-box h3 {
+    font-size: 13.5px !important;
+    margin-bottom: 6px !important;
+  }
+  .modal-body .card-box p {
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    margin-bottom: 10px !important;
+  }
+}

@@ -34,6 +34,34 @@
   }
 
   const hasItem = (id) => state.items.includes(id);
+  let isLoggedIn = false;
+
+  // 로비에서 { type: 'auth-status', loggedIn: true } 메시지를 보내주면 갱신
+  window.addEventListener('message', (e) => {
+    if (e.source === window.parent && e.data?.type === 'auth-status') {
+      isLoggedIn = Boolean(e.data.loggedIn);
+    }
+  });
+
+  // 테스트용 또는 직접 체크용 함수 (필요시 로컬스토리지/쿠키 체크로 교체 가능)
+  function checkLoggedIn() {
+    return isLoggedIn;
+  }
+
+  function showLoginRequiredModal() {
+    FX.error();
+    openModal('🔒 로그인 필요', `
+      <div class="card-box" style="border-color:var(--amber);text-align:center">
+        <h3 style="color:var(--amber);margin-bottom:8px">로그인 후 진행 가능합니다</h3>
+        <p class="muted" style="font-size:13px;line-height:1.6;margin-bottom:14px">
+          휴대폰 충전기 연결(프롤로그)까지만 체험할 수 있습니다.<br>
+          이후 보안 해제 및 전체 추리를 진행하려면 로그인해 주세요.
+        </p>
+        <button class="btn-primary" style="width:100%" onclick="window.top.location.href='/'">🔑 로그인하러 가기</button>
+      </div>
+    `);
+  }
+
   const isEquipped = (id) => state.selectedItem === id && hasItem(id);
   const hasEverObtained = (id) => hasItem(id) || state.consumedItems.has(id);
 
@@ -623,6 +651,10 @@ if (state.ventOpened && state.driverUsedEastPanel && state.driverUsedF2Panel) {
       say(id === 'f1_exit_door'
         ? '어? 현관문이 굳게 잠겨서 안 열리네… 우선 1F 북쪽 책상 쪽에서 휴대폰 충전기부터 찾아보자!'
         : '재윤이 집 물건이니까 함부로 건드리지 말자… 우선 1F 북쪽 책상 쪽에서 휴대폰 충전기부터 찾자.');
+      return;
+    }
+    if (state.zeroAwakened && !checkLoggedIn()) {
+      showLoginRequiredModal();
       return;
     }
 
@@ -1390,6 +1422,103 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
     window.ZeroAI.pushMessage('zero', reply);
   });
 
+  // [모바일 전용] 손전등/UV 터치 드래그 최적화 (PC 마우스 동작은 그대로 유지)
+  (function initMobileFlashlightTouch() {
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouchDevice) return;
+
+    let rafId = null;
+    let lastX = 0;
+    let lastY = 0;
+
+    function applyLightPos(x, y) {
+      // 손가락에 가려지지 않도록 빛 중심을 40px 위로 이동
+      const targetY = Math.max(0, y - 40);
+      // CSS 변수로 좌표를 넘기거나 기존 손전등 엘리먼트의 transform/left,top을 갱신
+      document.documentElement.style.setProperty('--uv-x', `${x}px`);
+      document.documentElement.style.setProperty('--uv-y', `${targetY}px`);
+
+      // 기존에 마우스 이벤트로 움직이던 손전등 요소가 있다면 mousemove로 좌표만 동기화
+      const sceneEl = document.querySelector('#scene, #stage, .scene-wrap') || document.body;
+      sceneEl.dispatchEvent(new MouseEvent('mousemove', {
+        clientX: x,
+        clientY: targetY,
+        bubbles: true,
+        cancelable: true
+      }));
+    }
+
+    document.addEventListener('touchmove', (e) => {
+      // 손전등/UV가 켜져 있을 때만 작동
+      if (!state.uvOn && !state.flashlightOn) return;
+      const t = e.touches[0];
+      if (!t) return;
+      lastX = t.clientX;
+      lastY = t.clientY;
+
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          applyLightPos(lastX, lastY);
+          rafId = null;
+        });
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchstart', (e) => {
+      if (!state.uvOn && !state.flashlightOn) return;
+      const t = e.touches[0];
+      if (t) applyLightPos(t.clientX, t.clientY);
+    }, { passive: true });
+  })();
+
+  function preloadRoomImages(urls) {
+    if (!Array.isArray(urls)) return;
+    urls.forEach((src) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+    });
+  }
+
+  // 게임 로드 1초 뒤 주요 1F/컷신 이미지를 조용히 프리로드 (초기 로딩 방해 방지)
+  setTimeout(() => {
+    const candidates = [
+      // 프로젝트 실제 이미지 경로에 맞게 컷신/방 배경 파일명을 넣어주세요
+      '/rooms/room1/game/images/f1_north.jpg',
+      '/rooms/room1/game/images/f1_east.jpg',
+      '/rooms/room1/game/images/f1_west.jpg',
+      '/rooms/room1/game/images/f1_south.jpg'
+    ];
+    preloadRoomImages(candidates);
+  }, 1000);
+
+  (function initMobileHudToggles() {
+    if (document.getElementById('btnToggleTopHud')) return;
+
+    const topBtn = document.createElement('button');
+    topBtn.id = 'btnToggleTopHud';
+    topBtn.type = 'button';
+    topBtn.className = 'mobile-toggle-btn';
+    topBtn.textContent = '상단 메뉴 ▼';
+    topBtn.addEventListener('click', () => {
+      const on = document.body.classList.toggle('show-top-hud');
+      topBtn.textContent = on ? '상단 메뉴 ▲' : '상단 메뉴 ▼';
+    });
+
+    const botBtn = document.createElement('button');
+    botBtn.id = 'btnToggleBottomDock';
+    botBtn.type = 'button';
+    botBtn.className = 'mobile-toggle-btn';
+    botBtn.textContent = '도구 ▲';
+    botBtn.addEventListener('click', () => {
+      const on = document.body.classList.toggle('show-bottom-dock');
+      botBtn.textContent = on ? '도구 ▼' : '도구 ▲';
+    });
+
+    document.body.appendChild(topBtn);
+    document.body.appendChild(botBtn);
+  })();
+
   window.ZD = {
     ITEMS,
     SCENES_DATA,
@@ -1410,6 +1539,8 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
     hasItem,
     isEquipped,
     hasEverObtained,
+    checkLoggedIn,
+    showLoginRequiredModal,
     addItem,
     removeItem,
     cleanupUsedItems,
