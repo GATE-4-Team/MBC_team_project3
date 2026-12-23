@@ -1,6 +1,7 @@
 /* 로비 안내 AI: [채팅] 버튼 위의 네온 얼굴(끌어서 옮길 수 있음) + 대화창 (대답은 backend/guide_ai.py 가 Claude 로 만듦) */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DIZZY, bubble, panel, ratio, shake, spot } from '../botPlace.js';
+import { fitOf } from '../fit.js';
 import { set, useStore } from '../store.js';
 
 const NAME = '고리';   // 이름은 여기 한 곳만 고치면 화면과 AI 가 모두 바뀜
@@ -40,7 +41,8 @@ function Face({ mood, talking }) {
 }
 
 const hello = { mood: 'happy', text: `안녕! 내 이름은 ${NAME}. 여기 처음이야? 궁금한 거 있으면 편하게 물어봐.` };
-const winSize = () => ({ w: innerWidth, h: innerHeight });
+// z: 로비 배율 (fit.js). 자리는 배율을 뺀 px 로 셈하고, CSS zoom 이 다시 곱함
+const winSize = () => { const z = fitOf(innerWidth, innerHeight) || 1; return { w: innerWidth / z, h: innerHeight / z, z }; };
 function savedSpot() {   // 끌어 놓은 자리는 이 브라우저에 기억
   try { const p = JSON.parse(localStorage.getItem('esc_bot')); return p?.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 ? p : null; } catch { return null; }
 }
@@ -70,13 +72,13 @@ export default function Bot() {
 
   const grab = (e) => {
     if (e.button) return;
-    drag.current = { id: e.pointerId, dx: e.clientX - at.x, dy: e.clientY - at.y, x: e.clientX, y: e.clientY };
+    drag.current = { id: e.pointerId, dx: e.clientX / win.z - at.x, dy: e.clientY / win.z - at.y, x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const move = (e) => {
     const d = drag.current; if (d?.id !== e.pointerId) return;
     d.moved ||= Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5;   // 손이 살짝 떨린 것은 그냥 누르기
-    if (d.moved) setSaved(d.to = ratio({ x: e.clientX - d.dx, y: e.clientY - d.dy }, win));
+    if (d.moved) setSaved(d.to = ratio({ x: e.clientX / win.z - d.dx, y: e.clientY / win.z - d.dy }, win));
     d.shake = shake(d.shake, e.clientX, e.clientY, e.timeStamp);
     if (d.shake.turns < DIZZY) return;
     d.shake.turns = DIZZY / 2;   // 계속하면 조금 뒤 다시 → 3초가 늘어남

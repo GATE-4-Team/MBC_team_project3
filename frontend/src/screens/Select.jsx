@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { enterRoom, logout, savedRun } from '../flow.js';
 import { gpuName } from '../gpu.js';
-import { myRecords, seenEndings } from '../records.js';
+import { myRecords, scored, seenEndings } from '../records.js';
 import { closeModal, get, openModal, useStore } from '../store.js';
+import Admin from './Admin.jsx';
 import { Me } from './Profile.jsx';
 import Rank from './Rank.jsx';
 import Settings from './Settings.jsx';
@@ -28,7 +29,7 @@ function onKey(e) {
 }
 
 export default function Select() {
-  const lastHover = useRef(null);
+  const lastHover = useRef(null), { account } = useStore();
   useEffect(() => { addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey); }, []);
   const hover = (i) => { if (lastHover.current !== i) { lastHover.current = i; hum(i); } };
   return <>
@@ -36,6 +37,7 @@ export default function Select() {
       <div className="logo serif"><i className="ic ic-lock" /> ESCAPE</div>
       <button className="chip chip-btn" id="rankBtn" onClick={() => { SFX.click(); openModal(<><i className="ic ic-trophy" /> 랭킹</>, <Rank />); }}><i className="ic ic-trophy" /> 랭킹</button>
       <button className="chip chip-btn" id="setBtn" onClick={() => { SFX.click(); openModal(<><i className="ic ic-gear" /> 설정</>, <Settings />); }}><i className="ic ic-gear" /> 설정</button>
+      {account?.role === 'admin' && <button className="chip chip-btn" id="adminBtn" onClick={() => { SFX.click(); openModal('관리자', <Admin />); }}><i className="ic ic-lock" /> 관리자</button>}
       <Me />
       <button className="chip chip-btn" id="logoutBtn" onClick={logout}><i className="ic ic-door" /> 로그아웃</button>
     </div>
@@ -59,7 +61,8 @@ function untilt(e) { e.currentTarget.style.removeProperty('--rx'); e.currentTarg
 
 // 카드가 <button> 이라 [?] 는 안에 못 넣고 옆에 겹쳐 둠 (.cardbox)
 function Card({ r, i, onHover }) {
-  const { user } = useStore(), best = myRecords(user).filter((x) => x.room === i).sort((a, b) => a.time - b.time)[0];
+  const { user } = useStore(), recs = myRecords(user).filter((x) => x.room === i);
+  const best = recs.length && Math.min(...recs.map((x) => x.time)), top = Math.max(0, ...scored(recs).map((x) => x.score));
   return <div className="cardbox" style={{ '--c': r.color, '--glow': `${r.color}55` }} onPointerMove={tilt} onPointerLeave={untilt}>
     <button className="card" data-i={i} style={{ '--art': r.art }} onClick={() => enter(i)} onMouseEnter={() => onHover(i)}>
       <div className="art">
@@ -72,7 +75,7 @@ function Card({ r, i, onHover }) {
         <div className="owner">by {r.owner}</div>
         <div className="tease">“{r.tease}”</div>
         <div className="tags"><span className="tag">{CONCEPT[r.concept]} 컨셉</span><span className="tag">{r.type} 방</span><span className="tag">난이도 {level(r)}</span></div>
-        <div className="best">{best ? <>내 최고 기록 <b>{fmt(best.time)}</b> · {best.score}점</> : '아직 탈출 기록 없음'}</div>
+        <div className="best">{recs.length ? <>내 최고 기록 <b>{fmt(best)}</b>{top > 0 && ` · ${top}점`}</> : '아직 탈출 기록 없음'}</div>
         <div className="go">{savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`} →</div>
       </div>
     </button>

@@ -91,7 +91,7 @@ function Info() {
     </div>
     {open === 'pw' && <form className="more" noValidate onSubmit={newPw}>
       <Pw id="pOld" name="password" label="지금 비밀번호" auto="current-password" autoFocus />
-      <Pw id="pNew" name="next" label="새 비밀번호" placeholder="영문·숫자 10자 이상" />
+      <Pw id="pNew" name="next" label="새 비밀번호" placeholder="영문·숫자·특수기호 10자 이상" />
       <Pw id="pNew2" name="next2" label="새 비밀번호 확인" />
       <div className="acts"><button className="btn-sub on" disabled={sending}>바꾸기</button><button type="button" className="btn-sub" onClick={() => toggle('pw')}>취소</button></div>
     </form>}

@@ -4,6 +4,7 @@ import Auth from './screens/Auth.jsx';
 import Bot from './screens/Bot.jsx';
 import Chat from './screens/Chat.jsx';
 import Game from './screens/Game.jsx';
+import { GameLink } from './screens/GameLink.jsx';
 import Intro from './screens/Intro.jsx';
 import Result from './screens/Result.jsx';
 import Select from './screens/Select.jsx';
@@ -20,6 +21,7 @@ export default function App() {
     <div id="fx"><div id="fxLayer" /><canvas id="fxc" /></div>
     <Intro />
     <Modal />
+    <GameLink />
     <RotateHint />
     {user && screen !== 'scr-auth' && <Chat key={user} />}
     {user && screen !== 'scr-auth' && <Bot key={`bot-${user}`} />}

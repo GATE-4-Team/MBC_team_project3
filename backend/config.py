@@ -1,5 +1,6 @@
 """서버 설정값 (루트 .env 자동 로드. 이미 설정된 환경 변수는 그대로 둠)"""
 import os
+import ssl
 import sys
 from pathlib import Path
 
@@ -24,6 +25,8 @@ DB = {
     'password': env('DB_PASSWORD') or '',
     'database': env('DB_NAME') or 'auth_db',
 }
+if DB['host'] not in ('127.0.0.1', 'localhost') and env('DB_SSL') != '0':   # 클라우드 DB(TiDB Cloud 등)는 암호화 연결 필수. 내 컴퓨터 MySQL 은 그대로
+    DB['ssl'] = ssl.create_default_context()
 BCRYPT_ROUNDS = int(env('BCRYPT_ROUNDS') or 12)
 OPENAI_MODEL = env('OPENAI_MODEL') or 'gpt-4o-mini'
 OPENAI_BASE = (env('OPENAI_BASE_URL') or 'https://api.openai.com/v1').rstrip('/')

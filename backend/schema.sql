@@ -72,3 +72,57 @@ CREATE TABLE IF NOT EXISTS user_photos (
   photo MEDIUMTEXT NOT NULL,               -- 160x160 JPEG (data:image/jpeg;base64,...)
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- 7. 컴퓨터용 게임 로그인 (backend/game.py 와 동일한 정의, 없으면 서버가 스스로 만듦)
+CREATE TABLE IF NOT EXISTS game_tokens (
+  token_hash CHAR(64) PRIMARY KEY,         -- 토큰은 해시만 저장
+  user_id BIGINT UNSIGNED NOT NULL,
+  expires_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 8. 컴퓨터용 게임이 보낸 판 (같은 판의 점수를 두 번 저장하지 않게)
+CREATE TABLE IF NOT EXISTS game_runs (
+  user_id BIGINT UNSIGNED NOT NULL,
+  run_id VARCHAR(40) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, run_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 9. 컴퓨터용 게임을 웹에서 한 사람의 진행 상황 (다음에 이어서)
+CREATE TABLE IF NOT EXISTS game_progress (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  data MEDIUMTEXT NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 10. 로그인 기록 (backend/logs.py 와 동일한 정의, 없으면 서버가 스스로 만듦. 관리자 화면용)
+CREATE TABLE IF NOT EXISTS login_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  kind VARCHAR(10) NOT NULL,               -- signup 가입, login 로그인, game 컴퓨터용 게임 연결
+  device VARCHAR(10) NOT NULL,             -- pc, phone, game
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (created_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 11. 플레이 기록 (한 판에 한 줄)
+CREATE TABLE IF NOT EXISTS play_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  room TINYINT UNSIGNED NOT NULL,          -- 방 번호 1~4
+  run_id VARCHAR(40) NOT NULL,             -- 판 번호
+  source VARCHAR(10) NOT NULL,             -- lobby 로비 방, web 웹에서 바로 하기, pc 내려받은 게임
+  place VARCHAR(40) NOT NULL DEFAULT '',   -- 2번 방: 지금 있는 맵
+  seconds INT NOT NULL DEFAULT 0,          -- 한 시간(초)
+  result VARCHAR(10) NOT NULL DEFAULT 'playing', -- playing, clear, fail
+  score INT DEFAULT NULL,
+  started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY (user_id, room, run_id),
+  INDEX (last_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

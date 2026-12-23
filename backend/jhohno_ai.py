@@ -3,7 +3,7 @@
   POST /ai/jhohno-quiz    { lv:0~3, seen[] }  →  { quiz: { kind:'choice'|'short', q, choices[4], answer, accept[] } }
                           (null 이면 게임 안의 문제 묶음에서 냄. 난이도는 플레이어에게 알려 주지 않음)
   환경 변수: OPENAI_API_KEY (가족 대화), GEMINI_API_KEY (퀴즈. 없으면 OpenAI), JHOHNO_GEMINI_MODELS, JHOHNO_QUIZ_MODEL, JHOHNO_QUIZ_VERIFY
-  키는 서버에만 있음. 게임(.exe)에는 절대 넣지 않음
+  로그인한 사람만 쓸 수 있음 (game.py 의 ai_user). 키는 서버에만 있음. 게임(.exe)에는 절대 넣지 않음
 """
 import asyncio
 import json
@@ -14,11 +14,21 @@ import time
 from fastapi import APIRouter, Request
 
 from .config import OPENAI_BASE, OPENAI_MODEL, env
+from .game import ai_user
 from .http_utils import chat_text, clean, items, limiter, pick, post_chat, read_json, reply
 from .jhohno_prompts import BANNED, CHECK_SYS, LV, NAME, QKINDS, QTOPICS, QUIZ_SYS, RULES, WHO
 
 router = APIRouter(tags=['2번 방'])
-limited = limiter(60, 30)   # IP당 1분에 30번 (비용 보호)
+limited = limiter(60, 30)      # 한 사람당 1분에 30번 (비용 보호)
+over_day = limiter(86400, 300)   # 한 사람당 하루 300번
+
+
+async def refuse(req: Request) -> int:
+    """0 = 써도 됨, 401 = 로그인 안 함, 429 = 너무 많이 씀 (jhohno_argo.py 도 씀)"""
+    who = await ai_user(req)
+    if not who:
+        return 401
+    return 429 if limited(who) or over_day(who) else 0
 
 
 def log(text: str):
@@ -57,8 +67,8 @@ async def ask(b: dict) -> str | None:
 async def family(req: Request):
     if not env('OPENAI_API_KEY'):
         return reply({'line': None})
-    if limited(req.client.host):
-        return reply({'line': None}, 429)
+    if no := await refuse(req):
+        return reply({'line': None}, no)
     try:
         return reply({'line': await ask(await read_json(req))})
     except ValueError:
@@ -190,8 +200,8 @@ async def take_quiz(b: dict) -> dict | None:
 async def quiz(req: Request):
     if not providers():
         return reply({'quiz': None})   # 키 없음 → 게임 안 문제
-    if limited(req.client.host):
-        return reply({'quiz': None}, 429)
+    if no := await refuse(req):
+        return reply({'quiz': None}, no)
     try:
         return reply({'quiz': await take_quiz(await read_json(req))})
     except ValueError:

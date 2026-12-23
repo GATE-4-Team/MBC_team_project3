@@ -25,3 +25,10 @@ footer { text-align: center; margin-top: 30px; }
 footer a { color: #f1c66b; }
 .btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 .btn.ghost { background: transparent; color: #f6d27c; border: 2px solid #c8962e; box-shadow: none; }
+.live { text-align: center; margin: 0 0 30px; }
+.live[hidden], .btn[hidden] { display: none; }
+#screen iframe { width: 100%; aspect-ratio: 16 / 9; border: 1px solid #6b5126; border-radius: 12px; background: #000; }
+#screen:fullscreen iframe { width: 100vw; height: 100vh; aspect-ratio: auto; border: 0; border-radius: 0; }
+.live .btn { cursor: pointer; font-family: inherit; border-width: 0; }
+.live .btn.ghost { border: 2px solid #c8962e; }
+.live .btn:disabled { opacity: .45; cursor: default; }
