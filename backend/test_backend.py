@@ -237,9 +237,9 @@ def test_http_utils():
 
 
 def test_password():
-    for good in ('abcde12345', 'Ab1!@#$%^&*', r'''a"'<>\/~`|;:,.?'''):   # 특수기호도 됨
+    for good in ('abcde1234!', 'Ab1!@#$%^&*', r'''a1"'<>\/~`|;:,.?'''):   # 영문·숫자·특수문자가 모두 있어야 됨
         assert auth.broken('password', good) is None, good
-    for bad in ('abc123!@#', 'abcde 12345', '비밀번호abcde12345', 'abcde12345\n', 'a' * 101):
+    for bad in ('abc123!@#', 'abcde12345', 'abcdefghi!', '123456789!', 'abcde 1234!', '비밀번호abcde1234!', 'abcde1234!\n', 'a1!' * 34):
         assert auth.broken('password', bad), bad
     long = auth.pw_bytes('a' * 100)   # bcrypt 는 72바이트를 넘으면 오류를 냄
     assert auth.bcrypt.checkpw(long, auth.bcrypt.hashpw(long, auth.bcrypt.gensalt(4)))
@@ -271,13 +271,13 @@ def test_profile():
     auth.save_password, auth.delete_user = lambda *a: done.append(a), lambda *a: done.append(a)
     for user, _ in auth.sessions.values():
         user['userid'] = 'member'
-    old, new = {'password': 'oldpass1234'}, {'next': 'newpass5678', 'next2': 'newpass5678'}
+    old, new = {'password': 'oldpass1234'}, {'next': 'newpass567!', 'next2': 'newpass567!'}
     for do in (auth.password, auth.withdraw):
         assert [ask(b, sid, do)[0] for b, sid in (({**new}, 'me'), ({**new, 'password': 'wrong'}, 'me'), ({**new, 'password': ['x']}, 'me'), ({**old, **new}, 'none'))] == [403, 403, 403, 401]
     for bad in ({}, {'next': 'short', 'next2': 'short'}, {**new, 'next2': 'other56789'}):
         assert ask({**old, **bad}, do=auth.password)[0] == 400
     assert not done and len(auth.sessions) == 3
-    assert ask({**old, **new}, do=auth.password)[0] == 200 and done == [(1, 'newpass5678')] and set(auth.sessions) == {'me', 'other'}   # 다른 기기만 로그아웃
+    assert ask({**old, **new}, do=auth.password)[0] == 200 and done == [(1, 'newpass567!')] and set(auth.sessions) == {'me', 'other'}   # 다른 기기만 로그아웃
     assert ask(old, do=auth.withdraw)[0] == 200 and done[1:] == [(1,)] and set(auth.sessions) == {'other'}
     auth.find_user, auth.save_password, auth.delete_user = real
     auth.sessions.clear()
