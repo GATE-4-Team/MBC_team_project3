@@ -38,10 +38,10 @@
   .hero h2 { font-size: 44px; }
 }
 
-/* 휴대폰(터치)을 세로로 들고 방 안에 있으면 "가로로 돌려 주세요" 로 덮음. 방에 들어갈 때 가로 고정을 먼저 시도함 (frontend/src/flow.js landscape) */
+/* 휴대폰(터치)을 세로로 들고 방에 들어가는 중(body.entering, 입장 영상 앞)이거나 방 안에 있으면 "가로로 돌려 주세요" 로 덮음. 방에 들어갈 때 가로 고정을 먼저 시도함 (frontend/src/flow.js landscape) */
 #rotateHint { display: none; }
 @media (orientation: portrait) and (max-width: 760px) and (pointer: coarse) {
-  #scr-game.active ~ #rotateHint { display: flex; position: fixed; inset: 0; z-index: 60; align-items: center; justify-content: center; text-align: center;
+  body.entering #rotateHint, #scr-game.active ~ #rotateHint { display: flex; position: fixed; inset: 0; z-index: 60; align-items: center; justify-content: center; text-align: center;
     background: radial-gradient(circle at 50% 40%, #281e12, #050403); color: var(--gold-2); }
   #rotateHint p { margin: 10px 0 8px; font: 700 20px/1.4 "Noto Serif KR", serif; letter-spacing: .06em; }
   #rotateHint small { color: var(--mute); font-size: 13px; }
@@ -55,7 +55,7 @@
 /* 휴대폰 가로(세로 높이가 낮음): 머리줄 단추·여백과 게임 칸 둘레 여백을 줄여 게임을 크게. 방 CSS(각 방 enter.css)의 40px 단추보다 우선하게 선택자를 한 단계 더 붙임 */
 @media (orientation: landscape) and (max-height: 500px) {
   #scr-game[data-room].active .ghud { padding-top: 6px; padding-bottom: 6px; }
-  #scr-game[data-room].active .ghud :is(#testClearBtn, #hintBtn, #timer, #saveBtn, #giveupBtn, #homeBtn) { height: 32px; }
+  #scr-game[data-room].active .ghud :is(#hintBtn, #timer, #saveBtn, #giveupBtn, #homeBtn) { height: 32px; }
   #scr-game[data-room].active.screen ~ #chat.min { top: 6px; }
   #scr-game[data-room].active.screen ~ #chat.min .ch-head { height: 32px; }
   #scr-game.active .stage { padding: 6px 8px 8px; }

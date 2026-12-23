@@ -27,42 +27,46 @@ defineRoom(3, {
   },
 });
 
-// 글자비: 문구가 세로로 한 글자씩 흘러내림 (입장 lockIn, 실패 결말 영상 story.js 가 함께 씀)
+// 글자비: 문구가 세로로 한 글자씩 흘러내려 화면을 채움, 글자끼리는 겹치지 않음 (입장 lockIn, 실패 결말 영상 story.js 가 함께 씀)
 // LINES[0] 은 붉은 노이즈 문구. parent 에서 지워질 때까지 계속 내림. 'go'(뒤가 까매짐)·'dim'(글자도 어둠에)·'out' 클래스는 부르는 쪽이 붙임
 function r3Rain(parent, LINES) {
   const cv = parent.appendChild(Object.assign(document.createElement('canvas'), { className: 'r3-rain' })), g = cv.getContext('2d');
-  const W = innerWidth, H = innerHeight, S = 28, GAP = Math.round(S * 1.25), dpr = devicePixelRatio || 1;
+  const W = innerWidth, H = innerHeight, S = 28, N = Math.floor(W / (S * 1.25)), GAP = W / N, dpr = devicePixelRatio || 1;   // 줄 간격을 화면 폭에 딱 맞춤 (끝 줄이 잘리지 않게)
   cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr);   // 고해상도 화면에서도 글자가 또렷하게 (창 크기를 바꾸면 늘어나기만 함, 몇 초 연출이라 둠)
   const NOISE = 0, pickLine = () => (Math.random() < 0.3 ? NOISE : 1 + (Math.random() * (LINES.length - 1) | 0));
-  const cols = Array.from({ length: Math.ceil(W / GAP) }, () => ({ y: -Math.random() * H * 1.2, v: S * (0.12 + Math.random() * 0.2), row: -1, li: pickLine(), k: 0 }));
+  // y: 지금 높이, v: 1초에 내려가는 거리 (화면이 까매지기 전에 다 차게 화면 높이에 맞춤)
+  const cols = Array.from({ length: N }, () => ({ y: -Math.random() * H * 0.5, v: Math.max(H, 860) * (0.4 + Math.random() * 0.3), row: -1, li: pickLine(), k: 0, ch: '' }));
   g.font = `700 ${S - 6}px "Noto Serif KR", "Batang", serif`; g.textAlign = 'center'; g.textBaseline = 'top';
-  const jit = () => (Math.random() - 0.5) * 5;
+  // 한 칸에 한 글자만: 앞 문구가 남긴 글자를 지우고 씀
+  const put = (i, row, ch, color, jit = 0) => {
+    g.clearRect(i * GAP, row * S, GAP, S);
+    if (ch.trim()) { g.fillStyle = color; g.fillText(ch, i * GAP + GAP / 2 + (Math.random() - 0.5) * jit, row * S); }
+  };
   // 움직임 줄이기 설정: 글자가 흘러내리지 않고 제자리에 한 번 적힌 채로 어두워짐
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    g.fillStyle = 'rgba(214,196,160,.6)';
-    cols.forEach((c, i) => [...LINES[c.li === NOISE ? 1 : c.li]].forEach((ch, k) => g.fillText(ch, i * GAP + GAP / 2, (k + i % 6) * S)));
-  } else requestAnimationFrame(function step() {
-    cols.forEach((c, i) => {
-      const x = i * GAP + GAP / 2, noisy = c.li === NOISE;
-      c.y += c.v;
-      const row = Math.floor(c.y / S);
-      if (noisy && c.row >= 0 && Math.random() < 0.35) {   // 노이즈: 지나온 자리에 붉은 긁힘
-        g.fillStyle = `rgba(220,38,38,${0.25 + Math.random() * 0.4})`;
-        g.fillRect(x - S / 2 + Math.random() * S * 0.6, (c.row - Math.random() * 6) * S + Math.random() * S, 4 + Math.random() * S * 0.8, 1 + Math.random() * 2);
-      }
-      if (row === c.row || row < 0) return;
-      const text = LINES[c.li] + '　 ';   // 문구 사이 빈칸
-      if (c.row >= 0 && c.ch.trim()) {   // 지나간 글자는 먹빛(노이즈 문구는 붉게, 겹쳐 떨리며)으로 남음
-        if (noisy) {
-          g.fillStyle = 'rgba(127,29,29,.55)'; g.fillText(c.ch, x + jit() * 1.6, c.row * S + jit());
-          g.fillStyle = '#dc2626'; g.fillText(c.ch, x + jit() * 0.4, c.row * S);
-        } else { g.fillStyle = Math.random() < 0.06 ? '#b91c1c' : 'rgba(214,196,160,.75)'; g.fillText(c.ch, x, c.row * S); }
-      }
-      c.row = row; c.ch = text[c.k++ % text.length];
-      if (c.ch.trim()) { g.fillStyle = noisy ? '#fecaca' : '#fff4e0'; g.fillText(c.ch, x + (noisy ? jit() : 0), row * S); }   // 떨어지는 맨 앞 글자는 밝게
-      if (c.y > H) { c.y = -Math.random() * H * 0.3; c.row = -1; c.v = Math.min(c.v * 1.2, S * 0.8); c.li = pickLine(); c.k = 0; }   // 다시 위에서 새 문구, 점점 빠르게
+    cols.forEach((c, i) => [...LINES[c.li === NOISE ? 1 : c.li]].forEach((ch, k) => put(i, k + i % 6, ch, 'rgba(214,196,160,.6)')));
+  } else {
+    let last = performance.now();
+    requestAnimationFrame(function step() {
+      const t = performance.now(), dt = Math.min(t - last, 1000) / 1000; last = t;   // 느린 기기에서도 제시간에 차게
+      cols.forEach((c, i) => {
+        const noisy = c.li === NOISE, text = LINES[c.li] + '　 ';   // 문구 사이 빈칸
+        c.y += c.v * dt;
+        for (const row = Math.floor(c.y / S); c.row < row;) {   // 느린 기기에서 여러 칸을 한 번에 지나도 빠뜨리지 않게
+          if (c.row >= 0) put(i, c.row, c.ch, noisy ? '#dc2626' : Math.random() < 0.06 ? '#b91c1c' : 'rgba(214,196,160,.75)', noisy ? 3 : 0);   // 지나간 글자는 먹빛, 노이즈 문구는 붉게
+          c.ch = text[c.k++ % text.length];
+          put(i, ++c.row, c.ch, noisy ? '#fecaca' : '#fff4e0', noisy ? 3 : 0);   // 떨어지는 맨 앞 글자는 밝게
+        }
+        if (noisy && c.row > 0 && Math.random() < 0.35) {   // 노이즈: 지나온 자리의 글자 뒤로 붉은 긁힘 (제 줄 안에서만)
+          const w = 4 + Math.random() * S * 0.8;
+          g.globalCompositeOperation = 'destination-over'; g.fillStyle = `rgba(220,38,38,${0.25 + Math.random() * 0.4})`;
+          g.fillRect(i * GAP + Math.random() * (GAP - w), (c.row - Math.random() * 6) * S, w, 1 + Math.random() * 2);
+          g.globalCompositeOperation = 'source-over';
+        }
+        if (c.y > H) { c.y = -Math.random() * H * 0.3; c.row = -1; c.v = Math.min(c.v * 1.2, S * 48); c.li = pickLine(); c.k = 0; c.ch = ''; }   // 다시 위에서 새 문구, 점점 빠르게
+      });
+      if (cv.isConnected) requestAnimationFrame(step);   // 지워질 때까지 멈추지 않음
     });
-    if (cv.isConnected) requestAnimationFrame(step);   // 지워질 때까지 멈추지 않음
-  });
+  }
   return cv;
 }
