@@ -78,7 +78,7 @@ export function logout() {
 /* ---------- 방 입장: 스토리 영상(또는 간단 연출) → 갇힘 → 게임 시작 ---------- */
 // 휴대폰(터치)에서 방에 들어갈 때 전체 화면 + 가로 고정을 시도 (안드로이드 크롬 등). 안 되는 기기(아이폰 등)는 세로일 때 #rotateHint 안내가 덮음
 // 누른 순간(사용자 동작) 안에서 불러야 해서 enterRoom 첫머리, 연출(await)보다 먼저
-const touch = () => matchMedia('(pointer: coarse)').matches;
+export const touch = () => matchMedia('(pointer: coarse)').matches;
 async function turn(way) {   // 방향 고정은 전체 화면에서만 됨
   if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
   await screen.orientation?.lock?.(way);

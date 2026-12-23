@@ -1,6 +1,6 @@
 /* 2. 방 선택 */
 import { useEffect, useRef, useState } from 'react';
-import { enterRoom, logout, reloadLobby, savedRun } from '../flow.js';
+import { enterRoom, logout, reloadLobby, savedRun, touch } from '../flow.js';
 import { gpuName } from '../gpu.js';
 import { myRecords, scored, seenEndings } from '../records.js';
 import { closeModal, get, openModal, useStore } from '../store.js';
@@ -88,6 +88,7 @@ function Spec({ r, i }) {
   const [gpu] = useState(gpuName);
   return <div className="rinfo" style={{ '--c': r.color }}>
     <p className="story">{r.spec}</p>
+    {r.specMobile && touch() && <p className="story" style={{ color: 'var(--c)', whiteSpace: 'pre-line' }}>{r.specMobile}</p>}
     <ul className="ends"><li><b>현재 그래픽카드</b>{gpu || '확인할 수 없음'}</li></ul>
     <p className="meta">브라우저 기준이라, 그래픽카드가 2개인 노트북은 다르게 보일 수 있습니다.</p>
     <div className="ractions">
