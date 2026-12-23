@@ -22,7 +22,8 @@ export default function App() {
     <Intro />
     <Modal />
     <GameLink />
-    <RotateHint />
+    <TurnHint id="rotateHint" way="가로" why="방 안 게임은 가로 화면에 맞춰져 있어요" />
+    <TurnHint id="uprightHint" way="세로" why="로비는 세로 화면에 맞춰져 있어요" />
     {user && screen !== 'scr-auth' && <Chat key={user} />}
     {user && screen !== 'scr-auth' && <Bot key={`bot-${user}`} />}
   </>;
@@ -51,13 +52,13 @@ function Modal() {
   </div>;
 }
 
-// 휴대폰을 세로로 들고 방 안에 있으면: 게임은 가로 화면용이라 돌려 달라는 안내로 덮음 (css/responsive.css)
-function RotateHint() {
-  return <div id="rotateHint" role="alert"><div>
+// 휴대폰 방향 안내: 게임은 가로, 로비는 세로로만. 반대로 들고 있으면 돌려 달라는 안내로 덮음 (언제 보일지는 css/responsive.css)
+function TurnHint({ id, way, why }) {
+  return <div id={id} role="alert"><div>
     <svg className="ico" viewBox="0 0 96 96" aria-hidden="true">
       <g className="phone"><rect x="34" y="14" width="28" height="50" rx="5" /><path d="M44 20h8M45 57h6" /></g>
       <path className="arrow" d="M24 74a30 30 0 0 0 46 4" /><path className="arrow" d="M63 74l7 4-1 8" />
     </svg>
-    <p>화면을 <b>가로</b>로 돌려 주세요</p><small>방 안 게임은 가로 화면에 맞춰져 있어요</small>
+    <p>화면을 <b>{way}</b>로 돌려 주세요</p><small>{why}</small>
   </div></div>;
 }

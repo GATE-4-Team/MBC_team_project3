@@ -39,18 +39,28 @@
 }
 
 /* 휴대폰(터치)을 세로로 들고 방에 들어가는 중(body.entering, 입장 영상 앞)이거나 방 안에 있으면 "가로로 돌려 주세요" 로 덮음. 방에 들어갈 때 가로 고정을 먼저 시도함 (frontend/src/flow.js landscape) */
-#rotateHint { display: none; }
+#rotateHint, #uprightHint { display: none; position: fixed; inset: 0; z-index: 60; align-items: center; justify-content: center; text-align: center;
+  background: radial-gradient(circle at 50% 40%, #281e12, #050403); color: var(--gold-2); }
+:is(#rotateHint, #uprightHint) p { margin: 10px 0 8px; font: 700 20px/1.4 "Noto Serif KR", serif; letter-spacing: .06em; }
+:is(#rotateHint, #uprightHint) small { color: var(--mute); font-size: 13px; }
+:is(#rotateHint, #uprightHint) .ico { width: 96px; height: 96px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }   /* 메인색 선으로만 */
+:is(#rotateHint, #uprightHint) .phone { transform-box: fill-box; transform-origin: center; animation: turnPhone 2.4s var(--ease) infinite; }
+#uprightHint .phone { animation-delay: -1.3s; }   /* 누운 모습에서 시작해 세로로 */
+:is(#rotateHint, #uprightHint) .arrow { opacity: .7; }
 @media (orientation: portrait) and (max-width: 760px) and (pointer: coarse) {
-  body.entering #rotateHint, #scr-game.active ~ #rotateHint { display: flex; position: fixed; inset: 0; z-index: 60; align-items: center; justify-content: center; text-align: center;
-    background: radial-gradient(circle at 50% 40%, #281e12, #050403); color: var(--gold-2); }
-  #rotateHint p { margin: 10px 0 8px; font: 700 20px/1.4 "Noto Serif KR", serif; letter-spacing: .06em; }
-  #rotateHint small { color: var(--mute); font-size: 13px; }
-  #rotateHint .ico { width: 96px; height: 96px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }   /* 메인색 선으로만 */
-  #rotateHint .phone { transform-box: fill-box; transform-origin: center; animation: turnPhone 2.4s var(--ease) infinite; }
-  #rotateHint .arrow { opacity: .7; }
+  body.entering #rotateHint, #scr-game.active ~ #rotateHint { display: flex; }
 }
+/* 로비는 세로로만: 방에서 나올 때 세로 고정(flow.js toLobby)이 안 되는 휴대폰(아이폰 등)을 눕혀 들고 있으면 덮음.
+   min-width: 세로로 든 채 글자판이 올라와 납작해진 화면은 빼려고. 늦게 나타남: 고정되는 기기가 돌아가는 사이에는 안 보이게 */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 500px) and (pointer: coarse) {
+  body:not(.entering) #scr-select.active ~ #uprightHint { display: flex; animation: hintLate .3s .7s both; }
+}
+@keyframes hintLate { from { opacity: 0; visibility: hidden; } }
 @keyframes turnPhone { 0%, 30% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
-@media (prefers-reduced-motion: reduce) { #rotateHint .phone { animation: none; transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) {
+  :is(#rotateHint, #uprightHint) .phone { animation: none; transform: rotate(-90deg); }
+  #uprightHint .phone { transform: none; }
+}
 
 /* 휴대폰 가로(세로 높이가 낮음): 머리줄 단추·여백과 게임 칸 둘레 여백을 줄여 게임을 크게. 방 CSS(각 방 enter.css)의 40px 단추보다 우선하게 선택자를 한 단계 더 붙임 */
 @media (orientation: landscape) and (max-height: 500px) {
