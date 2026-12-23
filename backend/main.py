@@ -5,14 +5,14 @@
   화면:  frontend 에서 npm install, npm run build 로 묶은 것 (README)
   API 설명서:  http://localhost:3000/docs
 
-  ※ 로그인 세션과 채팅을 메모리에 두므로 서버는 한 개만 띄움 (workers 1)
+  ※ 채팅과 접속 중인 로그인을 메모리에 두므로 서버는 한 개만 띄움 (workers 1)
 """
 import argparse
 import mimetypes
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -45,7 +45,7 @@ class Lobby(StaticFiles):
 app = FastAPI(title='ESCAPE 방탈출 서버', lifespan=lifespan)
 app.add_middleware(Outside)
 for module in (auth, saves, game, admin, chat, guide_ai, zero_ai, jhohno_ai, jhohno_argo, yeonhwa_ai):
-    app.include_router(module.router)
+    app.include_router(module.router, dependencies=[Depends(auth.restore)])   # 서버를 다시 켜도 로그인이 이어지게
 
 
 @app.api_route('/', methods=['GET', 'HEAD'], include_in_schema=False)

@@ -126,3 +126,11 @@ CREATE TABLE IF NOT EXISTS play_logs (
   INDEX (last_at),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- 12. 로그인 유지 (backend/auth.py 와 동일한 정의, 없으면 서버가 스스로 만듦)
+CREATE TABLE IF NOT EXISTS login_sessions (
+  sid_hash CHAR(64) PRIMARY KEY,           -- 쿠키 값은 해시만 저장
+  user_id BIGINT UNSIGNED NOT NULL,
+  expires_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
