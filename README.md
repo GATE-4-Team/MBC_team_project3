@@ -27,6 +27,21 @@ backend/.venv/Scripts/python -m backend.main
 
 **점검**: `backend/.venv/Scripts/python -m backend.test_backend` (AI·DB 를 부르지 않음), `npm --prefix frontend test` (점수·별점·기록)
 
+## 배포
+루트의 `Dockerfile` 이 화면 묶기부터 서버 켜기까지 다 해요. Render, Railway 처럼 **서버를 계속 켜 두는 서비스**에 저장소를 연결하면 돼요. 로그인·채팅을 메모리에 두므로 서버는 **한 대만** 켜기 (자동으로 늘리는 기능은 끄기).
+
+`.env` 는 올리지 않고, 서비스의 환경 변수(Environment Variables) 화면에 넣기:
+
+| 이름 | 값 |
+|---|---|
+| `DB_HOST` `DB_PORT` `DB_USER` `DB_PASSWORD` `DB_NAME` | 클라우드 DB 접속 정보 |
+| `CLIENT_IP_HEADER` | 접속한 사람의 주소가 담긴 머리글 이름. Railway 는 `X-Real-IP`, 다른 곳은 그 서비스의 설명서에서 확인. **비워 두면 모든 사람이 사용 횟수를 나눠 쓰고 로그인 쿠키가 https 전용이 되지 않음** |
+| `ANTHROPIC_API_KEY` 등 AI 키 | 쓸 것만 (`.env.example` 참고). 월 사용 한도를 건 배포용 키를 따로 만들기 |
+
+`JHOHNO_AI_OPEN` 은 넣지 않기. `PORT` 는 서비스가 넣어 줌.
+
+**휴대폰에 앱으로 설치**: https 주소로 열고 안드로이드 크롬은 메뉴의 [홈 화면에 추가], 아이폰 사파리는 공유의 [홈 화면에 추가]. 이름·색·아이콘은 `lobby/img/app.webmanifest`. 주소가 바뀌면 다시 설치해야 해요.
+
 ## 폴더 구조
 ```
 backend/                  서버 (Python FastAPI)

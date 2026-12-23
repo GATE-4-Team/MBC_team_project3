@@ -147,6 +147,19 @@ def test_game():
 def test_outside():
     ask = lambda ip, *heads: outside.outside_ip({'client': (ip, 1), 'headers': [(b'cf-connecting-ip', h) for h in heads]})
     assert (ask('127.0.0.1', b'1.2.3.4'), ask('127.0.0.1'), ask('192.168.0.5', b'1.2.3.4')) == ('1.2.3.4', None, '192.168.0.5')
+    outside.PROXY = b'x-real-ip'   # 배포한 서버: 서비스가 적어 준 주소로 셈
+    via = lambda *heads: outside.outside_ip({'client': ('10.0.0.1', 1), 'headers': [(b'cf-connecting-ip', b'9.9.9.9'), *((b'x-real-ip', h) for h in heads)]})
+    assert (via(b'1.2.3.4'), via(b'6.6.6.6', b'1.2.3.4'), via(b'1.2.3.4, 10.0.0.2'), via()) == ('1.2.3.4', '1.2.3.4', '1.2.3.4', '10.0.0.1')
+    seen = []
+
+    async def app(scope, *_):
+        seen.append((scope['client'][0], scope['tunnel'], scope['https']))
+    asyncio.run(outside.Outside(app)({'type': 'http', 'method': 'GET', 'path': '/', 'client': ('10.0.0.1', 1), 'headers': [(b'x-real-ip', b'1.2.3.4')]}, None, None))
+    outside.PROXY = b''
+    asyncio.run(outside.Outside(app)({'type': 'http', 'method': 'GET', 'path': '/', 'client': ('127.0.0.1', 1), 'headers': [(b'cf-connecting-ip', b'1.2.3.4')]}, None, None))
+    assert seen == [('1.2.3.4', False, True), ('1.2.3.4', True, True)]
+    ai = lambda who: outside.refuse('POST', '/ai/zero-chat', who) is None   # 1번 방도 막힘
+    assert [ai('w') for _ in range(21)] == [True] * 20 + [False] and ai('v')
     for path in ('/docs', '/openapi.json', '/rooms/room2/docs/school_rules.md', '/rooms/room2/tools/make_dice.py', '/a/.env', '/a/B.ZIP'):
         assert outside.refuse('GET', path, 'x').status_code == 404, path
     for path in ('/', '/rooms/room2/docs/storybook/index.html', '/rooms/room2/play/play.css', '/api/auth/me'):

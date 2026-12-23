@@ -64,7 +64,7 @@ def logged_in(req: Request, user: dict, status: int) -> Response:
     sid = secrets.token_hex(32)
     sessions[sid] = (user, time.time() + SESSION_TTL)
     res = reply({'ok': True, 'user': user}, status)
-    res.set_cookie(COOKIE, sid, max_age=SESSION_TTL, httponly=True, samesite='lax', secure=req.scope.get('tunnel', False))
+    res.set_cookie(COOKIE, sid, max_age=SESSION_TTL, httponly=True, samesite='lax', secure=req.scope.get('https', False))
     res.background = log_login(user['id'], 'signup' if status == 201 else 'login', req.headers.get('user-agent', ''))
     return res
 
