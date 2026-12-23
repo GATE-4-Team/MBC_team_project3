@@ -17,9 +17,10 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import auth, chat, guide_ai, jhohno_ai, saves, yeonhwa_ai, zero_ai
+from . import admin, auth, chat, game, guide_ai, jhohno_ai, jhohno_argo, saves, yeonhwa_ai, zero_ai
 from .config import LOBBY, PORT, REACT
 from .db import check_connection
+from .outside import Outside
 
 # 윈도는 파일 형식을 레지스트리에서 읽어 .js 가 text/plain 이 되는 컴퓨터가 있음 → 직접 정함
 for ext, kind in {'.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
@@ -42,7 +43,8 @@ class Lobby(StaticFiles):
 
 
 app = FastAPI(title='ESCAPE 방탈출 서버', lifespan=lifespan)
-for module in (auth, saves, chat, guide_ai, zero_ai, jhohno_ai, yeonhwa_ai):
+app.add_middleware(Outside)
+for module in (auth, saves, game, admin, chat, guide_ai, zero_ai, jhohno_ai, jhohno_argo, yeonhwa_ai):
     app.include_router(module.router)
 
 

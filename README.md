@@ -36,7 +36,11 @@ backend/                  서버 (Python FastAPI)
   chat.py                 실시간 채팅
   guide_ai.py             로비 안내 AI (방 설명은 각 방 config.js 에서 읽음)
   zero_ai.py              1번 방 AI
+  game.py                 2번 방 컴퓨터용 게임의 로그인 연결, 점수 저장, 웹에서 바로 하기(대기 줄·이어하기)
+  admin.py, logs.py       관리자 화면, 로그인·플레이 기록 (관리자로 만들기: python -m backend.admin 아이디)
+  outside.py              인터넷으로 들어온 요청 거르기 (사용 횟수 제한, 문서 숨김)
   jhohno_ai.py            2번 방 AI (가족 대화, 퀴즈)
+  jhohno_argo.py          2번 방 AI (아르고 대화, 마이크, 아르고 목소리, 모험 일기)
   yeonhwa_ai.py           3번 방 AI (claude_ai.py 대사, voice.py 목소리)
   *_prompts.py            AI 에게 주는 지시문
   schema.sql              DB 표 정의
