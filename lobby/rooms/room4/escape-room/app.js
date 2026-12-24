@@ -680,9 +680,10 @@ writeJson(KEYS.ends, list);
 setNum(KEYS.shards, getNum(KEYS.shards, 300) + 100);
 logLine('🏅 결말 해금: #' + id.replace('e', '') + ' (혈석 +100)');
 }
-if (showDream || ABYSS_SET.has(id)) {
-setTimeout(() => showDreamOverlay(id === 'e48'), 650);
-}
+    if (showDream || ABYSS_SET.has(id)) {
+      setTimeout(() => showDreamOverlay(id === 'e48'), 2800);
+    }
+
 }
 function show3DDoorTransition(fromName, toName, bgFile, line, onDone) {
 const ov = document.getElementById('transition-ov');
@@ -3731,7 +3732,14 @@ state.contam = Math.min(100, state.contam + 3);
 say('😈 최효선 훼방 발동', '최효선이 붉은 볼펜 끝으로 자물쇠 다이얼 한 칸을 슬쩍 돌려 놓았습니다! (오염 +3%)', false);
 checkThresholds();
 syncTopHud();
-if (state.tab === curSt.id && state.doorOpen[curSt.id]) renderAll();
+                const digitsEls = document.querySelectorAll('#room-stage .dial-digit');
+        if (digitsEls.length === 4) {
+          digitsEls.forEach((el, dIdx) => {
+            el.textContent = String(state.dials[curSt.id].at(dIdx));
+          });
+        }
+
+
 return;
 }
 const unsealed = state.inventory.filter((x) => !state.sealedItems.has(x));
