@@ -34,7 +34,15 @@ window.ZDUI = (() => {
     }, 16);
   }
 
-  function openModal(title, html, onMount, hintText = '', clueKeys = []) {
+  function openModal(title, html, onMount, guideOrClues = '', maybeClues = []) {
+  let guideText = '';
+  let clueKeys = [];
+  if (Array.isArray(guideOrClues)) {
+    clueKeys = guideOrClues;
+  } else {
+    guideText = guideOrClues || '';
+    clueKeys = Array.isArray(maybeClues) ? maybeClues : [];
+  }
     const backdrop = document.getElementById('modalBackdrop');
     const titleEl = document.getElementById('modalTitle');
     const bodyEl = document.getElementById('modalBody');

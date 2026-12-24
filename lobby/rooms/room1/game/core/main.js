@@ -754,7 +754,7 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
       case 'b1_server_led':    return B1.openB1ServerRackLed();
       case 'secret_mon_cctv':  return B1.openSecretMonitor('cctv');
       case 'secret_mon_zero':  return B1.openSecretMonitor('zero');
-      case 'secret_mon_pol':   return B1.openSecretMonitor('police');
+      case 'secret_mon_pol':   return B1.openSecretMonitor('dispatch');
     }
   }
 
@@ -859,7 +859,7 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
           key: 'step_pc_rule',
           title: 'PC 로그인 단서 ③: 로그인 규칙 메모',
           clue: '1F 북쪽 책장/선반 쪽을 살펴보세요.',
-          answer: '1F 북쪽 <b>[선반 위 서적과 바인더]</b>를 클릭해 포스트잇의 로그인 규칙과 시계 오차를 확인하세요.'
+          answer: '1F 북쪽 <b>[선반 위 서적과 바인더]</b>를 클릭해 포스트잇의 로그인 규칙 메모를 확인하세요.'
         };
       }
       if (!state.northClockChecked) {
@@ -1455,7 +1455,7 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
       document.documentElement.style.setProperty('--uv-y', `${targetY}px`);
 
       // 기존에 마우스 이벤트로 움직이던 손전등 요소가 있다면 mousemove로 좌표만 동기화
-      const sceneEl = document.querySelector('#scene, #stage, .scene-wrap') || document.body;
+      const sceneEl = document.getElementById('viewport') || document.body;
       sceneEl.dispatchEvent(new MouseEvent('mousemove', {
         clientX: x,
         clientY: targetY,
@@ -1500,10 +1500,10 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
   setTimeout(() => {
     const candidates = [
       // 프로젝트 실제 이미지 경로에 맞게 컷신/방 배경 파일명을 넣어주세요
-      '/rooms/room1/game/images/f1_north.jpg',
-      '/rooms/room1/game/images/f1_east.jpg',
-      '/rooms/room1/game/images/f1_west.jpg',
-      '/rooms/room1/game/images/f1_south.jpg'
+      'images/f1_north.jpg',
+      'images/f1_east.jpg',
+      'images/f1_west.jpg',
+      'images/f1_south.jpg'
     ];
     preloadRoomImages(candidates);
   }, 1000);
@@ -1579,11 +1579,6 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
         window.ZeroAI.pushMessage('zero', msg);
       }
     },
-saveState: () => {
-  if (S && typeof S.saveProgress === 'function') {
-    S.saveProgress();
-  }
-},
   };
 
   const hasSaved = S.loadProgress();

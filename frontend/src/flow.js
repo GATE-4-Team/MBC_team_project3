@@ -130,7 +130,7 @@ export async function enterRoom(i) {
    iframe 게임은 주소의 ?run= 으로 자기 저장을 찾음. 중간 저장에 든 게임 상태는 sessionStorage 'esc_game_<run>' 으로 건네줌 */
 const runKey = (i) => `esc_run_${i}`;
 const now = () => G.end ?? performance.now();   // 끝난 판은 끝난 때에 멈춤
-const runData = () => ({ id: G.run, spent: now() - G.t0, hints: G.hints, freeHints: G.freeHints });
+const runData = () => ({ id: G.run, serverRun: G.serverRun, spent: now() - G.t0, hints: G.hints, freeHints: G.freeHints });
 export function savedRun(i) {
   const { user, account, saves } = get();
   try { const v = JSON.parse(sessionStorage.getItem(runKey(i))); if (v && v.who === user) return v; } catch {}
@@ -145,9 +145,16 @@ function endRun() {   // 탈출·실패로 판이 끝남 → 이 탭 자동 저�
   const { [G.i]: _, ...saves } = get().saves; set({ saves });
   if (get().account) fetch(`/api/save?room=${G.i + 1}`, { method: 'DELETE' }).catch(() => {});
 }
-function startGame(i, run) {
-  window.G = { i, hints: run?.hints || 0, freeHints: run?.freeHints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()) };
+async function startGame(i, run) {
+  window.G = { i, hints: run?.hints || 0, freeHints: run?.freeHints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()), serverRun: run?.serverRun || null };
   if (run?.game) try { sessionStorage.setItem(`esc_game_${G.run}`, JSON.stringify(run.game)); } catch {}   // 중간 저장의 게임 상태를 iframe 에 건넴
+  if (get().account && i !== 1 && !G.serverRun) {
+    try {
+      const res = await post('/api/scores/start', { room: i + 1 });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) G.serverRun = data.run;
+    } catch {}
+  }
   set({ run: G }); logPlay();
 }
 
@@ -198,14 +205,26 @@ function askGameState() {
 }
 // 팀원 게임(iframe)이 보내는 신호. 어떤 결말을 봤는지도 기록 ([?] 안내 창의 결말 공개용): room-ending 의 id, 1번 방은 escape-fail 의 reason, 탈출은 'clear'
 export function onGameMessage(e) {
-  const d = e.data; if (!d || !G) return;
+  const d = e.data; if (!d || !G || G.done) return;
+  // 진짜 게임 iframe에서 온 신호가 아니면(콘솔에서 친 window.postMessage 등) 전부 무시!
+  if (e.source !== gameFrame()) return;
+
   const ending = (id) => saveEnding(get().user, G.i, id);
-  if (d.type === 'escape-clear') { const end = d.ending || d.endingId || 'clear'; ending(end); clearRoom(end, Math.max(0, Math.floor(Number(d.wrong)) || 0)); }   // 결말 id: 1번 방은 endingId, 3·4번 방은 ending. wrong: 오답 수 (3번 방)
+  if (d.type === 'escape-clear') {
+    const end = d.ending || d.endingId || 'clear';
+    // 여기서는 ending(end)를 바로 부르지 않고, clearRoom() 안에서 서버 검증 성공 후에만 저장!
+    clearRoom(end, Math.max(0, Math.floor(Number(d.wrong)) || 0));
+  }
   else if (d.type === 'room-ending') ending(d.id);
-  else if (d.type === 'escape-fail') { ending(d.reason); failRoom('lose'); }   // 게임 안에서 짐(배드 엔딩) → 로비 실패 화면
-  // 게임 안 힌트·시계를 로비 머리줄에 (1·4번 방). 이 판의 게임 화면에서 온 것만
-  else if (G.done || e.source !== gameFrame()) return;
-  else if (d.type === 'room-hint') { G.hints++; if (d.free) G.freeHints++; }   // 무료 힌트는 상단엔 세고 점수에선 빼지 않음
+  else if (d.type === 'escape-fail') { ending(d.reason); failRoom('lose'); }
+  else if (d.type === 'room-hint') {
+    G.hints++;
+    if (d.free) G.freeHints++;
+    // 유료 힌트일 때 서버에도 즉시 기록해서, 나중에 paid: 0 으로 속이지 못하게 함
+    else if (get().account && G.i !== 1 && G.serverRun) {
+      post('/api/scores/hint', { run: G.serverRun }).catch(() => {});
+    }
+  }
   else if (d.type === 'room-time') {
     const n = Number(d.left ?? d.up), was = G.gameTime;
     if (!Number.isFinite(n) || n < 0 || n > 36000) return;
@@ -224,7 +243,7 @@ export async function failRoom(why = 'time') {
   fxOpen();
   const r = ROOMS[G.i], scenes = r.story.fail;
   if (settings.anim !== 'short' && scenes.length) await playFilm(scenes, { keep: !!r.failEnd });   // 자기 끝 화면이 있는 방은 마지막 장면을 남겨 둠
-  const choice = await (r.failEnd || (scenes.length ? labyrinth : failCard))(why);   // 방마다 실패 뒤 화면을 따로 둘 수 있음 (없으면 공통 미궁, 실패 장면도 없는 방은 끝 화면만)
+  const choice = r.failEnd ? await r.failEnd(why) : 'select';   // 별도의 room 화면 없다면 컷신 후 바로 로비로
   fxClose(); window.busy = false;
   if (choice === 'retry') enterRoom(G.i); else toLobby();
 }
@@ -232,10 +251,37 @@ export async function failRoom(why = 'time') {
 /* ---------- 탈출 연출 → 결과 ---------- */
 export async function clearRoom(ending, wrong = 0) {   // ending: 게임이 알려 준 결말 id
   if (!G || G.done || busy) return; window.busy = true; endRun();
-  const { user } = get(), r = ROOMS[G.i], { i: room, hints, freeHints: free } = G;
-  const time = Math.round((G.end - G.t0) / 1000), parts = partsOf(r, { time, hints: hints - free, wrong, ending });
-  const score = parts ? sumOf(parts) : scoreOf(r, time, hints - free, TIME_LIMIT);
+  const { user, account } = get(), r = ROOMS[G.i], { i: room, hints, freeHints: free } = G;
+  let time = Math.round((G.end - G.t0) / 1000), parts = partsOf(r, { time, hints: hints - free, wrong, ending });
+  let score = parts ? sumOf(parts) : scoreOf(r, time, hints - free, TIME_LIMIT);
   const best = Math.max(0, ...scored(myRecords(user)).filter((x) => x.room === room).map((x) => x.score));
+
+  if (account && room !== 1) {
+    try {
+      const res = await post('/api/scores/clear', {
+        run: G.serverRun,
+        room: room + 1,
+        paid: hints - free,
+        ending: ending || 'clear',
+        time,
+        score,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || '클리어 기록을 저장하지 못했어요.');
+        fxClose(); window.busy = false;
+        return toLobby();
+      }
+      score = data.score;
+      time = data.time;
+    } catch {
+      alert('서버와 연결할 수 없어 기록을 저장하지 못했어요.');
+      fxClose(); window.busy = false;
+      return toLobby();
+    }
+  }
+
+  saveEnding(user, room, ending);
   saveRecord(user, { room, time, hints, free, score, at: Date.now(), v: scoreV(room) });
   announce('clear', fmt(time)); logPlay('clear', score);
 
