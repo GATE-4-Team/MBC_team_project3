@@ -36,14 +36,30 @@
   const hasItem = (id) => state.items.includes(id);
   let isLoggedIn = false;
 
-  // 로비에서 { type: 'auth-status', loggedIn: true } 메시지를 보내주면 갱신
+  // 로비에서 { type: 'auth-status', loggedIn: true } 메시지를 보내주면 갱신 (기존 호환 유지)
   window.addEventListener('message', (e) => {
     if (e.source === window.parent && e.data?.type === 'auth-status') {
       isLoggedIn = Boolean(e.data.loggedIn);
     }
   });
 
-  // 테스트용 또는 직접 체크용 함수 (필요시 로컬스토리지/쿠키 체크로 교체 가능)
+  // 백엔드 세션 쿠키(esc_sid)로 실제 로그인 여부 직접 확인
+  async function syncAuthStatus() {
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      isLoggedIn = Boolean(data.ok && data.user);
+    } catch (err) {
+      console.warn('[auth check failed]', err);
+    }
+  }
+  syncAuthStatus();
+
   function checkLoggedIn() {
     return isLoggedIn;
   }
