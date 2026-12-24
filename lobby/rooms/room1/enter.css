@@ -73,3 +73,34 @@
   #scr-game[data-room="1"].active ~ #chat { right: 12px; }
   #scr-game[data-room="1"].active ~ #chat.min { top: 12px; width: 112px; }
 }
+
+/* 1번 방 컷신 모바일 비율 축소 + 자막 줄바꿈/크기 통일 (engine.js 수정 없음) */
+@media (max-width: 900px), (max-height: 550px) {
+  #scr-game[data-room="1"] ~ #fx .film .stage .world {
+    transform: translate3d(0, 0, 0) scale(0.44) !important;
+    transform-origin: center center !important;
+  }
+
+  /* 안쪽 여백 + 줄바꿈 허용 */
+  #scr-game[data-room="1"] ~ #fx .film .stage .world > .lyr:nth-child(2) > div {
+    padding: 12px 22px !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+  }
+
+  /* 본문 대사 + span 전부 통일 + 강제 줄바꿈 방지 해제 */
+  #scr-game[data-room="1"] ~ #fx .film .stage .world > .lyr:nth-child(2) > div * {
+    font-size: 20px !important;
+    line-height: 1.38 !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+
+  /* 화자 이름 */
+  #scr-game[data-room="1"] ~ #fx .film .stage .world > .lyr:nth-child(2) > div > div:first-child {
+    font-size: 17px !important;
+    margin-bottom: 5px !important;
+  }
+}
+

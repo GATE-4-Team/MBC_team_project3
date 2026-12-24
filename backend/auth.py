@@ -79,9 +79,9 @@ def save_session(sid: str, uid: int):
     try:
         make_session_table()
         with cursor() as cur:
-            cur.execute('DELETE FROM login_sessions WHERE expires_at < NOW()')
+            cur.execute('DELETE FROM login_sessions WHERE expires_at < NOW() OR user_id = %s', (uid,))
             cur.execute('INSERT INTO login_sessions (sid_hash, user_id, expires_at) VALUES (%s, %s, NOW() + INTERVAL %s SECOND)', (digest(sid), uid, SESSION_TTL))
-    except pymysql.Error as e:   # 못 적어도 서버를 다시 켤 때까지는 로그인됨
+    except pymysql.Error as e:
         print('[session DB error]', e.args[0], flush=True)
 
 
@@ -123,10 +123,11 @@ async def restore(req: Request):
 
 def logged_in(req: Request, user: dict, status: int) -> Response:
     sid = secrets.token_hex(32)
+    drop_sessions(user['id'])
     sessions[sid] = (user, time.time() + SESSION_TTL)
     res = reply({'ok': True, 'user': user}, status)
     res.set_cookie(COOKIE, sid, max_age=SESSION_TTL, httponly=True, samesite='lax', secure=req.scope.get('https', False))
-    res.background = BackgroundTasks([BackgroundTask(save_session, sid, user['id']), log_login(user['id'], 'signup' if status == 201 else 'login', req.headers.get('user-agent', ''))])   # 답을 보낸 뒤에 적음
+    res.background = BackgroundTasks([BackgroundTask(save_session, sid, user['id']), log_login(user['id'], 'signup' if status == 201 else 'login', req.headers.get('user-agent', ''))])
     return res
 
 

@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import admin, auth, chat, game, guide_ai, jhohno_ai, jhohno_argo, saves, yeonhwa_ai, zero_ai
+from . import admin, auth, chat, game, guide_ai, jhohno_ai, jhohno_argo, saves, scores, yeonhwa_ai, zero_ai
 from .config import LOBBY, PORT, REACT
 from .db import check_connection
 from .outside import Outside
@@ -44,7 +44,7 @@ class Lobby(StaticFiles):
 
 app = FastAPI(title='ESCAPE 방탈출 서버', lifespan=lifespan)
 app.add_middleware(Outside)
-for module in (auth, saves, game, admin, chat, guide_ai, zero_ai, jhohno_ai, jhohno_argo, yeonhwa_ai):
+for module in (auth, saves, game, scores, admin, chat, guide_ai, zero_ai, jhohno_ai, jhohno_argo, yeonhwa_ai):
     app.include_router(module.router, dependencies=[Depends(auth.restore)])   # 서버를 다시 켜도 로그인이 이어지게
 
 

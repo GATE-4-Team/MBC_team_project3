@@ -11,13 +11,14 @@ window.ZDInterrogation = (() => {
     const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
     const secs = String(totalSec % 60).padStart(2, '0');
     const usedHints = state.hintsUsed ?? Math.max(0, 5 - (state.hintsLeft ?? 5));
-    const paidHints = usedHints >= 5 ? (usedHints - 4) : 0;
+    const paidHints = usedHints >= 5 ? (usedHints - 5) : 0;
 
 
     // Room1Score(1000점 만점, 1시간 30분 기준) 연동
     const r1 = window.Room1Score
       ? window.Room1Score.calculate(totalSec, paidHints, state)
       : { score: Math.max(100, Math.min(1000, 1000 - Math.floor(Math.max(0, totalSec - 5400) / 60) * 10 - paidHints * 100)), title: '사건 추적자', subBonus: 0 };
+    const score = r1.score;
 
     let rank = 'F', rankColor = '#ef4444', comment = '우여곡절 끝에 탈출했지만 많은 흔적과 시간이 지체되었습니다. 다음엔 더 신속하게 움직여 보세요.';
     if (score >= 950) { rank = 'S'; rankColor = '#fbbf24'; comment = '완벽한 단서 복원과 침착한 추리로 사건의 전말을 꿰뚫은 특급 프로파일러!'; }
@@ -55,7 +56,7 @@ window.ZDInterrogation = (() => {
 
     // 5회 초과(유료/추가) 힌트 계산 (기본 힌트 5회만 쓰면 0)
     const usedHints = st.hintsUsed ?? Math.max(0, 5 - (st.hintsLeft ?? 5));
-    const paidHints = usedHints >= 5 ? (usedHints - 4) : 0;
+    const paidHints = usedHints >= 5 ? (usedHints - 5) : 0;
 
     let customScore = null;
     if (window.Room1Score) {
@@ -408,7 +409,7 @@ window.ZDInterrogation = (() => {
       };
     };
 
-    openModal('🚓 서울지방경찰청 사이버수사대 — 심문실', '', render, '각 질문에 맞는 진술과 이를 뒷받침하는 핵심 단서 1개를 선택해 제출하세요. 최종 엔딩은 5단계 동안 선택한 진술 성향(3회 이상 우세)에 따라 결정됩니다.');
+    openModal('🚓 서울지방경찰청 사이버수사대 — 심문실', '', render, '각 질문에 맞는 진술과 이를 뒷받침하는 핵심 단서 1개를 선택해 제출하세요. 최종 엔딩은 5단계 동안 선택한 진술 성향에 따라 결정됩니다.');
   }
 
   return { openPoliceInterrogation };

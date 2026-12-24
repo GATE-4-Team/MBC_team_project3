@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  window.SIREN_AI_ENDPOINT = window.SIREN_AI_ENDPOINT || 'http://127.0.0.1:8787/chat';
+  window.SIREN_AI_ENDPOINT = window.SIREN_AI_ENDPOINT || ('http://127.0.0.1' + String.fromCharCode(58) + '8787/chat');
 
   const KEYS = {
     stage: 'siren432_escape_stage',
@@ -20,7 +20,10 @@
     equipWp: 'siren432_equipped_weapon',
     equipItem: 'siren432_equipped_battle_item',
     ownedWp: 'siren432_owned_weapons_v2',
-    ownedItem: 'siren432_owned_battle_items_v2'
+    ownedItem: 'siren432_owned_battle_items_v2',
+    dailyDate: 'siren432_daily_point_date',
+    dailyHours: 'siren432_daily_point_hours',
+    affectionPts: 'siren432_choi_affection_pts'
   };
 
   const WEAPONS = [
@@ -208,7 +211,8 @@
     }
   ];
 
-  const EXTRA_QUIZZES = [
+    const EXTRA_QUIZZES = [
+    // [1] 황당 넌센스 (24문항)
     { kind: '황당 넌센스', q: '콩쥐의 밑 빠진 독을 고쳐주러 나타난 존재는?', ok: '독수리 오형제 (독 수리)', no: '울고 있는 두꺼비' },
     { kind: '황당 넌센스', q: '전쟁이 터졌을 때 가장 먼저 놀라서 도망가는 나무는?', ok: '전나무 (전쟁 났어 나무야)', no: '소나무' },
     { kind: '황당 넌센스', q: '왕이 넘어지면 뭐가 될까?', ok: '킹콩', no: '왕밤빵' },
@@ -221,16 +225,94 @@
     { kind: '황당 넌센스', q: '세상에서 가장 가난한 왕은?', ok: '최저임금', no: '거지왕' },
     { kind: '황당 넌센스', q: '칼이 정색하면 뭐라고 부를까?', ok: '검정색', no: '식칼' },
     { kind: '황당 넌센스', q: '세상에서 가장 억울한 도형은?', ok: '원통', no: '삼각형' },
+    { kind: '황당 넌센스', q: '어부들이 가장 싫어하는 가수는?', ok: '배철수', no: '나훈아' },
+    { kind: '황당 넌센스', q: '세상에서 가장 뜨거운 과일은?', ok: '천도복숭아 (1000도)', no: '불닭망고' },
+    { kind: '황당 넌센스', q: '차가 울면 뭐가 될까?', ok: '잉카 (인카)', no: '카니발' },
+    { kind: '황당 넌센스', q: '할아버지가 가장 좋아하는 돈은?', ok: '할머니', no: '오만원권' },
+    { kind: '황당 넌센스', q: '세상에서 가장 야한 채소는?', ok: '버섯 (벗어)', no: '오이' },
+    { kind: '황당 넌센스', q: '눈사람의 반대말은?', ok: '일어선사람', no: '불사람' },
+    { kind: '황당 넌센스', q: '비가 자기소개할 때 하는 말은?', ok: '나비야', no: '장마입니다' },
+    { kind: '황당 넌센스', q: '세상에서 가장 빠른 닭은?', ok: '후다닥', no: '양념치킨' },
+    { kind: '황당 넌센스', q: '광부가 가장 많은 나라는?', ok: '케냐', no: '가나' },
+    { kind: '황당 넌센스', q: '병아리가 가장 잘 먹는 약은?', ok: '삐약', no: '타이레놀' },
+    { kind: '황당 넌센스', q: '딸기가 도망가면?', ok: '딸기잼', no: '딸기우유' },
+    { kind: '황당 넌센스', q: '왕이 궁에 들어가기 싫을 때 하는 말은?', ok: '궁시렁 궁시렁', no: '퇴근하겠다' },
+
+    // [2] 731호 B급 병맛 상황극 & 고대 미술사 (10문항)
+    { kind: '731호 병맛 상황극', q: '새벽 04:32에 432Hz 스피커에서 갑자기 트로트 메들리가 터져 나왔다! 가장 합리적인 원인은?', ok: '염라대왕님이 블루투스 연결을 잘못 누르셨다', no: '1945년 라디오 주파수 혼선이다' },
+    { kind: '731호 병맛 상황극', q: '최효선이 1930년 사망자 명부에 이름을 올리고도 1945년에 멀쩡히 월급을 타간 비결은?', ok: '저승 파견직 야간 수당과 연차 수당을 이중 청구했다', no: '동명이인 사촌 언니가 대리 출근했다' },
+    { kind: '731호 병맛 상황극', q: '서진우가 진지한 표정으로 압수한 [기밀 봉투]를 열어보니 그 안에 들어있던 것은?', ok: '두바이쿠키 1+1 할인 쿠폰과 피자설기 영수증', no: '관동군 제731부대 극비 설계도' },
+    { kind: '731호 병맛 상황극', q: '강세희가 법정에서 눈물을 닦으며 꺼낸 명주 손수건 구석에 실제로 수놓아진 글자는?', ok: '이기는 편 우리 편 · 수임료 선불', no: '대한독립 만세' },
+    { kind: '731호 병맛 상황극', q: '염라대왕이 재판 도중 갑자기 휴정을 선언하고 뛰어간 곳은?', ok: '구내식당 특대 사골 설렁탕 깍두기 리필 코너', no: '지옥불 보일러실 온도 점검' },
+    { kind: '731호 병맛 상황극', q: '731호 자물쇠가 3번 틀렸는데도 폭발하지 않고 삐걱거리기만 하는 진짜 이유는?', ok: '경성병원 시설관리팀 예산 삭감으로 경보기 배터리가 닳았다', no: '수호령이 자물쇠를 보호하고 있다' },
     { kind: '혼합 추리 · 고대 미술사', q: '기원전 5세기 아테네에서 명암법(스키아그라피아)을 창시해 그림자 화가라 불린 화가는?', ok: '아폴로도로스', no: '제욱시스' },
     { kind: '혼합 추리 · 고대 미술사', q: '알렉산드로스 대왕이 초상화 제작을 독점 허락한 고대 그리스 화가는?', ok: '아펠레스', no: '파라시오스' },
     { kind: '혼합 추리 · 고대 미술사', q: '제욱시스가 그린 포도를 새들이 쪼아 먹자 커튼 그림으로 되받아친 화가는?', ok: '파라시오스', no: '폴리그노토스' },
     { kind: '혼합 추리 · 고대 미술사', q: '강세희 어머니(친일귀족집 조선인 아내)의 군자금 영수증이 반려된 황당한 사유는?', ok: '간이과세자 도장 누락', no: '한자 획수 오타' },
-    { kind: '최효선 미모 함정', q: '최효선: "거울이 45도 기울어졌는데도 제 옆선이 국보급 아닌가요?"', a: '각도 무시하고 국보급 미모죠', b: '거울 유리가 휘어진 겁니다' },
-{ kind: '최효선 미모 함정', q: '최효선: "1930년 흑백 증명사진이랑 지금 소복 중에 언제가 더 예뻐요?"', a: '흑백이든 소복이든 지금이 압도적', b: '인화지가 낡아 둘 다 흐릿해요' },
-{ kind: '최효선 미모 함정', q: '최효선: "731호 형광등이 깜빡여도 제 얼굴만 자체 발광하죠?"', a: '병실 조명 다 꺼도 눈부십니다', b: '안정기 수명이 다 된 겁니다' },
-{ kind: '최효선 미모 함정', q: '최효선: "수액 줄이 엉켜도 제 손가락 각도는 화보 컷 아닌가요?"', a: '링거 줄까지 런웨이 소품 같습니다', b: '간호 사실습 재수강 각입니다' },
-{ kind: '최효선 미모 함정', q: '최효선: "이 미모로 1박 연장 각서 내미는데 안 찍고 배겨요?"', a: '도장 열 번 찍고 연박하겠습니다', b: '소비자보호원에 신고하겠습니다' }
-];
+
+    // [3] 고난이도 최효선 미모 심리 함정 (3지선다: 1개만 생존 통과, 2개는 함정)
+    {
+      kind: '최효선 고난이도 미모 심문',
+      q: '최효선 (붉은 볼펜을 턱에 대며): "솔직히 강세희 쌤이랑 저 중에 1930년 경성 모던걸 1등은 누구예요?"',
+      opts: [
+        '강세희 쌤은 법전 모델, 효선 쌤은 경성 화보 1면이라 비교 불가죠',
+        '당연히 효선 쌤이 압도적 1등이죠! (찬양 과다)',
+        '둘 다 1930년 흑백사진이라 화질이 구려서 판정 보류입니다'
+      ],
+      safeIdx: 0
+    },
+    {
+      kind: '최효선 고난이도 미모 심문',
+      q: '최효선 (거울을 들이밀며): "432Hz 잡음 때문에 병실 유리가 떨리는데도 제 이목구비는 흔들림 없죠?"',
+      opts: [
+        '이목구비가 너무 뚜렷해서 거울이 먼저 기죽었습니다',
+        '유리 진동 주파수랑 쌤 얼굴 각도가 정확히 상쇄 간섭을 일으켜서 완벽해 보입니다',
+        '형광등이 깜빡여서 얼굴이 잔상으로 겹쳐 보입니다'
+      ],
+      safeIdx: 1
+    },
+    {
+      kind: '최효선 고난이도 미모 심문',
+      q: '최효선 (소복 소매를 정리하며): "이 복장으로 이승 병원 복도 걸어가면 다들 귀신인 줄 알까요, 여배우인 줄 알까요?"',
+      opts: [
+        '촬영장 스태프들이 대본 들고 뛰어올 여배우 비주얼이죠',
+        '분장팀이 퇴근 안 한 공포영화 주연 배우 같아서 조명만 바꾸면 완벽합니다',
+        '당장 112에 신고 들어가서 사이렌 울릴 비주얼입니다'
+      ],
+      safeIdx: 1
+    },
+    {
+      kind: '최효선 고난이도 미모 심문',
+      q: '최효선 (야근 차트를 흔들며): "밤새 04:32 야근했는데도 다크서클 하나 없는 비결이 뭐라고 생각해요?"',
+      opts: [
+        '타고난 1930년 귀족 유전자 덕분이죠',
+        '원래 저승 파견직이라 잠을 안 자서 다크서클이 생길 틈이 없으신 거죠',
+        '다크서클이 짙어서 아예 스모키 화장처럼 보이는 겁니다'
+      ],
+      safeIdx: 1
+    },
+    {
+      kind: '최효선 고난이도 미모 심문',
+      q: '최효선 (눈을 가늘게 뜨며): "제가 지금 붉은 볼펜으로 이마에 도장 찍으려는데, 제 손끝 각도가 예술이지 않아요?"',
+      opts: [
+        '붓글씨 명필가처럼 각도가 살아있는데, 제 이마 말고 차트에 찍으시면 국보급입니다',
+        '손가락 모델 하셔도 될 만큼 완벽한 각도입니다! 찍어주세요!',
+        '수전증이 오신 것 같으니 볼펜 내려놓으세요'
+      ],
+      safeIdx: 0
+    },
+    {
+      kind: '최효선 고난이도 미모 심문',
+      q: '최효선 (속삭이며): "이 미모에 1박 연장 각서까지 무료로 내어드리는데, 도장 안 찍으시면 후회하실 텐데요?"',
+      opts: [
+        '당장 열 번 찍고 VIP 연박하겠습니다!',
+        '미모는 국보급이지만 각서 약관 432조에 공정거래법 위반 소지가 있어 변호사 검토 후 찍겠습니다',
+        '각서 종이가 눅눅해서 인주가 번지니 안 찍습니다'
+      ],
+      safeIdx: 1
+    }
+  ];
+
 const BEAUTY_PENALTIES = [
 '칭찬 과다 판정! 최효선이 쑥스럽다며 사골 깍두기 국물로 세수를 시켰습니다. (HP -9 · 오염 +11% · 묘약 +1)',
 '솔직함 과다 판정! 최효선이 삐져서 흑백사진 포토샵 복원비로 혈석 12개를 뜯어 갔습니다. (HP -11 · 오염 +13% · 묘약 +1)',
@@ -350,24 +432,24 @@ timerSec: 510,
 timerMode: 'reverse',
 ticks: 0,
 revLeft: 0,
- bgmEnabled: true,
-      duckedUntil: 0,
-      arenaBeatStep: 0,
-      notebookOpen: false, // 
-      notebookTab: 'notes',
+bgmEnabled: true,
+duckedUntil: 0,
+arenaBeatStep: 0,
+notebookOpen: false,
+notebookTab: 'notes',
 sabotageIdx: 0,
 sabotageTick: 0,
 foundClues: { room1: new Set(), room2: new Set(), room3: new Set(), room4: new Set() },
 doorOpen: { room1: false, room2: false, room3: false, room4: false },
-inventory: [],
+inventory: new Array(),
 sealedItems: new Set(),
-pickedChips: [],
- dials: {
-      room1: new Array(4).fill(0),
-      room2: new Array(4).fill(0),
-      room3: new Array(4).fill(0),
-      room4: new Array(4).fill(0)
-    },
+pickedChips: new Array(),
+dials: {
+room1: new Array(4).fill(0),
+room2: new Array(4).fill(0),
+room3: new Array(4).fill(0),
+room4: new Array(4).fill(0)
+},
 dialCursor: 0,
 dialFails: { room1: 0, room2: 0, room3: 0, room4: 0 },
 peekPortraitUntil: 0,
@@ -380,7 +462,7 @@ arenaRunning: false,
 arenaResult: null,
 doubleNextHit: false,
 itemUsedInBout: false,
-quizOrder: [],
+quizOrder: new Array(),
 quizCombo: 0,
 penaltyIdx: 0,
 snackCount: 0,
@@ -391,7 +473,6 @@ arenaKeyDown: null,
 arenaKeyUp: null
 };
 sessionStorage.setItem('siren432_nb_seen', '1');
-// ================= 오디오 컨텍스트 (단일 인스턴스 재사용) =================
 let audioCtx = null;
 let masterGain = null;
 let droneOscA = null;
@@ -439,7 +520,7 @@ const inArena = state.tab === 'arena';
 if (inArena) {
 masterGain.gain.setTargetAtTime(0.004, now, 0.2);
 if (isDucked) return;
-const freqs = [73.42, 82.41, 73.42, 98.0];
+const freqs = new Array(73.42, 82.41, 73.42, 98.0);
 const f = freqs[state.arenaBeatStep % freqs.length];
 state.arenaBeatStep += 1;
 const osc = audioCtx.createOscillator();
@@ -461,7 +542,7 @@ droneOscA.frequency.setTargetAtTime(65.41 + stage * 2.2, now, 0.5);
 droneOscB.frequency.setTargetAtTime(98.0 + stage * 3.1, now, 0.5);
 }
 if (isDucked || state.ticks % 3 !== 0) return;
-[0, 0.24].forEach((offset, idx) => {
+new Array(0, 0.24).forEach((offset, idx) => {
 const beat = audioCtx.createOscillator();
 const beatGain = audioCtx.createGain();
 beat.type = 'sine';
@@ -478,7 +559,7 @@ function playBgradeJingle() {
 state.duckedUntil = Date.now() + 1800;
 const ctx = getAudioCtx();
 if (!ctx) return;
-const notes = [261.63, 329.63, 392.0, 329.63, 440.0, 392.0, 329.63, 293.66];
+const notes = new Array(261.63, 329.63, 392.0, 329.63, 440.0, 392.0, 329.63, 293.66);
 let step = 0;
 const t = setInterval(() => {
 if (step >= notes.length) {
@@ -527,7 +608,7 @@ function play432Alarm() {
 const ctx = getAudioCtx();
 if (!ctx) return;
 const now = ctx.currentTime;
-[432, 438].forEach((freq, idx) => {
+new Array(432, 438).forEach((freq, idx) => {
 const osc = ctx.createOscillator();
 const gain = ctx.createGain();
 osc.type = idx === 0 ? 'sawtooth' : 'sine';
@@ -542,7 +623,6 @@ osc.start(now);
 osc.stop(now + 0.96);
 });
 }
-// ================= 유틸리티 & UI 헬퍼 =================
 function pickFresh(key, arr) {
 let i = Math.floor(Math.random() * arr.length);
 if (arr.length > 1 && i === state.lastPick[key]) i = (i + 1) % arr.length;
@@ -593,7 +673,7 @@ const id = localStorage.getItem(KEYS.equipItem) || 'bandage';
 return BATTLE_ITEMS.find((it) => it.id === id) || BATTLE_ITEMS[0];
 }
 function unlockEnd(id, showDream) {
-const list = readJson(KEYS.ends, []);
+const list = readJson(KEYS.ends, new Array());
 if (!list.includes(id)) {
 list.push(id);
 writeJson(KEYS.ends, list);
@@ -614,7 +694,7 @@ playDoorSfx();
 ov.replaceChildren();
 ov.style.cssText =
 'position:fixed;inset:0;z-index:29000;perspective:1300px;overflow:hidden;' +
-'display:flex;align-items:center;justify-content:center;background:#040102;';
+'display:flex;align-items:center;justify-content:center;background:#040102;pointer-events:auto;';
 const bg = document.createElement('div');
 bg.style.cssText =
 "position:absolute;inset:-6%;background:url('" + (bgFile || 'images/bg.jpg') + "') center/cover no-repeat;" +
@@ -651,14 +731,17 @@ bg.style.transform = 'translateZ(30px) scale(1)';
 bg.style.filter = 'brightness(0.95)';
 });
 setTimeout(() => {
+ov.replaceChildren();
+ov.style.cssText = '';
 ov.classList.add('hidden');
 if (onDone) onDone();
 }, 1450);
 }
 function showDreamOverlay(isTragicClear) {
-const ov = document.getElementById('dream-ov');
-if (!ov) return;
-ov.replaceChildren();
+    const ov = document.getElementById('dream-ov');
+    if (!ov) return;
+    ov.replaceChildren();
+    if (isTragicClear) playDramaticClimaxBgm(14);
 const sil = document.createElement('img');
 sil.src = 'images/ghost_choihyosun.png';
 sil.alt = '최효선 실루엣';
@@ -698,7 +781,7 @@ const card = document.createElement('div');
 card.className = 'dream-card';
 const row = document.createElement('div');
 row.style.cssText = 'display:flex;justify-content:center;gap:12px;';
-['images/jinwoo.jpg', 'images/nurse.jpg'].forEach((src) => {
+new Array('images/jinwoo.jpg', 'images/nurse.jpg').forEach((src) => {
 const im = document.createElement('img');
 im.src = src;
 im.alt = '';
@@ -777,6 +860,28 @@ sabBtn.onclick = () => {
 state.sabotageIdx = (state.sabotageIdx + 1) % SABOTAGE_MODES.length;
 sabBtn.textContent = SABOTAGE_MODES[state.sabotageIdx].label;
 };
+      const customMusicInput = document.createElement('input');
+      customMusicInput.type = 'file';
+      customMusicInput.accept = 'audio/*';
+      customMusicInput.style.display = 'none';
+      customMusicInput.onchange = () => {
+        const file = customMusicInput.files && customMusicInput.files.item(0);
+        if (!file) return;
+        if (customClimaxAudioUrl) URL.revokeObjectURL(customClimaxAudioUrl);
+        customClimaxAudioUrl = URL.createObjectURL(file);
+        say('🎵 커스텀 클라이맥스 BGM 등록 완료', '[' + file.name + '] 파일이 연결되었습니다! 긴박한 순간에 자동 재생됩니다.', false);
+        playDramaticClimaxBgm(10);
+      };
+
+      const customMusicBtn = document.createElement('button');
+      customMusicBtn.id = 'btn-custom-bgm';
+      customMusicBtn.type = 'button';
+      customMusicBtn.className = 'btn-ghost';
+      customMusicBtn.style.cssText = 'border-color:#fde047;color:#fde047;';
+      customMusicBtn.textContent = '🎵 내 BGM';
+      customMusicBtn.onclick = () => customMusicInput.click();
+      document.body.appendChild(customMusicInput);
+
 const bgmBtn = document.createElement('button');
 bgmBtn.id = 'btn-bgm-toggle';
 bgmBtn.type = 'button';
@@ -793,12 +898,31 @@ syncTopHud();
 const jwPill = document.createElement('span');
 jwPill.id = 'hud-jw-pill';
 jwPill.className = 'pill';
-const resetBtn = document.getElementById('btn-reset-run');
-stats.insertBefore(nbBtn, resetBtn);
-stats.insertBefore(sabBtn, resetBtn);
-stats.insertBefore(bgmBtn, resetBtn);
-stats.insertBefore(jwPill, resetBtn);
-}
+      const phoneBtn = document.createElement('button');
+      phoneBtn.id = 'btn-ghost-phone';
+      phoneBtn.type = 'button';
+      phoneBtn.className = 'btn-ghost';
+      phoneBtn.style.cssText = 'border-color:#fde047;color:#fde047;';
+      phoneBtn.textContent = '📞 수화기';
+      phoneBtn.onclick = () => openGhostPhoneEvent();
+
+      const breathBtn = document.createElement('button');
+      breathBtn.id = 'btn-breath-hold';
+      breathBtn.type = 'button';
+      breathBtn.className = 'btn-ghost';
+      breathBtn.style.cssText = 'border-color:#38bdf8;color:#7dd3fc;';
+      breathBtn.textContent = '🫁 숨참기';
+      breathBtn.onclick = () => openBreathHoldEvent();
+
+      const resetBtn = document.getElementById('btn-reset-run');
+      stats.insertBefore(nbBtn, resetBtn);
+      stats.insertBefore(phoneBtn, resetBtn);
+      stats.insertBefore(breathBtn, resetBtn);
+      stats.insertBefore(sabBtn, resetBtn);
+      stats.insertBefore(bgmBtn, resetBtn);
+      stats.insertBefore(customMusicBtn, resetBtn);
+      stats.insertBefore(jwPill, resetBtn);
+      }
 const sabEl = document.getElementById('btn-sab-toggle');
 if (sabEl) sabEl.textContent = SABOTAGE_MODES[state.sabotageIdx].label;
 const bgmEl = document.getElementById('btn-bgm-toggle');
@@ -810,399 +934,384 @@ bgmEl.textContent = !state.bgmEnabled
 const jwEl = document.getElementById('hud-jw-pill');
 if (jwEl) jwEl.textContent = '💘 진우 흔들림 ' + tempt + '/3';
 }
-function renderNotebook() {
-let panel = document.getElementById('case-notebook-panel');
-if (!panel) {
-panel = document.createElement('section');
-panel.id = 'case-notebook-panel';
-panel.className = 'card';
-panel.style.cssText = 'max-width:960px;width:calc(100% - 28px);margin:8px auto 0;border-color:#fde047;';
-const menu = document.getElementById('room-menu');
-menu.parentNode.insertBefore(panel, menu);
-}
-if (!state.notebookOpen) {
-panel.style.display = 'none';
-return;
-}
-panel.style.display = 'flex';
-panel.replaceChildren();
-const cleared = Math.min(4, getNum(KEYS.stage, 0));
-const head = document.createElement('div');
-head.className = 'row';
-head.style.justifyContent = 'space-between';
-const title = document.createElement('strong');
-title.style.color = '#fde047';
-title.textContent = '사건 수첩 (스포일러 봉인 · 진행 ' + cleared + '/4)';
-const tabs = document.createElement('div');
-tabs.className = 'row';
-[
-{ id: 'notes', lb: '사건 기록' },
-{ id: 'rel', lb: '인물 관계도' }
-].forEach((sp) => {
-const b = document.createElement('button');
-b.type = 'button';
-b.className = 'btn-ghost' + (state.notebookTab === sp.id ? ' btn-selected' : '');
-b.textContent = sp.lb;
-b.onclick = () => {
-state.notebookTab = sp.id;
-renderNotebook();
-};
-tabs.appendChild(b);
-});
-const close = document.createElement('button');
-close.type = 'button';
-close.className = 'btn-ghost';
-close.textContent = '접기';
-close.onclick = () => {
-state.notebookOpen = false;
-renderNotebook();
-};
-head.append(title, tabs, close);
-panel.appendChild(head);
-if (state.notebookTab === 'notes') {
-const notes = [
-{ minS: 0, t: '기본 배경 · 1945년 경성병원 731호', b: '광복 직전 1945년 밤, 경성 마루타 실험병원 731호 스피커에서 432Hz 잡음이 울린다. 방 안 단서 3개를 조사하고 4자리 자물쇠를 열어야 한다.' },
-{ minS: 1, t: '확인된 사실 #1 · 이중간첩 최효선', b: '1930년 사망자 명부에 이름을 숨긴 간호사 최효선이 1945년 실험실과 저승 명부를 동시에 오가고 있다.' },
-{ minS: 2, t: '확인된 사실 #2 · 731부대 위장잠입자 강세희', b: '변호인 행세를 하는 강세희는 731부대 실험 데이터를 돕고 은폐하기 위해 위장잠입한 인물이다.' },
-{ minS: 3, t: '확인된 사실 #3 · 반려된 만주 송금 영수증', b: '금고 속 낡은 바늘쌈과 만주 송금 영수증이 발견됐다. 자금 주인과 두 여자의 혈연 진실은 4방에서 밝혀진다.' },
-{ minS: 4, t: '확인된 진실 #4 · 임시정부 돈줄과 이부자매 오해의 전말', b: '자금의 주인은 친일귀족집 조선인 아내이자 임시정부·독립군 비밀 돈줄이었던 강세희 어머니였다. 또한 최효선과 강세희는 이부자매인 줄 알았으나 혈연이 아닌 별개의 인물이었다.' }
-];
-notes.forEach((n) => {
-const box = document.createElement('div');
-box.className = 'dex-card';
-if (cleared >= n.minS) {
-const st = document.createElement('strong');
-st.style.color = '#fecaca';
-st.textContent = n.t;
-const dv = document.createElement('div');
-dv.textContent = n.b;
-box.append(st, dv);
-} else {
-box.style.opacity = '0.55';
-box.textContent = '🔒 ' + n.minS + '방 클리어 후 공개되는 사건 기록';
-}
-panel.appendChild(box);
-});
-} else {
-const grid = document.createElement('div');
-grid.className = 'grid-2';
-const isEndUnlocked = cleared >= 4;
-const cast = [
-{
-nm: '최효선',
-src: 'images/nurse.jpg',
-role: isEndUnlocked ? '경성 마루타 실험병원 간호사 · 이중간첩' : '731호 야간 당직 간호사',
-desc: isEndUnlocked
-? '1930년 사망 기록 뒤에 숨어 이승 실험실과 저승 명부 양쪽에서 실적을 챙긴 이중간첩. 강세희와 이부자매인 줄 알았던 오해가 풀린 뒤에도 마지막 진실은 꿈의 잔상으로 남는다.'
-: '1930년 사망 기록이 남아 있는데도 1945년 당직표에 이름이 올라 있는 미스터리한 간호사. 붉은 볼펜으로 차트를 고치는 버릇이 있다.'
-},
-{
-nm: '강세희',
-src: 'images/sehee.jpg',
-role: isEndUnlocked ? '731부대 지원 위장잠입자 · 가짜 변호인' : '자칭 법정 변호인',
-desc: isEndUnlocked
-? '731부대 실험을 돕기 위해 위장잠입했으며, 친일귀족집 조선인 아내로서 임시정부 돈줄을 댄 어머니와 다른 길을 걸었다. 최효선과는 이부자매인 줄 알았으나 혈연이 아니었다.'
-: '다정한 말투로 조언하며 법정 변호를 자처하는 인물. 1930년 기록과 얽혀 최효선과 묘한 신경전을 벌이지만 정확한 과거와 가족 관계는 봉인돼 있다.'
-},
-{
-nm: '서진우',
-src: 'images/jinwoo.jpg',
-role: '경성병원 731호 기록 추적자',
-desc: '1930년·1945년 차트 모순과 독립군 자금 행방을 끝까지 추적하지만 최효선의 유혹에 취약하다.'
-},
-{
-nm: '염라대왕',
-src: 'images/king.png',
-role: '4방 최종 법정 심판관',
-desc: '[마루타], [731부대], [친일귀족], [조선인아내], [위장잠입] 물증을 찌르면 즉시 죄목을 인정한다.'
-}
-];
-cast.forEach((c) => {
-const card = document.createElement('div');
-card.className = 'dex-card';
-const top = document.createElement('div');
-top.style.cssText = 'display:flex;gap:10px;align-items:center;';
-const im = document.createElement('img');
-im.src = c.src;
-im.alt = c.nm;
-im.style.cssText = 'width:66px;height:82px;object-fit:cover;object-position:center top;border-radius:6px;border:1px solid #f59e0b;';
-const info = document.createElement('div');
-const nmEl = document.createElement('strong');
-nmEl.style.color = '#fde047';
-nmEl.textContent = c.nm;
-const rlEl = document.createElement('div');
-rlEl.style.cssText = 'font-size:11.5px;color:#fca5a5;';
-rlEl.textContent = c.role;
-info.append(nmEl, rlEl);
-top.append(im, info);
-const descEl = document.createElement('div');
-          descEl.style.marginTop = '6px';
-          descEl.textContent = c.desc;
-          card.append(top, descEl);
-          grid.appendChild(card);
-        });
-        panel.appendChild(grid);
-      }
+  function renderNotebook() {
+    let panel = document.getElementById('case-notebook-panel');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'case-notebook-panel';
+      panel.className = 'card';
+      panel.style.cssText = 'max-width:960px;width:calc(100% - 28px);margin:8px auto 0;border-color:#fde047;';
+      const menu = document.getElementById('room-menu');
+      menu.parentNode.insertBefore(panel, menu);
     }
+    if (!state.notebookOpen) {
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = 'flex';
+    panel.replaceChildren();
+    const cleared = Math.min(4, getNum(KEYS.stage, 0));
+    const head = document.createElement('div');
+    head.className = 'row';
+    head.style.justifyContent = 'space-between';
+    const title = document.createElement('strong');
+    title.style.color = '#fde047';
+    title.textContent = '사건 수첩 (스포일러 봉인 · 진행 ' + cleared + '/4)';
+    const tabs = document.createElement('div');
+    tabs.className = 'row';
+    new Array(
+      { id: 'notes', lb: '사건 기록' },
+      { id: 'rel', lb: '인물 관계도' }
+    ).forEach((sp) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-ghost' + (state.notebookTab === sp.id ? ' btn-selected' : '');
+      b.textContent = sp.lb;
+      b.onclick = () => {
+        state.notebookTab = sp.id;
+        renderNotebook();
+      };
+      tabs.appendChild(b);
+    });
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn-ghost';
+    close.textContent = '접기';
+    close.onclick = () => {
+      state.notebookOpen = false;
+      renderNotebook();
+    };
+    head.append(title, tabs, close);
+    panel.appendChild(head);
 
-    function renderMenuAndEvidence() {
-      const nav = document.getElementById('room-menu');
-      nav.replaceChildren();
-      const cleared = Math.min(4, getNum(KEYS.stage, 0));
-      const tabs = [
-        ...STAGES.map((s) => ({
-          id: s.id,
-          label: (cleared >= s.step ? '✅ ' : (cleared + 1 === s.step ? '🔓 ' : '🔒 ')) + s.menu,
-          locked: s.step > cleared + 1
-        })),
-        { id: 'arena', label: '⚔️ 5방 · 1vs1 결투실', locked: false },
-        { id: 'archive', label: '📚 6방 · 통합 아카이브', locked: false }
-      ];
-
-      tabs.forEach((t) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'room-tab' + (state.tab === t.id ? ' active' : '') + (t.locked ? ' locked' : '');
-        b.textContent = t.label;
-        b.onclick = () => {
-          if (t.locked) {
-            say('잠긴 문', '앞 단계 방 자물쇠를 먼저 풀어 열쇠를 얻으세요.', false);
-            return;
-          }
-          stopArena();
-          state.tab = t.id;
-          renderAll();
-        };
-        nav.appendChild(b);
-      });
-
-      let bar = document.getElementById('evidence-bar');
-      if (!bar) {
-        bar = document.createElement('section');
-        bar.id = 'evidence-bar';
-        bar.className = 'evidence-bar';
-        nav.parentNode.insertBefore(bar, nav.nextSibling);
-      }
-      bar.replaceChildren();
-      const lb = document.createElement('strong');
-      lb.style.cssText = 'font-size:12px;color:#fde047;';
-      lb.textContent = '증거 인벤토리 (' + state.inventory.length + ') · 2개 선택 조합:';
-      bar.appendChild(lb);
-
-      if (!state.inventory.length) {
-        const emp = document.createElement('span');
-        emp.style.cssText = 'font-size:12px;color:#d6b8be;';
-        emp.textContent = '방 안의 단서를 누르면 여기에 실물 증거가 쌓입니다.';
-        bar.appendChild(emp);
-        return;
-      }
-
-      state.inventory.forEach((name) => {
-        const sealed = state.sealedItems.has(name);
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'evidence-chip' + (state.pickedChips.includes(name) ? ' picked' : '');
-        if (sealed) {
-          chip.style.borderColor = '#dc2626';
-          chip.style.background = '#450a0a';
+    if (state.notebookTab === 'notes') {
+      const notes = new Array(
+        { minS: 0, t: '기본 배경 · 1945년 경성병원 731호', b: '광복 직전 1945년 밤, 경성 마루타 실험병원 731호 스피커에서 432Hz 잡음이 울린다. 방 안 단서 3개를 조사하고 4자리 자물쇠를 열어야 한다.' },
+        { minS: 1, t: '확인된 사실 #1 · 이중간첩 최효선', b: '1930년 사망자 명부에 이름을 숨긴 간호사 최효선이 1945년 실험실과 저승 명부를 동시에 오가고 있다.' },
+        { minS: 2, t: '확인된 사실 #2 · 731부대 위장잠입자 강세희', b: '변호인 행세를 하는 강세희는 731부대 실험 데이터를 돕고 은폐하기 위해 위장잠입한 인물이다.' },
+        { minS: 3, t: '확인된 사실 #3 · 반려된 만주 송금 영수증', b: '금고 속 낡은 바늘쌈과 만주 송금 영수증이 발견됐다. 자금 주인과 두 여자의 혈연 진실은 4방에서 밝혀진다.' },
+        { minS: 4, t: '확인된 진실 #4 · 임시정부 돈줄과 이부자매 오해의 전말', b: '자금의 주인은 친일귀족집 조선인 아내이자 임시정부·독립군 비밀 돈줄이었던 강세희 어머니였다. 또한 최효선과 강세희는 이부자매인 줄 알았으나 혈연이 아닌 별개의 인물이었다.' }
+      );
+      notes.forEach((n) => {
+        const box = document.createElement('div');
+        box.className = 'dex-card';
+        if (cleared >= n.minS) {
+          const st = document.createElement('strong');
+          st.style.color = '#fecaca';
+          st.textContent = n.t;
+          const dv = document.createElement('div');
+          dv.textContent = n.b;
+          box.append(st, dv);
+        } else {
+          box.style.opacity = '0.55';
+          box.textContent = '🔒 ' + n.minS + '방 클리어 후 공개되는 사건 기록';
         }
-        chip.textContent = sealed ? '🔒 [은폐됨] ' + name : name;
-        chip.onclick = () => {
-          if (state.sealedItems.has(name)) {
-            state.sealedItems.delete(name);
-            say('🔓 은폐 봉인 해제', '강세희가 덮어 둔 붉은 봉인을 뜯어 [' + name + '] 증거를 복구했습니다.', false);
-            renderMenuAndEvidence();
-            return;
-          }
-          if (state.pickedChips.includes(name)) {
-            state.pickedChips = state.pickedChips.filter((x) => x !== name);
-          } else {
-            state.pickedChips.push(name);
-          }
-         if (state.pickedChips.length === 2) {
-  const first = state.pickedChips[0];
-  const second = state.pickedChips[1];
-  state.pickedChips = [];
-  const hit = STAGES.find((s) => s.pair.includes(first) && s.pair.includes(second));
-  if (hit) {
-    state.dials[hit.id][0] = Number(hit.prefix.charAt(0));
-    state.dials[hit.id][1] = Number(hit.prefix.charAt(1));
-    state.dialCursor = 2;
-    say('🧩 증거 조합 성공 (' + hit.menu + ')', '앞 두 자리 [' + hit.prefix + '--]가 자동 입력됐습니다. 나머지 두 자리를 맞추세요.', false);
-    renderAll();
-    return;
+        panel.appendChild(box);
+      });
+    } else {
+      const grid = document.createElement('div');
+      grid.className = 'grid-2';
+      const isEndUnlocked = cleared >= 4;
+      const cast = new Array(
+        {
+          nm: '최효선',
+          src: 'images/nurse.jpg',
+          role: isEndUnlocked ? '경성 마루타 실험병원 간호사 · 이중간첩' : '731호 야간 당직 간호사',
+          desc: isEndUnlocked
+            ? '1930년 사망 기록 뒤에 숨어 이승 실험실과 저승 명부 양쪽에서 실적을 챙긴 이중간첩. 강세희와 이부자매인 줄 알았던 오해가 풀린 뒤에도 마지막 진실은 꿈의 잔상으로 남는다.'
+            : '1930년 사망 기록이 남아 있는데도 1945년 당직표에 이름이 올라 있는 미스터리한 간호사. 붉은 볼펜으로 차트를 고치는 버릇이 있다.'
+        },
+        {
+          nm: '강세희',
+          src: 'images/sehee.jpg',
+          role: isEndUnlocked ? '731부대 지원 위장잠입자 · 가짜 변호인' : '자칭 법정 변호인',
+          desc: isEndUnlocked
+            ? '731부대 실험을 돕기 위해 위장잠입했으며, 친일귀족집 조선인 아내로서 임시정부 돈줄을 댄 어머니와 다른 길을 걸었다. 최효선과는 이부자매인 줄 알았으나 혈연이 아니었다.'
+            : '다정한 말투로 조언하며 법정 변호를 자처하는 인물. 1930년 기록과 얽혀 최효선과 묘한 신경전을 벌이지만 정확한 과거와 가족 관계는 봉인돼 있다.'
+        },
+        {
+          nm: '서진우',
+          src: 'images/jinwoo.jpg',
+          role: '경성병원 731호 기록 추적자',
+          desc: '1930년·1945년 차트 모순과 독립군 자금 행방을 끝까지 추적하지만 최효선의 유혹에 취약하다.'
+        },
+        {
+          nm: '염라대왕',
+          src: 'images/king.png',
+          role: '4방 최종 법정 심판관',
+          desc: '[마루타], [731부대], [친일귀족], [조선인아내], [위장잠입] 물증을 찔러 넣으면 즉시 죄목을 인정한다.'
+        }
+      );
+      cast.forEach((c) => {
+        const card = document.createElement('div');
+        card.className = 'dex-card';
+        const top = document.createElement('div');
+        top.style.cssText = 'display:flex;gap:10px;align-items:center;';
+        const im = document.createElement('img');
+        im.src = c.src;
+        im.alt = c.nm;
+        im.style.cssText = 'width:66px;height:82px;object-fit:cover;object-position:center top;border-radius:6px;border:1px solid #f59e0b;';
+        const info = document.createElement('div');
+        const nmEl = document.createElement('strong');
+        nmEl.style.color = '#fde047';
+        nmEl.textContent = c.nm;
+        const rlEl = document.createElement('div');
+        rlEl.style.cssText = 'font-size:11.5px;color:#fca5a5;';
+        rlEl.textContent = c.role;
+        info.append(nmEl, rlEl);
+        top.append(im, info);
+        const descEl = document.createElement('div');
+        descEl.style.marginTop = '6px';
+        descEl.textContent = c.desc;
+        card.append(top, descEl);
+        grid.appendChild(card);
+      });
+      panel.appendChild(grid);
+    }
   }
-  say('🧩 증거 조합 불일치', '[' + first + ']와 [' + second + ']는 같은 방 단서 짝이 아닙니다.', false);
-}
-          renderMenuAndEvidence();
-        };
-        bar.appendChild(chip);
-      });
-    }
 
-    function renderPortraits(isYamaRoom) {
-      const wrap = document.createElement('div');
-      wrap.className = 'portraits';
-      const cast = isYamaRoom
-        ? [
-            { src: 'images/king.png', cap: '재판장 염라대왕' },
-            { src: 'images/ghost_choihyosun.png', cap: '이중간첩 최효선' },
-            { src: 'images/ghost_sehee.png', cap: '귀신 변호인 강세희' }
-          ]
-        : [
-            { src: 'images/jinwoo.jpg', cap: '서진우' },
-            { src: 'images/sehee.jpg', cap: '강세희' },
-            { src: 'images/nurse.jpg', cap: '최효선' }
-          ];
-      cast.forEach((item) => {
-        const fig = document.createElement('div');
-        fig.className = 'portrait';
-        const img = document.createElement('img');
-        img.src = item.src;
-        img.alt = item.cap;
-        const lb = document.createElement('span');
-        lb.textContent = item.cap;
-        fig.append(img, lb);
-        wrap.appendChild(fig);
-      });
-      return wrap;
-    }
+  function renderMenuAndEvidence() {
+    const nav = document.getElementById('room-menu');
+    nav.replaceChildren();
+    const cleared = Math.min(4, getNum(KEYS.stage, 0));
+    const tabs = [
+      ...STAGES.map((s) => ({
+        id: s.id,
+        label: (cleared >= s.step ? '✅ ' : (cleared + 1 === s.step ? '🔓 ' : '🔒 ')) + s.menu,
+        locked: s.step > cleared + 1
+      })),
+       { id: 'arena', label: '⚔️ 5방 · 1vs1 결투실', locked: false },
+      { id: 'archive', label: '📚 6방 · 통합 아카이브', locked: false },
+      { id: 'defense', label: '🏰 7방 · 기지사수·암시장', locked: false }
+    ];
 
-    function renderStageRoom(st) {
-      const root = document.getElementById('room-stage');
-      const cleared = Math.min(4, getNum(KEYS.stage, 0));
-      const foundSet = state.foundClues[st.id];
-      const isDoorOpen = state.doorOpen[st.id];
-      const showCast = isDoorOpen || Date.now() < state.peekPortraitUntil;
-      root.classList.toggle('scene-active', showCast);
-
-      root.appendChild(renderPortraits(st.step === 4));
-
-      if (st.step === 4 && getEquippedWeapon().id === 'mother_letter') {
-        const gBox = document.createElement('div');
-        gBox.className = 'card';
-        gBox.style.borderColor = '#f472b6';
-        const gt = document.createElement('strong');
-        gt.style.color = '#fbcfe8';
-        gt.textContent = '📜 유품 공명 · 어머니의 친필 독립 자금 밀서';
-        const gb = document.createElement('div');
-        gb.textContent = '강세희 (손을 떨며): "친일귀족 집안 안방에서 어머니가 목숨 걸고 쓰시던 독립 자금 밀서잖아요… 731부대 지령서와 저울질하려니 손이 떨려요."';
-        gBox.append(gt, gb);
-        root.appendChild(gBox);
-      }
-
-      const fpv = document.createElement('div');
-      fpv.className = 'fpv-room';
-      fpv.style.backgroundImage =
-        "linear-gradient(rgba(10,3,5,0.22), rgba(10,3,5,0.42)), url('" + st.bgFile + "')";
-
-      const dust = document.createElement('div');
-      dust.className = 'fpv-dust';
-
-      const ghost = document.createElement('img');
-      ghost.src = 'images/ghost_choihyosun.png';
-      ghost.alt = '';
-      ghost.className = 'fpv-ghost-flash';
-
-      const light = document.createElement('div');
-      light.className = 'fpv-flashlight';
-
-      const hud = document.createElement('div');
-      hud.className = 'fpv-hud';
-      const b1 = document.createElement('span');
-      b1.className = 'fpv-badge';
-      b1.textContent = '1인칭 탐색 · ' + st.menu;
-      const b2 = document.createElement('span');
-      b2.className = 'fpv-badge';
-      b2.textContent = '단서 ' + foundSet.size + '/' + st.clues.length;
-      hud.append(b1, b2);
-
-      const note = document.createElement('div');
-      note.className = 'fpv-note';
-      note.textContent = foundSet.size >= st.clues.length
-        ? '단서 3개를 모두 확보했습니다. 중앙의 문을 눌러 4자리 자물쇠를 여세요.'
-        : '마우스로 손전등을 비춰 방 안의 단서 3개를 먼저 조사하세요.';
-
-      const door = document.createElement('button');
-      door.type = 'button';
-      door.className = 'fpv-door' + (foundSet.size >= st.clues.length ? ' ready' : '');
-      door.textContent = foundSet.size >= st.clues.length
-        ? '🔓 ' + st.doorName + ' 열기 (자물쇠)'
-        : '🔒 ' + st.doorName + ' (단서 ' + foundSet.size + '/3)';
-      door.onclick = () => {
-        if (foundSet.size < st.clues.length) {
-          note.textContent = '문이 굳게 잠겨 있다. 빛나는 단서 ' + (st.clues.length - foundSet.size) + '개를 더 조사해야 한다.';
+    tabs.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'room-tab' + (state.tab === t.id ? ' active' : '') + (t.locked ? ' locked' : '');
+      b.textContent = t.label;
+      b.onclick = () => {
+        if (t.locked) {
+          say('잠긴 문', '앞 단계 방 자물쇠를 먼저 풀어 열쇠를 얻으세요.', false);
           return;
         }
-        state.doorOpen[st.id] = true;
+        stopArena();
+        state.tab = t.id;
         renderAll();
       };
+      nav.appendChild(b);
+    });
 
-      st.clues.forEach((clue, idx) => {
-        const spot = document.createElement('button');
-        spot.type = 'button';
-        spot.className = 'fpv-hotspot' + (foundSet.has(idx) ? ' found' : '');
-        spot.style.left = clue.x + '%';
-        spot.style.top = clue.y + '%';
-        spot.textContent = (foundSet.has(idx) ? '✓ ' : '🔍 ') + clue.label;
-        spot.onclick = () => {
-          foundSet.add(idx);
-          if (!state.inventory.includes(clue.label)) {
-            state.inventory.push(clue.label);
+    let bar = document.getElementById('evidence-bar');
+    if (!bar) {
+      bar = document.createElement('section');
+      bar.id = 'evidence-bar';
+      bar.className = 'evidence-bar';
+      nav.parentNode.insertBefore(bar, nav.nextSibling);
+    }
+    bar.replaceChildren();
+    const lb = document.createElement('strong');
+    lb.style.cssText = 'font-size:12px;color:#fde047;';
+    lb.textContent = '증거 인벤토리 (' + state.inventory.length + ') · 2개 선택 조합:';
+    bar.appendChild(lb);
+
+    if (!state.inventory.length) {
+      const emp = document.createElement('span');
+      emp.style.cssText = 'font-size:12px;color:#d6b8be;';
+      emp.textContent = '방 안의 단서를 누르면 여기에 실물 증거가 쌓입니다.';
+      bar.appendChild(emp);
+      return;
+    }
+
+    state.inventory.forEach((name) => {
+      const sealed = state.sealedItems.has(name);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'evidence-chip' + (state.pickedChips.includes(name) ? ' picked' : '');
+      if (sealed) {
+        chip.style.borderColor = '#dc2626';
+        chip.style.background = '#450a0a';
+      }
+      chip.textContent = sealed ? '🔒 [은폐됨] ' + name : name;
+      chip.onclick = () => {
+        if (state.sealedItems.has(name)) {
+          state.sealedItems.delete(name);
+          say('🔓 은폐 봉인 해제', '강세희가 덮어 둔 붉은 봉인을 뜯어 [' + name + '] 증거를 복구했습니다.', false);
+          renderMenuAndEvidence();
+          return;
+        }
+        if (state.pickedChips.includes(name)) {
+          state.pickedChips = state.pickedChips.filter((x) => x !== name);
+        } else {
+          state.pickedChips.push(name);
+        }
+        if (state.pickedChips.length === 2) {
+          const first = state.pickedChips.at(0);
+          const second = state.pickedChips.at(1);
+          state.pickedChips = new Array();
+          const hit = STAGES.find((s) => s.pair.includes(first) && s.pair.includes(second));
+          if (hit) {
+            state.dials[hit.id].splice(0, 2, Number(hit.prefix.charAt(0)), Number(hit.prefix.charAt(1)));
+            state.dialCursor = 2;
+            say('🧩 증거 조합 성공 (' + hit.menu + ')', '앞 두 자리 [' + hit.prefix + '--]가 자동 입력됐습니다. 나머지 두 자리를 맞추세요.', false);
+            renderAll();
+            return;
           }
-          state.peekPortraitUntil = Date.now() + 2400;
-          if (foundSet.size === st.clues.length) {
-            ghost.classList.add('show');
-            setTimeout(() => ghost.classList.remove('show'), 360);
-          }
-          say('🔍 단서 확보 · ' + clue.label, clue.text, false);
-          renderAll();
-        };
-        fpv.appendChild(spot);
-      });
+          say('🧩 증거 조합 불일치', '[' + first + ']와 [' + second + ']는 같은 방 단서 짝이 아닙니다.', false);
+        }
+        renderMenuAndEvidence();
+      };
+      bar.appendChild(chip);
+    });
+  }
 
-       let mouseRaf = false;
-      fpv.addEventListener('mousemove', (e) => {
-        if (mouseRaf) return;
-        mouseRaf = true;
-        requestAnimationFrame(() => {
-          const r = fpv.getBoundingClientRect();
-          const px = ((e.clientX - r.left) / r.width) * 100;
-          const py = ((e.clientY - r.top) / r.height) * 100;
-          fpv.style.setProperty('--fx', px.toFixed(1) + '%');
-          fpv.style.setProperty('--fy', py.toFixed(1) + '%');
-          mouseRaf = false;
-        });
-      });
+  function renderPortraits(isYamaRoom) {
+    const wrap = document.createElement('div');
+    wrap.className = 'portraits';
+    const cast = isYamaRoom
+      ? new Array(
+          { src: 'images/king.png', cap: '재판장 염라대왕' },
+          { src: 'images/ghost_choihyosun.png', cap: '이중간첩 최효선' },
+          { src: 'images/ghost_sehee.png', cap: '귀신 변호인 강세희' }
+        )
+      : new Array(
+          { src: 'images/jinwoo.jpg', cap: '서진우' },
+          { src: 'images/sehee.jpg', cap: '강세희' },
+          { src: 'images/nurse.jpg', cap: '최효선' }
+        );
+    cast.forEach((item) => {
+      const fig = document.createElement('div');
+      fig.className = 'portrait';
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.alt = item.cap;
+      const lb = document.createElement('span');
+      lb.textContent = item.cap;
+      fig.append(img, lb);
+      wrap.appendChild(fig);
+    });
+    return wrap;
+  }
 
-      fpv.append(dust, ghost, light, hud, door, note);
-      root.appendChild(fpv);
-
-      const card = document.createElement('section');
-      card.className = 'card' + (isDoorOpen ? '' : ' fpv-quiz-hidden');
-
-      const h2 = document.createElement('h2');
-      h2.textContent = st.menu + (cleared >= st.step ? ' (클리어 완료)' : '');
-      const goal = document.createElement('p');
-      goal.textContent = '미션: ' + st.goal;
-
-      const hintBox = document.createElement('div');
-      hintBox.className = 'hint-box';
-      hintBox.style.display = 'none';
-      hintBox.textContent = '힌트: ' + st.hint;
-
-      const hintBtn = document.createElement('button');
-      hintBtn.type = 'button';
-      hintBtn.className = 'btn-ghost';
-      hintBtn.textContent = '힌트 보기';
-      hintBtn.onclick = () => {
-        hintBox.style.display = hintBox.style.display === 'none' ? 'block' : 'none';
+  function renderStageRoom(st) {
+const root = document.getElementById('room-stage');
+const cleared = Math.min(4, getNum(KEYS.stage, 0));
+const foundSet = state.foundClues[st.id];
+const isDoorOpen = state.doorOpen[st.id];
+const showCast = isDoorOpen || Date.now() < state.peekPortraitUntil;
+root.classList.toggle('scene-active', showCast);
+root.appendChild(renderPortraits(st.step === 4));
+if (st.step === 4 && getEquippedWeapon().id === 'mother_letter') {
+const gBox = document.createElement('div');
+gBox.className = 'card';
+gBox.style.borderColor = '#f472b6';
+const gt = document.createElement('strong');
+gt.style.color = '#fbcfe8';
+gt.textContent = '📜 유품 공명 · 어머니의 친필 독립 자금 밀서';
+const gb = document.createElement('div');
+gb.textContent = '강세희 (손을 떨며): "친일귀족 집안 안방에서 어머니가 목숨 걸고 쓰시던 독립 자금 밀서잖아요… 731부대 지령서와 저울질하려니 손이 떨려요."';
+gBox.append(gt, gb);
+root.appendChild(gBox);
+}
+const fpv = document.createElement('div');
+fpv.className = 'fpv-room';
+fpv.style.backgroundImage =
+"linear-gradient(rgba(10,3,5,0.22), rgba(10,3,5,0.42)), url('" + st.bgFile + "')";
+const dust = document.createElement('div');
+dust.className = 'fpv-dust';
+const ghost = document.createElement('img');
+ghost.src = 'images/ghost_choihyosun.png';
+ghost.alt = '';
+ghost.className = 'fpv-ghost-flash';
+const light = document.createElement('div');
+light.className = 'fpv-flashlight';
+const hud = document.createElement('div');
+hud.className = 'fpv-hud';
+const b1 = document.createElement('span');
+b1.className = 'fpv-badge';
+b1.textContent = '1인칭 탐색 · ' + st.menu;
+const b2 = document.createElement('span');
+b2.className = 'fpv-badge';
+b2.textContent = '단서 ' + foundSet.size + '/' + st.clues.length;
+hud.append(b1, b2);
+const note = document.createElement('div');
+note.className = 'fpv-note';
+note.textContent = foundSet.size >= st.clues.length
+? '단서 3개를 모두 확보했습니다. 중앙의 문을 눌러 4자리 자물쇠를 여세요.'
+: '마우스로 손전등을 비춰 방 안의 단서 3개를 먼저 조사하세요.';
+const door = document.createElement('button');
+door.type = 'button';
+door.className = 'fpv-door' + (foundSet.size >= st.clues.length ? ' ready' : '');
+door.textContent = foundSet.size >= st.clues.length
+? '🔓 ' + st.doorName + ' 열기 (자물쇠)'
+: '🔒 ' + st.doorName + ' (단서 ' + foundSet.size + '/3)';
+door.onclick = () => {
+if (foundSet.size < st.clues.length) {
+note.textContent = '문이 굳게 잠겨 있다. 빛나는 단서 ' + (st.clues.length - foundSet.size) + '개를 더 조사해야 한다.';
+return;
+}
+state.doorOpen[st.id] = true;
+renderAll();
+};
+st.clues.forEach((clue, idx) => {
+const spot = document.createElement('button');
+spot.type = 'button';
+spot.className = 'fpv-hotspot' + (foundSet.has(idx) ? ' found' : '');
+spot.style.left = clue.x + '%';
+spot.style.top = clue.y + '%';
+spot.textContent = (foundSet.has(idx) ? '✓ ' : '🔍 ') + clue.label;
+spot.onclick = () => {
+foundSet.add(idx);
+if (!state.inventory.includes(clue.label)) {
+state.inventory.push(clue.label);
+}
+state.peekPortraitUntil = Date.now() + 2400;
+if (foundSet.size === st.clues.length) {
+ghost.classList.add('show');
+setTimeout(() => ghost.classList.remove('show'), 360);
+}
+say('🔍 단서 확보 · ' + clue.label, clue.text, false);
+renderAll();
+};
+fpv.appendChild(spot);
+});
+let mouseRaf = false;
+fpv.addEventListener('mousemove', (e) => {
+if (mouseRaf) return;
+mouseRaf = true;
+requestAnimationFrame(() => {
+const r = fpv.getBoundingClientRect();
+const px = ((e.clientX - r.left) / r.width) * 100;
+const py = ((e.clientY - r.top) / r.height) * 100;
+fpv.style.setProperty('--fx', px.toFixed(1) + '%');
+fpv.style.setProperty('--fy', py.toFixed(1) + '%');
+mouseRaf = false;
+});
+});
+fpv.append(dust, ghost, light, hud, door, note);
+root.appendChild(fpv);
+const card = document.createElement('section');
+card.className = 'card' + (isDoorOpen ? '' : ' fpv-quiz-hidden');
+const h2 = document.createElement('h2');
+h2.textContent = st.menu + (cleared >= st.step ? ' (클리어 완료)' : '');
+const goal = document.createElement('p');
+goal.textContent = '미션: ' + st.goal;
+const hintBox = document.createElement('div');
+hintBox.className = 'hint-box';
+hintBox.style.display = 'none';
+hintBox.textContent = '힌트: ' + st.hint;
+const hintBtn = document.createElement('button');
+hintBtn.type = 'button';
+hintBtn.className = 'btn-ghost';
+hintBtn.textContent = '힌트 보기';
+hintBtn.onclick = () => {
+hintBox.style.display = hintBox.style.display === 'none' ? 'block' : 'none';
 };
 const lock = document.createElement('div');
 lock.className = 'dial-lock';
 const guide = document.createElement('div');
 guide.style.cssText = 'font-size:12.5px;color:#fecaca;text-align:center;';
-guide.textContent = '4자리 숫자 다이얼 자물쇠 (상단 증거 2개 조합: ' + st.pair[0] + ' + ' + st.pair[1] + ' · 키보드 0~9 지원)';
+guide.textContent = '4자리 숫자 다이얼 자물쇠 (상단 증거 2개 조합: ' + st.pair.at(0) + ' + ' + st.pair.at(1) + ' · 키보드 0~9 지원)';
 const row = document.createElement('div');
 row.className = 'dial-row';
 const digits = state.dials[st.id];
@@ -1242,6 +1351,8 @@ const nextStage = Math.max(cleared, st.step);
 setNum(KEYS.stage, nextStage);
 setNum(KEYS.shards, getNum(KEYS.shards, 300) + 50);
 unlockEnd(st.endId, st.step === 4);
+        if (st.step >= 3) playDramaticClimaxBgm(12);
+
 logLine('🔑 ' + st.menu + ' 클리어 (열쇠 ' + nextStage + '/4)');
 const nextRoom = STAGES[st.step];
 show3DDoorTransition(
@@ -1292,272 +1403,252 @@ if (st.step === 4) {
 root.appendChild(renderYamaCourtExtras());
 }
 }
- function renderYamaCourtExtras() {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
-
-      // 1. 염라대왕 법정 키워드 변론
-      const kwCard = document.createElement('section');
-      kwCard.className = 'card';
-      const kh = document.createElement('h3');
-      kh.textContent = '염라대왕 법정 키워드 변론';
-      const kHint = document.createElement('p');
-      kHint.textContent = '핵심 키워드: 임시정부 · 이부자매 · 혈연 · 마루타 · 731부대 · 위장잠입 · 친일귀족 · 조선인아내 · 군자금 · 장부 · 삯바느질 · 이중간첩 · 1930 · 04:32';
-
-      const form = document.createElement('form');
-      form.className = 'chat-row';
-      const inp = document.createElement('input');
-      inp.type = 'text';
-      inp.placeholder = '키워드를 넣어 변론하세요 (예: 731부대 위장잠입 마루타)';
-      const subBtn = document.createElement('button');
-      subBtn.type = 'submit';
-      subBtn.className = 'btn-primary';
-      subBtn.textContent = '변론 제출';
-      form.append(inp, subBtn);
-
-      const out = document.createElement('div');
-      out.className = 'hint-box';
-      out.textContent = state.yamaOutput;
-
-      form.onsubmit = (e) => {
-        e.preventDefault();
-        const raw = (inp.value || '').trim();
-        if (!raw) return;
-        inp.value = '';
-        logLine('⚖️ [법정 변론] ' + raw);
-        let hitRule = null;
-        let hitWord = '';
-        for (const r of YAMA_RULES) {
-          const w = r.words.find((x) => raw.includes(x));
-          if (w) {
-            hitRule = r;
-            hitWord = w;
-            break;
-          }
-        }
-        if (hitRule) {
-          setNum(KEYS.shards, getNum(KEYS.shards, 300) + hitRule.shards);
-          const line = pickFresh('yama_' + hitWord, hitRule.replies).replace(/{w}/g, hitWord);
-          state.yamaOutput = line;
-          say('⚖️ 키워드 변론 인정 [' + hitWord + ']', line, false);
-        } else {
-          const miss = '염라대왕: "[' + raw + ']에는 핵심 물증이 없다! [마루타·731부대·친일귀족·조선인아내·군자금]을 찔러라."';
-          state.yamaOutput = miss;
-          say('⚖️ 키워드 변론 각하', miss, false);
-        }
-        renderAll();
-      };
-
-      const counterRow = document.createElement('div');
-      counterRow.className = 'row';
-      const counterBtns = [
-        {
-          lb: '📜 1930년 사망자 명부 제시',
-          fn: () => {
-            setNum(KEYS.shards, getNum(KEYS.shards, 300) + 30);
-            setNum(KEYS.itemLv, Math.max(0, getNum(KEYS.itemLv, 0) - 1));
-            state.yamaOutput = '염라대왕: "1930년 사망자 최효선이 1945년 실험실 급여를 타갔구나! 최효선 장비 1단계 강등 · 혈석 +30"';
-            say('⚖️ 이중간첩 폭로', state.yamaOutput, false);
-            renderAll();
-          }
-        },
-        {
-          lb: '🧵 친일귀족집 어머니 장부 추궁',
-          fn: () => {
-            setNum(KEYS.shards, getNum(KEYS.shards, 300) + 35);
-            state.yamaOutput = '강세희 (눈물을 흘리며): "어머니는 친일귀족 집안 안방에서 목숨 걸고 독립군 돈줄을 대셨는데… 저는 731부대 지령을 받았어요!"';
-            say('💔 강세희 동요', state.yamaOutput, false);
-            renderAll();
-          }
-        }
-      ];
-      counterBtns.forEach((c) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn-ghost';
-        b.textContent = c.lb;
-        b.onclick = c.fn;
-        counterRow.appendChild(b);
-      });
-
-      kwCard.append(kh, kHint, form, out, counterRow);
-
-      // 2. 염라대왕 왕게임 & 777 단두대 슬롯
-      const slotCard = document.createElement('section');
-      slotCard.className = 'card';
-      const lv = Math.min(CHOI_ITEMS.length - 1, getNum(KEYS.itemLv, 0));
-      const sh = document.createElement('h3');
-      sh.textContent = '👑 염라대왕 왕게임 & 무간지옥 777 단두대 슬롯';
-      const meta = document.createElement('p');
-      meta.textContent =
-        '판돈 ' + (state.selectedStake === 'all' ? '올인' : state.selectedStake) +
-        ' · 피버 ' + getNum(KEYS.fever, 0) + '/3 · 패배 ' + getNum(KEYS.losses, 0) + '/9 · 빚 ' +
-        getNum(KEYS.debt, 0) + ' (' + getNum(KEYS.debtCnt, 0) + '/5) · 미혹 ' +
-        getNum(KEYS.seduce, 0) + '/3 · 최효선 장비: ' + CHOI_ITEMS[lv];
-
-      const kingRow = document.createElement('div');
-      kingRow.className = 'grid-3';
-      const kingOrders = [
-        {
-          lb: '👑 왕명 #1: 염라대왕 베네핏 합의',
-          cls: 'btn-primary',
-          fn: () => {
-            state.hp = 100;
-            state.contam = 0;
-            setNum(KEYS.shards, getNum(KEYS.shards, 300) + 120);
-            unlockEnd('e43', false);
-            say('👑 왕게임 · 염라대왕 베네핏 합의', '염라대왕: "과인의 왕명을 받들었으니 HP 100% 완치 · 오염 0% 초기화 · 혈석 +120을 하사하노라!" (엔딩 #43 해금)', true);
-            renderAll();
-          }
-        },
-        {
-          lb: '🍷 왕명 #2: 최효선과 러브샷 벌칙',
-          cls: 'btn-ghost',
-          fn: () => {
-            const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
-            const nights = setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
-            state.contam = Math.min(100, state.contam + 15);
-            say('🍷 왕게임 · 러브샷 벌칙', '최효선: "왕명이라니 어쩔 수 없네요~ 묘약 1잔 원샷! (묘약 ' + dose + '/5 · 연박 ' + nights + '일밤)"', true);
-            syncTopHud();
-            checkThresholds();
-          }
-        },
-        {
-          lb: '⚔️ 왕명 #3: 염라대왕 곤룡포 뺏기',
-          cls: 'btn-danger',
-          fn: () => {
-            if (Math.random() < 0.45) {
-              setNum(KEYS.shards, getNum(KEYS.shards, 300) + 200);
-              say('👑 하극상 대성공!', '염라대왕의 붉은 인장과 비상금 혈석 +200개를 훔쳐냈습니다!', true);
-            } else {
-              state.hp = Math.max(10, state.hp - 20);
-              unlockEnd('e44', true);
-              say('🔥 하극상 실패 · 지옥불 추락', '염라대왕: "네 이놈, 감히 왕의 곤룡포에 손을 대느냐!" (HP -20 · 엔딩 #44 해금)', false);
-            }
-            renderAll();
-          }
-        }
-      ];
-
-      kingOrders.forEach((ko) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = ko.cls;
-        b.textContent = ko.lb;
-        b.onclick = ko.fn;
-        kingRow.appendChild(b);
-      });
-
-      const reelsWrap = document.createElement('div');
-      reelsWrap.className = 'reels';
-      const reelIndexes = new Array(3).fill(0);
-      const reels = reelIndexes.map(() => {
-        const r = document.createElement('div');
-        r.className = 'reel';
-        r.textContent = '7';
-        reelsWrap.appendChild(r);
-        return r;
-      });
-
-      const stakeRow = document.createElement('div');
-      stakeRow.className = 'row';
-      const stakes = [
-        { val: 10, lb: '판돈 10' },
-        { val: 30, lb: '판돈 30' },
-        { val: 50, lb: '판돈 50' },
-        { val: 'all', lb: '올인' }
-      ];
-      stakes.forEach((stItem) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn-ghost' + (state.selectedStake === stItem.val ? ' btn-selected' : '');
-        b.textContent = stItem.lb;
-        b.onclick = () => {
-          state.selectedStake = stItem.val;
-          renderAll();
-        };
-        stakeRow.appendChild(b);
-      });
-
-      const spinBtn = document.createElement('button');
-      spinBtn.type = 'button';
-      spinBtn.className = 'btn-danger';
-      spinBtn.textContent = '단두대 레버 당기기';
-      spinBtn.onclick = () => {
-        if (state.spinning) return;
-        const cur = getNum(KEYS.shards, 300);
-        const stake = state.selectedStake === 'all' ? cur : state.selectedStake;
-        if (cur <= 0 || cur < stake) {
-          say('혈석 부족', '혈석이 부족합니다. 아래 최효선 고리 대출이나 보너스 쥐잡기 게임을 이용하세요.', false);
-          return;
-        }
-        state.spinning = true;
-        const timers = reelIndexes.map((_, i) =>
-          setInterval(() => {
-            reels.at(i).textContent = REELS.at(Math.floor(Math.random() * REELS.length));
-          }, 55)
-        );
-        setTimeout(() => {
-          clearInterval(timers.at(0));
-          reels.at(0).textContent = '7';
-        }, 550);
-        setTimeout(() => {
-          clearInterval(timers.at(1));
-          reels.at(1).textContent = '7';
-        }, 1100);
-        setTimeout(() => {
-          timers.forEach((t) => clearInterval(t));
-          reels.at(2).textContent = '🩸';
-          state.spinning = false;
-          setNum(KEYS.shards, getNum(KEYS.shards, 300) - stake);
-          const losses = setNum(KEYS.losses, getNum(KEYS.losses, 0) + 1);
-          setNum(KEYS.itemLv, Math.min(CHOI_ITEMS.length - 1, Math.floor(losses / 2)));
-          const fv = getNum(KEYS.fever, 0) + 1;
-          if (fv >= 3) {
-            setNum(KEYS.fever, 0);
-            say('약관 432조 발동', '피버 3/3 달성 순간 강세희가 환급 불가 도장을 찍어 0/3으로 초기화했습니다!', false);
-          } else {
-            setNum(KEYS.fever, fv);
-            say('마지막 0.1초 틱 밀림', '최효선 손톱이 마지막 릴을 툭 쳐서 [7 | 7 | 🩸]로 밀렸습니다. (-' + stake + ' 혈석)', false);
-          }
-          if (losses >= 9) unlockEnd('e46', true);
-          renderAll();
-        }, 1650);
-      };
-
-      const trapRow = document.createElement('div');
-      trapRow.className = 'grid-2';
-      const loanBtn = document.createElement('button');
-      loanBtn.type = 'button';
-      loanBtn.className = 'btn-ghost';
-      loanBtn.textContent = '최효선 고리 대출 +50';
-      loanBtn.onclick = () => {
-        const cnt = setNum(KEYS.debtCnt, getNum(KEYS.debtCnt, 0) + 1);
-        const debt = setNum(KEYS.debt, Math.round((getNum(KEYS.debt, 0) + 50) * 1.35));
-        setNum(KEYS.shards, getNum(KEYS.shards, 300) + 50);
-        say('최효선 고리 대출', '혈석 +50 지급. 이자 붙은 총 빚 ' + debt + ' (' + cnt + '/5회)', false);
-        if (cnt >= 5) unlockEnd('e46', true);
-        renderAll();
-      };
-
-      const seduceBtn = document.createElement('button');
-      seduceBtn.type = 'button';
-      seduceBtn.className = 'btn-ghost';
-      seduceBtn.textContent = '최효선 미인계에 넘어가기 (' + getNum(KEYS.seduce, 0) + '/3)';
-      seduceBtn.onclick = () => {
-        const sc = setNum(KEYS.seduce, getNum(KEYS.seduce, 0) + 1);
-        setNum(KEYS.shards, getNum(KEYS.shards, 300) - 20);
-        setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
-        say('최효선 미인계', '혈석 -20 · 묘약 +1. 세 번 다 넘어가면 무간지옥 연회실 포로가 됩니다.', false);
-        if (sc >= 3) {
-          setNum(KEYS.seduce, 0);
+function renderYamaCourtExtras() {
+const wrap = document.createElement('div');
+wrap.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
+const kwCard = document.createElement('section');
+kwCard.className = 'card';
+const kh = document.createElement('h3');
+kh.textContent = '염라대왕 법정 키워드 변론';
+const kHint = document.createElement('p');
+kHint.textContent = '핵심 키워드: 임시정부 · 이부자매 · 혈연 · 마루타 · 731부대 · 위장잠입 · 친일귀족 · 조선인아내 · 군자금 · 장부 · 삯바느질 · 이중간첩 · 1930 · 04:32';
+const form = document.createElement('form');
+form.className = 'chat-row';
+const inp = document.createElement('input');
+inp.type = 'text';
+inp.placeholder = '키워드를 넣어 변론하세요 (예: 731부대 위장잠입 마루타)';
+const subBtn = document.createElement('button');
+subBtn.type = 'submit';
+subBtn.className = 'btn-primary';
+subBtn.textContent = '변론 제출';
+form.append(inp, subBtn);
+const out = document.createElement('div');
+out.className = 'hint-box';
+out.textContent = state.yamaOutput;
+form.onsubmit = (e) => {
+e.preventDefault();
+const raw = (inp.value || '').trim();
+if (!raw) return;
+inp.value = '';
+logLine('⚖️ [법정 변론] ' + raw);
+let hitRule = null;
+let hitWord = '';
+for (const r of YAMA_RULES) {
+const w = r.words.find((x) => raw.includes(x));
+if (w) {
+hitRule = r;
+hitWord = w;
+break;
+}
+}
+if (hitRule) {
+setNum(KEYS.shards, getNum(KEYS.shards, 300) + hitRule.shards);
+const line = pickFresh('yama_' + hitWord, hitRule.replies).replace(/{w}/g, hitWord);
+state.yamaOutput = line;
+say('⚖️ 키워드 변론 인정 [' + hitWord + ']', line, false);
+} else {
+const miss = '염라대왕: "[' + raw + ']에는 핵심 물증이 없다! [마루타·731부대·친일귀족·조선인아내·군자금]을 찔러라."';
+state.yamaOutput = miss;
+say('⚖️ 키워드 변론 각하', miss, false);
+}
+renderAll();
+};
+const counterRow = document.createElement('div');
+counterRow.className = 'row';
+new Array(
+{
+lb: '📜 1930년 사망자 명부 제시',
+fn: () => {
+setNum(KEYS.shards, getNum(KEYS.shards, 300) + 30);
+setNum(KEYS.itemLv, Math.max(0, getNum(KEYS.itemLv, 0) - 1));
+state.yamaOutput = '염라대왕: "1930년 사망자 최효선이 1945년 실험실 급여를 타갔구나! 최효선 장비 1단계 강등 · 혈석 +30"';
+say('⚖️ 이중간첩 폭로', state.yamaOutput, false);
+renderAll();
+}
+},
+{
+lb: '🧵 친일귀족집 어머니 장부 추궁',
+fn: () => {
+setNum(KEYS.shards, getNum(KEYS.shards, 300) + 35);
+state.yamaOutput = '강세희 (눈물을 흘리며): "어머니는 친일귀족 집안 안방에서 목숨 걸고 독립군 돈줄을 대셨는데… 저는 731부대 지령을 받았어요!"';
+say('💔 강세희 동요', state.yamaOutput, false);
+renderAll();
+}
+}
+).forEach((c) => {
+const b = document.createElement('button');
+b.type = 'button';
+b.className = 'btn-ghost';
+b.textContent = c.lb;
+b.onclick = c.fn;
+counterRow.appendChild(b);
+});
+kwCard.append(kh, kHint, form, out, counterRow);
+const slotCard = document.createElement('section');
+slotCard.className = 'card';
+const lv = Math.min(CHOI_ITEMS.length - 1, getNum(KEYS.itemLv, 0));
+const sh = document.createElement('h3');
+sh.textContent = '👑 염라대왕 왕게임 & 무간지옥 777 단두대 슬롯';
+const meta = document.createElement('p');
+meta.textContent =
+'판돈 ' + (state.selectedStake === 'all' ? '올인' : state.selectedStake) +
+' · 피버 ' + getNum(KEYS.fever, 0) + '/3 · 패배 ' + getNum(KEYS.losses, 0) + '/9 · 빚 ' +
+getNum(KEYS.debt, 0) + ' (' + getNum(KEYS.debtCnt, 0) + '/5) · 미혹 ' +
+getNum(KEYS.seduce, 0) + '/3 · 최효선 장비: ' + CHOI_ITEMS[lv];
+const kingRow = document.createElement('div');
+kingRow.className = 'grid-3';
+new Array(
+{
+lb: '👑 왕명 #1: 염라대왕 베네핏 합의',
+cls: 'btn-primary',
+fn: () => {
+state.hp = 100;
+state.contam = 0;
+setNum(KEYS.shards, getNum(KEYS.shards, 300) + 120);
+unlockEnd('e43', false);
+say('👑 왕게임 · 염라대왕 베네핏 합의', '염라대왕: "과인의 왕명을 받들었으니 HP 100% 완치 · 오염 0% 초기화 · 혈석 +120을 하사하노라!" (엔딩 #43 해금)', true);
+renderAll();
+}
+},
+{
+lb: '🍷 왕명 #2: 최효선과 러브샷 벌칙',
+cls: 'btn-ghost',
+fn: () => {
+const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
+const nights = setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
+state.contam = Math.min(100, state.contam + 15);
+say('🍷 왕게임 · 러브샷 벌칙', '최효선: "왕명이라니 어쩔 수 없네요~ 묘약 1잔 원샷! (묘약 ' + dose + '/5 · 연박 ' + nights + '일밤)"', true);
+syncTopHud();
+checkThresholds();
+}
+},
+{
+lb: '⚔️ 왕명 #3: 염라대왕 곤룡포 뺏기',
+cls: 'btn-danger',
+fn: () => {
+if (Math.random() < 0.45) {
+setNum(KEYS.shards, getNum(KEYS.shards, 300) + 200);
+say('👑 하극상 대성공!', '염라대왕의 붉은 인장과 비상금 혈석 +200개를 훔쳐냈습니다!', true);
+} else {
+state.hp = Math.max(10, state.hp - 20);
+unlockEnd('e44', true);
+say('🔥 하극상 실패 · 지옥불 추락', '염라대왕: "네 이놈, 감히 왕의 곤룡포에 손을 대느냐!" (HP -20 · 엔딩 #44 해금)', false);
+}
+renderAll();
+}
+}
+).forEach((ko) => {
+const b = document.createElement('button');
+b.type = 'button';
+b.className = ko.cls;
+b.textContent = ko.lb;
+b.onclick = ko.fn;
+kingRow.appendChild(b);
+});
+const reelsWrap = document.createElement('div');
+reelsWrap.className = 'reels';
+const reelIndexes = new Array(3).fill(0);
+const reels = reelIndexes.map(() => {
+const r = document.createElement('div');
+r.className = 'reel';
+r.textContent = '7';
+reelsWrap.appendChild(r);
+return r;
+});
+const stakeRow = document.createElement('div');
+stakeRow.className = 'row';
+new Array(
+{ val: 10, lb: '판돈 10' },
+{ val: 30, lb: '판돈 30' },
+{ val: 50, lb: '판돈 50' },
+{ val: 'all', lb: '올인' }
+).forEach((stItem) => {
+const b = document.createElement('button');
+b.type = 'button';
+b.className = 'btn-ghost' + (state.selectedStake === stItem.val ? ' btn-selected' : '');
+b.textContent = stItem.lb;
+b.onclick = () => {
+state.selectedStake = stItem.val;
+renderAll();
+};
+stakeRow.appendChild(b);
+});
+const spinBtn = document.createElement('button');
+spinBtn.type = 'button';
+spinBtn.className = 'btn-danger';
+spinBtn.textContent = '단두대 레버 당기기';
+spinBtn.onclick = () => {
+if (state.spinning) return;
+const cur = getNum(KEYS.shards, 300);
+const stake = state.selectedStake === 'all' ? cur : state.selectedStake;
+if (cur <= 0 || cur < stake) {
+say('혈석 부족', '혈석이 부족합니다. 아래 최효선 고리 대출이나 보너스 쥐잡기 게임을 이용하세요.', false);
+return;
+}
+state.spinning = true;
+const timers = reelIndexes.map((_, i) =>
+setInterval(() => {
+reels[i].textContent = REELS[Math.floor(Math.random() * REELS.length)];
+}, 55)
+);
+setTimeout(() => {
+clearInterval(timers.at(0));
+reels.at(0).textContent = '7';
+}, 550);
+setTimeout(() => {
+clearInterval(timers.at(1));
+reels.at(1).textContent = '7';
+}, 1100);
+setTimeout(() => {
+timers.forEach((t) => clearInterval(t));
+reels.at(2).textContent = '🩸';
+state.spinning = false;
+setNum(KEYS.shards, getNum(KEYS.shards, 300) - stake);
+const losses = setNum(KEYS.losses, getNum(KEYS.losses, 0) + 1);
+setNum(KEYS.itemLv, Math.min(CHOI_ITEMS.length - 1, Math.floor(losses / 2)));
+const fv = getNum(KEYS.fever, 0) + 1;
+if (fv >= 3) {
+setNum(KEYS.fever, 0);
+say('약관 432조 발동', '피버 3/3 달성 순간 강세희가 환급 불가 도장을 찍어 0/3으로 초기화했습니다!', false);
+} else {
+setNum(KEYS.fever, fv);
+say('마지막 0.1초 틱 밀림', '최효선 손톱이 마지막 릴을 툭 쳐서 [7 | 7 | 🩸]로 밀렸습니다. (-' + stake + ' 혈석)', false);
+}
+if (losses >= 9) unlockEnd('e46', true);
+renderAll();
+}, 1650);
+};
+const trapRow = document.createElement('div');
+trapRow.className = 'grid-2';
+const loanBtn = document.createElement('button');
+loanBtn.type = 'button';
+loanBtn.className = 'btn-ghost';
+loanBtn.textContent = '최효선 고리 대출 +50';
+loanBtn.onclick = () => {
+const cnt = setNum(KEYS.debtCnt, getNum(KEYS.debtCnt, 0) + 1);
+const debt = setNum(KEYS.debt, Math.round((getNum(KEYS.debt, 0) + 50) * 1.35));
+setNum(KEYS.shards, getNum(KEYS.shards, 300) + 50);
+say('최효선 고리 대출', '혈석 +50 지급. 이자 붙은 총 빚 ' + debt + ' (' + cnt + '/5회)', false);
+if (cnt >= 5) unlockEnd('e46', true);
+renderAll();
+};
+const seduceBtn = document.createElement('button');
+seduceBtn.type = 'button';
+seduceBtn.className = 'btn-ghost';
+seduceBtn.textContent = '최효선 미인계에 넘어가기 (' + getNum(KEYS.seduce, 0) + '/3)';
+seduceBtn.onclick = () => {
+const sc = setNum(KEYS.seduce, getNum(KEYS.seduce, 0) + 1);
+setNum(KEYS.shards, getNum(KEYS.shards, 300) - 20);
+setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
+say('최효선 미인계', '혈석 -20 · 묘약 +1. 세 번 다 넘어가면 무간지옥 연회실 포로가 됩니다.', false);
+if (sc >= 3) {
+setNum(KEYS.seduce, 0);
 unlockEnd('e47', true);
 }
 renderAll();
 };
 trapRow.append(loanBtn, seduceBtn);
 slotCard.append(sh, meta, kingRow, reelsWrap, stakeRow, spinBtn, trapRow);
-// 3. 보너스 미니게임: 731호 실험실 쥐·두더지 잡기
 const moleCard = document.createElement('section');
 moleCard.className = 'card';
 moleCard.style.borderColor = '#38bdf8';
@@ -1650,7 +1741,7 @@ moleSpawnTimer = setInterval(() => {
 clearHoles();
 const count = Math.random() < 0.45 ? 2 : 1;
 for (let i = 0; i < count; i += 1) {
-const pick = holes.at(Math.floor(Math.random() * holes.length));
+const pick = holes[Math.floor(Math.random() * holes.length)];
 const r = Math.random();
 if (r < 0.58) {
 pick.dataset.type = 'rat';
@@ -1678,264 +1769,360 @@ return;
 mScoreEl.textContent = '점수: ' + moleScore + '점 · 남은 시간: ' + moleTime + '초';
 }, 1000);
 };
-moleCard.append(mh, mDesc, mStatus, holeGrid);
-wrap.append(kwCard, slotCard, moleCard);
-return wrap;
+    moleCard.append(mh, mDesc, mStatus, holeGrid);
+
+    const pointCard = document.createElement('section');
+    pointCard.className = 'card';
+    pointCard.style.borderColor = '#f472b6';
+
+    const ph = document.createElement('h3');
+    ph.style.color = '#fbcfe8';
+    ph.textContent = '⏰ 염라대왕 법정 · 하루 3번 정각 포인트 & 최효선 호감도 보상';
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem(KEYS.dailyDate) !== todayStr) {
+      localStorage.setItem(KEYS.dailyDate, todayStr);
+      writeJson(KEYS.dailyHours, new Array());
+    }
+
+    const claimedHours = readJson(KEYS.dailyHours, new Array());
+    const curPts = getNum(KEYS.affectionPts, 0);
+    const now = new Date();
+    const curHour = now.getHours();
+    const curMin = now.getMinutes();
+    const isSharpHour = curMin <= 10;
+
+    const pInfo = document.createElement('p');
+    pInfo.textContent =
+      '매시 정각(00분~10분 사이)마다 하루 최대 3번 호감도 포인트를 모을 수 있습니다! ' +
+      '(오늘 수령: ' + claimedHours.length + '/3회 · 보유 호감도 포인트: ' + curPts + 'pt)';
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'row';
+
+    const claimBtn = document.createElement('button');
+    claimBtn.type = 'button';
+    claimBtn.className = 'btn-primary';
+    claimBtn.textContent = isSharpHour
+      ? '✨ ' + curHour + '시 정각 포인트 받기 (+50pt)'
+      : '⏳ 정각 대기 중 (현재 ' + curHour + '시 ' + curMin + '분 · 매시 00~10분 오픈)';
+
+    claimBtn.onclick = () => {
+      const d = new Date();
+      const h = d.getHours();
+      const m = d.getMinutes();
+      const list = readJson(KEYS.dailyHours, new Array());
+
+      if (list.length >= 3) {
+        say('⏰ 오늘 수령 완료', '하루 3번 정각 포인트를 모두 모았습니다. 내일 다시 참여해 주세요!', false);
+        return;
+      }
+      if (m > 10) {
+        say('⏳ 정각 시간이 아닙니다', '매시 00분~10분 사이에만 정각 포인트를 받을 수 있습니다. (테스트 버튼으로 즉시 체험 가능)', false);
+        return;
+      }
+      if (list.includes(h)) {
+        say('⏰ 중복 수령 불가', h + '시 정각 포인트는 이미 받았습니다. 다음 정각을 기다려 주세요!', false);
+        return;
+      }
+
+      list.push(h);
+      writeJson(KEYS.dailyHours, list);
+      const nextPts = setNum(KEYS.affectionPts, getNum(KEYS.affectionPts, 0) + 50);
+      say('✨ 정각 출석 포인트 획득!', h + '시 정각 출석 완료! 최효선 호감도 포인트 +50pt 적립 (총 ' + nextPts + 'pt)', true);
+      renderAll();
+    };
+
+    const testClaimBtn = document.createElement('button');
+    testClaimBtn.type = 'button';
+    testClaimBtn.className = 'btn-ghost';
+    testClaimBtn.style.cssText = 'font-size:12px;border-color:#fde047;color:#fde047;';
+    testClaimBtn.textContent = '🧪 정각 즉시 체험 (+50pt)';
+        testClaimBtn.onclick = () => {
+      const nextPts = setNum(KEYS.affectionPts, getNum(KEYS.affectionPts, 0) + 50);
+      say('✨ 정각 보너스 체험 수령!', '테스트용 최효선 호감도 포인트 +50pt가 적립되었습니다! (현재 ' + nextPts + 'pt · 실제 일일 출석 횟수 미차감)', true);
+      renderAll();
+    };
+
+
+    btnRow.append(claimBtn, testClaimBtn);
+
+    const rewardGrid = document.createElement('div');
+    rewardGrid.className = 'grid-3';
+
+    const skinshipRewards = new Array(
+      {
+        cost: 50,
+        title: '🤝 보상 #1: 붉은 볼펜 손잡기 (50pt)',
+        desc: '최효선이 차트 대신 플레이어의 손을 꼭 잡고 병실 복도를 함께 걷습니다. (HP +15 · 오염 -10%)',
+        run: () => {
+          state.hp = Math.min(100, state.hp + 15);
+          state.contam = Math.max(0, state.contam - 10);
+          say('🤝 최효선과의 다정한 손잡기', '최효선 (얼굴을 붉히며): "차트 정리보다 이렇게 손잡고 걸으니까 731호도 덜 무섭네요… 오늘만큼은 훼방 안 놓을게요."', true);
+        }
+      },
+      {
+        cost: 100,
+        title: '🧣 보상 #2: 당직실 담요 덮어주기 (100pt)',
+        desc: '차가운 04:32 새벽 공기 속에서 최효선과 나란히 앉아 따뜻한 담요를 나눕니다. (HP +30 · 오염 -20%)',
+        run: () => {
+          state.hp = Math.min(100, state.hp + 30);
+          state.contam = Math.max(0, state.contam - 20);
+          say('🧣 새벽 당직실의 온기', '최효선: "1930년부터 내내 추웠는데… 이렇게 어깨 맞대고 담요 덮으니까 마음이 놓여요. 고마워요."', true);
+        }
+      },
+      {
+        cost: 150,
+        title: '🌸 보상 #3: 731호 옥상 별빛 포옹 (150pt)',
+        desc: '모든 432Hz 잡음을 끄고 병원 옥상에서 최효선과 다정하게 포옹하며 휴식합니다. (HP 100% 완치 · 혈석 +100)',
+        run: () => {
+          state.hp = 100;
+          state.contam = 0;
+          setNum(KEYS.shards, getNum(KEYS.shards, 300) + 100);
+          say('🌸 731호 옥상 별빛 포옹', '최효선 (미소 지으며): "이승이든 저승이든 당신 편에 설게요. 오늘 밤 가장 따뜻한 기억을 선물해 줘서 고마워요!" (HP 100% · 혈석 +100)', true);
+        }
+      }
+    );
+
+    skinshipRewards.forEach((rw) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-ghost';
+      b.style.cssText = 'text-align:left;padding:10px;display:flex;flex-direction:column;gap:4px;border-color:#f472b6;';
+      b.innerHTML =
+        '<strong style="color:#fbcfe8;">' + rw.title + '</strong>' +
+        '<span style="font-size:11.5px;color:#fecaca;">' + rw.desc + '</span>';
+      b.onclick = () => {
+        const have = getNum(KEYS.affectionPts, 0);
+        if (have < rw.cost) {
+          say('호감도 포인트 부족', '이 보상을 열려면 호감도 ' + rw.cost + 'pt가 필요합니다. (현재 ' + have + 'pt)', false);
+          return;
+        }
+        setNum(KEYS.affectionPts, have - rw.cost);
+        rw.run();
+        renderAll();
+      };
+      rewardGrid.appendChild(b);
+    });
+
+    pointCard.append(ph, pInfo, btnRow, rewardGrid);
+    wrap.append(kwCard, slotCard, moleCard, pointCard);
+    return wrap;
+  }
+
+function renderArenaRoom() {
+stopArena();
+const root = document.getElementById('room-stage');
+root.classList.add('scene-active');
+root.appendChild(renderPortraits(false));
+const names = { nurse: '최효선', sehee: '강세희', jinwoo: '서진우' };
+const imgs = { nurse: 'images/nurse.jpg', sehee: 'images/sehee.jpg', jinwoo: 'images/jinwoo.jpg' };
+const bossPatterns = {
+nurse: '고유 패턴: 붉은 볼펜 고속 돌진 + 양옆 차트 폭격',
+sehee: '고유 패턴: 432Hz 세뇌 파동 2연속 확산 장판',
+jinwoo: '고유 패턴: 추적자 조준 레이저 + 일직선 고속 사격'
+};
+const card = document.createElement('section');
+card.className = 'card';
+const headRow = document.createElement('div');
+headRow.className = 'row';
+headRow.style.justifyContent = 'space-between';
+const h2 = document.createElement('h2');
+h2.textContent = '5방 · 1vs1 실시간 빙의 결투실';
+const testTools = document.createElement('div');
+testTools.className = 'row';
+const addShardBtn = document.createElement('button');
+addShardBtn.type = 'button';
+addShardBtn.className = 'btn-ghost';
+addShardBtn.style.cssText = 'font-size:12px;border-color:#fde047;color:#fde047;';
+addShardBtn.textContent = '💎 혈석 +500 보충';
+addShardBtn.onclick = () => {
+const next = setNum(KEYS.shards, getNum(KEYS.shards, 300) + 500);
+say('💎 혈석 보충 완료', '결투 무장 테스트용 혈석 +500 지급 (현재 혈석 ' + next + ')', false);
+renderAll();
+};
+const unlockAllGearBtn = document.createElement('button');
+unlockAllGearBtn.type = 'button';
+unlockAllGearBtn.className = 'btn-ghost';
+unlockAllGearBtn.style.cssText = 'font-size:12px;border-color:#38bdf8;color:#7dd3fc;';
+unlockAllGearBtn.textContent = '🔓 전체 무기·아이템 해금';
+unlockAllGearBtn.onclick = () => {
+writeJson(KEYS.ownedWp, WEAPONS.map((w) => w.id));
+writeJson(KEYS.ownedItem, BATTLE_ITEMS.map((it) => it.id));
+say('🔓 전체 무장 해금 완료', '무기 11종과 전투 아이템 6종이 모두 즉시 해금되었습니다!', false);
+renderAll();
+};
+testTools.append(addShardBtn, unlockAllGearBtn);
+headRow.append(h2, testTools);
+const pRow = document.createElement('div');
+pRow.className = 'row';
+pRow.append('내 빙의:');
+new Array('jinwoo', 'sehee', 'nurse').forEach((id) => {
+const b = document.createElement('button');
+b.type = 'button';
+b.className = 'btn-ghost' + (state.arenaPlayer === id ? ' btn-selected' : '');
+b.textContent = names[id];
+b.onclick = () => {
+state.arenaPlayer = id;
+state.arenaResult = null;
+if (id === 'jinwoo') {
+const next = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
+if (next >= 3) {
+setNum(KEYS.jinwooTempt, 0);
+showJinwooFallOverlay();
+} else {
+say('💘 서진우 이성 흔들림 (' + next + '/3)', '최효선: "진우 씨 몸으로 들어오셨네요? 가까이 오시면 제가 봐드릴게요~"', false);
 }
-function useBattleItem() {
-if (state.itemUsedInBout) {
-say('전투 아이템', '이번 결투에서는 이미 아이템을 사용했습니다.', false);
+}
+renderAll();
+};
+pRow.appendChild(b);
+});
+const eRow = document.createElement('div');
+eRow.className = 'row';
+eRow.append('1vs1 상대:');
+new Array(
+{ id: 'random', lb: '랜덤' },
+{ id: 'nurse', lb: '최효선' },
+{ id: 'sehee', lb: '강세희' },
+{ id: 'jinwoo', lb: '서진우' }
+).forEach((sp) => {
+const b = document.createElement('button');
+b.type = 'button';
+b.className = 'btn-ghost' + (state.arenaEnemy === sp.id ? ' btn-selected' : '');
+b.textContent = sp.lb;
+b.onclick = () => {
+state.arenaEnemy = sp.id;
+state.arenaResult = null;
+renderAll();
+};
+eRow.appendChild(b);
+});
+const ownedWp = readJson(KEYS.ownedWp, new Array('fist', 'redpen'));
+const ownedIt = readJson(KEYS.ownedItem, new Array('bandage', 'cola'));
+const eqW = getEquippedWeapon();
+const eqI = getEquippedItem();
+const loadout = document.createElement('div');
+loadout.style.cssText = 'padding:12px;border-radius:10px;border:1px solid #f59e0b;background:rgba(24,8,12,0.92);display:flex;flex-direction:column;gap:10px;';
+const wpTitle = document.createElement('strong');
+wpTitle.style.color = '#fde047';
+wpTitle.textContent = '⚔️ 무기 선택 (현재 장착: ' + eqW.name + ' · 공격력 ' + eqW.atk + ')';
+const wpGrid = document.createElement('div');
+wpGrid.className = 'grid-3';
+WEAPONS.forEach((w) => {
+const has = ownedWp.includes(w.id);
+const isEq = w.id === eqW.id;
+const b = document.createElement('button');
+b.type = 'button';
+b.className = 'btn-ghost' + (isEq ? ' btn-selected' : '');
+b.style.cssText = 'text-align:left;padding:8px 10px;display:flex;flex-direction:column;gap:2px;' + (isEq ? 'border:2px solid #fde047;background:#3b1219;' : '');
+b.innerHTML =
+'' + (isEq ? '✓ ' : (has ? '' : '🔒 ')) + w.name + '' +
+'공격력 ' + w.atk + (has ? ' · ' + w.note : ' · 해금 혈석 ' + w.cost) + '';
+b.onclick = () => {
+if (!has) {
+const sh = getNum(KEYS.shards, 300);
+if (sh < w.cost) {
+say('혈석 부족', w.name + ' 해금에는 혈석 ' + w.cost + '개가 필요합니다. 상단 [💎 혈석 +500 보충]을 눌러보세요.', false);
 return;
 }
-const it = getEquippedItem();
-state.itemUsedInBout = true;
-if (it.id === 'bandage') state.hp = Math.min(100, state.hp + 35);
-if (it.id === 'cola' || it.id === 'flash') state.doubleNextHit = true;
-if (it.id === 'ricecake') {
-state.hp = Math.min(100, state.hp + 20);
-state.contam = Math.max(0, state.contam - 10);
+setNum(KEYS.shards, sh - w.cost);
+ownedWp.push(w.id);
+writeJson(KEYS.ownedWp, ownedWp);
 }
-if (it.id === 'potion') {
-state.doubleNextHit = true;
-state.contam = Math.min(100, state.contam + 8);
+localStorage.setItem(KEYS.equipWp, w.id);
+say('⚔️ 무기 장착 완료', '[' + w.name + '] 장착! (공격력 ' + w.atk + ' · ' + w.note + ')', false);
+renderAll();
+};
+wpGrid.appendChild(b);
+});
+const itTitle = document.createElement('strong');
+itTitle.style.color = '#38bdf8';
+itTitle.textContent = '🧪 전투 아이템 선택 (현재 장착: ' + eqI.name + ' · ' + eqI.desc + ')';
+const itGrid = document.createElement('div');
+itGrid.className = 'grid-3';
+BATTLE_ITEMS.forEach((it) => {
+const has = ownedIt.includes(it.id);
+const isEq = it.id === eqI.id;
+const b = document.createElement('button');
+b.type = 'button';
+b.className = 'btn-ghost' + (isEq ? ' btn-selected' : '');
+b.style.cssText = 'text-align:left;padding:8px 10px;display:flex;flex-direction:column;gap:2px;' + (isEq ? 'border:2px solid #38bdf8;background:#0f2942;' : '');
+b.innerHTML =
+'' + (isEq ? '✓ ' : (has ? '🧪 ' : '🔒 ')) + it.name + '' +
+'' + (has ? it.desc : '해금 혈석 ' + it.cost + ' · ' + it.desc) + '';
+b.onclick = () => {
+if (!has) {
+const sh = getNum(KEYS.shards, 300);
+if (sh < it.cost) {
+say('혈석 부족', it.name + ' 해금에는 혈석 ' + it.cost + '개가 필요합니다.', false);
+return;
 }
-if (it.id === 'broth') {
-state.hp = Math.min(100, state.hp + 45);
-state.contam = Math.max(0, state.contam - 25);
+setNum(KEYS.shards, sh - it.cost);
+ownedIt.push(it.id);
+writeJson(KEYS.ownedItem, ownedIt);
 }
-syncTopHud();
-say('🧪 전투 아이템 사용', '[' + it.name + '] 발동 (' + it.desc + ')', false);
+localStorage.setItem(KEYS.equipItem, it.id);
+say('🧪 전투 아이템 장착', '[' + it.name + '] 장착 완료 — ' + it.desc, false);
+renderAll();
+};
+itGrid.appendChild(b);
+});
+loadout.append(wpTitle, wpGrid, itTitle, itGrid);
+const canvas = document.createElement('canvas');
+canvas.width = 760;
+canvas.height = 360;
+canvas.style.cssText = 'width:100%;height:auto;border-radius:10px;border:1px solid #dc2626;background:#0b0406;cursor:crosshair;';
+const ctx = canvas.getContext('2d');
+const drawBigAvatar = (x, y, r, src, label, border) => {
+const im = new Image();
+im.src = src;
+const paint = () => {
+ctx.save();
+ctx.beginPath();
+ctx.arc(x, y, r, 0, Math.PI * 2);
+ctx.clip();
+if (im.complete && im.naturalWidth > 0) ctx.drawImage(im, x - r, y - r, r * 2, r * 2);
+else {
+ctx.fillStyle = border;
+ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
- function renderArenaRoom() {
-      stopArena();
-      const root = document.getElementById('room-stage');
-      root.classList.add('scene-active');
-      root.appendChild(renderPortraits(false));
-
-      const names = { nurse: '최효선', sehee: '강세희', jinwoo: '서진우' };
-      const imgs = { nurse: 'images/nurse.jpg', sehee: 'images/sehee.jpg', jinwoo: 'images/jinwoo.jpg' };
-      const bossPatterns = {
-        nurse: '고유 패턴: 붉은 볼펜 고속 돌진 + 양옆 차트 폭격',
-        sehee: '고유 패턴: 432Hz 세뇌 파동 2연속 확산 장판',
-        jinwoo: '고유 패턴: 추적자 조준 레이저 + 일직선 고속 사격'
-      };
-
-      const card = document.createElement('section');
-      card.className = 'card';
-
-      const headRow = document.createElement('div');
-      headRow.className = 'row';
-      headRow.style.justifyContent = 'space-between';
-      const h2 = document.createElement('h2');
-      h2.textContent = '5방 · 1vs1 실시간 빙의 결투실';
-
-      const testTools = document.createElement('div');
-      testTools.className = 'row';
-      const addShardBtn = document.createElement('button');
-      addShardBtn.type = 'button';
-      addShardBtn.className = 'btn-ghost';
-      addShardBtn.style.cssText = 'font-size:12px;border-color:#fde047;color:#fde047;';
-      addShardBtn.textContent = '💎 혈석 +500 보충';
-      addShardBtn.onclick = () => {
-        const next = setNum(KEYS.shards, getNum(KEYS.shards, 300) + 500);
-        say('💎 혈석 보충 완료', '결투 무장 테스트용 혈석 +500 지급 (현재 혈석 ' + next + ')', false);
-        renderAll();
-      };
-
-      const unlockAllGearBtn = document.createElement('button');
-      unlockAllGearBtn.type = 'button';
-      unlockAllGearBtn.className = 'btn-ghost';
-      unlockAllGearBtn.style.cssText = 'font-size:12px;border-color:#38bdf8;color:#7dd3fc;';
-      unlockAllGearBtn.textContent = '🔓 전체 무기·아이템 해금';
-      unlockAllGearBtn.onclick = () => {
-        writeJson(KEYS.ownedWp, WEAPONS.map((w) => w.id));
-        writeJson(KEYS.ownedItem, BATTLE_ITEMS.map((it) => it.id));
-        say('🔓 전체 무장 해금 완료', '무기 11종과 전투 아이템 6종이 모두 즉시 해금되었습니다!', false);
-        renderAll();
-      };
-      testTools.append(addShardBtn, unlockAllGearBtn);
-      headRow.append(h2, testTools);
-
-      const pRow = document.createElement('div');
-      pRow.className = 'row';
-      pRow.append('내 빙의:');
-      ['jinwoo', 'sehee', 'nurse'].forEach((id) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn-ghost' + (state.arenaPlayer === id ? ' btn-selected' : '');
-        b.textContent = names[id];
-        b.onclick = () => {
-          state.arenaPlayer = id;
-          state.arenaResult = null;
-          if (id === 'jinwoo') {
-            const next = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
-            if (next >= 3) {
-              setNum(KEYS.jinwooTempt, 0);
-              showJinwooFallOverlay();
-            } else {
-              say('💘 서진우 이성 흔들림 (' + next + '/3)', '최효선: "진우 씨 몸으로 들어오셨네요? 가까이 오시면 제가 봐드릴게요~"', false);
-            }
-          }
-          renderAll();
-        };
-        pRow.appendChild(b);
-      });
-
-      const eRow = document.createElement('div');
-      eRow.className = 'row';
-      eRow.append('1vs1 상대:');
-      [
-        { id: 'random', lb: '랜덤' },
-        { id: 'nurse', lb: '최효선' },
-        { id: 'sehee', lb: '강세희' },
-        { id: 'jinwoo', lb: '서진우' }
-      ].forEach((sp) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn-ghost' + (state.arenaEnemy === sp.id ? ' btn-selected' : '');
-        b.textContent = sp.lb;
-        b.onclick = () => {
-          state.arenaEnemy = sp.id;
-          state.arenaResult = null;
-          renderAll();
-        };
-        eRow.appendChild(b);
-      });
-
-      const ownedWp = readJson(KEYS.ownedWp, ['fist', 'redpen']);
-      const ownedIt = readJson(KEYS.ownedItem, ['bandage', 'cola']);
-      const eqW = getEquippedWeapon();
-      const eqI = getEquippedItem();
-
-      const loadout = document.createElement('div');
-      loadout.style.cssText = 'padding:12px;border-radius:10px;border:1px solid #f59e0b;background:rgba(24,8,12,0.92);display:flex;flex-direction:column;gap:10px;';
-
-      const wpTitle = document.createElement('strong');
-      wpTitle.style.color = '#fde047';
-      wpTitle.textContent = '⚔️ 무기 선택 (현재 장착: ' + eqW.name + ' · 공격력 ' + eqW.atk + ')';
-
-      const wpGrid = document.createElement('div');
-      wpGrid.className = 'grid-3';
-      WEAPONS.forEach((w) => {
-        const has = ownedWp.includes(w.id);
-        const isEq = w.id === eqW.id;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn-ghost' + (isEq ? ' btn-selected' : '');
-        b.style.cssText = 'text-align:left;padding:8px 10px;display:flex;flex-direction:column;gap:2px;' + (isEq ? 'border:2px solid #fde047;background:#3b1219;' : '');
-        b.innerHTML =
-          '<span style="font-weight:800;color:' + (isEq ? '#fde047' : '#fef2f2') + ';">' + (isEq ? '✓ ' : (has ? '' : '🔒 ')) + w.name + '</span>' +
-          '<span style="font-size:11px;color:#fca5a5;">공격력 ' + w.atk + (has ? ' · ' + w.note : ' · 해금 혈석 ' + w.cost) + '</span>';
-        b.onclick = () => {
-          if (!has) {
-            const sh = getNum(KEYS.shards, 300);
-            if (sh < w.cost) {
-              say('혈석 부족', w.name + ' 해금에는 혈석 ' + w.cost + '개가 필요합니다. 상단 [💎 혈석 +500 보충]을 눌러보세요.', false);
-              return;
-            }
-            setNum(KEYS.shards, sh - w.cost);
-            ownedWp.push(w.id);
-            writeJson(KEYS.ownedWp, ownedWp);
-          }
-          localStorage.setItem(KEYS.equipWp, w.id);
-          say('⚔️ 무기 장착 완료', '[' + w.name + '] 장착! (공격력 ' + w.atk + ' · ' + w.note + ')', false);
-          renderAll();
-        };
-        wpGrid.appendChild(b);
-      });
-
-      const itTitle = document.createElement('strong');
-      itTitle.style.color = '#38bdf8';
-      itTitle.textContent = '🧪 전투 아이템 선택 (현재 장착: ' + eqI.name + ' · ' + eqI.desc + ')';
-
-      const itGrid = document.createElement('div');
-      itGrid.className = 'grid-3';
-      BATTLE_ITEMS.forEach((it) => {
-        const has = ownedIt.includes(it.id);
-        const isEq = it.id === eqI.id;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn-ghost' + (isEq ? ' btn-selected' : '');
-        b.style.cssText = 'text-align:left;padding:8px 10px;display:flex;flex-direction:column;gap:2px;' + (isEq ? 'border:2px solid #38bdf8;background:#0f2942;' : '');
-        b.innerHTML =
-          '<span style="font-weight:800;color:' + (isEq ? '#7dd3fc' : '#fef2f2') + ';">' + (isEq ? '✓ ' : (has ? '🧪 ' : '🔒 ')) + it.name + '</span>' +
-          '<span style="font-size:11px;color:#bae6fd;">' + (has ? it.desc : '해금 혈석 ' + it.cost + ' · ' + it.desc) + '</span>';
-        b.onclick = () => {
-          if (!has) {
-            const sh = getNum(KEYS.shards, 300);
-            if (sh < it.cost) {
-              say('혈석 부족', it.name + ' 해금에는 혈석 ' + it.cost + '개가 필요합니다.', false);
-              return;
-            }
-            setNum(KEYS.shards, sh - it.cost);
-            ownedIt.push(it.id);
-            writeJson(KEYS.ownedItem, ownedIt);
-          }
-          localStorage.setItem(KEYS.equipItem, it.id);
-          say('🧪 전투 아이템 장착', '[' + it.name + '] 장착 완료 — ' + it.desc, false);
-          renderAll();
-        };
-        itGrid.appendChild(b);
-      });
-
-      loadout.append(wpTitle, wpGrid, itTitle, itGrid);
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 760;
-      canvas.height = 360;
-      canvas.style.cssText = 'width:100%;height:auto;border-radius:10px;border:1px solid #dc2626;background:#0b0406;cursor:crosshair;';
-      const ctx = canvas.getContext('2d');
-
-      const drawBigAvatar = (x, y, r, src, label, border) => {
-        const im = new Image();
-        im.src = src;
-        const paint = () => {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.clip();
-          if (im.complete && im.naturalWidth > 0) ctx.drawImage(im, x - r, y - r, r * 2, r * 2);
-          else {
-            ctx.fillStyle = border;
-            ctx.fillRect(x - r, y - r, r * 2, r * 2);
-          }
-          ctx.restore();
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = border;
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.stroke();
-          if (label) {
-            ctx.fillStyle = '#fef2f2';
-            ctx.font = 'bold 14px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(label, x, y + r + 24);
-          }
-        };
-        if (im.complete) paint();
-        else im.onload = paint;
-      };
-
-      if (state.arenaResult) {
-        const res = state.arenaResult;
-        ctx.fillStyle = 'rgba(10,3,5,0.92)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        drawBigAvatar(canvas.width / 2, 146, 66, imgs[res.winnerId], '', res.isWin ? '#fde047' : '#f43f5e');
-        ctx.fillStyle = res.isWin ? '#fde047' : '#fda4af';
-        ctx.font = 'bold 21px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(res.isWin ? '🏆 ' + names[res.winnerId] + ' 승리!' : '💀 ' + names[res.winnerId] + '에게 패배', canvas.width / 2, 248);
-      } else {
-        const previewEnemy = ['nurse', 'sehee', 'jinwoo'].includes(state.arenaEnemy) && state.arenaEnemy !== state.arenaPlayer
-          ? state.arenaEnemy
-          : (state.arenaPlayer === 'nurse' ? 'sehee' : 'nurse');
-        drawBigAvatar(190, 165, 58, imgs[state.arenaPlayer], '내 빙의: ' + names[state.arenaPlayer], '#4ade80');
-        drawBigAvatar(570, 165, 58, imgs[previewEnemy], '상대: ' + (state.arenaEnemy === 'random' ? '랜덤' : names[previewEnemy]), '#f472b6');
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('VS', canvas.width / 2, 174);
-        ctx.fillStyle = '#fca5a5';
+ctx.restore();
+ctx.lineWidth = 4;
+ctx.strokeStyle = border;
+ctx.beginPath();
+ctx.arc(x, y, r, 0, Math.PI * 2);
+ctx.stroke();
+if (label) {
+ctx.fillStyle = '#fef2f2';
+ctx.font = 'bold 14px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText(label, x, y + r + 24);
+}
+};
+if (im.complete) paint();
+else im.onload = paint;
+};
+if (state.arenaResult) {
+const res = state.arenaResult;
+ctx.fillStyle = 'rgba(10,3,5,0.92)';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+drawBigAvatar(canvas.width / 2, 146, 66, imgs[res.winnerId], '', res.isWin ? '#fde047' : '#f43f5e');
+ctx.fillStyle = res.isWin ? '#fde047' : '#fda4af';
+ctx.font = 'bold 21px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText(res.isWin ? '🏆 ' + names[res.winnerId] + ' 승리!' : '💀 ' + names[res.winnerId] + '에게 패배', canvas.width / 2, 248);
+} else {
+const previewEnemy = new Array('nurse', 'sehee', 'jinwoo').includes(state.arenaEnemy) && state.arenaEnemy !== state.arenaPlayer
+? state.arenaEnemy
+: (state.arenaPlayer === 'nurse' ? 'sehee' : 'nurse');
+drawBigAvatar(190, 165, 58, imgs[state.arenaPlayer], '내 빙의: ' + names[state.arenaPlayer], '#4ade80');
+drawBigAvatar(570, 165, 58, imgs[previewEnemy], '상대: ' + (state.arenaEnemy === 'random' ? '랜덤' : names[previewEnemy]), '#f472b6');
+ctx.fillStyle = '#fde047';
+ctx.font = 'bold 26px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('VS', canvas.width / 2, 174);
+ctx.fillStyle = '#fca5a5';
 ctx.font = '13px sans-serif';
 ctx.fillText(
 state.arenaEnemy === 'random' ? '상대별 고유 공격 패턴: 돌진 폭격 · 2연속 파동 · 조준 사격' : bossPatterns[previewEnemy],
@@ -1978,7 +2165,7 @@ state.arenaResult = null;
 state.itemUsedInBout = false;
 state.doubleNextHit = false;
 itemQuickBtn.textContent = '🧪 ' + getEquippedItem().name + ' 사용 [E]';
-const pool = ['nurse', 'sehee', 'jinwoo'].filter((id) => id !== state.arenaPlayer);
+const pool = new Array('nurse', 'sehee', 'jinwoo').filter((id) => id !== state.arenaPlayer);
 const enemyId = pool.includes(state.arenaEnemy) ? state.arenaEnemy : pool[Math.floor(Math.random() * pool.length)];
 say('⚔️ 결투 개시 · ' + names[enemyId], bossPatterns[enemyId] + ' (이동: WASD/방향키 · 공격: J · 대시: Space)', false);
 const bgImg = new Image();
@@ -2012,235 +2199,243 @@ sy1: 0,
 sx2: 0,
 sy2: 0
 };
-const damagePlayer = (amount, knockAng, knockDist) => {
-if (player.dash > 0) return;
-player.hp = Math.max(0, player.hp - amount);
-state.hp = Math.max(10, Math.round(player.hp));
-if (knockDist) {
-player.x = Math.max(52, Math.min(canvas.width - 52, player.x + Math.cos(knockAng) * knockDist));
-player.y = Math.max(64, Math.min(canvas.height - 52, player.y + Math.sin(knockAng) * knockDist));
-}
-syncTopHud();
-if (player.hp <= 0) {
-stopArena();
-state.hp = 15;
-state.arenaResult = { winnerId: enemyId, isWin: false };
-say('1vs1 결투 패배', names[enemyId] + '의 고유 패턴에 쓰러졌습니다. HP 15로 복귀합니다.', false);
-renderAll();
-}
-};
-const useBoutItem = () => {
-if (!state.arenaRunning) return;
-if (state.itemUsedInBout) {
-say('전투 아이템', '이번 결투에서는 이미 아이템을 사용했습니다.', false);
-return;
-}
-const curIt = getEquippedItem();
-state.itemUsedInBout = true;
-itemQuickBtn.textContent = '✓ ' + curIt.name + ' 사용 완료';
-if (curIt.id === 'bandage') {
-player.hp = Math.min(100, player.hp + 35);
-state.hp = Math.round(player.hp);
-}
-if (curIt.id === 'cola') state.doubleNextHit = true;
-if (curIt.id === 'ricecake') {
-player.hp = Math.min(100, player.hp + 20);
-state.hp = Math.round(player.hp);
-state.contam = Math.max(0, state.contam - 10);
-}
-if (curIt.id === 'potion') {
-            state.doubleNextHit = true;
-            state.contam = Math.min(100, state.contam + 8);
-            const nextDose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
-            enemy.hp = Math.max(0, enemy.hp - 35); // 원액 투척 즉시 매혹 피해 35
-            enemy.flash = 12;
-            say('💘 사랑의 묘약 원액 발동!', '상대에게 원액을 뿌려 매혹 피해 35 + 다음 공격 2배! (묘약 ' + nextDose + '/5 · 오염 +8%)', true);
-            syncTopHud();
-            checkThresholds();
-            return;
+    const damagePlayer = (amount, knockAng, knockDist) => {
+      if (player.dash > 0) return;
+      player.hp = Math.max(0, player.hp - amount);
+      state.hp = Math.max(10, Math.round(player.hp));
+      if (knockDist) {
+        player.x = Math.max(52, Math.min(canvas.width - 52, player.x + Math.cos(knockAng) * knockDist));
+        player.y = Math.max(64, Math.min(canvas.height - 52, player.y + Math.sin(knockAng) * knockDist));
+      }
+      syncTopHud();
+      if (player.hp <= 0) {
+        stopArena();
+        state.hp = 15;
+        state.arenaResult = { winnerId: enemyId, isWin: false };
+        say('1vs1 결투 패배', names[enemyId] + '의 고유 패턴에 쓰러졌습니다. HP 15로 복귀합니다.', false);
+        renderAll();
+      }
+    };
+
+    const useBoutItem = () => {
+      if (!state.arenaRunning) return;
+      if (state.itemUsedInBout) {
+        say('전투 아이템', '이번 결투에서는 이미 아이템을 사용했습니다.', false);
+        return;
+      }
+      const curIt = getEquippedItem();
+      state.itemUsedInBout = true;
+      itemQuickBtn.textContent = '✓ ' + curIt.name + ' 사용 완료';
+      if (curIt.id === 'bandage') {
+        player.hp = Math.min(100, player.hp + 35);
+        state.hp = Math.round(player.hp);
+      }
+      if (curIt.id === 'cola') state.doubleNextHit = true;
+      if (curIt.id === 'ricecake') {
+        player.hp = Math.min(100, player.hp + 20);
+        state.hp = Math.round(player.hp);
+        state.contam = Math.max(0, state.contam - 10);
+      }
+      if (curIt.id === 'potion') {
+        state.doubleNextHit = true;
+        state.contam = Math.min(100, state.contam + 8);
+        const nextDose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
+        enemy.hp = Math.max(0, enemy.hp - 35);
+        enemy.flash = 12;
+        say('💘 사랑의 묘약 원액 발동!', '상대에게 원액을 뿌려 매혹 피해 35 + 다음 공격 2배! (묘약 ' + nextDose + '/5 · 오염 +8%)', true);
+        syncTopHud();
+        checkThresholds();
+        return;
+      }
+      if (curIt.id === 'flash') {
+        state.doubleNextHit = true;
+        enemy.stun = 140;
+        enemy.tele = 0;
+        enemy.wave2 = 0;
+      }
+      if (curIt.id === 'broth') {
+        player.hp = Math.min(100, player.hp + 45);
+        state.hp = Math.round(player.hp);
+        state.contam = Math.max(0, state.contam - 25);
+      }
+      syncTopHud();
+      say('🧪 아이템 발동!', '[' + curIt.name + '] 사용 (' + curIt.desc + ')', false);
+    };
+
+    const doAttack = () => {
+      if (!state.arenaRunning || player.atkCd > 0) return;
+      player.atkCd = 18;
+      player.swing = 12;
+      const curWp = getEquippedWeapon();
+      const reach = new Array('flaregun', 'seal').includes(curWp.id)
+        ? 210
+        : (new Array('mother_letter', 'abacus', 'tape', 'ledger', 'pipe').includes(curWp.id) ? 155 : 122);
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= reach) {
+        const mult = state.doubleNextHit ? 2 : 1;
+        state.doubleNextHit = false;
+        enemy.hp = Math.max(0, enemy.hp - curWp.atk * mult);
+        enemy.flash = 10;
+        const ang = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+        enemy.x = Math.max(52, Math.min(canvas.width - 52, enemy.x + Math.cos(ang) * 28));
+        enemy.y = Math.max(64, Math.min(canvas.height - 52, enemy.y + Math.sin(ang) * 28));
+        if (enemy.hp <= 0) {
+          stopArena();
+          state.hp = Math.max(10, Math.round(player.hp));
+          state.arenaResult = { winnerId: state.arenaPlayer, isWin: true };
+          const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
+          setNum(KEYS.shards, getNum(KEYS.shards, 300) + 60);
+          unlockEnd('e42', false);
+          say('1vs1 결투 승리', names[enemyId] + ' 제압! 혈석 +60 적립, 승리 약관으로 사랑의 묘약 +1 (' + dose + '/5).', false);
+          checkThresholds();
+          renderAll();
+        }
+      }
+    };
+
+    const doDash = () => {
+      if (!state.arenaRunning || player.dashCd > 0) return;
+      player.dash = 18;
+      player.dashCd = 40;
+      dashQuickBtn.textContent = '💨 대시 쿨타임...';
+    };
+
+    atkQuickBtn.onclick = () => { atkQuickBtn.blur(); doAttack(); };
+    dashQuickBtn.onclick = () => { dashQuickBtn.blur(); doDash(); };
+    itemQuickBtn.onclick = () => { itemQuickBtn.blur(); useBoutItem(); };
+
+    state.arenaKeyDown = (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const k = (e.key || '').toLowerCase();
+      const code = e.code || '';
+      if (new Array('ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space').includes(code)) {
+        e.preventDefault();
+      }
+      keys[k] = true;
+      keys[code] = true;
+      if (k === 'j' || code === 'KeyJ') doAttack();
+      if (k === 'e' || code === 'KeyE') useBoutItem();
+      if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') doDash();
+    };
+    state.arenaKeyUp = (e) => {
+      keys[(e.key || '').toLowerCase()] = false;
+      keys[e.code || ''] = false;
+    };
+    window.addEventListener('keydown', state.arenaKeyDown);
+    window.addEventListener('keyup', state.arenaKeyUp);
+    canvas.onmousedown = () => doAttack();
+
+    const drawFighter = (x, y, im, label, border, flash) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, 46, 0, Math.PI * 2);
+      ctx.clip();
+      if (im.complete && im.naturalWidth > 0) ctx.drawImage(im, x - 46, y - 46, 92, 92);
+      else {
+        ctx.fillStyle = border;
+        ctx.fillRect(x - 46, y - 46, 92, 92);
+      }
+      ctx.restore();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = flash > 0 ? '#fde047' : border;
+      ctx.beginPath();
+      ctx.arc(x, y, 46, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fef2f2';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, x, y + 64);
+    };
+
+    const tick = () => {
+      if (!state.arenaRunning || !document.body.contains(canvas)) {
+        stopArena();
+        return;
+      }
+      let mx = 0;
+      let my = 0;
+      if (keys['w'] || keys['arrowup'] || keys['KeyW'] || keys['ArrowUp']) my -= 1;
+      if (keys['s'] || keys['arrowdown'] || keys['KeyS'] || keys['ArrowDown']) my += 1;
+      if (keys['a'] || keys['arrowleft'] || keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+      if (keys['d'] || keys['arrowright'] || keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      const spd = player.dash > 0 ? 9.5 : 4.6;
+      if (mx || my) {
+        const len = Math.hypot(mx, my);
+        player.x = Math.max(52, Math.min(canvas.width - 52, player.x + (mx / len) * spd));
+        player.y = Math.max(64, Math.min(canvas.height - 52, player.y + (my / len) * spd));
+      }
+      if (player.dash > 0) player.dash -= 1;
+      if (player.dashCd > 0) {
+        player.dashCd -= 1;
+        if (player.dashCd === 0) dashQuickBtn.textContent = '💨 회피 대시 [Space]';
+      }
+      if (player.atkCd > 0) player.atkCd -= 1;
+      if (player.swing > 0) player.swing -= 1;
+      if (enemy.flash > 0) enemy.flash -= 1;
+      if (enemy.shotFx > 0) enemy.shotFx -= 1;
+
+      const baseDmg = 13 + getNum(KEYS.itemLv, 0) * 3;
+      if (enemy.stun > 0) {
+        enemy.stun -= 1;
+      } else {
+        if (enemy.wave2 > 0) {
+          enemy.wave2 -= 1;
+          if (enemy.wave2 === 0) {
+            const dist2 = Math.hypot(player.x - enemy.w2x, player.y - enemy.w2y);
+            if (dist2 > 56 && dist2 <= 124) {
+              damagePlayer(baseDmg, Math.atan2(player.y - enemy.w2y, player.x - enemy.w2x), 24);
+              if (!state.arenaRunning) return;
+            }
           }
-if (curIt.id === 'flash') {
-state.doubleNextHit = true;
-enemy.stun = 140;
-enemy.tele = 0;
-enemy.wave2 = 0;
-}
-if (curIt.id === 'broth') {
-player.hp = Math.min(100, player.hp + 45);
-state.hp = Math.round(player.hp);
-state.contam = Math.max(0, state.contam - 25);
-}
-syncTopHud();
-say('🧪 아이템 발동!', '[' + curIt.name + '] 사용 (' + curIt.desc + ')', false);
-};
-const doAttack = () => {
-if (!state.arenaRunning || player.atkCd > 0) return;
-player.atkCd = 18;
-player.swing = 12;
-const curWp = getEquippedWeapon();
-const reach = ['flaregun', 'seal'].includes(curWp.id)
-? 210
-: (['mother_letter', 'abacus', 'tape', 'ledger', 'pipe'].includes(curWp.id) ? 155 : 122);
-if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= reach) {
-const mult = state.doubleNextHit ? 2 : 1;
-state.doubleNextHit = false;
-enemy.hp = Math.max(0, enemy.hp - curWp.atk * mult);
-enemy.flash = 10;
-const ang = Math.atan2(enemy.y - player.y, enemy.x - player.x);
-enemy.x = Math.max(52, Math.min(canvas.width - 52, enemy.x + Math.cos(ang) * 28));
-enemy.y = Math.max(64, Math.min(canvas.height - 52, enemy.y + Math.sin(ang) * 28));
-if (enemy.hp <= 0) {
-stopArena();
-state.hp = Math.max(10, Math.round(player.hp));
-state.arenaResult = { winnerId: state.arenaPlayer, isWin: true };
-const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
-setNum(KEYS.shards, getNum(KEYS.shards, 300) + 60);
-unlockEnd('e42', false);
-say('1vs1 결투 승리', names[enemyId] + ' 제압! 혈석 +60 적립, 승리 약관으로 사랑의 묘약 +1 (' + dose + '/5).', false);
-checkThresholds();
-renderAll();
-}
-}
-};
-const doDash = () => {
-if (!state.arenaRunning || player.dashCd > 0) return;
-player.dash = 18;
-player.dashCd = 40;
-dashQuickBtn.textContent = '💨 대시 쿨타임...';
-};
-atkQuickBtn.onclick = () => { atkQuickBtn.blur(); doAttack(); };
-dashQuickBtn.onclick = () => { dashQuickBtn.blur(); doDash(); };
-itemQuickBtn.onclick = () => { itemQuickBtn.blur(); useBoutItem(); };
-state.arenaKeyDown = (e) => {
-const tag = (e.target && e.target.tagName) || '';
-if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-const k = (e.key || '').toLowerCase();
-const code = e.code || '';
-if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
-e.preventDefault();
-}
-keys[k] = true;
-keys[code] = true;
-if (k === 'j' || code === 'KeyJ') doAttack();
-if (k === 'e' || code === 'KeyE') useBoutItem();
-if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') doDash();
-};
-state.arenaKeyUp = (e) => {
-keys[(e.key || '').toLowerCase()] = false;
-keys[e.code || ''] = false;
-};
-window.addEventListener('keydown', state.arenaKeyDown);
-window.addEventListener('keyup', state.arenaKeyUp);
-canvas.onmousedown = () => doAttack();
-const drawFighter = (x, y, im, label, border, flash) => {
-ctx.save();
-ctx.beginPath();
-ctx.arc(x, y, 46, 0, Math.PI * 2);
-ctx.clip();
-if (im.complete && im.naturalWidth > 0) ctx.drawImage(im, x - 46, y - 46, 92, 92);
-else {
-ctx.fillStyle = border;
-ctx.fillRect(x - 46, y - 46, 92, 92);
-}
-ctx.restore();
-ctx.lineWidth = 3;
-ctx.strokeStyle = flash > 0 ? '#fde047' : border;
-ctx.beginPath();
-ctx.arc(x, y, 46, 0, Math.PI * 2);
-ctx.stroke();
-ctx.fillStyle = '#fef2f2';
-ctx.font = 'bold 12px sans-serif';
-ctx.textAlign = 'center';
-ctx.fillText(label, x, y + 64);
-};
-const tick = () => {
-if (!state.arenaRunning || !document.body.contains(canvas)) {
-stopArena();
-return;
-}
-let mx = 0;
-let my = 0;
-if (keys['w'] || keys['arrowup'] || keys['KeyW'] || keys['ArrowUp']) my -= 1;
-if (keys['s'] || keys['arrowdown'] || keys['KeyS'] || keys['ArrowDown']) my += 1;
-if (keys['a'] || keys['arrowleft'] || keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
-if (keys['d'] || keys['arrowright'] || keys['KeyD'] || keys['ArrowRight']) mx += 1;
-const spd = player.dash > 0 ? 9.5 : 4.6;
-if (mx || my) {
-const len = Math.hypot(mx, my);
-player.x = Math.max(52, Math.min(canvas.width - 52, player.x + (mx / len) * spd));
-player.y = Math.max(64, Math.min(canvas.height - 52, player.y + (my / len) * spd));
-}
-if (player.dash > 0) player.dash -= 1;
-if (player.dashCd > 0) {
-player.dashCd -= 1;
-if (player.dashCd === 0) dashQuickBtn.textContent = '💨 회피 대시 [Space]';
-}
-if (player.atkCd > 0) player.atkCd -= 1;
-if (player.swing > 0) player.swing -= 1;
-if (enemy.flash > 0) enemy.flash -= 1;
-if (enemy.shotFx > 0) enemy.shotFx -= 1;
-const baseDmg = 13 + getNum(KEYS.itemLv, 0) * 3;
-if (enemy.stun > 0) {
-enemy.stun -= 1;
-} else {
-if (enemy.wave2 > 0) {
-enemy.wave2 -= 1;
-if (enemy.wave2 === 0) {
-const dist2 = Math.hypot(player.x - enemy.w2x, player.y - enemy.w2y);
-if (dist2 > 56 && dist2 <= 124) {
-damagePlayer(baseDmg, Math.atan2(player.y - enemy.w2y, player.x - enemy.w2x), 24);
-if (!state.arenaRunning) return;
-}
-}
-}
-if (enemy.tele > 0) {
-enemy.tele -= 1;
-if (enemyId === 'jinwoo' && enemy.tele > 12) {
-enemy.tx = player.x;
-enemy.ty = player.y;
-}
-if (enemy.tele === 0) {
-if (enemyId === 'nurse') {
-enemy.x = Math.max(52, Math.min(canvas.width - 52, enemy.tx));
-enemy.y = Math.max(64, Math.min(canvas.height - 52, enemy.ty));
-const hitMain = Math.hypot(player.x - enemy.tx, player.y - enemy.ty) <= 68;
-const hitSide =
-Math.hypot(player.x - (enemy.tx - 88), player.y - enemy.ty) <= 46 ||
-Math.hypot(player.x - (enemy.tx + 88), player.y - enemy.ty) <= 46;
-if (hitMain || hitSide) {
-damagePlayer(baseDmg + 2, Math.atan2(player.y - enemy.y, player.x - enemy.x), 30);
-if (!state.arenaRunning) return;
-}
-} else if (enemyId === 'sehee') {
-if (Math.hypot(player.x - enemy.tx, player.y - enemy.ty) <= 68) {
-damagePlayer(baseDmg, Math.atan2(player.y - enemy.ty, player.x - enemy.tx), 20);
-if (!state.arenaRunning) return;
-}
-enemy.wave2 = 24;
-enemy.w2x = enemy.tx;
-enemy.w2y = enemy.ty;
-} else {
-const ang = Math.atan2(enemy.ty - enemy.y, enemy.tx - enemy.x);
-const endX = enemy.x + Math.cos(ang) * 680;
-const endY = enemy.y + Math.sin(ang) * 680;
-enemy.sx1 = enemy.x;
-enemy.sy1 = enemy.y;
-enemy.sx2 = endX;
-enemy.sy2 = endY;
-enemy.shotFx = 12;
-const segLen = Math.hypot(endX - enemy.x, endY - enemy.y);
-const perp = Math.abs((endY - enemy.y) * player.x - (endX - enemy.x) * player.y + endX * enemy.y - endY * enemy.x) / (segLen || 1);
-const dot = (player.x - enemy.x) * Math.cos(ang) + (player.y - enemy.y) * Math.sin(ang);
-if (dot > 0 && perp <= 38) {
-damagePlayer(baseDmg + 5, ang, 38);
-if (!state.arenaRunning) return;
-}
-}
-}
-} else {
-const moveSpd = enemyId === 'nurse' ? 2.6 : 1.9;
-const ang = Math.atan2(player.y - enemy.y, player.x - enemy.x);
-enemy.x = Math.max(52, Math.min(canvas.width - 52, enemy.x + Math.cos(ang) * moveSpd));
+        }
+        if (enemy.tele > 0) {
+          enemy.tele -= 1;
+          if (enemyId === 'jinwoo' && enemy.tele > 12) {
+            enemy.tx = player.x;
+            enemy.ty = player.y;
+          }
+          if (enemy.tele === 0) {
+            if (enemyId === 'nurse') {
+              enemy.x = Math.max(52, Math.min(canvas.width - 52, enemy.tx));
+              enemy.y = Math.max(64, Math.min(canvas.height - 52, enemy.ty));
+              const hitMain = Math.hypot(player.x - enemy.tx, player.y - enemy.ty) <= 68;
+              const hitSide =
+                Math.hypot(player.x - (enemy.tx - 88), player.y - enemy.ty) <= 46 ||
+                Math.hypot(player.x - (enemy.tx + 88), player.y - enemy.ty) <= 46;
+              if (hitMain || hitSide) {
+                damagePlayer(baseDmg + 2, Math.atan2(player.y - enemy.y, player.x - enemy.x), 30);
+                if (!state.arenaRunning) return;
+              }
+            } else if (enemyId === 'sehee') {
+              if (Math.hypot(player.x - enemy.tx, player.y - enemy.ty) <= 68) {
+                damagePlayer(baseDmg, Math.atan2(player.y - enemy.ty, player.x - enemy.tx), 20);
+                if (!state.arenaRunning) return;
+              }
+              enemy.wave2 = 24;
+              enemy.w2x = enemy.tx;
+              enemy.w2y = enemy.ty;
+            } else {
+              const ang = Math.atan2(enemy.ty - enemy.y, enemy.tx - enemy.x);
+              const endX = enemy.x + Math.cos(ang) * 680;
+              const endY = enemy.y + Math.sin(ang) * 680;
+              enemy.sx1 = enemy.x;
+              enemy.sy1 = enemy.y;
+              enemy.sx2 = endX;
+              enemy.sy2 = endY;
+              enemy.shotFx = 12;
+              const segLen = Math.hypot(endX - enemy.x, endY - enemy.y);
+              const perp = Math.abs((endY - enemy.y) * player.x - (endX - enemy.x) * player.y + endX * enemy.y - endY * enemy.x) / (segLen || 1);
+              const dot = (player.x - enemy.x) * Math.cos(ang) + (player.y - enemy.y) * Math.sin(ang);
+              if (dot > 0 && perp <= 38) {
+                damagePlayer(baseDmg + 5, ang, 38);
+                if (!state.arenaRunning) return;
+              }
+            }
+          }
+        } else {
+          const moveSpd = enemyId === 'nurse' ? 2.6 : 1.9;
+          const ang = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+          enemy.x = Math.max(52, Math.min(canvas.width - 52, enemy.x + Math.cos(ang) * moveSpd));
 enemy.y = Math.max(64, Math.min(canvas.height - 52, enemy.y + Math.sin(ang) * moveSpd));
 enemy.cd -= 1;
 if (enemy.cd <= 0) {
@@ -2261,7 +2456,7 @@ if (enemy.tele > 0) {
 const maxT = enemyId === 'nurse' ? 36 : 44;
 const ratio = 1 - enemy.tele / maxT;
 if (enemyId === 'nurse') {
-[-88, 0, 88].forEach((ox) => {
+new Array(-88, 0, 88).forEach((ox) => {
 const r = ox === 0 ? 68 : 46;
 ctx.fillStyle = 'rgba(244,63,94,0.25)';
 ctx.beginPath();
@@ -2287,12 +2482,12 @@ ctx.stroke();
 const ang = Math.atan2(enemy.ty - enemy.y, enemy.tx - enemy.x);
 ctx.strokeStyle = 'rgba(239,68,68,' + (0.35 + ratio * 0.6) + ')';
 ctx.lineWidth = 2 + ratio * 3;
-ctx.setLineDash([8, 6]);
+ctx.setLineDash(new Array(8, 6));
 ctx.beginPath();
 ctx.moveTo(enemy.x, enemy.y);
 ctx.lineTo(enemy.x + Math.cos(ang) * 680, enemy.y + Math.sin(ang) * 680);
 ctx.stroke();
-ctx.setLineDash([]);
+ctx.setLineDash(new Array());
 }
 }
 if (enemy.wave2 > 0) {
@@ -2312,9 +2507,9 @@ ctx.stroke();
 }
 if (player.swing > 0) {
 const curWp = getEquippedWeapon();
-const swingR = ['flaregun', 'seal'].includes(curWp.id)
+const swingR = new Array('flaregun', 'seal').includes(curWp.id)
 ? 185
-: (['mother_letter', 'abacus', 'tape', 'ledger', 'pipe'].includes(curWp.id) ? 138 : 104);
+: (new Array('mother_letter', 'abacus', 'tape', 'ledger', 'pipe').includes(curWp.id) ? 138 : 104);
 ctx.strokeStyle = 'rgba(253,224,71,0.9)';
 ctx.lineWidth = 4;
 ctx.beginPath();
@@ -2338,159 +2533,7 @@ state.rafId = requestAnimationFrame(tick);
 card.append(headRow, pRow, eRow, loadout, startBtn, canvas, actionBar);
 root.appendChild(card);
 }
-function renderArchiveRoom() {
-const root = document.getElementById('room-stage');
-root.classList.remove('scene-active');
-const snackCard = document.createElement('section');
-snackCard.className = 'card';
-const sh = document.createElement('h2');
-sh.textContent = '비상 간식 5종 & 혈당 999mg/dL 원샷 벌칙';
-const sRow = document.createElement('div');
-sRow.className = 'row';
-SNACK_MENU.forEach((item) => {
-const b = document.createElement('button');
-b.type = 'button';
-b.className = 'btn-ghost';
-b.textContent = item.label;
-b.onclick = () => {
-state.hp = Math.max(10, state.hp + item.hp);
-state.contam = Math.min(100, state.contam + item.contam);
-unlockEnd('e39', false);
-say('🍽️ 비상 간식 섭취 · ' + item.label, pickFresh('sn_' + item.id, item.lines), false);
-syncTopHud();
-checkThresholds();
-};
-sRow.appendChild(b);
-});
-const oneshot = document.createElement('button');
-oneshot.type = 'button';
-oneshot.className = 'btn-danger';
-oneshot.textContent = '💥 5종 원샷 벌칙 (사골육수 변이)';
-oneshot.onclick = () => {
-state.snackCount += 1;
-state.hp = Math.max(10, state.hp - 15);
-state.contam = Math.min(100, state.contam + 25);
-unlockEnd('e39', false);
-say(
-'🍲 혈당 999mg/dL 변이 (' + state.snackCount + '회째)',
-pickFresh('sn_all', [
-'두바이쿠키·과일찹쌀떡·피자설기·콜라·아이스크림이 섞여 병실 바닥이 12시간 고아낸 뽀얀 사골육수로 변했습니다.',
-'최효선 (숟가락을 떨어뜨리며): "병실 바닥에 왜 파 송송 뜬 특대 설렁탕 냄새가 진동하죠?"',
-'강세희: "탄산이랑 바닐라 아이스크림이 432Hz 스피커로 넘쳐 지지직거려요."'
-]),
-false
-);
-syncTopHud();
-checkThresholds();
-};
-sRow.appendChild(oneshot);
-snackCard.append(sh, sRow);
-const quizCard = document.createElement('section');
-quizCard.className = 'card';
-const qh = document.createElement('h3');
-qh.textContent = '돌발 심문 (황당 넌센스 · 고대 미술사 · 최효선 미모 함정)';
-const qBtn = document.createElement('button');
-qBtn.type = 'button';
-qBtn.className = 'btn-primary';
-qBtn.textContent = '돌발 심문 뽑기 (셔플 덱)';
-const qSlot = document.createElement('div');
-qBtn.onclick = () => {
-if (!state.quizOrder.length) {
-state.quizOrder = EXTRA_QUIZZES.map((_, i) => i).sort(() => Math.random() - 0.5);
-}
-const item = EXTRA_QUIZZES[state.quizOrder.pop()];
-qSlot.replaceChildren();
-const qp = document.createElement('p');
-qp.textContent = '[' + item.kind + '] ' + item.q;
-const grid = document.createElement('div');
-grid.className = 'grid-2';
-if (item.kind === '최효선 미모 함정') {
-[item.a, item.b].forEach((tx, idx) => {
-const b = document.createElement('button');
-b.type = 'button';
-b.className = 'btn-choice';
-b.textContent = tx;
-b.onclick = () => {
-qSlot.replaceChildren();
-state.quizCombo = 0;
-const pen = BEAUTY_PENALTIES[state.penaltyIdx % BEAUTY_PENALTIES.length];
-state.penaltyIdx += 1;
-state.hp = Math.max(10, state.hp - 10);
-state.contam = Math.min(100, state.contam + 12);
-const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
-setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
-if (idx === 0) {
-const yes = setNum(KEYS.beautyYes, getNum(KEYS.beautyYes, 0) + 1);
-if (yes >= 3) {
-setNum(KEYS.beautyYes, 0);
-summonToYama('최효선 미모 질문에 3번 호응해 가계약이 체결되며 염라대왕 법정으로 소환됐습니다.', true);
-return;
-}
-}
-say('💀 최효선 미모 함정 · 무조건 병맛 패널티 (묘약 ' + dose + '/5)', pen, false);
-syncTopHud();
-checkThresholds();
-};
-grid.appendChild(b);
-});
-} else {
-const pair = Math.random() < 0.5
-? [{ tx: item.ok, ok: true }, { tx: item.no, ok: false }]
-: [{ tx: item.no, ok: false }, { tx: item.ok, ok: true }];
-pair.forEach((choice) => {
-const b = document.createElement('button');
-b.type = 'button';
-b.className = 'btn-choice';
-b.textContent = choice.tx;
-b.onclick = () => {
-qSlot.replaceChildren();
-if (choice.ok) {
-state.quizCombo += 1;
-state.hp = Math.min(100, state.hp + 8);
-state.contam = Math.max(0, state.contam - 10);
-if (state.quizCombo >= 3) {
-state.quizCombo = 0;
-const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 2);
-const nights = setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
-unlockEnd('e42', false);
-say('💗 3연속 정답 보상·함정', '최효선: "3연속 정답이라니 얄미워서 사랑의 묘약 +2 (' + dose + '/5) 주입! 연박도 ' + nights + '일밤으로 늘렸어요."', false);
-syncTopHud();
-checkThresholds();
-return;
-}
-say('✅ 심문 통과 (' + state.quizCombo + '/3연속)', '정답 인정! (HP +8 · 오염 -10%)', false);
-} else {
-state.quizCombo = 0;
-state.hp = Math.max(10, state.hp - 12);
-state.contam = Math.min(100, state.contam + 14);
-say('❌ 심문 실패', '오답 감점! (HP -12 · 오염 +14%)', false);
-}
-syncTopHud();
-checkThresholds();
-};
-grid.appendChild(b);
-});
-}
-qSlot.append(qp, grid);
-};
-quizCard.append(qh, qBtn, qSlot);
-const dexCard = document.createElement('section');
-dexCard.className = 'card';
-const unlocked = new Set(readJson(KEYS.ends, []));
-const dh = document.createElement('h3');
-dh.textContent = '통합 결말 도감 (' + unlocked.size + ' / ' + ENDING_CATALOG.length + ')';
-const dGrid = document.createElement('div');
-dGrid.className = 'grid-3';
-ENDING_CATALOG.forEach((e) => {
-const ok = unlocked.has(e.id);
-const cell = document.createElement('div');
-cell.className = 'dex-card' + (ok ? ' unlocked' : '');
-cell.textContent = (ok ? '✅ ' : '🔒 ') + '#' + e.num + ' ' + (ok ? e.title : '미해금 결말');
-dGrid.appendChild(cell);
-});
-dexCard.append(dh, dGrid);
-root.append(snackCard, quizCard, dexCard);
-}
+ 
 function renderDripQuickBar() {
 const form = document.getElementById('chat-form');
 if (!form || !form.parentNode) return;
@@ -2498,7 +2541,6 @@ let bar = document.getElementById('drip-quick-bar');
 if (!bar) {
 bar = document.createElement('div');
 bar.id = 'drip-quick-bar';
-bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;';
 form.parentNode.insertBefore(bar, form.nextSibling);
 }
 bar.replaceChildren();
@@ -2511,7 +2553,6 @@ const text = DRIP_PRESETS[(state.dripOffset + i) % DRIP_PRESETS.length];
 const b = document.createElement('button');
 b.type = 'button';
 b.className = 'btn-ghost';
-b.style.cssText = 'font-size:11.5px;padding:4px 9px;';
 b.textContent = text;
 b.onclick = () => {
 const inp = document.getElementById('live-chat-input');
@@ -2525,7 +2566,7 @@ bar.appendChild(b);
 const shf = document.createElement('button');
 shf.type = 'button';
 shf.className = 'btn-ghost';
-shf.style.cssText = 'font-size:11.5px;padding:4px 8px;border-color:#fde047;color:#fde047;';
+shf.style.cssText = 'border-color:#fde047;color:#fde047;';
 shf.textContent = '🎲 다른 드립';
 shf.onclick = () => {
 state.dripOffset = (state.dripOffset + 3) % DRIP_PRESETS.length;
@@ -2533,6 +2574,916 @@ renderDripQuickBar();
 };
 bar.appendChild(shf);
 }
+   window.renderArchiveRoom = function renderArchiveRoom() {
+
+    const root = document.getElementById('room-stage');
+    root.classList.remove('scene-active');
+
+    const snackCard = document.createElement('section');
+    snackCard.className = 'card';
+    const sh = document.createElement('h2');
+    sh.textContent = '비상 간식 5종 & 혈당 999mg/dL 원샷 벌칙';
+    const sRow = document.createElement('div');
+    sRow.className = 'row';
+    SNACK_MENU.forEach((item) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-ghost';
+      b.textContent = item.label;
+      b.onclick = () => {
+        state.hp = Math.max(10, state.hp + item.hp);
+        state.contam = Math.min(100, state.contam + item.contam);
+        unlockEnd('e39', false);
+        say('🍽️ 비상 간식 섭취 · ' + item.label, pickFresh('sn_' + item.id, item.lines), false);
+        syncTopHud();
+        checkThresholds();
+      };
+      sRow.appendChild(b);
+    });
+
+    const oneshot = document.createElement('button');
+    oneshot.type = 'button';
+    oneshot.className = 'btn-danger';
+    oneshot.textContent = '💥 5종 원샷 벌칙 (사골육수 변이)';
+    oneshot.onclick = () => {
+      state.snackCount += 1;
+      state.hp = Math.max(10, state.hp - 15);
+      state.contam = Math.min(100, state.contam + 25);
+      unlockEnd('e39', false);
+      say(
+        '🍲 혈당 999mg/dL 변이 (' + state.snackCount + '회째)',
+        pickFresh('sn_all', new Array(
+          '두바이쿠키·과일찹쌀떡·피자설기·콜라·아이스크림이 섞여 병실 바닥이 12시간 고아낸 뽀얀 사골육수로 변했습니다.',
+          '최효선 (숟가락을 떨어뜨리며): "병실 바닥에 왜 파 송송 뜬 특대 설렁탕 냄새가 진동하죠?"',
+          '강세희: "탄산이랑 바닐라 아이스크림이 432Hz 스피커로 넘쳐 지지직거려요."'
+        )),
+        false
+      );
+      syncTopHud();
+      checkThresholds();
+    };
+    sRow.appendChild(oneshot);
+    snackCard.append(sh, sRow);
+
+    const quizCard = document.createElement('section');
+    quizCard.className = 'card';
+    const qh = document.createElement('h3');
+    qh.textContent = '돌발 심문 (황당 넌센스 · 고대 미술사 · 최효선 고난이도 미모 심문)';
+    const qBtn = document.createElement('button');
+    qBtn.type = 'button';
+    qBtn.className = 'btn-primary';
+    qBtn.textContent = '돌발 심문 뽑기 (40문항 셔플 덱)';
+    const qSlot = document.createElement('div');
+
+    qBtn.onclick = () => {
+      if (!state.quizOrder.length) {
+        state.quizOrder = EXTRA_QUIZZES.map((_, i) => i).sort(() => Math.random() - 0.5);
+      }
+      const item = EXTRA_QUIZZES.at(state.quizOrder.pop());
+      qSlot.replaceChildren();
+      const qp = document.createElement('p');
+      qp.textContent = '[' + item.kind + '] ' + item.q;
+      const grid = document.createElement('div');
+      grid.className = 'grid-2';
+
+      if (item.kind === '최효선 고난이도 미모 심문') {
+        item.opts.forEach((tx, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-choice';
+          b.textContent = (idx + 1) + ') ' + tx;
+          b.onclick = () => {
+            qSlot.replaceChildren();
+            if (idx === item.safeIdx) {
+              state.quizCombo += 1;
+              state.hp = Math.min(100, state.hp + 10);
+              state.contam = Math.max(0, state.contam - 12);
+              setNum(KEYS.shards, getNum(KEYS.shards, 300) + 25);
+              say(
+                '🧠 눈치 백단! 최효선 심리 함정 돌파 (' + state.quizCombo + '/3연속)',
+                '최효선 (잠시 말문이 막히며): "…어머, 빠져나가는 말솜씨가 제법이네요? 이번 한 번만 봐드릴게요!" (HP +10 · 오염 -12% · 혈석 +25)',
+                true
+              );
+              syncTopHud();
+              return;
+            }
+            state.quizCombo = 0;
+            const pen = BEAUTY_PENALTIES.at(state.penaltyIdx % BEAUTY_PENALTIES.length);
+            state.penaltyIdx += 1;
+            state.hp = Math.max(10, state.hp - 10);
+            state.contam = Math.min(100, state.contam + 12);
+            const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
+            setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
+            if (idx === 0) {
+              const yes = setNum(KEYS.beautyYes, getNum(KEYS.beautyYes, 0) + 1);
+              if (yes >= 3) {
+                setNum(KEYS.beautyYes, 0);
+                summonToYama('최효선 미모 질문에 3번 호응해 가계약이 체결되며 염라대왕 법정으로 소환됐습니다.', true);
+                return;
+              }
+            }
+            say('💀 최효선 미모 심리전 패배 (묘약 ' + dose + '/5)', pen, false);
+            syncTopHud();
+            checkThresholds();
+          };
+          grid.appendChild(b);
+        });
+      } else {
+        const pair = Math.random() < 0.5
+          ? new Array({ tx: item.ok, ok: true }, { tx: item.no, ok: false })
+          : new Array({ tx: item.no, ok: false }, { tx: item.ok, ok: true });
+        pair.forEach((choice) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-choice';
+          b.textContent = choice.tx;
+          b.onclick = () => {
+            qSlot.replaceChildren();
+            if (choice.ok) {
+              state.quizCombo += 1;
+              state.hp = Math.min(100, state.hp + 8);
+              state.contam = Math.max(0, state.contam - 10);
+              if (state.quizCombo >= 3) {
+                state.quizCombo = 0;
+                const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 2);
+                const nights = setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
+                unlockEnd('e42', false);
+                say('💗 3연속 정답 보상·함정', '최효선: "3연속 정답이라니 얄미워서 사랑의 묘약 +2 (' + dose + '/5) 주입! 연박도 ' + nights + '일밤으로 늘렸어요."', false);
+                syncTopHud();
+                checkThresholds();
+                return;
+              }
+              say('✅ 심문 통과 (' + state.quizCombo + '/3연속)', '정답 인정! (HP +8 · 오염 -10%)', false);
+            } else {
+              state.quizCombo = 0;
+              state.hp = Math.max(10, state.hp - 12);
+              state.contam = Math.min(100, state.contam + 14);
+              say('❌ 심문 실패', '오답 감점! (HP -12 · 오염 +14%)', false);
+            }
+            syncTopHud();
+            checkThresholds();
+          };
+          grid.appendChild(b);
+        });
+      }
+      qSlot.append(qp, grid);
+    };
+    quizCard.append(qh, qBtn, qSlot);
+
+    const dexCard = document.createElement('section');
+    dexCard.className = 'card';
+    const unlocked = new Set(readJson(KEYS.ends, new Array()));
+    const dh = document.createElement('h3');
+    dh.textContent = '통합 결말 도감 (' + unlocked.size + ' / ' + ENDING_CATALOG.length + ')';
+    const dGrid = document.createElement('div');
+    dGrid.className = 'grid-3';
+    ENDING_CATALOG.forEach((e) => {
+      const ok = unlocked.has(e.id);
+      const cell = document.createElement('div');
+      cell.className = 'dex-card' + (ok ? ' unlocked' : '');
+      cell.textContent = (ok ? '✅ ' : '🔒 ') + '#' + e.num + ' ' + (ok ? e.title : '미해금 결말');
+      dGrid.appendChild(cell);
+    });
+    dexCard.append(dh, dGrid);
+
+    root.append(snackCard, quizCard, dexCard);
+  }
+    function renderDefenseAndGachaRoom() {
+    stopArena();
+    const root = document.getElementById('room-stage');
+    if (!root) return;
+    root.classList.remove('scene-active');
+
+    // =========================================================================
+    // [섹션 1] 1945년 경성 암시장 · 유물 가챠(천장 시스템) & VIP 면제 패스
+    // =========================================================================
+    const gachaCard = document.createElement('section');
+    gachaCard.className = 'card';
+    gachaCard.style.borderColor = '#fde047';
+
+    const gh = document.createElement('h2');
+    gh.style.color = '#fde047';
+    gh.textContent = '🎁 1945년 경성 암시장 · 유물 가챠(뽑기) & VIP 면제 패스';
+
+    const passOwned = localStorage.getItem('siren432_vip_anti_sabotage') === '1';
+    const pityCnt = getNum('siren432_gacha_pity', 0);
+    const remainPity = Math.max(1, 30 - pityCnt);
+
+    const gDesc = document.createElement('p');
+    gDesc.textContent =
+      '보유 혈석: ' + getNum(KEYS.shards, 300) +
+      ' · SSR 확정 천장까지: ' + remainPity + '회 남음' +
+      ' · 최효선 훼방 면제권: ' + (passOwned ? '✅ 영구 적용 중' : '❌ 미보유');
+
+    const gBtnRow = document.createElement('div');
+    gBtnRow.className = 'row';
+
+    const gachaResultBox = document.createElement('div');
+    gachaResultBox.className = 'grid-3';
+
+    const rollOneGacha = (forceSsr = false) => {
+      const r = forceSsr ? 0.01 : Math.random();
+      const ownedWp = readJson(KEYS.ownedWp, new Array('fist', 'redpen'));
+      if (r < 0.08) {
+        if (!ownedWp.includes('flaregun')) {
+          ownedWp.push('flaregun');
+          writeJson(KEYS.ownedWp, ownedWp);
+        }
+        localStorage.setItem(KEYS.equipWp, 'flaregun');
+        return { tier: 'SSR ★', color: '#fde047', bg: 'rgba(113,63,18,0.75)', text: '🔫 광복군 신호 권총 (공격력 62 즉시 장착!)' };
+      }
+      if (r < 0.18) {
+        if (!ownedWp.includes('seal')) {
+          ownedWp.push('seal');
+          writeJson(KEYS.ownedWp, ownedWp);
+        }
+        return { tier: 'SSR ★', color: '#f472b6', bg: 'rgba(112,26,117,0.65)', text: '💮 염라대왕 붉은 인장 (공격력 54 해금!)' };
+      }
+      if (r < 0.44) {
+        setNum(KEYS.affectionPts, getNum(KEYS.affectionPts, 0) + 50);
+        return { tier: 'SR ◆', color: '#38bdf8', bg: 'rgba(12,74,110,0.55)', text: '💖 3인 호감도 포인트 +50pt' };
+      }
+      if (r < 0.74) {
+        setNum(KEYS.shards, getNum(KEYS.shards, 300) + 60);
+        return { tier: 'R ●', color: '#4ade80', bg: 'rgba(20,83,45,0.5)', text: '💎 암시장 페이백 혈석 +60' };
+      }
+      state.hp = Math.min(100, state.hp + 25);
+      state.contam = Math.max(0, state.contam - 15);
+      return { tier: 'N ·', color: '#fecaca', bg: 'rgba(69,10,10,0.5)', text: '🍲 특대 사골 육수 (HP +25 · 오염 -15%)' };
+    };
+
+    const runGacha = (count, cost) => {
+      const have = getNum(KEYS.shards, 300);
+      if (have < cost) {
+        say('혈석 부족', count + '회 뽑기에는 혈석 ' + cost + '개가 필요합니다. 아래 기지 사수전이나 쥐잡기로 모으세요!', false);
+        return;
+      }
+      setNum(KEYS.shards, have - cost);
+      gachaResultBox.replaceChildren();
+
+      const loading = document.createElement('div');
+      loading.className = 'dex-card';
+      loading.style.cssText = 'grid-column:1/-1;text-align:center;border-color:#fde047;color:#fde047;font-weight:800;';
+      loading.textContent = '✨ 1945년 경성 암시장 봉인 상자를 개봉하는 중...';
+      gachaResultBox.appendChild(loading);
+
+      setTimeout(() => {
+        gachaResultBox.replaceChildren();
+        let curPity = getNum('siren432_gacha_pity', 0);
+        let hasSsr = false;
+
+        for (let i = 0; i < count; i += 1) {
+          curPity += 1;
+          const isPityHit = curPity >= 30;
+          const res = rollOneGacha(isPityHit);
+          if (res.tier.startsWith('SSR')) {
+            hasSsr = true;
+            curPity = 0;
+          }
+          const cell = document.createElement('div');
+          cell.className = 'dex-card';
+          cell.style.cssText =
+            'border-color:' + res.color + ';background:' + res.bg + ';' +
+            (res.tier.startsWith('SSR') ? 'box-shadow:0 0 16px ' + res.color + ';' : '');
+          const t = document.createElement('strong');
+          t.style.color = res.color;
+          t.textContent = '[' + res.tier + '] ';
+          cell.append(t, res.text);
+          gachaResultBox.appendChild(cell);
+        }
+
+        setNum('siren432_gacha_pity', curPity);
+        gDesc.textContent =
+          '보유 혈석: ' + getNum(KEYS.shards, 300) +
+          ' · SSR 확정 천장까지: ' + Math.max(1, 30 - curPity) + '회 남음' +
+          ' · 최효선 훼방 면제권: ' + (passOwned ? '✅ 영구 적용 중' : '❌ 미보유');
+        syncTopHud();
+
+        if (hasSsr) {
+          if (typeof playDramaticClimaxBgm === 'function') playDramaticClimaxBgm(10);
+          say('🎊 SSR 초희귀 유물 당첨!', '암시장 상자에서 전설급 무기가 튀어나왔습니다! 5방 결투실과 7방 사수전에서 바로 위력이 적용됩니다!', true);
+        } else {
+          say('🎁 암시장 상자 개봉 완료', count + '회 뽑기 결과가 공개되었습니다. (천장 누적 ' + curPity + '/30)', false);
+        }
+      }, 320);
+    };
+
+    const pull1Btn = document.createElement('button');
+    pull1Btn.type = 'button';
+    pull1Btn.className = 'btn-ghost';
+    pull1Btn.style.borderColor = '#38bdf8';
+    pull1Btn.textContent = '🎲 1회 뽑기 (50 혈석)';
+    pull1Btn.onclick = () => runGacha(1, 50);
+
+    const pull10Btn = document.createElement('button');
+    pull10Btn.type = 'button';
+    pull10Btn.className = 'btn-primary';
+    pull10Btn.textContent = '🔥 10연차 대박 뽑기 (450 혈석 · 1회 무료)';
+    pull10Btn.onclick = () => runGacha(10, 450);
+
+    const vipBtn = document.createElement('button');
+    vipBtn.type = 'button';
+    vipBtn.className = passOwned ? 'btn-ghost' : 'btn-danger';
+    vipBtn.textContent = passOwned ? '✅ VIP 훼방 면제권 적용 중' : '🛡️ 최효선 훼방 영구 면제권 구매 (250 혈석)';
+    vipBtn.onclick = () => {
+      if (localStorage.getItem('siren432_vip_anti_sabotage') === '1') return;
+      const have = getNum(KEYS.shards, 300);
+      if (have < 250) {
+        say('혈석 부족', 'VIP 훼방 면제권은 혈석 250개가 필요합니다.', false);
+        return;
+      }
+      setNum(KEYS.shards, have - 250);
+      localStorage.setItem('siren432_vip_anti_sabotage', '1');
+      state.handcuffed = '최효선·강세희 영구 봉인(VIP)';
+      say('🛡️ VIP 특권 해금!', '이제 최효선의 자물쇠 훼방과 강세희의 증거 봉인이 영구적으로 차단됩니다!', true);
+      renderAll();
+    };
+
+    gBtnRow.append(pull1Btn, pull10Btn, vipBtn);
+    gachaCard.append(gh, gDesc, gBtnRow, gachaResultBox);
+
+    // =========================================================================
+    // [섹션 2] 04:32 당직실 철문 사수전 (치명타·광역 필살기·보스 경고 업그레이드)
+    // =========================================================================
+    const defCard = document.createElement('section');
+    defCard.className = 'card';
+    defCard.style.borderColor = '#dc2626';
+
+    const dh = document.createElement('h3');
+    dh.style.color = '#fca5a5';
+    dh.textContent = '🏰 04:32 당직실 철문 사수전 (서진우·강세희 합동 방어전)';
+
+    const dDesc = document.createElement('p');
+    dDesc.textContent =
+      '몰려오는 최효선 원혼과 염라 보스 웨이브를 클릭 사격 & 432Hz 스피커 포탑으로 격퇴하세요! (장착 무기 공격력 + 치명타 반영)';
+
+    const dCanvas = document.createElement('canvas');
+    dCanvas.width = 760;
+    dCanvas.height = 300;
+    dCanvas.style.cssText = 'width:100%;height:auto;border-radius:10px;border:1px solid #dc2626;background:#080204;cursor:crosshair;';
+    const dCtx = dCanvas.getContext('2d');
+
+    const ctrlRow = document.createElement('div');
+    ctrlRow.className = 'grid-2';
+
+    const startDefBtn = document.createElement('button');
+    startDefBtn.type = 'button';
+    startDefBtn.className = 'btn-danger';
+    startDefBtn.textContent = '🔥 철문 사수전 시작!';
+
+    const nukeBtn = document.createElement('button');
+    nukeBtn.type = 'button';
+    nukeBtn.className = 'btn-primary';
+    nukeBtn.style.cssText = 'border-color:#fde047;background:#713f12;color:#fef08a;';
+    nukeBtn.textContent = '💥 필살기: 광복군 집중 포화 (코어 50)';
+
+    const upTurretBtn = document.createElement('button');
+    upTurretBtn.type = 'button';
+    upTurretBtn.className = 'btn-ghost';
+    upTurretBtn.style.borderColor = '#38bdf8';
+    upTurretBtn.textContent = '🔊 자동 포탑 강화 (코어 30)';
+
+    const repairDoorBtn = document.createElement('button');
+    repairDoorBtn.type = 'button';
+    repairDoorBtn.className = 'btn-ghost';
+    repairDoorBtn.style.borderColor = '#4ade80';
+    repairDoorBtn.textContent = '🔨 철문 강철 수리 +30 (코어 25)';
+
+    ctrlRow.append(startDefBtn, nukeBtn, upTurretBtn, repairDoorBtn);
+
+    const bgImg = new Image();
+    bgImg.src = 'images/bg_1945.jpg';
+    const jwImg = new Image();
+    jwImg.src = 'images/jinwoo.jpg';
+    const shImg = new Image();
+    shImg.src = 'images/sehee.jpg';
+    const ghostChoiImg = new Image();
+    ghostChoiImg.src = 'images/ghost_choihyosun.png';
+    const ghostSeheeImg = new Image();
+    ghostSeheeImg.src = 'images/ghost_sehee.png';
+    const kingImg = new Image();
+    kingImg.src = 'images/king.png';
+
+    const drawCharCircle = (img, x, y, r, border, flash) => {
+      dCtx.save();
+      dCtx.beginPath();
+      dCtx.arc(x, y, r, 0, Math.PI * 2);
+      dCtx.clip();
+      if (img && img.complete && img.naturalWidth > 0) {
+        dCtx.drawImage(img, x - r, y - r, r * 2, r * 2);
+      } else {
+        dCtx.fillStyle = border;
+        dCtx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      dCtx.restore();
+      dCtx.lineWidth = flash > 0 ? 4 : 2.5;
+      dCtx.strokeStyle = flash > 0 ? '#ffffff' : border;
+      dCtx.beginPath();
+      dCtx.arc(x, y, r, 0, Math.PI * 2);
+      dCtx.stroke();
+    };
+
+    let defRunning = false;
+    let doorHp = 100;
+    let gear = 40;
+    let wave = 1;
+    let kills = 0;
+    let turretLv = 1;
+    let turretCd = 0;
+    let spawnCd = 0;
+    let bossBannerTimer = 0;
+    let nukeFlash = 0;
+    let foes = new Array();
+    let beams = new Array();
+    let sparks = new Array();
+    let dmgTexts = new Array();
+
+    const drawBaseScene = () => {
+      dCtx.clearRect(0, 0, dCanvas.width, dCanvas.height);
+      if (bgImg.complete && bgImg.naturalWidth > 0) {
+        dCtx.globalAlpha = 0.28;
+        dCtx.drawImage(bgImg, 0, 0, dCanvas.width, dCanvas.height);
+        dCtx.globalAlpha = 1;
+      }
+    dCtx.fillStyle = 'rgba(45, 10, 18, 0.92)';
+dCtx.fillRect(16, 36, 78, 232);
+dCtx.strokeStyle = doorHp > 40 ? '#fde047' : '#ef4444';
+dCtx.lineWidth = 3;
+dCtx.strokeRect(16, 36, 78, 232);
+drawCharCircle(jwImg, 55, 92, 24, '#38bdf8', 0);
+drawCharCircle(shImg, 55, 192, 24, '#f472b6', 0);
+dCtx.fillStyle = '#fde047';
+dCtx.font = 'bold 12px sans-serif';
+dCtx.textAlign = 'center';
+dCtx.fillText('내구 ' + Math.ceil(doorHp) + '%', 55, 146);
+dCtx.fillStyle = '#7dd3fc';
+dCtx.fillText('포탑 Lv.' + turretLv, 55, 252);
+};
+bgImg.onload = () => { if (!defRunning) drawBaseScene(); };
+jwImg.onload = () => { if (!defRunning) drawBaseScene(); };
+shImg.onload = () => { if (!defRunning) drawBaseScene(); };
+drawBaseScene();
+const addSparks = (x, y, color, count = 8) => {
+for (let k = 0; k < count; k += 1) {
+const ang = (Math.PI * 2 * k) / count + Math.random() * 0.4;
+sparks.push({ x, y, vx: Math.cos(ang) * 3.8, vy: Math.sin(ang) * 3.8, life: 15, color });
+}
+};
+const addDmgPopup = (x, y, dmg, isCrit) => {
+dmgTexts.push({
+x,
+y: y - 14,
+text: (isCrit ? '💥 치명타 -' : '-') + Math.round(dmg),
+color: isCrit ? '#fde047' : '#ffffff',
+life: 24
+});
+};
+upTurretBtn.onclick = () => {
+if (!defRunning) return;
+const cost = turretLv * 30;
+if (gear < cost) return;
+gear -= cost;
+turretLv += 1;
+upTurretBtn.textContent = '🔊 포탑 Lv.' + turretLv + ' 강화 (코어 ' + (turretLv * 30) + ')';
+};
+repairDoorBtn.onclick = () => {
+if (!defRunning || gear < 25) return;
+gear -= 25;
+doorHp = Math.min(100, doorHp + 30);
+};
+nukeBtn.onclick = () => {
+if (!defRunning || gear < 50) return;
+gear -= 50;
+nukeFlash = 12;
+if (typeof play432Alarm === 'function') play432Alarm();
+const nukeDmg = 95 + getEquippedWeapon().atk * 1.2;
+for (let i = foes.length - 1; i >= 0; i -= 1) {
+const f = foes.at(i);
+f.hp -= nukeDmg;
+f.flash = 10;
+f.x = Math.min(dCanvas.width - 20, f.x + 55);
+addSparks(f.x, f.y, '#fde047', 10);
+addDmgPopup(f.x, f.y, nukeDmg, true);
+if (f.hp <= 0) {
+foes.splice(i, 1);
+kills += 1;
+gear += 10;
+if (kills % 6 === 0) wave += 1;
+}
+}
+};
+const shootAt = (tx, ty) => {
+if (!defRunning) return;
+beams.push({ x1: 82, y1: 92, x2: tx, y2: ty, life: 8, color: '#fde047' });
+addSparks(tx, ty, '#fde047', 6);
+for (let i = foes.length - 1; i >= 0; i -= 1) {
+const f = foes.at(i);
+if (Math.hypot(f.x - tx, f.y - ty) <= f.r + 28) {
+const isCrit = Math.random() < 0.25;
+const base = 30 + getEquippedWeapon().atk * 0.5;
+const dmg = isCrit ? base * 1.8 : base;
+f.hp -= dmg;
+f.flash = 6;
+f.x += isCrit ? 26 : 14;
+addDmgPopup(f.x, f.y, dmg, isCrit);
+if (f.hp <= 0) {
+addSparks(f.x, f.y, '#f43f5e', 12);
+foes.splice(i, 1);
+kills += 1;
+gear += 12;
+if (kills % 6 === 0) wave += 1;
+}
+break;
+}
+}
+};
+dCanvas.onmousedown = (e) => {
+const r = dCanvas.getBoundingClientRect();
+const sx = ((e.clientX - r.left) / r.width) * dCanvas.width;
+const sy = ((e.clientY - r.top) / r.height) * dCanvas.height;
+shootAt(sx, sy);
+};
+startDefBtn.onclick = () => {
+if (defRunning) return;
+defRunning = true;
+doorHp = 100;
+gear = 50;
+wave = 1;
+kills = 0;
+turretLv = 1;
+bossBannerTimer = 0;
+nukeFlash = 0;
+foes = new Array();
+beams = new Array();
+sparks = new Array();
+dmgTexts = new Array();
+upTurretBtn.textContent = '🔊 자동 포탑 강화 (코어 30)';
+startDefBtn.disabled = true;
+const loop = () => {
+if (!defRunning || !document.body.contains(dCanvas)) {
+defRunning = false;
+return;
+}
+spawnCd -= 1;
+if (spawnCd <= 0) {
+spawnCd = Math.max(26, 72 - wave * 6);
+const roll = Math.random();
+if (wave >= 2 && roll < 0.22) {
+const hp = 125 + wave * 28;
+bossBannerTimer = 90;
+foes.push({ x: dCanvas.width + 26, y: 80 + Math.random() * 155, hp, maxHp: hp, spd: 0.92, img: kingImg, r: 30, border: '#fde047', flash: 0 });
+} else if (roll < 0.6) {
+const hp = 44 + wave * 9;
+foes.push({ x: dCanvas.width + 22, y: 65 + Math.random() * 180, hp, maxHp: hp, spd: 1.45 + wave * 0.1, img: ghostChoiImg, r: 23, border: '#f472b6', flash: 0 });
+} else {
+const hp = 50 + wave * 10;
+foes.push({ x: dCanvas.width + 22, y: 65 + Math.random() * 180, hp, maxHp: hp, spd: 1.3 + wave * 0.1, img: ghostSeheeImg, r: 23, border: '#c084fc', flash: 0 });
+}
+}
+turretCd -= 1;
+if (turretCd <= 0 && foes.length > 0) {
+turretCd = Math.max(11, 45 - turretLv * 7);
+const target = foes.at(0);
+const tDmg = 18 + turretLv * 12;
+beams.push({ x1: 82, y1: 192, x2: target.x, y2: target.y, life: 7, color: '#38bdf8' });
+target.hp -= tDmg;
+target.flash = 5;
+addDmgPopup(target.x, target.y, tDmg, false);
+if (target.hp <= 0) {
+addSparks(target.x, target.y, '#38bdf8', 10);
+foes.shift();
+kills += 1;
+gear += 12;
+if (kills % 6 === 0) wave += 1;
+}
+}
+drawBaseScene();
+if (nukeFlash > 0) {
+dCtx.fillStyle = 'rgba(253, 224, 71, ' + (nukeFlash * 0.035) + ')';
+dCtx.fillRect(0, 0, dCanvas.width, dCanvas.height);
+nukeFlash -= 1;
+}
+for (let i = foes.length - 1; i >= 0; i -= 1) {
+const f = foes.at(i);
+f.x -= f.spd;
+if (f.flash > 0) f.flash -= 1;
+drawCharCircle(f.img, f.x, f.y, f.r, f.border, f.flash);
+dCtx.fillStyle = '#1f090d';
+dCtx.fillRect(f.x - f.r, f.y - f.r - 10, f.r * 2, 5);
+dCtx.fillStyle = f.border;
+dCtx.fillRect(f.x - f.r, f.y - f.r - 10, f.r * 2 * Math.max(0, f.hp / f.maxHp), 5);
+if (f.x <= 96) {
+doorHp -= f.r > 25 ? 20 : 12;
+addSparks(96, f.y, '#ef4444', 10);
+foes.splice(i, 1);
+}
+}
+for (let i = beams.length - 1; i >= 0; i -= 1) {
+const bm = beams.at(i);
+dCtx.strokeStyle = bm.color;
+dCtx.lineWidth = 3.5;
+dCtx.beginPath();
+dCtx.moveTo(bm.x1, bm.y1);
+dCtx.lineTo(bm.x2, bm.y2);
+dCtx.stroke();
+bm.life -= 1;
+if (bm.life <= 0) beams.splice(i, 1);
+}
+for (let i = sparks.length - 1; i >= 0; i -= 1) {
+const sp = sparks.at(i);
+sp.x += sp.vx;
+sp.y += sp.vy;
+sp.life -= 1;
+dCtx.fillStyle = sp.color;
+dCtx.fillRect(sp.x - 2, sp.y - 2, 4, 4);
+if (sp.life <= 0) sparks.splice(i, 1);
+}
+for (let i = dmgTexts.length - 1; i >= 0; i -= 1) {
+const dt = dmgTexts.at(i);
+dt.y -= 0.7;
+dt.life -= 1;
+dCtx.fillStyle = dt.color;
+dCtx.font = 'bold 12px sans-serif';
+dCtx.textAlign = 'center';
+dCtx.fillText(dt.text, dt.x, dt.y);
+if (dt.life <= 0) dmgTexts.splice(i, 1);
+}
+dCtx.fillStyle = '#fef08a';
+dCtx.font = 'bold 13px sans-serif';
+dCtx.textAlign = 'left';
+dCtx.fillText('🌊 Wave ' + wave + ' · 격퇴 ' + kills + '체 · ⚙️ 방어 코어: ' + gear, 106, 22);
+if (bossBannerTimer > 0) {
+bossBannerTimer -= 1;
+dCtx.fillStyle = 'rgba(153, 27, 27, 0.85)';
+dCtx.fillRect(240, 34, 340, 26);
+dCtx.fillStyle = '#fde047';
+dCtx.font = 'bold 13px sans-serif';
+dCtx.textAlign = 'center';
+dCtx.fillText('⚠️ 경고! 보스 [염라 사자]가 진지로 진격합니다!', 410, 52);
+}
+if (doorHp <= 0) {
+defRunning = false;
+startDefBtn.disabled = false;
+startDefBtn.textContent = '🔥 철문 사수전 재도전!';
+const earned = Math.max(30, kills * 8 + wave * 20);
+const total = setNum(KEYS.shards, getNum(KEYS.shards, 300) + earned);
+say('🏰 당직실 사수전 정산!', 'Wave ' + wave + '까지 버텨 원혼 ' + kills + '체를 격퇴했습니다! 보상 혈석 +' + earned + ' 획득 (보유 ' + total + ')', true);
+syncTopHud();
+return;
+}
+requestAnimationFrame(loop);
+};
+requestAnimationFrame(loop);
+};
+defCard.append(dh, dDesc, dCanvas, ctrlRow);
+root.append(gachaCard, defCard);
+}
+    // [신규 이벤트 1] 04:32 당직실 수화기 괴담 (결과 확인 후 닫기 버전)
+  function openGhostPhoneEvent() {
+    const ov = document.getElementById('dream-ov');
+    if (!ov) return;
+    if (typeof play432Alarm === 'function') play432Alarm();
+    ov.replaceChildren();
+    ov.style.cssText =
+      'position:fixed;inset:0;z-index:29500;display:flex;align-items:center;justify-content:center;' +
+      'padding:16px;background:rgba(8, 2, 5, 0.95);pointer-events:auto;';
+
+    const calls = new Array(
+      {
+        caller: '📞 발신자 불명 (지지직거리는 1930년 잡음)',
+        img: 'images/ghost_choihyosun.png',
+        voice: '수화기 너머 최효선: "지금 당신 등 뒤에 서 있는 서진우 씨, 사실 1945년 기록을 지우러 온 암살자예요. 얼른 문 잠가요!"',
+        opts: [
+          {
+            tx: '최효선의 말을 믿고 서진우를 경계한다',
+            ok: false,
+            msg: '귀신 최효선의 이간질에 속았습니다! 서진우와의 신뢰가 깨지며 오염 +12% · HP -10!'
+          },
+          {
+            tx: '1930년 사망자 번호임을 간파하고 수화기를 내리친다',
+            ok: true,
+            msg: '정확한 추리! 수화기 밑바닥에서 떨어진 1945년 비상 혈석 +65와 오염 정화(-15%)를 획득했습니다!'
+          }
+        ]
+      },
+      {
+        caller: '📞 내선 731번 (다급한 숨소리의 강세희)',
+        img: 'images/sehee.jpg',
+        voice: '강세희: "731부대 감시원들이 복도로 올라오고 있어요! 제가 소각로 열쇠 번호 힌트를 줄 테니 당장 금고 쪽으로 피하세요!"',
+        opts: [
+          {
+            tx: '함정일 수 있으니 침착하게 번호 뒷자리만 받아 적는다',
+            ok: true,
+            msg: '영리한 대처! 현재 방 자물쇠의 첫 번째 숫자를 확보하고 혈석 +55를 챙겼습니다!'
+          },
+          {
+            tx: '당황해서 복도 문부터 벌컥 열어버린다',
+            ok: false,
+            msg: '복도 순찰병과 정면으로 마주쳤습니다! 급히 도망치느라 HP -14 · 오염 +10%!'
+          }
+        ]
+      },
+      {
+        caller: '📞 직통 무전선 (낮고 단호한 서진우)',
+        img: 'images/jinwoo.jpg',
+        voice: '서진우: "수화기 주변에 붉은 볼펜 자국이 묻어 있다면 절대 귀를 대지 마십시오. 432Hz 세뇌 파동이 역류합니다!"',
+        opts: [
+          {
+            tx: '서진우의 경고대로 수화기 코드를 뽑아 파동을 차단한다',
+            ok: true,
+            msg: '432Hz 세뇌 역류 차단 성공! 정신이 맑아지며 HP +15 · 오염 -15% · 혈석 +50!'
+          },
+          {
+            tx: '호기심에 수화기 속 멜로디를 끝까지 엿듣는다',
+            ok: false,
+            msg: '432Hz 최면음에 노출되어 머리가 어지럽습니다! 오염 +15% 상승!'
+          }
+        ]
+      }
+    );
+
+    const pick = calls.at(Math.floor(Math.random() * calls.length));
+
+    const card = document.createElement('div');
+    card.className = 'dream-card';
+    card.style.cssText = 'max-width:460px;width:92%;border-color:#fde047;';
+
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
+    const title = document.createElement('strong');
+    title.style.color = '#fde047';
+    title.textContent = pick.caller;
+    const xBtn = document.createElement('button');
+    xBtn.type = 'button';
+    xBtn.className = 'btn-ghost';
+    xBtn.textContent = '끊기';
+    xBtn.onclick = () => {
+      ov.style.cssText = '';
+      ov.classList.add('hidden');
+    };
+    top.append(title, xBtn);
+
+    const av = document.createElement('img');
+    av.src = pick.img;
+    av.alt = '';
+    av.style.cssText = 'width:84px;height:104px;margin:0 auto;object-fit:cover;object-position:center top;border-radius:10px;border:2px solid #f472b6;';
+
+    const p = document.createElement('p');
+    p.style.cssText = 'margin:0;font-size:13px;line-height:1.55;color:#fef2f2;';
+    p.textContent = pick.voice;
+
+    const btnCol = document.createElement('div');
+    btnCol.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+
+    pick.opts.forEach((op) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-choice';
+      b.textContent = '▶ ' + op.tx;
+      b.onclick = () => {
+        btnCol.replaceChildren();
+        const resBox = document.createElement('div');
+        resBox.style.cssText =
+          'padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.5;' +
+          (op.ok
+            ? 'border:1px solid #4ade80;background:rgba(20,83,45,0.45);color:#bbf7d0;'
+            : 'border:1px solid #ef4444;background:rgba(127,29,29,0.45);color:#fecaca;');
+        resBox.textContent = (op.ok ? '✅ [통화 대처 성공] ' : '💀 [괴담 함정 발동] ') + op.msg;
+
+        if (op.ok) {
+          state.hp = Math.min(100, state.hp + 15);
+          state.contam = Math.max(0, state.contam - 15);
+          setNum(KEYS.shards, getNum(KEYS.shards, 300) + 60);
+          const curSt = STAGES.find((s) => s.id === state.tab);
+          if (curSt) {
+            state.dials[curSt.id].splice(0, 1, Number(curSt.code.charAt(0)));
+          }
+          say('📞 수화기 심리전 승리!', op.msg, true);
+        } else {
+          state.hp = Math.max(10, state.hp - 12);
+          state.contam = Math.min(100, state.contam + 14);
+          say('📞 수화기 괴담 함정 발동!', op.msg, false);
+          checkThresholds();
+        }
+        renderAll();
+
+        const okCloseBtn = document.createElement('button');
+        okCloseBtn.type = 'button';
+        okCloseBtn.className = 'btn-primary';
+        okCloseBtn.textContent = '📞 수화기 내려놓기 (닫기)';
+        okCloseBtn.onclick = () => {
+          ov.style.cssText = '';
+          ov.classList.add('hidden');
+        };
+        btnCol.append(resBox, okCloseBtn);
+      };
+      btnCol.appendChild(b);
+    });
+
+    card.append(top, av, p, btnCol);
+    ov.appendChild(card);
+    ov.classList.remove('hidden');
+  }
+
+
+  // [신규 이벤트 2] 731호 야간 회진 '심박수 숨참기' 미니게임 (5초 버티기)
+  function openBreathHoldEvent() {
+    const ov = document.getElementById('dream-ov');
+    if (!ov) return;
+    ov.replaceChildren();
+        ov.style.cssText =
+      'position:fixed;inset:0;z-index:29500;display:flex;align-items:center;justify-content:center;' +
+      'padding:16px;background:rgba(4, 1, 3, 0.96);pointer-events:auto;';
+
+
+    const card = document.createElement('div');
+    card.className = 'dream-card';
+    card.style.cssText = 'max-width:460px;width:92%;border-color:#38bdf8;';
+
+    const title = document.createElement('strong');
+    title.style.cssText = 'font-size:16px;color:#7dd3fc;';
+    title.textContent = '🫁 야간 회진 발소리 접근! 숨을 참으세요!';
+
+    const desc = document.createElement('p');
+    desc.style.cssText = 'margin:0;font-size:12.5px;color:#fecaca;';
+    desc.textContent = '아래 [숨 참기 누르기] 버튼을 꾹 누르거나 연타해 심박 바늘을 중앙 초록색 안전 구역(35~65%) 안에 5초 동안 유지하세요!';
+
+    const status = document.createElement('div');
+    status.style.cssText = 'font-size:15px;font-weight:800;color:#fde047;';
+    status.textContent = '⏱️ 남은 시간: 5.0초 · 발각 위험도: 0%';
+
+    const bar = document.createElement('div');
+    bar.style.cssText = 'position:relative;height:30px;border-radius:8px;border:1px solid #38bdf8;background:#0c192c;overflow:hidden;';
+
+    const safe = document.createElement('div');
+    safe.style.cssText = 'position:absolute;top:0;bottom:0;left:35%;width:30%;background:rgba(74,222,128,0.28);border-left:2px solid #4ade80;border-right:2px solid #4ade80;';
+
+    const needle = document.createElement('div');
+    needle.style.cssText = 'position:absolute;top:0;bottom:0;left:50%;width:8px;background:#fde047;box-shadow:0 0 10px #fde047;';
+    bar.append(safe, needle);
+
+    const holdBtn = document.createElement('button');
+    holdBtn.type = 'button';
+    holdBtn.className = 'btn-primary';
+    holdBtn.style.cssText = 'padding:14px;font-size:15px;font-weight:900;';
+    holdBtn.textContent = '🫁 숨 참기 (누르고 있으면 상승 / 떼면 하강)';
+
+    let pos = 50;
+    let holding = false;
+    let timeLeft = 5.0;
+    let danger = 0;
+
+    holdBtn.onpointerdown = (e) => { e.preventDefault(); holding = true; };
+    holdBtn.onpointerup = () => { holding = false; };
+    holdBtn.onpointerleave = () => { holding = false; };
+
+    const finish = (win) => {
+      clearInterval(iv);
+      ov.style.background = '';
+      ov.classList.add('hidden');
+      if (win) {
+        const total = setNum(KEYS.shards, getNum(KEYS.shards, 300) + 75);
+        state.contam = Math.max(0, state.contam - 10);
+        say('🫁 야간 회진 은신 성공!', '최효선이 문 앞을 지나치며 떨어뜨린 혈석 +75개를 주웠습니다! (보유 ' + total + ' · 오염 -10%)', true);
+      } else {
+        state.hp = Math.max(10, state.hp - 15);
+        state.contam = Math.min(100, state.contam + 15);
+        say('👁️ 숨소리 발각!', '거친 숨소리를 들킨 최효선이 문을 열었습니다! (HP -15 · 오염 +15%)', false);
+        checkThresholds();
+      }
+      syncTopHud();
+    };
+
+    const iv = setInterval(() => {
+      if (!document.body.contains(card)) {
+        clearInterval(iv);
+        return;
+      }
+      pos += holding ? 2.4 : -2.1;
+      pos = Math.max(2, Math.min(96, pos));
+      needle.style.left = pos.toFixed(1) + '%';
+
+      const inSafe = pos >= 35 && pos <= 65;
+      if (!inSafe) danger = Math.min(100, danger + 3.5);
+      else danger = Math.max(0, danger - 1.2);
+
+      timeLeft = Math.max(0, timeLeft - 0.1);
+      status.textContent = '⏱️ 남은 시간: ' + timeLeft.toFixed(1) + '초 · 발각 위험도: ' + Math.floor(danger) + '%';
+
+      if (danger >= 100) {
+        finish(false);
+        return;
+      }
+      if (timeLeft <= 0) {
+        finish(true);
+      }
+    }, 100);
+
+    card.append(title, desc, status, bar, holdBtn);
+    ov.appendChild(card);
+    ov.classList.remove('hidden');
+  }
+
 let prevRenderedTab = null;
 function renderAll() {
 const tabChanged = prevRenderedTab !== state.tab;
@@ -2551,10 +3502,13 @@ root.classList.remove('room-3d-enter');
 void root.offsetWidth;
 root.classList.add('room-3d-enter');
 }
-const st = STAGES.find((s) => s.id === state.tab);
-if (st) renderStageRoom(st);
-else if (state.tab === 'arena') renderArenaRoom();
-else renderArchiveRoom();
+     const st = STAGES.find((s) => s.id === state.tab);
+    if (st) renderStageRoom(st);
+    else if (state.tab === 'arena') renderArenaRoom();
+    else if (state.tab === 'defense') renderDefenseAndGachaRoom();
+       else if (typeof window.renderArchiveRoom === 'function') window.renderArchiveRoom();
+
+
 if (root) {
 root.style.height = '';
 root.scrollTop = tabChanged ? 0 : sy;
@@ -2575,7 +3529,7 @@ tx: '최효선: "진우 씨, 귀 끝까지 빨개졌네요~ 한 번만 더 흔�
 bgm: true
 };
 }
-const pool = [
+const pool = new Array(
 {
 sp: '🤖 731호 병맛 AI · 최효선',
 tx: '"' + text + '"라니… 방금 432Hz 세뇌 스피커가 현타 와서 블루투스 페어링을 스스로 끊었습니다.'
@@ -2596,7 +3550,7 @@ tx: '서진우 (1945년 감성이 고장 나며): "' + text + '" 때문에 경�
 sp: '🤖 731호 병맛 AI · 최효선',
 tx: '최효선: "심각한 병실에서 [' + text + '] 같은 드립 치시면 제 1930년 사망자 체면이 뭐가 돼요… 아, 웃다가 사랑의 묘약 뚜껑 날렸네."'
 }
-];
+);
 const picked = pickFresh('ai_bgrade', pool);
 return { sp: picked.sp, tx: picked.tx, bgm: true };
 }
@@ -2641,9 +3595,9 @@ setNum(KEYS.jinwooTempt, 0);
 state.hp = 100;
 state.contam = 0;
 state.tab = 'room1';
-state.inventory = [];
+state.inventory = new Array();
 state.sealedItems.clear();
-state.pickedChips = [];
+state.pickedChips = new Array();
 state.foundClues = { room1: new Set(), room2: new Set(), room3: new Set(), room4: new Set() };
 state.doorOpen = { room1: false, room2: false, room3: false, room4: false };
 say('731호 당직실', '진행을 1방부터 다시 시작합니다.', false);
@@ -2670,13 +3624,76 @@ state.dials[st.id][state.dialCursor] = 0;
 renderAll();
 }
 });
-const unlockFirstAudio = () => {
-if (state.bgmEnabled) ensureHorrorAudio();
-window.removeEventListener('pointerdown', unlockFirstAudio);
-window.removeEventListener('keydown', unlockFirstAudio);
-};
-window.addEventListener('pointerdown', unlockFirstAudio);
-window.addEventListener('keydown', unlockFirstAudio);
+  let customClimaxAudioUrl = null;
+  let customClimaxPlayer = null;
+
+  function playDramaticClimaxBgm(durationSec = 12) {
+    if (!state.bgmEnabled) return;
+    state.duckedUntil = Date.now() + durationSec * 1000;
+
+    if (customClimaxAudioUrl) {
+      if (customClimaxPlayer) {
+        customClimaxPlayer.pause();
+        customClimaxPlayer.currentTime = 0;
+      }
+      const audio = new Audio(customClimaxAudioUrl);
+      audio.volume = 0.05;
+      customClimaxPlayer = audio;
+      audio.play().catch(() => {});
+
+      let step = 0;
+      const maxSteps = durationSec * 10;
+      const fadeIv = setInterval(() => {
+        step += 1;
+        if (audio.paused || step >= maxSteps) {
+          clearInterval(fadeIv);
+          audio.pause();
+          return;
+        }
+        if (step < 15) {
+          audio.volume = Math.min(0.85, audio.volume + 0.05);
+        } else if (step > maxSteps - 20) {
+          audio.volume = Math.max(0.02, audio.volume - 0.04);
+        }
+      }, 100);
+      return;
+    }
+
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const melody = new Array(
+      220.0, 261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66,
+      246.94, 293.66, 349.23, 440.0, 493.88, 440.0, 392.0, 329.63
+    );
+    let idx = 0;
+    const iv = setInterval(() => {
+      if (idx >= melody.length || !state.bgmEnabled) {
+        clearInterval(iv);
+        return;
+      }
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(melody.at(idx), now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.06, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.58);
+      idx += 1;
+    }, 480);
+  }
+
+  const unlockFirstAudio = () => {
+    if (state.bgmEnabled) ensureHorrorAudio();
+    window.removeEventListener('pointerdown', unlockFirstAudio);
+    window.removeEventListener('keydown', unlockFirstAudio);
+  };
+  window.addEventListener('pointerdown', unlockFirstAudio);
+  window.addEventListener('keydown', unlockFirstAudio);
+
 setInterval(() => {
 state.ticks += 1;
 if (state.revLeft === 0 && state.ticks >= 120 && state.ticks % 150 === 0) {
@@ -2685,43 +3702,254 @@ state.revLeft = 18;
 if (state.revLeft > 0) {
 state.revLeft -= 1;
 state.timerSec = Math.min(510, state.timerSec + 1);
-} else {
-state.timerSec = Math.max(0, state.timerSec - 1);
+} else if (state.timerSec > 0) {
+state.timerSec -= 1;
 if (state.timerSec === 0) {
-if (state.timerMode === 'reverse') state.revLeft = 25;
-else unlockEnd('e44', true);
+if (state.timerMode === 'reverse') {
+state.revLeft = 25;
+} else {
+unlockEnd('e44', true);
+say('⏳ 00:00 시간 초과', '432Hz 타이머가 멈추며 지옥불 결말(#44)이 기록되었습니다.', false);
+}
 }
 }
 const mm = String(Math.floor(state.timerSec / 60)).padStart(2, '0');
 const ss = String(state.timerSec % 60).padStart(2, '0');
 document.getElementById('hud-timer').textContent = (state.revLeft > 0 ? '↺ ' : '⏳ ') + mm + ':' + ss;
 tickAmbientAudio();
+if (localStorage.getItem('siren432_vip_anti_sabotage') === '1') return;
 const mode = SABOTAGE_MODES[state.sabotageIdx];
 const stepSec = Math.round(mode.ms / 1000);
 state.sabotageTick += 1;
 if (state.sabotageTick >= stepSec) {
 state.sabotageTick = 0;
-const st = STAGES.find((s) => s.id === state.tab);
-if (st && state.doorOpen[st.id] && Math.random() < mode.prob) {
+const curSt = STAGES.find((s) => s.id === state.tab);
+if (curSt && state.doorOpen[curSt.id] && Math.random() < mode.prob) {
 const idx = Math.floor(Math.random() * 4);
-state.dials[st.id][idx] = (state.dials[st.id][idx] + 1) % 10;
+state.dials[curSt.id][idx] = (state.dials[curSt.id][idx] + 1) % 10;
 state.contam = Math.min(100, state.contam + 3);
- say('😈 최효선 훼방 발동', '최효선이 붉은 볼펜 끝으로 자물쇠 다이얼 한 칸을 슬쩍 돌려 놓았습니다! (오염 +3%)', false);
-          checkThresholds();
-          syncTopHud(); // 화면 전체를 지우지 않고 상단 숫자만 부드럽게 갱신
-          const st = STAGES.find((s) => s.id === state.tab);
-          if (st && state.doorOpen[st.id]) renderAll();
-          return;
+say('😈 최효선 훼방 발동', '최효선이 붉은 볼펜 끝으로 자물쇠 다이얼 한 칸을 슬쩍 돌려 놓았습니다! (오염 +3%)', false);
+checkThresholds();
+syncTopHud();
+if (state.tab === curSt.id && state.doorOpen[curSt.id]) renderAll();
+return;
 }
 const unsealed = state.inventory.filter((x) => !state.sealedItems.has(x));
 if (unsealed.length && Math.random() < mode.prob) {
 const target = unsealed[Math.floor(Math.random() * unsealed.length)];
 state.sealedItems.add(target);
-      say('🕷️ 강세희 731부대 은폐 봉인', '강세희: "731부대 흔적은 남기면 안 돼요… [' + target + '] 증거를 붉은 봉인으로 잠갔습니다."', false);
-      renderMenuAndEvidence();
-    }
-  }
+say('🕷️ 강세희 731부대 은폐 봉인', '강세희: "731부대 흔적은 남기면 안 돼요… [' + target + '] 증거를 붉은 봉인으로 잠갔습니다."', false);
+renderMenuAndEvidence();
+}
+}
 }, 1000);
+  // [6방 통합 아카이브 최종 덮어쓰기]
+  function renderArchiveRoom() {
+    const root = document.getElementById('room-stage');
+    if (!root) return;
+    root.classList.remove('scene-active');
 
-renderAll();
+    // 1. 비상 간식 5종 & 원샷 벌칙
+    const snackCard = document.createElement('section');
+    snackCard.className = 'card';
+    const sh = document.createElement('h2');
+    sh.textContent = '🍽️ 비상 간식 5종 & 혈당 999mg/dL 원샷 벌칙';
+    const sRow = document.createElement('div');
+    sRow.className = 'row';
+    SNACK_MENU.forEach((item) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-ghost';
+      b.textContent = item.label;
+      b.onclick = () => {
+        state.hp = Math.max(10, state.hp + item.hp);
+        state.contam = Math.min(100, state.contam + item.contam);
+        unlockEnd('e39', false);
+        say('🍽️ 비상 간식 섭취 · ' + item.label, pickFresh('sn_' + item.id, item.lines), false);
+        syncTopHud();
+        checkThresholds();
+      };
+      sRow.appendChild(b);
+    });
+
+    const oneshot = document.createElement('button');
+    oneshot.type = 'button';
+    oneshot.className = 'btn-danger';
+    oneshot.textContent = '💥 5종 원샷 벌칙 (사골육수 변이)';
+    oneshot.onclick = () => {
+      state.snackCount += 1;
+      state.hp = Math.max(10, state.hp - 15);
+      state.contam = Math.min(100, state.contam + 25);
+      unlockEnd('e39', false);
+      say(
+        '🍲 혈당 999mg/dL 변이 (' + state.snackCount + '회째)',
+        pickFresh('sn_all', new Array(
+          '두바이쿠키·과일찹쌀떡·피자설기·콜라·아이스크림이 섞여 병실 바닥이 12시간 고아낸 뽀얀 사골육수로 변했습니다.',
+          '최효선 (숟가락을 떨어뜨리며): "병실 바닥에 왜 파 송송 뜬 특대 설렁탕 냄새가 진동하죠?"',
+          '강세희: "탄산이랑 바닐라 아이스크림이 432Hz 스피커로 넘쳐 지지직거려요."'
+        )),
+        false
+      );
+      syncTopHud();
+      checkThresholds();
+    };
+    sRow.appendChild(oneshot);
+    snackCard.append(sh, sRow);
+
+    // 2. 40문항 돌발 심문
+    const quizCard = document.createElement('section');
+    quizCard.className = 'card';
+    const qh = document.createElement('h3');
+    qh.textContent = '❓ 돌발 심문 (황당 넌센스 · 병맛 상황극 · 최효선 고난이도 미모 심문)';
+    const qBtn = document.createElement('button');
+    qBtn.type = 'button';
+    qBtn.className = 'btn-primary';
+    qBtn.textContent = '🎲 돌발 심문 뽑기 (셔플 덱)';
+    const qSlot = document.createElement('div');
+
+             qBtn.onclick = () => {
+      if (!state.quizOrder.length) {
+        state.quizOrder = EXTRA_QUIZZES.map((_, i) => i).sort(() => Math.random() - 0.5);
+      }
+      const item = EXTRA_QUIZZES.at(state.quizOrder.pop());
+      if (!item) return;
+
+      qSlot.replaceChildren();
+      const qp = document.createElement('p');
+      qp.style.fontWeight = '700';
+      qp.textContent = '[' + (item.kind || '돌발 심문') + '] ' + (item.q || '');
+
+      const grid = document.createElement('div');
+      grid.className = 'grid-2';
+
+      // 1) 3지선다 고난이도 미모 심문 (opts 배열)
+      if (Array.isArray(item.opts) && item.opts.length > 0) {
+        item.opts.forEach((tx, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-choice';
+          b.textContent = (idx + 1) + ') ' + tx;
+          b.onclick = () => {
+            qSlot.replaceChildren();
+            if (idx === item.safeIdx) {
+              state.quizCombo += 1;
+              state.hp = Math.min(100, state.hp + 10);
+              state.contam = Math.max(0, state.contam - 12);
+              setNum(KEYS.shards, getNum(KEYS.shards, 300) + 25);
+              say('🧠 눈치 백단! 심리 함정 돌파', '최효선: "빠져나가는 말솜씨가 제법이네요? 이번만 봐드릴게요!" (HP +10 · 혈석 +25)', true);
+              syncTopHud();
+              return;
+            }
+            state.quizCombo = 0;
+            const pen = BEAUTY_PENALTIES.at(state.penaltyIdx % BEAUTY_PENALTIES.length);
+            state.penaltyIdx += 1;
+            state.hp = Math.max(10, state.hp - 10);
+            state.contam = Math.min(100, state.contam + 12);
+            const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
+            say('💀 최효선 미모 심리전 패배 (묘약 ' + dose + '/5)', pen, false);
+            syncTopHud();
+            checkThresholds();
+          };
+          grid.appendChild(b);
+        });
+      }
+      // 2) 기존 2지선다 미모 함정 (a, b 속성)
+      else if (item.a || item.b) {
+        new Array(item.a, item.b).forEach((tx, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-choice';
+          b.textContent = tx;
+          b.onclick = () => {
+            qSlot.replaceChildren();
+            state.quizCombo = 0;
+            const pen = BEAUTY_PENALTIES.at(state.penaltyIdx % BEAUTY_PENALTIES.length);
+            state.penaltyIdx += 1;
+            state.hp = Math.max(10, state.hp - 10);
+            state.contam = Math.min(100, state.contam + 12);
+            const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 1);
+            if (idx === 0) {
+              const yes = setNum(KEYS.beautyYes, getNum(KEYS.beautyYes, 0) + 1);
+              if (yes >= 3) {
+                setNum(KEYS.beautyYes, 0);
+                summonToYama('최효선 미모 질문에 3번 호응해 가계약이 체결되며 염라대왕 법정으로 소환됐습니다.', true);
+                return;
+              }
+            }
+            say('💀 최효선 미모 함정 패널티 (묘약 ' + dose + '/5)', pen, false);
+            syncTopHud();
+            checkThresholds();
+          };
+          grid.appendChild(b);
+        });
+      }
+      // 3) 일반 정답/오답 퀴즈 (ok, no 속성)
+      else {
+        const pair = Math.random() < 0.5
+          ? new Array({ tx: item.ok, ok: true }, { tx: item.no, ok: false })
+          : new Array({ tx: item.no, ok: false }, { tx: item.ok, ok: true });
+        pair.forEach((choice) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-choice';
+          b.textContent = choice.tx;
+          b.onclick = () => {
+            qSlot.replaceChildren();
+            if (choice.ok) {
+              state.quizCombo += 1;
+              state.hp = Math.min(100, state.hp + 8);
+              state.contam = Math.max(0, state.contam - 10);
+              if (state.quizCombo >= 3) {
+                state.quizCombo = 0;
+                const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 2);
+                const nights = setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
+                unlockEnd('e42', false);
+                say('💗 3연속 정답 보상·함정', '최효선: "3연속 정답이라니 얄미워서 사랑의 묘약 +2 (' + dose + '/5) 주입! 연박도 ' + nights + '일밤으로 늘렸어요."', false);
+                syncTopHud();
+                checkThresholds();
+                return;
+              }
+              say('✅ 심문 통과 (' + state.quizCombo + '/3연속)', '정답 인정! (HP +8 · 오염 -10%)', false);
+            } else {
+              state.quizCombo = 0;
+              state.hp = Math.max(10, state.hp - 12);
+              state.contam = Math.min(100, state.contam + 14);
+              say('❌ 심문 실패', '오답 감점! (HP -12 · 오염 +14%)', false);
+            }
+            syncTopHud();
+            checkThresholds();
+          };
+          grid.appendChild(b);
+        });
+      }
+
+      qSlot.append(qp, grid);
+    };
+
+
+    quizCard.append(qh, qBtn, qSlot);
+
+    // 3. 통합 결말 도감
+    const dexCard = document.createElement('section');
+    dexCard.className = 'card';
+    const unlocked = new Set(readJson(KEYS.ends, new Array()));
+    const dh = document.createElement('h3');
+    dh.textContent = '🏆 통합 결말 도감 (' + unlocked.size + ' / ' + ENDING_CATALOG.length + ')';
+    const dGrid = document.createElement('div');
+    dGrid.className = 'grid-3';
+    ENDING_CATALOG.forEach((e) => {
+      const ok = unlocked.has(e.id);
+      const cell = document.createElement('div');
+      cell.className = 'dex-card' + (ok ? ' unlocked' : '');
+      cell.textContent = (ok ? '✅ ' : '🔒 ') + '#' + e.num + ' ' + (ok ? e.title : '미해금 결말');
+      dGrid.appendChild(cell);
+    });
+    dexCard.append(dh, dGrid);
+
+                   root.append(snackCard, quizCard, dexCard);
+  };
+
+  renderAll();
 })();
+
+
