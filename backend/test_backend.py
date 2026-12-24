@@ -106,6 +106,33 @@ def test_game():
     os.environ['JHOHNO_AI_OPEN'] = was
     assert ask(game.score, good)[0] == 401
 
+    # 진행 상황: 웹·앱·PC 가 저장 하나를 같이 씀
+    db, real_db = {}, (game.token_user, game.load_progress, game.save_progress)
+
+    async def someone(req, fresh=False):
+        return {'id': 7, 'nickname': '철수'}
+
+    def save(uid, data, base):
+        if base is not None and uid in db and db[uid] != data and game.rev(db[uid]) != base:
+            return False
+        db[uid] = data
+        return True
+    game.token_user, game.load_progress, game.save_progress = someone, lambda uid: {'data': db[uid], 'age': 5} if uid in db else None, save
+
+    def load(device):
+        return json.loads(asyncio.run(game.get_progress(NS(query_params={'device': device}))).body)
+    put = lambda **b: ask(game.put_progress, b)
+    assert load('phone-0001')['data'] is None and put(device='phone-0001', data='A', base='')[0] == 200
+    assert load('web-000001')['data'] == 'A' and put(device='phone-0001')[1] == put(device='phone-0001', data='B')[1] == {'why': 'device'}   # 웹에서 켜면 폰은 멈춤
+    assert put(device='web-000001', data='C')[0] == put(device='web-000001')[0] == 200 and db[7] == 'C'
+    assert put(device='pc-0000001', data='D', base=game.rev('A'), start=True)[1] == {'why': 'rev'} and db[7] == 'C'   # 서버 없이 하던 옛 저장이 새 저장을 덮지 않음
+    assert put(device='pc-0000001', data='D', base=game.rev('C'), start=True)[0] == 200 and put(device='web-000001')[1] == {'why': 'device'}
+    game.holders.clear()   # 서버를 다시 켬
+    assert put(device='web-000001', data='E', base=game.rev('C'))[1] == {'why': 'rev'} and put(device='pc-0000001', data='E', base=game.rev('D'))[0] == 200
+    assert put()[0] == put(data='')[0] == put(data=3)[0] == put(device='x')[0] == 400 and put(data='F')[0] == 200   # 예전 게임은 device 없이 보냄
+    game.token_user, game.load_progress, game.save_progress = real_db
+    game.holders.clear()
+
     # 웹에서 바로 하기: 한 명씩 + 대기 줄
     assert ask(game.get_progress)[0] == ask(game.put_progress, {'data': 'x'})[0] == 401
     was, os.environ['JHOHNO_STREAM_KEY'] = os.environ.get('JHOHNO_STREAM_KEY', ''), 'k'

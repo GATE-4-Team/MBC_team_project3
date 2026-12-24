@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="play.css">
 </head>
 <body>
+<script>if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.body.classList.add('phone');</script>
+<!-- 휴대폰에서는 웹에서 하기·PC 실행기를 숨기고 앱 설치만 보임 (12/24) -->
 <main class="wrap">
   <header class="top">
     <p class="kicker">2번 방 · 3D 어드벤처 방탈출 (언리얼 엔진)</p>
@@ -25,7 +27,18 @@
     <p class="cap">1장 · 잊혀진 생일 — 전체 영상 (약 1분)</p>
   </section>
 
-  <section class="get">
+  <section class="get onphone" id="app">
+    <div class="btns"><a class="btn" id="apk" aria-disabled="true">앱 설치 준비 중</a></div>
+    <p class="note" id="apkmsg">안드로이드 휴대폰용 앱을 준비하고 있어요. 조금만 기다려 주세요.</p>
+    <ol class="how" id="apkhow" hidden>
+      <li><b>앱 설치하기</b> 를 눌러 파일을 받고, 다 받으면 알림에서 눌러 열어요.</li>
+      <li>"출처를 알 수 없는 앱" 창이 뜨면 <b>설정 → 이 출처 허용</b> 을 켜고 뒤로 돌아와 <b>설치</b> 를 눌러요.</li>
+      <li>갤럭시에서 설치가 막히면 <b>설정 → 보안 및 개인정보 보호 → 보안 위험 자동 차단</b> 을 잠깐 끄고 설치한 뒤 다시 켜 주세요.</li>
+      <li>설치한 뒤에는 휴대폰 화면의 <b>조오노</b> 를 누르면 돼요. 새 버전이 있으면 바뀐 것만 받아요.</li>
+    </ol>
+  </section>
+
+  <section class="get onpc">
     <div class="btns">
       <a class="btn" href="jhohno://play" id="play">▶ 바로 시작</a>
       <a class="btn ghost" href="https://github.com/JhonOh/jhohno-release/releases/latest/download/JhohnoLauncher.exe">실행기 받기 (처음 한 번)</a>
@@ -60,7 +73,12 @@
     </div>
   </section>
 
-  <section class="keys">
+  <section class="keys onphone">
+    <h2>조작</h2>
+    <p><b>왼쪽 동그라미</b> 걷기 · <b>화면 밀기</b> 둘러보기 · <b>물건 누르기</b> 살펴보기/말 걸기 · <b>점프</b> 단추 · <b>메뉴</b> 단추</p>
+  </section>
+
+  <section class="keys onpc">
     <h2>조작</h2>
     <p><b>WASD</b> 걷기 · <b>마우스</b> 둘러보기 · <b>Space</b> 점프 · <b>E</b> 살펴보기/말 걸기 · <b>Esc</b> 메뉴 (다시 하기 · 글귀 수첩) · <b>F1~F4</b> 화질</p>
   </section>
@@ -68,6 +86,17 @@
   <footer><a href="../docs/storybook/index.html" target="_blank">스토리북 (장면 그림과 이야기 전체) 보기 →</a></footer>
 </main>
 <script>
+// 휴대폰: 안드로이드 앱 받기. 앱 주소는 릴리스 저장소의 app.json (아직 없으면 '준비 중')
+if (document.body.classList.contains('phone')) (async () => {
+  const $ = (id) => document.getElementById(id);
+  if (!/Android/i.test(navigator.userAgent)) { $('apk').hidden = true; $('apkmsg').textContent = '지금은 안드로이드 휴대폰(갤럭시 등)과 컴퓨터에서만 할 수 있어요. 컴퓨터로 이 방에 들어오면 설치하거나 웹에서 바로 할 수 있어요.'; return; }
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/JhonOh/jhohno-release/main/app.json', { cache: 'no-store' }); if (!r.ok) return;
+    const a = await r.json(); if (!a.apk?.url?.startsWith('https://github.com/JhonOh/jhohno-release/')) return;
+    $('apk').href = a.apk.url; $('apk').removeAttribute('aria-disabled'); $('apk').textContent = '앱 설치하기'; $('apkhow').hidden = false;
+    $('apkmsg').textContent = `안드로이드 전용 · 앱 ${Math.round(a.apk.size / 1048576)}MB, 게임 내용은 앱을 처음 켤 때 받아요 (약 ${(a.total / 1073741824).toFixed(1)}GB, 와이파이를 권해요)`;
+  } catch {}
+})();
 // 웹에서 바로 하기 (픽셀 스트리밍): 게임 PC 가 켜져 있을 때만 맨 위에 나옴. 꺼져 있으면 아래 1장 영상과 [실행기 받기]만 보임
 // 한 번에 한 명 → 하는 사람이 있으면 줄을 서고, 몇 명이 기다리는지·내 순서가 보임
 (() => {
@@ -107,7 +136,7 @@
   });
   $('wait').onclick = async () => { note = ''; try { show(await ask('queue', { leave: !!$('wait').dataset.in })); } catch {} };
   $('full').onclick = () => { $('screen').requestFullscreen?.(); $('full').blur(); frame?.focus(); };   // 단추에 남아 있으면 스페이스가 점프 대신 이 단추를 누름
-  look();
+  if (!document.body.classList.contains('phone')) look();   // 휴대폰은 앱으로만
 })();
 // 바로 시작: 설치돼 있으면 브라우저가 게임을 켬. 2.5초 안에 창이 그대로면(게임이 안 켜짐) 설치 안내를 보여 줌
 document.getElementById('play').addEventListener('click', () => { let left = false; const off = () => { left = true; }; window.addEventListener('blur', off, { once: true }); setTimeout(() => { if (!left) document.getElementById('noapp').hidden = false; }, 2500); });
