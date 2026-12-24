@@ -831,6 +831,59 @@ setNum(KEYS.dose, 0);
 summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라대왕 법정으로 끌려갔습니다.', false);
 }
 }
+  // [최효선 괴롭힘 스택 & 4종 방해 공작 시스템]
+  function triggerChoiPrank() {
+    const prankCnt = setNum('siren432_choi_prank_stack', getNum('siren432_choi_prank_stack', 0) + 1);
+    const kind = Math.floor(Math.random() * 4);
+
+    if (kind === 0) {
+      // 1) 화면 붉은 볼펜 낙서 시야 방해 (3초)
+      const ink = document.createElement('div');
+      ink.style.cssText =
+        'position:fixed;inset:0;z-index:28000;pointer-events:none;display:flex;align-items:center;justify-content:center;' +
+        'font-size:34px;font-weight:900;color:rgba(244,63,94,0.48);transform:rotate(-12deg);text-shadow:0 0 18px #be123c;';
+      ink.textContent = '✒️ 최효선: 오늘도 731호 연박 확정~♥ (탈출 불가)';
+      document.body.appendChild(ink);
+      setTimeout(() => ink.remove(), 2800);
+      say('✒️ 최효선 괴롭힘 #1 · 붉은 볼펜 낙서 (' + prankCnt + '/5스택)', '최효선 (키득거리며): "어머, 앞이 잘 안 보이시죠? 제 붉은 볼펜 자국 좀 구경하세요~"', false);
+    } else if (kind === 1) {
+      // 2) 혈석 슬쩍 소매치기
+      const stolen = Math.min(15, getNum(KEYS.shards, 300));
+      setNum(KEYS.shards, getNum(KEYS.shards, 300) - stolen);
+      say('💸 최효선 괴롭힘 #2 · 야간 수당 선불 차감 (' + prankCnt + '/5스택)', '최효선: "간호 서비스 비용으로 혈석 ' + stolen + '개 미리 챙겨갈게요~ 5스택 모이면 돌려드릴지도?"', false);
+    } else if (kind === 2) {
+      // 3) 타이머 8초 단축
+      state.timerSec = Math.max(15, state.timerSec - 8);
+      say('⏱️ 최효선 괴롭힘 #3 · 당직 시계 바늘 돌리기 (' + prankCnt + '/5스택)', '최효선: "04:32까지 시간이 너무 많이 남았네요? 시계 바늘 8초만 앞으로 당길게요!"', false);
+    } else {
+      // 4) 432Hz 기습 휘파람 (오염 +5%)
+      state.contam = Math.min(100, state.contam + 5);
+      if (typeof play432Alarm === 'function') play432Alarm();
+      say('🎶 최효선 괴롭힘 #4 · 귓가 432Hz 휘파람 (' + prankCnt + '/5스택)', '최효선: "휘이잉~ 집중 깨지셨죠? 432Hz 파동이 조금 더 스며들었네요!" (오염 +5%)', false);
+      checkThresholds();
+    }
+    syncTopHud();
+  }
+
+  function unleashAntiChoiCounter() {
+    const stack = getNum('siren432_choi_prank_stack', 0);
+    if (stack < 5) {
+      say('🧄 역습 게이지 충전 중 (' + stack + '/5스택)', '최효선이 괴롭힐 때마다 스택이 쌓입니다! 5스택이 되면 상단 [😈 괴롭힘] 뱃지를 눌러 참교육할 수 있습니다.', false);
+      return;
+    }
+    setNum('siren432_choi_prank_stack', 0);
+    state.hp = Math.min(100, state.hp + 20);
+    state.contam = Math.max(0, state.contam - 25);
+    const total = setNum(KEYS.shards, getNum(KEYS.shards, 300) + 150);
+    if (typeof playDramaticClimaxBgm === 'function') playDramaticClimaxBgm(8);
+    say(
+      '🧄💥 역습 성공! [1930년 퇴직금 환수 & 성수 세례]',
+      '최효선 (주저앉으며): "으악! 눈 따가워요!! 훔쳐간 혈석 두 배로 다 토해낼 테니까 성수 좀 치워주세요!!" (혈석 +150 · HP +20 · 오염 -25% · 보유 ' + total + ')',
+      true
+    );
+    syncTopHud();
+  }
+
 function syncTopHud() {
 const cleared = Math.min(4, getNum(KEYS.stage, 0));
 const wp = getEquippedWeapon();
@@ -896,6 +949,14 @@ masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.15);
 }
 syncTopHud();
 };
+      const prankPill = document.createElement('button');
+      prankPill.id = 'hud-prank-pill';
+      prankPill.type = 'button';
+      prankPill.className = 'btn-ghost';
+      prankPill.style.cssText = 'border-color:#f43f5e;color:#fda4af;';
+      prankPill.textContent = '😈 괴롭힘 0/5';
+      prankPill.onclick = () => unleashAntiChoiCounter();
+
 const jwPill = document.createElement('span');
 jwPill.id = 'hud-jw-pill';
 jwPill.className = 'pill';
@@ -923,6 +984,7 @@ jwPill.className = 'pill';
       stats.insertBefore(bgmBtn, resetBtn);
       stats.insertBefore(customMusicBtn, resetBtn);
       stats.insertBefore(jwPill, resetBtn);
+      stats.insertBefore(prankPill, resetBtn);
       }
 const sabEl = document.getElementById('btn-sab-toggle');
 if (sabEl) sabEl.textContent = SABOTAGE_MODES[state.sabotageIdx].label;
@@ -935,6 +997,16 @@ bgmEl.textContent = !state.bgmEnabled
 const jwEl = document.getElementById('hud-jw-pill');
 if (jwEl) jwEl.textContent = '💘 진우 흔들림 ' + tempt + '/3';
 }
+    const prankEl = document.getElementById('hud-prank-pill');
+    if (prankEl) {
+      const pCnt = getNum('siren432_choi_prank_stack', 0);
+      prankEl.textContent = pCnt >= 5 ? '💥 참교육 발동! (5/5)' : '😈 괴롭힘 ' + pCnt + '/5';
+      prankEl.style.borderColor = pCnt >= 5 ? '#fde047' : '#f43f5e';
+      prankEl.style.color = pCnt >= 5 ? '#fde047' : '#fda4af';
+    }
+
+
+
   function renderNotebook() {
     let panel = document.getElementById('case-notebook-panel');
     if (!panel) {
@@ -3730,6 +3802,7 @@ const idx = Math.floor(Math.random() * 4);
 state.dials[curSt.id][idx] = (state.dials[curSt.id][idx] + 1) % 10;
 state.contam = Math.min(100, state.contam + 3);
 say('😈 최효선 훼방 발동', '최효선이 붉은 볼펜 끝으로 자물쇠 다이얼 한 칸을 슬쩍 돌려 놓았습니다! (오염 +3%)', false);
+triggerChoiPrank();
 checkThresholds();
 syncTopHud();
                 const digitsEls = document.querySelectorAll('#room-stage .dial-digit');
