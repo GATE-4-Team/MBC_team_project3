@@ -147,6 +147,19 @@ def test_game():
 def test_outside():
     ask = lambda ip, *heads: outside.outside_ip({'client': (ip, 1), 'headers': [(b'cf-connecting-ip', h) for h in heads]})
     assert (ask('127.0.0.1', b'1.2.3.4'), ask('127.0.0.1'), ask('192.168.0.5', b'1.2.3.4')) == ('1.2.3.4', None, '192.168.0.5')
+    outside.PROXY = b'x-real-ip'   # 배포한 서버: 서비스가 적어 준 주소로 셈
+    via = lambda *heads: outside.outside_ip({'client': ('10.0.0.1', 1), 'headers': [(b'cf-connecting-ip', b'9.9.9.9'), *((b'x-real-ip', h) for h in heads)]})
+    assert (via(b'1.2.3.4'), via(b'6.6.6.6', b'1.2.3.4'), via(b'1.2.3.4, 10.0.0.2'), via()) == ('1.2.3.4', '1.2.3.4', '1.2.3.4', '10.0.0.1')
+    seen = []
+
+    async def app(scope, *_):
+        seen.append((scope['client'][0], scope['tunnel'], scope['https']))
+    asyncio.run(outside.Outside(app)({'type': 'http', 'method': 'GET', 'path': '/', 'client': ('10.0.0.1', 1), 'headers': [(b'x-real-ip', b'1.2.3.4')]}, None, None))
+    outside.PROXY = b''
+    asyncio.run(outside.Outside(app)({'type': 'http', 'method': 'GET', 'path': '/', 'client': ('127.0.0.1', 1), 'headers': [(b'cf-connecting-ip', b'1.2.3.4')]}, None, None))
+    assert seen == [('1.2.3.4', False, True), ('1.2.3.4', True, True)]
+    ai = lambda who: outside.refuse('POST', '/ai/zero-chat', who) is None   # 1번 방도 막힘
+    assert [ai('w') for _ in range(21)] == [True] * 20 + [False] and ai('v')
     for path in ('/docs', '/openapi.json', '/rooms/room2/docs/school_rules.md', '/rooms/room2/tools/make_dice.py', '/a/.env', '/a/B.ZIP'):
         assert outside.refuse('GET', path, 'x').status_code == 404, path
     for path in ('/', '/rooms/room2/docs/storybook/index.html', '/rooms/room2/play/play.css', '/api/auth/me'):
@@ -224,9 +237,9 @@ def test_http_utils():
 
 
 def test_password():
-    for good in ('abcde12345', 'Ab1!@#$%^&*', r'''a"'<>\/~`|;:,.?'''):   # 특수기호도 됨
+    for good in ('abcde1234!', 'Ab1!@#$%^&*', r'''a1"'<>\/~`|;:,.?'''):   # 영문·숫자·특수문자가 모두 있어야 됨
         assert auth.broken('password', good) is None, good
-    for bad in ('abc123!@#', 'abcde 12345', '비밀번호abcde12345', 'abcde12345\n', 'a' * 101):
+    for bad in ('abc123!@#', 'abcde12345', 'abcdefghi!', '123456789!', 'abcde 1234!', '비밀번호abcde1234!', 'abcde1234!\n', 'a1!' * 34):
         assert auth.broken('password', bad), bad
     long = auth.pw_bytes('a' * 100)   # bcrypt 는 72바이트를 넘으면 오류를 냄
     assert auth.bcrypt.checkpw(long, auth.bcrypt.hashpw(long, auth.bcrypt.gensalt(4)))
@@ -258,16 +271,40 @@ def test_profile():
     auth.save_password, auth.delete_user = lambda *a: done.append(a), lambda *a: done.append(a)
     for user, _ in auth.sessions.values():
         user['userid'] = 'member'
-    old, new = {'password': 'oldpass1234'}, {'next': 'newpass5678', 'next2': 'newpass5678'}
+    old, new = {'password': 'oldpass1234'}, {'next': 'newpass567!', 'next2': 'newpass567!'}
     for do in (auth.password, auth.withdraw):
         assert [ask(b, sid, do)[0] for b, sid in (({**new}, 'me'), ({**new, 'password': 'wrong'}, 'me'), ({**new, 'password': ['x']}, 'me'), ({**old, **new}, 'none'))] == [403, 403, 403, 401]
     for bad in ({}, {'next': 'short', 'next2': 'short'}, {**new, 'next2': 'other56789'}):
         assert ask({**old, **bad}, do=auth.password)[0] == 400
     assert not done and len(auth.sessions) == 3
-    assert ask({**old, **new}, do=auth.password)[0] == 200 and done == [(1, 'newpass5678')] and set(auth.sessions) == {'me', 'other'}   # 다른 기기만 로그아웃
+    assert ask({**old, **new}, do=auth.password)[0] == 200 and done == [(1, 'newpass567!', 'me')] and set(auth.sessions) == {'me', 'other'}   # 다른 기기만 로그아웃
     assert ask(old, do=auth.withdraw)[0] == 200 and done[1:] == [(1,)] and set(auth.sessions) == {'other'}
     auth.find_user, auth.save_password, auth.delete_user = real
     auth.sessions.clear()
+
+
+def test_restore():
+    """서버를 다시 켠 뒤(메모리가 빈 뒤) 쿠키만으로 로그인을 되찾음"""
+    sid, other, asked = 'a' * 64, 'b' * 64, []
+    real = auth.find_session
+
+    def find(s):
+        asked.append(s)
+        if len(asked) == 1:
+            raise auth.pymysql.OperationalError(2003, 'DB 꺼짐')
+        return ({'id': 1}, auth.time.time() + 60) if s == sid else None
+    auth.find_session = find
+    req = lambda s: NS(cookies={'esc_sid': s} if s else {})
+
+    def come(s):
+        asyncio.run(auth.restore(req(s)))
+        return auth.get_session(req(s))
+    assert come(sid) is None and come(sid) == {'id': 1} and come(sid) == {'id': 1} and asked == [sid, sid]   # DB 오류 뒤에는 다시 찾고, 찾은 뒤에는 메모리에서
+    assert come(other) is None and come(other) is None and asked[2:] == [other]   # 없던 쿠키로는 한 번만 찾음
+    assert come('') is None and come("x' OR 1=1") is None and len(asked) == 3   # 우리 쿠키 모양이 아니면 DB 를 부르지 않음
+    auth.find_session = real
+    auth.sessions.clear()
+    auth.gone.clear()
 
 
 def test_voice():

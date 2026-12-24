@@ -1,6 +1,7 @@
 /* 1. 로그인 / 회원가입 / 설정 */
 import { useEffect, useRef, useState } from 'react';
 import { login } from '../flow.js';
+import { IntroAgain } from './Intro.jsx';
 import Settings from './Settings.jsx';
 
 export const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
@@ -99,6 +100,7 @@ export default function Auth() {
       <button className="btn-sub" id="guestBtn" onClick={guest}>게스트로 시작하기</button>
       <p className="err" id="authErr" ref={errRef}>{err?.text}</p>
       <p className="note">※ 비밀번호는 암호화(bcrypt)되어 MySQL DB에 안전하게 저장돼요</p>
+      <IntroAgain inCard />
     </div>}
   </div>;
 }

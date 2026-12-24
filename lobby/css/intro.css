@@ -12,7 +12,8 @@
 .intro-skip:hover { border-color: var(--gold); color: var(--gold-2); }
 .intro-again { position: fixed; right: 18px; bottom: 14px; z-index: 2; padding: 10px; border: 0; background: none; color: var(--mute); font-size: 14px; text-shadow: 0 1px 6px #000; transition: color .2s; }
 .intro-again:hover { color: var(--gold-2); }
-@media (max-width: 760px) { body:has(#fSignup:not(.hidden)) .intro-again { display: none; } }   /* 좁은 화면의 긴 회원가입 칸 위에 떠 있지 않게 */
+.intro-again.in-card { position: static; display: none; margin: 6px auto 0; }
+@media (max-width: 760px), (pointer: coarse) { .intro-again:not(.in-card) { display: none; } .intro-again.in-card { display: block; } }   /* 휴대폰: 로그인 칸 위에 떠 있지 않게 카드 안에 */
 
 /* 영상이 나오는 동안 로그인 카드는 숨기고, 넘어갈 때 로고만 먼저 보였다가 카드가 나타남 */
 .intro #scr-auth { visibility: hidden; }

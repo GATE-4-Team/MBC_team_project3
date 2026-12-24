@@ -7,6 +7,7 @@
   POST /api/auth/withdraw { password }            회원 탈퇴 (저장·사진 등 딸린 표도 함께 지워짐)
   GET  /api/auth/me
 """
+import hashlib
 import re
 import secrets
 import time
@@ -16,7 +17,8 @@ import bcrypt
 import dns.asyncresolver
 import dns.exception
 import pymysql
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Request, Response
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from .config import BCRYPT_ROUNDS
@@ -28,7 +30,8 @@ router = APIRouter(prefix='/api/auth', tags=['로그인'])
 
 COOKIE = 'esc_sid'
 SESSION_TTL = 7 * 24 * 60 * 60                  # 7일(초)
-sessions: dict[str, tuple[dict, float]] = {}    # sid → (user, 끝나는 시각). shortcut: 메모리에만 있어 서버를 다시 켜면 로그아웃됨, 서버를 여러 개 띄우게 되면 DB 로
+sessions: dict[str, tuple[dict, float]] = {}    # sid → (user, 끝나는 시각). 서버를 다시 켜면 비지만 restore 가 DB 에서 되찾음. shortcut: 서버를 여러 대 띄우면 프로필·로그아웃이 다른 서버 메모리에 안 닿음, 그때는 매번 DB 로
+gone: set[str] = set()                          # DB 에도 없던 sid (같은 옛 쿠키로 DB 를 거듭 찾지 않게)
 
 RULES = [   # (칸, 맞아야 하는 모양, 틀렸을 때 안내)
     ('userid', r'[a-zA-Z0-9]{6,50}', '아이디는 영문과 숫자만 사용하여 6~50자로 입력해 주세요.'),
@@ -60,12 +63,70 @@ def pw_bytes(password: str) -> bytes:
     return password.encode('utf-8', 'replace')[:72]   # bcrypt 는 72바이트까지만 씀. 예전 Node 서버도 잘라서 썼으므로 똑같이
 
 
+def digest(token: str) -> str:
+    return hashlib.sha256(token.encode('utf-8', 'replace')).hexdigest()
+
+
+@lru_cache   # 처음 쓸 때 한 번만 (실패하면 다음에 다시). schema.sql 과 같은 정의
+def make_session_table():
+    with cursor() as cur:
+        cur.execute('''CREATE TABLE IF NOT EXISTS login_sessions (
+            sid_hash CHAR(64) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, expires_at DATETIME NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)''')
+
+
+def save_session(sid: str, uid: int):
+    try:
+        make_session_table()
+        with cursor() as cur:
+            cur.execute('DELETE FROM login_sessions WHERE expires_at < NOW()')
+            cur.execute('INSERT INTO login_sessions (sid_hash, user_id, expires_at) VALUES (%s, %s, NOW() + INTERVAL %s SECOND)', (digest(sid), uid, SESSION_TTL))
+    except pymysql.Error as e:   # 못 적어도 서버를 다시 켤 때까지는 로그인됨
+        print('[session DB error]', e.args[0], flush=True)
+
+
+def find_session(sid: str) -> tuple[dict, float] | None:
+    make_session_table()
+    with cursor() as cur:
+        cur.execute('''SELECT u.id, u.userid, u.name, u.email, u.nickname, u.role, TIMESTAMPDIFF(SECOND, NOW(), s.expires_at) remain
+            FROM login_sessions s JOIN users u ON u.id = s.user_id WHERE s.sid_hash = %s AND s.expires_at > NOW()''', (digest(sid),))
+        user = cur.fetchone()
+    if not user:
+        return None
+    until = time.time() + int(user.pop('remain'))
+    return {**user, 'photo': photo_of(user['id'])}, until
+
+
+def forget_session(sid: str):
+    make_session_table()
+    with cursor() as cur:
+        cur.execute('DELETE FROM login_sessions WHERE sid_hash = %s', (digest(sid),))
+
+
+async def restore(req: Request):
+    """메모리에 없는 로그인을 DB 에서 되찾음 (main.py 가 모든 API 앞에서 부름)"""
+    sid = req.cookies.get(COOKIE, '')
+    if sid in sessions or sid in gone or not re.fullmatch('[0-9a-f]{64}', sid):
+        return
+    try:
+        found = await run_in_threadpool(find_session, sid)
+    except pymysql.Error as e:   # 다음 요청에서 다시 찾음
+        print('[session DB error]', e.args[0], flush=True)
+        return
+    if found:
+        sessions.setdefault(sid, found)
+    else:
+        if len(gone) > 1000:
+            gone.clear()
+        gone.add(sid)
+
+
 def logged_in(req: Request, user: dict, status: int) -> Response:
     sid = secrets.token_hex(32)
     sessions[sid] = (user, time.time() + SESSION_TTL)
     res = reply({'ok': True, 'user': user}, status)
-    res.set_cookie(COOKIE, sid, max_age=SESSION_TTL, httponly=True, samesite='lax', secure=req.scope.get('tunnel', False))
-    res.background = log_login(user['id'], 'signup' if status == 201 else 'login', req.headers.get('user-agent', ''))
+    res.set_cookie(COOKIE, sid, max_age=SESSION_TTL, httponly=True, samesite='lax', secure=req.scope.get('https', False))
+    res.background = BackgroundTasks([BackgroundTask(save_session, sid, user['id']), log_login(user['id'], 'signup' if status == 201 else 'login', req.headers.get('user-agent', ''))])   # 답을 보낸 뒤에 적음
     return res
 
 
@@ -142,8 +203,10 @@ def save_profile(uid: int, nickname: str, photo: str):
         cur.execute('COMMIT')
 
 
-def save_password(uid: int, password: str):
-    with cursor() as cur:
+def save_password(uid: int, password: str, keep: str):
+    make_session_table()
+    with cursor() as cur:   # 다른 기기의 로그인을 먼저 지움: 중간에 오류가 나도 옛 로그인이 되살아나지 않게
+        cur.execute('DELETE FROM login_sessions WHERE user_id = %s AND sid_hash <> %s', (uid, digest(keep)))
         cur.execute('UPDATE users SET password_hash = %s WHERE id = %s', (pw_hash(password), uid))
 
 
@@ -194,7 +257,12 @@ async def login(req: Request):
 
 @router.post('/logout')
 async def logout(req: Request):
-    sessions.pop(req.cookies.get(COOKIE), None)
+    sid = req.cookies.get(COOKIE)
+    if sessions.pop(sid, None):
+        try:
+            await run_in_threadpool(forget_session, sid)
+        except pymysql.Error as e:   # 쿠키를 지우므로 남은 줄은 쓰이지 않고, 때가 되면 지워짐
+            print('[session DB error]', e.args[0], flush=True)
     res = reply({'ok': True})
     res.delete_cookie(COOKIE, httponly=True, samesite='lax')
     return res
@@ -257,7 +325,7 @@ async def password(req: Request):
     if new != body.get('next2'):
         return reply({'error': '새 비밀번호와 비밀번호 확인이 서로 달라요.'}, 400)
     try:
-        await run_in_threadpool(save_password, user['id'], new)
+        await run_in_threadpool(save_password, user['id'], new, req.cookies.get(COOKIE))
     except pymysql.Error as e:
         return db_error(e)
     drop_sessions(user['id'], keep=req.cookies.get(COOKIE))
