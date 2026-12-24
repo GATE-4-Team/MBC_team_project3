@@ -128,6 +128,13 @@ async def stt(b: dict) -> dict:
     return {'text': ''}
 
 
+def aloud(line: str) -> str:
+    """소리 내어 읽을 글: (꼬리를 흔든다), *멍* 같은 행동 글은 화면에만 보이고 읽지 않음"""
+    text = re.sub(r'\([^()]*(?:\)|$)|（[^（）]*(?:）|$)|\*[^*]*\*', ' ', line)
+    text = re.sub(r'\s+', ' ', text).strip()
+    return text if re.search(r'\w', text) else ''
+
+
 async def make_voice(text: str) -> str | None:
     voice = {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': env('JHOHNO_ARGO_VOICE') or 'Puck'}}}
     for model in TTS_MODELS if env('GEMINI_API_KEY') else ():
@@ -152,7 +159,8 @@ async def tts(b: dict) -> dict:
     text = clean(b.get('text'), 160)
     if text not in spoken:
         return {'wav': None}
-    wav = spoken[text] or await make_voice(text)
+    say = aloud(text)
+    wav = spoken[text] or (await make_voice(say) if say else None)   # 행동 글뿐이면 게임이 짧은 반응 소리를 냄
     if text in spoken:
         spoken[text] = wav
     return {'wav': wav}
