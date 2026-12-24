@@ -2,7 +2,7 @@
 
 """1·3·4번 방 점수 검증·저장 및 랭킹 API (관리자 테스트 예외 포함)
   POST /api/scores/start          { room }                       → { ok, run, is_admin }
-  POST /api/scores/clear          { run, room, paid, ending }    → { ok, score, stars, time }
+  POST /api/scores/clear          { run, room, paid, ending, time, wrong }    → { ok, score, stars, time }
   GET  /api/scores/me                                            → { ok, records, endings }
   GET  /api/scores/board?kind=week|month                         → { ok, rows }
 DB: room_score_logs, user_endings (game.py 와 같은 테이블), score_runs (시작 시각·중복 검증용)
@@ -20,13 +20,14 @@ from .auth import get_session
 from .db import cursor
 from .http_utils import read_json, reply
 from .logs import log_play
+from .saves import make_table as make_saves
 
 router = APIRouter(prefix='/api/scores', tags=['점수 및 랭킹'])
 
 # 방별 설정 (records.js / 각 방 config.js 와 동일하게 맞춤)
 ROOM_CONF = {
     1: {'level': 1, 'base': 1800, 'hint': 100, 'min_sec': 600},   # 최소 10분
-    3: {'level': 3, 'base': 2400, 'hint': 100, 'min_sec': 300},   # 최소 5분
+    3: {'min_sec': 60, 'v': 3, 'stars': (650, 900)},   # 계산은 room3_score. v·stars 는 room3/config.js 의 score 와 같게
     4: {'level': 4, 'base': 3000, 'hint': 100, 'min_sec': 60},   # 최소 60초
 }
 SCORE_VERSION = 2
@@ -57,6 +58,17 @@ def calc_score(conf: dict, elapsed: int, paid: int) -> tuple[int, int]:
     return score, stars
 
 
+def room3_score(elapsed: int, paid: int, wrong: int, ending: str) -> tuple[int, int]:
+    """3번 방만의 점수: lobby/rooms/room3/config.js 의 score.parts 와 같은 식 (한쪽을 고치면 다른 쪽도)"""
+    score = 500 + (300 if ending == 'true' else 0) + int(300 * max(0, 1 - elapsed / 1200) + 0.5)
+    score = max(100, score - min(300, 5 * paid * (paid + 1)) - min(100, 10 * wrong))
+    return score, 1 + sum(score >= n for n in ROOM_CONF[3]['stars'])
+
+
+def score_of(room: int, elapsed: int, paid: int, wrong: int, ending: str) -> tuple[int, int]:
+    return room3_score(elapsed, paid, wrong, ending) if room == 3 else calc_score(ROOM_CONF[room], elapsed, paid)
+
+
 def db_down(e: pymysql.Error):
     print('[scores DB error]', e.args[0], flush=True)
     return reply({'error': '데이터베이스에 연결할 수 없어요.'}, 503)
@@ -64,10 +76,12 @@ def db_down(e: pymysql.Error):
 
 # ---------- 1) 게임 시작 (서버가 시작 시각 기록) ----------
 def create_run(uid: int, room: int) -> str:
-    make_tables()
+    make_tables(); make_saves()
     run_id = secrets.token_hex(16)
     with cursor() as cur:
-        cur.execute('DELETE FROM score_runs WHERE started_at < %s AND cleared = 0', (time.time() - 86400,))
+        # 중간 저장이 남아 있는 방의 판은 나중에 이어 할 수 있어 지우지 않음
+        cur.execute('''DELETE FROM score_runs WHERE started_at < %s AND cleared = 0 AND NOT EXISTS
+            (SELECT 1 FROM game_saves s WHERE s.user_id = score_runs.user_id AND s.room = score_runs.room)''', (time.time() - 86400,))
         cur.execute('INSERT INTO score_runs (run_id, user_id, room, started_at) VALUES (%s, %s, %s, %s)',
                     (run_id, uid, room, time.time()))
     return run_id
@@ -108,7 +122,7 @@ def save_clear(uid: int, run_id: str | None, room: int, score: int, stars: int, 
             cur.execute('UPDATE score_runs SET cleared = 1 WHERE run_id = %s AND user_id = %s', (run_id, uid))
         cur.execute(
             'INSERT INTO room_score_logs (user_id, room, score, stars, score_version, clear_time_sec) VALUES (%s, %s, %s, %s, %s, %s)',
-            (uid, room, score, stars, SCORE_VERSION, elapsed)
+            (uid, room, score, stars, ROOM_CONF[room].get('v', SCORE_VERSION), elapsed)
         )
         if ending:
             cur.execute('INSERT IGNORE INTO user_endings (user_id, room, ending_id) VALUES (%s, %s, %s)', (uid, room, ending))
@@ -130,6 +144,9 @@ async def clear_run(req: Request):
     ending = b.get('ending', '') if isinstance(b.get('ending'), str) else ''
     paid = b.get('paid', 0)
     paid = paid if type(paid) is int and 0 <= paid <= 50 else 0
+    wrong = b.get('wrong', 0)
+    wrong = wrong if type(wrong) is int and 0 <= wrong <= 1000 else 0
+    played = b.get('time') if type(b.get('time')) is int and 0 <= b.get('time') <= 1_000_000 else None
 
     try:
         room = int(b.get('room', 0))
@@ -142,12 +159,12 @@ async def clear_run(req: Request):
 
     if admin:
         # 관리자: run_id 없이도, 짧은 시간이어도 테스트 저장 가능
-        elapsed = b.get('time') if type(b.get('time')) is int and 0 <= b.get('time') <= 1_000_000 else 10
+        elapsed = played if played is not None else 10
         if type(b.get('score')) is int and 0 <= b.get('score') <= 10000:
             score = b['score']
             stars = 3 if score >= 800 else (2 if score >= 500 else 1)
         else:
-            score, stars = calc_score(conf, elapsed, paid)
+            score, stars = score_of(room, elapsed, paid, wrong, ending)
         save_run_id = run_id if isinstance(run_id, str) and re.fullmatch(r'[0-9a-f]{32}', run_id) else None
     else:
         # 일반 회원: 서버에 발급된 run_id, 중복 여부, 최소 경과 시간 엄격 검증
@@ -166,8 +183,14 @@ async def clear_run(req: Request):
         if elapsed < conf['min_sec']:
             return reply({'error': '비정상적으로 빠른 클리어입니다. 정상 플레이로 진행해 주세요.'}, 403)
 
-        # 클라이언트가 보낸 score, time 은 무시하고 서버가 직접 계산
-        score, stars = calc_score(conf, elapsed, row['paid'])
+        # 3번 방은 화면 시계로 잰 시간을 씀: 나갔다 이어 하면 쉰 시간이 빠지고, 방 안에서 가입하면 게스트로 한 시간이 들어감
+        if room == 3 and played is not None:
+            if played < conf['min_sec']:
+                return reply({'error': '비정상적으로 빠른 클리어입니다. 정상 플레이로 진행해 주세요.'}, 403)
+            elapsed = played
+
+        # 클라이언트가 보낸 score 는 무시하고 서버가 직접 계산. 힌트는 서버가 센 것보다 적게 보내도 줄지 않음 (가입 전에 쓴 힌트는 보낸 값에만 있음)
+        score, stars = score_of(room, elapsed, max(row['paid'], paid), wrong, ending)
         save_run_id = run_id
 
     try:
