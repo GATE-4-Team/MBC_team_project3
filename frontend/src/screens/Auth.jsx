@@ -1,6 +1,7 @@
 /* 1. 로그인 / 회원가입 / 설정 */
 import { useEffect, useRef, useState } from 'react';
 import { login } from '../flow.js';
+import { IntroAgain } from './Intro.jsx';
 import Settings from './Settings.jsx';
 
 export const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
@@ -8,7 +9,7 @@ export const RULES = [   // 서버(backend/auth.py)도 같은 검사를 함
   ['name', /^[가-힣a-zA-Z0-9 ]{1,50}$/, '이름은 한글, 영문, 숫자만 입력해 주세요.'],
   ['email', /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, '올바른 이메일 형식(영문·숫자)으로 입력해 주세요.'],
   ['nickname', /^[가-힣a-zA-Z0-9]{1,30}$/, '닉네임은 한글, 영문, 숫자만 사용하여 1~30자로 입력해 주세요.'],
-  ['password', /^[!-~]{10,100}$/, '비밀번호는 영문, 숫자, 특수기호만 사용하여 10자 이상 입력해 주세요. (띄어쓰기와 한글은 안 돼요)'],
+  ['password', /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?`~])[\x21-\x7E]{10,100}$/, '비밀번호는 영문, 숫자, 특수문자를 모두 포함하여 10자 이상 입력해 주세요.'],
 ];
 const TABS = [['login', '로그인'], ['signup', '회원가입'], ['settings', <><i className="ic ic-gear" /> 설정</>]];
 
@@ -59,7 +60,7 @@ const SignupFields = ({ p, sending, autoFocus }) => <>
   <Field label="이름" id={`${p}name`} name="name" autoComplete="name" maxLength={50} placeholder="본인 확인용 이름" />
   <Field label="이메일" id={`${p}email`} name="email" type="email" autoComplete="email" maxLength={255} placeholder="이메일 주소 (예: user@example.com)" />
   <Field label="닉네임" id={`${p}nick`} name="nickname" autoComplete="off" maxLength={30} placeholder="게임 내 표시될 닉네임" />
-  <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="new-password" placeholder="영문·숫자·특수기호 10자 이상" />
+  <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="new-password" placeholder="영문·숫자·특수문자 10자 이상" />
   <Field label="비밀번호 확인" id={`${p}pw2`} name="password2" type="password" autoComplete="new-password" placeholder="비밀번호 다시 입력" />
   <button className="btn-main" type="submit" disabled={sending}>회원가입</button>
 </>;
@@ -99,6 +100,7 @@ export default function Auth() {
       <button className="btn-sub" id="guestBtn" onClick={guest}>게스트로 시작하기</button>
       <p className="err" id="authErr" ref={errRef}>{err?.text}</p>
       <p className="note">※ 비밀번호는 암호화(bcrypt)되어 MySQL DB에 안전하게 저장돼요</p>
+      <IntroAgain inCard />
     </div>}
   </div>;
 }

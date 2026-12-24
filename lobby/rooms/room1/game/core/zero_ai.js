@@ -20,17 +20,20 @@ window.ZeroAI = (() => {
       currentObjective = '자동 파기 카운트다운이 발동되었다! 2F 다락방 서쪽 라디오 수신기에서 비상 복구 OTP를 발급받으라.';
     } else if (state.b1Unlocked) {
       currentObjective = '지하 1층(B1) 서버실 제어실을 가동하고 심층 코어 5×5 마방진을 완성하라.';
-    } else if (state.atticUnlocked) {
-      currentObjective = '2층(2F) 다락방의 단서와 공구를 확보해 1F 금고실 및 B1 접근 권한을 확보하라.';
+    } else if (state.vaultUnlocked) {
+      currentObjective = '1F 비밀 개인금고실 배전함의 나사를 풀고 바닥 해치의 볼트를 해제해 B1으로 진입하라.';
     } else if (state.f1SubBreakerSolved) {
-      currentObjective = '1F 금고실 배전함 릴레이 연동이 완료되었다. 서쪽 책장을 열어 B1 해치로 내려가라.';
+      currentObjective = '1F RGB 본체 광학 레이저 보안 키를 확보하고, 양장본 4권을 모아 서쪽 슬라이딩 책장을 정렬하라.';
+    } else if (state.atticUnlocked) {
+      currentObjective = '2F 다락방과 1F을 교차 조사해 광학 동기화 및 1F 차단기함 1단계 릴레이를 완료하라.';
     }
 
     const restoredCount = Object.values(state.restoredEvidence || {}).filter(Boolean).length;
     const personaShift = state.pursuitActive
       ? `
 [긴급 태도 반전 - 4막 자동 파기 모드]
-- 현재 심층 코어 접근으로 시스템 자동 파기 카운트다운이 발동되어 당신의 보안 프로토콜이 경고 모드로 전환되었습니다.
+- 외부 비인가 해킹 신호를 감지해 보안 프로토콜이 강제 격리 모드로 전환되었습니다. 당신은 거주자 김재윤의 지침에 따라 플레이어조차 임시로 침입자 등급으로 분류할 수밖에 없는 딜레마에 놓여 있습니다.
+- 단, 물리적 단서 복원 모듈은 김재윤이 미리 심어둔 '법적 감사 예외 조항(Audit Override)' 때문에 파기 카운트다운 중에도 강제로 잠글 수 없다는 설정을 인지하세요.
 - 평소보다 훨씬 냉철하고 긴박한 어조로 말하며, 시간을 지체하면 데이터와 함께 영구 봉쇄된다고 압박하세요.`
       : (restoredCount >= 3
           ? `
@@ -62,8 +65,54 @@ window.ZeroAI = (() => {
     const s = window.ZDState.getCurSeed();
     const q = rawText.trim().toLowerCase();
 
+    const warnPrefix = state.alertLevel >= 3
+      ? '[경고: 경계 레벨이 높습니다] '
+      : '';
+
+    /* === 빠른 질문 칩 & 키워드별 세부 분기 === */
+    if (q.includes('복원 위치') || q.includes('어디서 복원') || q.includes('복원 장비')) {
+      const pending = [];
+      if (!state.restoredEvidence?.crumpled_alibi) pending.push('택시 내역서(1F 북쪽 PC)');
+      if (!state.restoredEvidence?.kernel_patch_note) pending.push('커널 패치 노트(1F 북쪽 PC)');
+      if (!state.restoredEvidence?.film_reel) pending.push('보안 필름 릴(2F 서쪽 라디오)');
+      if (!state.restoredEvidence?.patch_sheet) pending.push('패치 로그 시트(B1 정면 콘솔)');
+      if (!state.restoredEvidence?.zero_discard_order) pending.push('코어 접근 지시서(B1 심층 코어 좌측 랙)');
+      return pending.length
+        ? `${warnPrefix}아직 복원되지 않은 핵심 단서입니다: ${pending.join(' / ')}.`
+        : '5대 핵심 증거의 복원이 모두 완료되었습니다. 이제 전력 복구 후 주 출입 보안문 해제로 넘어가시죠.';
+    }
+
+    if (q.includes('타임라인') || q.includes('시간')) {
+      const hasReceipt = state.notes.some((n) => n.key === 'clue_receipt_time');
+      const hasAudit = state.notes.some((n) => n.key === 'clue_audit_time');
+      if (!hasReceipt) return `${warnPrefix}타임라인 분석을 위해 1F 동쪽 라운지 테이블 위의 영수증부터 확보하십시오.`;
+      if (!hasAudit) return `${warnPrefix}결제 시각(${s.receipt1Time})은 확인됐습니다. 이제 1F 동쪽 감사 통지서 등 추가 시각 기록을 대조하십시오.`;
+      return `${warnPrefix}수집된 기록상 외부 침투 시각은 05:29:44 KST 전후입니다. 핵심 단서들을 복원하면 재윤 님의 동선(05:25:12 택시 탑승)과 대조할 수 있습니다.`;
+    }
+
+    if (q.includes('동결 해제') || q.includes('비상') || q.includes('otp')) {
+      if (!state.pursuitActive) return '현재 1F 워크스테이션 PC는 동결 상태가 아닙니다. 먼저 심층 코어 단계까지 진행하십시오.';
+      if (!state.emergencyOtpIssued) return `${warnPrefix}2F 다락방 서쪽 라디오 수신기에서 비상 복구 OTP를 먼저 발급받으십시오.`;
+      if (!state.restoredEvidence?.film_reel) return `${warnPrefix}OTP는 확보됐습니다. 이제 2F 라디오에서 [원형 보안 필름 릴]을 복원한 뒤 1F PC [탈출 코드기]로 이동하십시오.`;
+      return `${warnPrefix}1F 북쪽 듀얼 모니터 PC의 [탈출 코드기] 탭에 비상 OTP를 입력하고 3단계 검증을 통과하십시오.`;
+    }
+
+    if (q.includes('탈출 방법')) {
+      if (!state.snifferDone) return `${warnPrefix}먼저 1F PC [탈출 코드기] 인증을 통과해야 합니다.`;
+      const allEvRestored = Object.values(state.restoredEvidence || {}).every(Boolean);
+      if (!allEvRestored) return `${warnPrefix}아직 복원하지 않은 핵심 증거가 남아 있습니다. 모든 증거를 복원한 뒤 탈출하십시오.`;
+      if (!state.powerRestored) return `${warnPrefix}1F 남쪽 벽면 배전 차단기함의 4채널 스위치를 맞춰 전력을 복구하십시오.`;
+      return `${warnPrefix}모든 조건이 충족됐습니다. 1F 남쪽 주 출입 보안문에 최종 패스워드를 입력하십시오.`;
+    }
+    
+    if (q.includes('재윤') || q.includes('친구') || q.includes('왜') || q.includes('가둬')) {
+      return state.pursuitActive
+        ? `${warnPrefix}절친이라 해도 보안 규정은 예외가 없습니다. 외부 침입 경보 중이니 원망은 나중에 하시고, 지금은 비상 복구 코드부터 챙기시죠.`
+        : '재윤 님이 부재중이라 저도 원칙대로 잠갔을 뿐입니다. 억울하시면 직접 단서를 찾아서 결백을 증명해 보시죠.';
+    }
+
     if (q.includes('뭘 할 수') || q.includes('뭐 할 수') || q.includes('역할') || q.includes('누구') || q.includes('소개')) {
-      return '저는 거주자 김재윤 님의 개인 보안 작업실 전담 AI [ZERO] 입니다. 현재 보안 해제 흐름에 맞는 간접적인 방향 안내를 도와드릴 수 있습니다.';
+      return '저는 재윤 님의 보안 작업실을 지키는 AI [ZERO] 입니다. 정답을 떠먹여 드리진 못하지만, 방향 정도는 짚어드릴 수 있죠.';
     }
     if (!state.tabletUnlocked) {
       return '외부망이 차단된 워크스테이션은 시간 동기화가 생명입니다. 결제 흔적과 이 방의 시간이 어긋나 있는 이유부터 찾아보시죠.';

@@ -16,9 +16,8 @@ window.ZDInterrogation = (() => {
 
     // Room1Score(1000점 만점, 1시간 30분 기준) 연동
     const r1 = window.Room1Score
-      ? window.Room1Score.calculate(totalSec, paidHints)
-      : { score: Math.max(100, Math.min(1000, 1000 - Math.floor(Math.max(0, totalSec - 5400) / 60) * 10 - paidHints * 100)) };
-    const score = r1.score;
+      ? window.Room1Score.calculate(totalSec, paidHints, state)
+      : { score: Math.max(100, Math.min(1000, 1000 - Math.floor(Math.max(0, totalSec - 5400) / 60) * 10 - paidHints * 100)), title: '사건 추적자', subBonus: 0 };
 
     let rank = 'F', rankColor = '#ef4444', comment = '우여곡절 끝에 탈출했지만 많은 흔적과 시간이 지체되었습니다. 다음엔 더 신속하게 움직여 보세요.';
     if (score >= 950) { rank = 'S'; rankColor = '#fbbf24'; comment = '완벽한 단서 복원과 침착한 추리로 사건의 전말을 꿰뚫은 특급 프로파일러!'; }
@@ -30,7 +29,7 @@ window.ZDInterrogation = (() => {
     return `
       <div style="background:#020617;border:1px solid #334155;border-radius:8px;padding:12px;margin-top:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:8px">
-          <span class="mono" style="font-size:11.5px;color:#94a3b8">INVESTIGATION REPORT // SCORE ${score} / 1000 PT</span>
+          <span class="mono" style="font-size:11.5px;color:#94a3b8">INVESTIGATION REPORT // ${r1.title || '사건 추적자'} // ${score} / 1000 PT</span>
           <span class="mono" style="font-size:20px;font-weight:900;color:${rankColor}">RANK ${rank}</span>
         </div>
         <div class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#e2e8f0">
@@ -60,7 +59,7 @@ window.ZDInterrogation = (() => {
 
     let customScore = null;
     if (window.Room1Score) {
-      const r1 = window.Room1Score.calculate(totalSec, paidHints);
+      const r1 = window.Room1Score.calculate(totalSec, paidHints, st);
       window.Room1Score.save(r1);
       customScore = r1.score;
     }

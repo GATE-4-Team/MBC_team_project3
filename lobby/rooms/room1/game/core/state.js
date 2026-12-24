@@ -166,8 +166,6 @@ eastToolboxOpened: false,
       case 'clue_receipt_time':
       case 'clue_login_rule':
         return state.tabletUnlocked;
-      case 'clue_clock_offset':
-        return state.tabletUnlocked;
       case 'clue_mug_timezone':
         return state.tabletUnlocked && Boolean(state.restoredEvidence?.crumpled_alibi);
       case 'clue_ocr_contrast':
@@ -232,7 +230,7 @@ case 'clue_south_diary':
 case 'clue_f2_calendar':
   return !!state.f2ArchiveSolved;
 case 'clue_kernel_diff':
-  return !!state.tapeRestored || !!state.interrogationDone;
+  return !!state.tapeRestored || !!state.cleared;
       default:
         return false;
     }
@@ -343,7 +341,9 @@ case 'clue_kernel_diff':
           }
         }
       } finally {
-        timeToLobby();
+        if (!state.gameOver && !state.cleared) {
+          timeToLobby();
+        }
       }
     }, 1000);
   }

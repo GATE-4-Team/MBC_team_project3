@@ -78,20 +78,43 @@ export function logout() {
 /* ---------- 방 입장: 스토리 영상(또는 간단 연출) → 갇힘 → 게임 시작 ---------- */
 // 휴대폰(터치)에서 방에 들어갈 때 전체 화면 + 가로 고정을 시도 (안드로이드 크롬 등). 안 되는 기기(아이폰 등)는 세로일 때 #rotateHint 안내가 덮음
 // 누른 순간(사용자 동작) 안에서 불러야 해서 enterRoom 첫머리, 연출(await)보다 먼저
-function landscape() {
-  if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement) return;
-  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+export const touch = () => matchMedia('(pointer: coarse)').matches;
+async function turn(way) {   // 방향 고정은 전체 화면에서만 됨
+  if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+  await screen.orientation?.lock?.(way);
 }
-// 방에서 로비로 나올 때: landscape() 가 건 가로 고정·전체 화면을 풂 (로비는 세로로도 씀)
+function landscape() { if (touch()) turn('landscape').catch(() => {}); }
+// 휴대폰을 세로로 들고 있으면 가로가 될 때까지 기다림 (그동안 #rotateHint 안내가 덮음. 조건은 responsive.css 의 #rotateHint 와 같게)
+function turned() {
+  const upright = matchMedia('(orientation: portrait) and (max-width: 760px) and (pointer: coarse)');
+  return new Promise((go) => {
+    const check = () => { if (upright.matches) return; upright.removeEventListener('change', check); go(); };
+    upright.addEventListener('change', check); check();
+  });
+}
+// 방에서 로비로 나올 때: 휴대폰은 세로로 고정 (전체 화면을 풀면 고정도 풀려서 그대로 둠). 태블릿이나 고정이 안 되는 기기는 가로 고정·전체 화면을 풂 (고정이 안 되는 휴대폰은 #uprightHint 안내가 덮음)
 export function toLobby() {
   show('scr-select');
+  if (touch() && Math.min(screen.width, screen.height) <= 760 && screen.orientation?.lock) turn('portrait').catch(unlock);
+  else unlock();
+}
+function unlock() {
   if (!document.fullscreenElement) return;
   try { screen.orientation?.unlock?.(); } catch {}
   document.exitFullscreen?.().catch(() => {});
 }
+// 로비 로고: 새로고침한 것처럼 로비를 처음부터 다시 떠오르게 하고 중간 저장도 다시 받음 (진짜 새로고침은 게스트를 로그인 화면으로 보내므로 안 씀)
+export async function reloadLobby() {
+  if (busy) return;
+  SFX.click(); closeModal(); document.querySelector('#scr-select').scrollTop = 0;
+  show(null); await raf2(); show('scr-select');
+  if (get().account) loadSaves(get().account);
+}
 export async function enterRoom(i) {
   if (busy) return; window.busy = true; closeModal(); landscape();
-  const r = ROOMS[i]; SFX.select(); fxOpen();
+  const r = ROOMS[i]; SFX.select();
+  document.body.classList.add('entering'); await turned();   // 영상보다 먼저 가로로
+  fxOpen();
   const run = savedRun(i);   // 하다 나간 판이 있으면 입장 연출 없이 그 자리로
   if (!run && r.story.intro.length) {   // 입장 장면이 없는 방(story.js 의 intro 가 빈 배열)은 영상·'간단히' 연출 없이 바로 게임으로
     if (settings.anim === 'short') await r.enter(r);
@@ -99,7 +122,7 @@ export async function enterRoom(i) {
     if (r.lockIn) await r.lockIn(r);   // 방마다 갇히는 연출을 따로 둘 수 있음
   }
   startGame(i, run);
-  show('scr-game'); await wait(250); fxClose(); window.busy = false;
+  show('scr-game'); document.body.classList.remove('entering'); await wait(250); fxClose(); window.busy = false;
 }
 
 /* 하던 판 이어 하기: 다른 페이지로 갔다 와도 같은 판 번호·쓴 시간·힌트로 다시 엶.
@@ -207,7 +230,7 @@ export async function failRoom(why = 'time') {
 }
 
 /* ---------- 탈출 연출 → 결과 ---------- */
-export async function clearRoom(ending, wrong = 0) {   // ending: 게임이 알려 준 결말 id (테스트 클리어는 없음)
+export async function clearRoom(ending, wrong = 0) {   // ending: 게임이 알려 준 결말 id
   if (!G || G.done || busy) return; window.busy = true; endRun();
   const { user } = get(), r = ROOMS[G.i], { i: room, hints, freeHints: free } = G;
   const time = Math.round((G.end - G.t0) / 1000), parts = partsOf(r, { time, hints: hints - free, wrong, ending });

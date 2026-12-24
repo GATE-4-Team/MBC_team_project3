@@ -34,6 +34,50 @@
   }
 
   const hasItem = (id) => state.items.includes(id);
+  let isLoggedIn = false;
+
+  // 로비에서 { type: 'auth-status', loggedIn: true } 메시지를 보내주면 갱신 (기존 호환 유지)
+  window.addEventListener('message', (e) => {
+    if (e.source === window.parent && e.data?.type === 'auth-status') {
+      isLoggedIn = Boolean(e.data.loggedIn);
+    }
+  });
+
+  // 백엔드 세션 쿠키(esc_sid)로 실제 로그인 여부 직접 확인
+  async function syncAuthStatus() {
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      isLoggedIn = Boolean(data.ok && data.user);
+    } catch (err) {
+      console.warn('[auth check failed]', err);
+    }
+  }
+  syncAuthStatus();
+
+  function checkLoggedIn() {
+    return isLoggedIn;
+  }
+
+  function showLoginRequiredModal() {
+    FX.error();
+    openModal('🔒 로그인 필요', `
+      <div class="card-box" style="border-color:var(--amber);text-align:center">
+        <h3 style="color:var(--amber);margin-bottom:8px">로그인 후 진행 가능합니다</h3>
+        <p class="muted" style="font-size:13px;line-height:1.6;margin-bottom:14px">
+          휴대폰 충전기 연결(프롤로그)까지만 체험할 수 있습니다.<br>
+          이후 보안 해제 및 전체 추리를 진행하려면 로그인해 주세요.
+        </p>
+        <button class="btn-primary" style="width:100%" onclick="window.top.location.href='/'">🔑 로그인하러 가기</button>
+      </div>
+    `);
+  }
+
   const isEquipped = (id) => state.selectedItem === id && hasItem(id);
   const hasEverObtained = (id) => hasItem(id) || state.consumedItems.has(id);
 
@@ -88,6 +132,7 @@
 
   const imgCache = {};
   function loadBg(el, src, fallbackClass) {
+    el.dataset.targetBg = src || '';
     el.className = el.className.replace(/ fallback-\S+/g, '').trim();
     if (!src) { el.style.backgroundImage = ''; if (fallbackClass) el.classList.add(fallbackClass); return; }
     if (imgCache[src] === true) {
@@ -99,19 +144,18 @@
     const img = new Image();
     img.onload = () => {
       imgCache[src] = true;
-      const sc = SCENES_DATA.scenes[state.scene];
-      if (
-        sc &&
-        (sc.image === src ||
-          sc.uvImage === src ||
-          sc.chargedImage === src ||
-          (state.scene === 'f1_west' && src === 'images/f1_west_open.png'))
-      ) {
+      if (el.dataset.targetBg === src) {
         el.style.backgroundImage = `url("${src}")`;
         el.className = el.className.replace(/ fallback-\S+/g, '').trim();
       }
     };
-    img.onerror = () => { imgCache[src] = false; el.style.backgroundImage = ''; if (fallbackClass) el.classList.add(fallbackClass); };
+    img.onerror = () => {
+      imgCache[src] = false;
+      if (el.dataset.targetBg === src) {
+        el.style.backgroundImage = '';
+        if (fallbackClass) el.classList.add(fallbackClass);
+      }
+    };
     img.src = src;
     if (fallbackClass) el.classList.add(fallbackClass);
   }
@@ -181,7 +225,6 @@
       jumper_cable: () => state.wiringFixed,
       override_key: () => state.vaultKeyUsed || state.vaultBioOpened,
       b1_keycard: () => state.b1Unlocked,
-      screwdriver: () => state.driverUsedEastPanel && state.ventOpened && state.driverUsedF2Panel,
       fuse_chip_a: () => Array.isArray(state.fusesInstalled) && state.fusesInstalled.includes('fuse_chip_a'),
       fuse_chip_b: () => Array.isArray(state.fusesInstalled) && state.fusesInstalled.includes('fuse_chip_b'),
     };
@@ -190,6 +233,9 @@
     }
     if (state.hatchBoltLoosened && state.spannerUsedF2Window && state.spannerUsedB1Pipe && state.westPipeChecked) {
   removeItem('spanner');
+}
+if (state.ventOpened && state.driverUsedEastPanel && state.driverUsedF2Panel) {
+  removeItem('screwdriver');
 }
   }
 
@@ -229,7 +275,17 @@
     renderHotspots();
     renderInventory();
     S.saveProgress();
-    say(customLine || sc.introLine);
+    let line = customLine || sc.introLine;
+    if (!customLine && !state.flags[`visited_${name}`]) {
+      state.flags[`visited_${name}`] = true;
+      if (name === 'f1_vault') {
+        line = '…잠깐. 우리 재윤이 그냥 평범한 보안 개발자 아니었어? 책장 뒤에 이런 비밀 금고실이 왜 있어?';
+      } else if (name === 'b1_front') {
+        line = '오피스텔 지하에 수랭식 서버 랙이 줄지어 있다고? 재윤아, 너 도대체 무슨 일을 하고 있었던 거야…';
+      }
+      S.saveProgress();
+    }
+    say(line);
   }
 
   function renderTopHUD() {
@@ -264,7 +320,7 @@
           <div class="uv-tag">UV SCAN · 2F 다락방 비밀번호 & 책장 순서</div>
           <div class="uv-code" style="font-size:13.5px; line-height:1.5;">
             다락방 해치 번호: <b style="color:#fde047">[ ${s.atticPinText} ]</b><br>
-            책장 순서: 양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리
+            책장 순서: [기초 이론 → 시스템 코어 → 통신망 → 방어 기법 → 물리 신호] 순으로 배열
           </div>
         </div>
       `;
@@ -393,7 +449,6 @@
       (id === 'vault_film_reel' && hasEverObtained('film_reel')) ||
       (id === 'vault_bio_safe' && state.vaultBioOpened) ||
       (id === 'vault_hatch' && state.b1Unlocked) ||
-      (id === 'f2_antenna' && state.notes.some((n) => n.key === 'clue_freq_board')) ||
       (id === 'f2_mattress' && state.notes.some((n) => n.key === 'clue_node_sig')) ||
       (id === 'f2_cassette' && state.tapeRestored && (!state.pursuitActive || state.emergencyOtpIssued)) ||
       (id === 'f2_window' && state.windowNoteInspected) ||
@@ -404,7 +459,7 @@
       (id === 'f2_pcb_shelf' && hasEverObtained('jumper_cable')) ||
       (id === 'f2_circuit_safe' && state.atticDialOpened) ||
       (id === 'f2_chalkboard' && state.uvChalkScanned) ||
-      (id === 'f2_east_lights' && state.f2LightsSolved) ||
+      (id === 'east_lights' && state.f2LightsSolved) ||
       (id === 'b1_valve' && state.coolantSet) ||
       (id === 'b1_wiring' && state.wiringFixed) ||
       (id === 'b1_lever' && state.leverUp) ||
@@ -414,7 +469,7 @@
       (id === 'f2_north_book_box' && hasEverObtained('book_part_beta')) ||
       (id === 'f2_window_bolt' && state.spannerUsedF2Window) ||
       (id === 'f2_east_panel' && state.driverUsedF2Panel) ||
-      (id === 'west_bed_under' && state.underBedDiaryRead) ||
+      (id === 'f2_bed_under' && state.underBedDiaryRead) ||
       (id === 'west_plant' && state.westPlantInspected) ||
       (id === 'west_pipe' && state.westPipeChecked) ||
       (id === 'north_clock' && state.northClockChecked) ||
@@ -425,21 +480,16 @@
       (id === 'f1_south_shoe_note' && state.notes.some((n) => n.key === 'clue_shoe_manual')) ||
       (id === 'f1_south_binder' && state.f1VaultHintRead) ||
       (id === 'f2_archives' && state.notes.some((n) => n.key === 'clue_f2_timeline')) ||
-      (id === 'south_diary' && state.southDiaryRead)
+      (id === 'south_diary' && state.southDiaryRead) ||
+      (id === 'south_mat' && state.southMatInspected) ||
+      (id === 'south_lamp' && state.lampOff) ||
+      (id === 'f2_east_toolbox' && state.eastToolboxOpened)
     );
   }
 
   function updateEquippedBadge() {
     const badge = $('equippedBadge');
-    if (!badge) return;
-    const eqId = state.selectedItem && hasItem(state.selectedItem) ? state.selectedItem : null;
-    if (eqId && ITEMS[eqId] && ITEMS[eqId].category !== 'evidence') {
-      const it = ITEMS[eqId];
-      badge.textContent = `✋ 장착 중: ${it.icon} ${it.name}`;
-      badge.classList.remove('hidden');
-    } else {
-      badge.classList.add('hidden');
-    }
+    if (badge) badge.classList.add('hidden');
   }
 
   function renderInventory() {
@@ -500,13 +550,6 @@
     const it = ITEMS[id];
     if (!it) return;
     const isRestored = Boolean(state.restoredEvidence && state.restoredEvidence[id]);
-    const restoreStations = {
-  crumpled_alibi: '1F 북쪽 워크스테이션 PC → [🧪 단서 복원기]',
-  patch_sheet: 'B1 정면 메인 서버 콘솔 → [📋 파장 간섭 베일 복원]',
-  film_reel: '2F 다락방 서쪽 라디오 수신기 → [🎞️ 보안 필름 릴 프레임 동기화]',
-  zero_discard_order: 'B1 심층 코어 좌측 보조 백업 서버 랙 → [🔓 기밀 지시서 2중 해시 복호화]',
-  kernel_patch_note: '1F 북쪽 워크스테이션 PC → [🧪 단서 복원기 (버전·해시 대조)]',
-};
     if (!isRestored) {
       openModal(`📁 손상/암호화된 단서 — ${it.name} [미복원]`, `
         <div style="background:#090d16;border:1.5px dashed #f59e0b;border-radius:8px;padding:16px">
@@ -533,7 +576,6 @@
   function onInventorySlotClick(id) {
     FX.click();
     if (id === 'uv_light') {
-      state.selectedItem = id;
       toggleUV();
       return;
     }
@@ -627,6 +669,10 @@
         : '재윤이 집 물건이니까 함부로 건드리지 말자… 우선 1F 북쪽 책상 쪽에서 휴대폰 충전기부터 찾자.');
       return;
     }
+    if (state.zeroAwakened && !checkLoggedIn()) {
+      showLoginRequiredModal();
+      return;
+    }
 
     const F1 = window.ZDFloor1;
     const F2 = window.ZDFloor2;
@@ -672,8 +718,8 @@ case 'west_pipe':        return F1.openWestPipeValve();
       case 'vault_film_reel': return F1.takeFilmReel();
       case 'vault_bio_safe':  return F1.openVaultBioSafe();
       case 'vault_hatch':     return F1.openVaultHatch();
+      case 'vault_dummy':     return F1.openVaultDummyBox();
       case 'f2_window':        return F2.openAtticWindow();
-      case 'north_wb_marker':
       case 'f2_mattress':      return F2.takeCipherTable();
       case 'f2_cassette':      return F2.openCassette();
       case 'f2_archives':      return F2.openArchives();
@@ -690,9 +736,7 @@ case 'west_pipe':        return F1.openWestPipeValve();
       case 'f2_east_panel':    return F2.openEastToolPanel();
       case 'f2_bed_under':
         return F2.openBedUnderFrame();
-case 'f2_east_lights':
-      return F2.openEastStringLights();
-case 'west_bed_under':   return F2.openBedUnderFrame();
+case 'east_lights':    return F2.openEastStringLights();
 case 'south_diary':      return F2.openSouthDiary();
 case 'south_lamp':  return F2.openBedsideLamp();
 case 'f2_east_toolbox':  return F2.openEastToolbox();
@@ -707,6 +751,10 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
       case 'core_holo_panel':  return B1.openDeepCoreConsole();
       case 'core_rack_left':   return B1.openCoreLeftRack();
       case 'core_rack_right':  return B1.openCoreRightRack();
+      case 'b1_server_led':    return B1.openB1ServerRackLed();
+      case 'secret_mon_cctv':  return B1.openSecretMonitor('cctv');
+      case 'secret_mon_zero':  return B1.openSecretMonitor('zero');
+      case 'secret_mon_pol':   return B1.openSecretMonitor('police');
     }
   }
 
@@ -776,133 +824,449 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
 
   function getDirectHintStep() {
     const s = getCurSeed();
+    const hasNote = (key) => state.notes.some((n) => n.key === key);
+
+    // 0. 휴대폰 충전 & AI ZERO 부팅
     if (!state.zeroAwakened) {
-  return {
-    key: 'step_wake_zero',
-    title: 'STEP 0 · 휴대폰 충전기 찾기',
-    clue: '먼저 1F 북쪽 책상이나 주변 바닥에서 휴대폰 충전기/케이블을 찾아 AI ZERO 단말기를 깨우세요.',
-    answer: '1F 북쪽 책상 조사 → 충전기 획득 → AI ZERO 활성화'
-  };
-}
-    if (!state.tabletUnlocked) {
       return {
-        key: 'step_pc_login',
-        title: '1F 북쪽: 워크스테이션 PC 로그인',
-        clue: '1F 동쪽 테이블(영수증, 머그컵)과 1F 북쪽 선반 포스트잇·벽면 시계를 조사하세요.',
-        answer: `GHT 법인카드 영수증 시각(${s.receipt1Time})에 머그컵 타임존(${s.tzMugText})과 시계 오차(${s.clockOffsetText})를 모두 보정한 4자리 시각 <b>[ ${s.tabletPinText} ]</b> 을 입력하세요.`
+        key: 'step_wake_zero',
+        title: 'AI ZERO 단말기 활성화',
+        clue: '1F 북쪽 공간의 책상 주변을 살펴보세요.',
+        answer: '1F 북쪽 듀얼 모니터 좌측에 있는 <b>[휴대폰 충전 패드]</b>를 클릭해 휴대폰을 충전하세요.'
       };
     }
-    if (!hasItem('uv_light') && !state.uvBoardScanned) {
+
+    // 1. 1F 북쪽 워크스테이션 PC 로그인 단서 수집 -> 로그인
+    if (!state.tabletUnlocked) {
+      if (!hasNote('clue_receipt_time')) {
+        return {
+          key: 'step_pc_receipt',
+          title: 'PC 로그인 단서 ①: 결제 영수증',
+          clue: '1F 동쪽 라운지의 테이블 위를 살펴보세요.',
+          answer: '1F 동쪽 원형 테이블 위의 <b>[영수증 2장]</b>을 클릭해 GHT 법인카드 결제 시각을 확인하세요.'
+        };
+      }
+      if (!hasNote('clue_mug_timezone')) {
+        return {
+          key: 'step_pc_mug',
+          title: 'PC 로그인 단서 ②: 타임존 오차',
+          clue: '1F 동쪽 라운지의 테이블 위 소품을 살펴보세요.',
+          answer: '1F 동쪽 원형 테이블 위의 <b>[GHT 머그컵]</b>을 클릭해 바닥 각인의 타임존 보정값을 확인하세요.'
+        };
+      }
+      if (!state.northBooksRead) {
+        return {
+          key: 'step_pc_rule',
+          title: 'PC 로그인 단서 ③: 로그인 규칙 메모',
+          clue: '1F 북쪽 책장/선반 쪽을 살펴보세요.',
+          answer: '1F 북쪽 <b>[선반 위 서적과 바인더]</b>를 클릭해 포스트잇의 로그인 규칙과 시계 오차를 확인하세요.'
+        };
+      }
+      if (!state.northClockChecked) {
+        return {
+          key: 'step_pc_clock',
+          title: 'PC 로그인 단서 ④: 벽면 시계',
+          clue: '1F 북쪽 벽면 위쪽을 살펴보세요.',
+          answer: '1F 북쪽 <b>[벽면 시계]</b>를 클릭해 로컬 시스템 시계 오차를 확인하세요.'
+        };
+      }
+      return {
+        key: 'step_pc_login',
+        title: '1F 워크스테이션 PC 로그인',
+        clue: '1F 북쪽 책상 위의 듀얼 모니터 PC를 조작해 보세요.',
+        answer: `영수증 시각(${s.receipt1Time})에 타임존(${s.tzMugText})과 시계 오차(${s.clockOffsetText})를 모두 보정한 <b>[ ${s.tabletPinText} ]</b> 을 입력하세요.`
+      };
+    }
+
+    // 2. UV 손전등 제작 & 코르크 보드 스캔
+    if (!hasEverObtained('uv_light') && !state.uvBoardScanned) {
+      if (!hasEverObtained('battery')) {
+        return {
+          key: 'step_uv_battery',
+          title: 'UV 손전등 재료 ①: 건전지',
+          clue: '1F 북쪽 책상 수납 공간을 살펴보세요.',
+          answer: '1F 북쪽 <b>[책상 좌측 상단 서랍]</b>을 클릭해 [건전지]를 획득하세요.'
+        };
+      }
+      if (!state.deskSafeOpened) {
+        return {
+          key: 'step_uv_body',
+          title: 'UV 손전등 재료 ②: 방전된 본체',
+          clue: '1F 북쪽 책상 우측 하단을 살펴보세요.',
+          answer: '1F 북쪽 <b>[책상 우측 하단 파형 자물쇠 칸]</b>에서 주파수 <b>7Hz</b>, 위상 <b>4</b>로 100% 일치시켜 본체를 얻으세요.'
+        };
+      }
       return {
         key: 'step_uv_craft',
-        title: '1F 북쪽: UV 자외선 손전등 제작',
-        clue: '1F 북쪽 책상 좌측 상단 서랍(건전지)과 우측 하단 파형 자물쇠 칸(방전된 UV 손전등)을 확보하세요.',
-        answer: '파형 자물쇠 칸의 주파수 <b>7Hz</b>, 위상 <b>4</b>로 100% 일치시켜 본체를 얻은 뒤 인벤토리에서 건전지와 조합하세요.'
+        title: 'UV 자외선 손전등 조합',
+        clue: '인벤토리의 두 도구를 조합해 보세요.',
+        answer: '하단 인벤토리에서 <b>[건전지]</b>와 <b>[방전된 UV 손전등]</b>을 조합해 [UV 자외선 손전등]을 만드세요.'
       };
     }
     if (!state.uvBoardScanned) {
       return {
         key: 'step_uv_board',
-        title: '1F 북쪽: 코르크 보드 형광 잉크 스캔',
-        clue: '제작한 [UV 자외선 손전등]을 1F 북쪽 벽면 붉은 실 코르크 보드에 사용하세요.',
-        answer: '인벤토리에서 <b>[🟣 UV 자외선 손전등]</b>을 클릭해 켠 뒤, 1F 북쪽 코르크 보드 위를 마우스로 비추거나 보드를 클릭해 스캔하세요.'
+        title: '1F 북쪽 코르크 보드 UV 스캔',
+        clue: '1F 북쪽 벽면의 게시판을 특수 조명으로 확인해 보세요.',
+        answer: '인벤토리에서 <b>[UV 자외선 손전등]</b>을 켠 뒤 1F 북쪽 <b>[붉은 실 코르크 보드]</b> 위를 마우스로 비추거나 클릭해 스캔하세요.'
       };
     }
+
+    // 3. 2F 다락방 개방
     if (!state.atticUnlocked) {
+      if (!hasEverObtained('folding_ladder') && !state.ladderPlaced) {
+        return {
+          key: 'step_attic_ladder',
+          title: '2F 진입 도구: 접이식 사다리',
+          clue: '1F 남쪽 우측 책장 주변을 살펴보세요.',
+          answer: '1F 남쪽 <b>[우측 대형 책장 하단 틈새]</b>를 클릭해 [접이식 나무 사다리]를 획득하세요.'
+        };
+      }
+      if (!state.ladderPlaced) {
+        return {
+          key: 'step_attic_place',
+          title: '다락방 사다리 설치',
+          clue: '1F 남쪽 천장 쪽을 확인해 보세요.',
+          answer: '인벤토리에서 <b>[접이식 나무 사다리]</b>를 손에 든 상태로 1F 남쪽 <b>[천장 2F 다락방 해치]</b>를 클릭하세요.'
+        };
+      }
       return {
-        key: 'step_attic',
-        title: '1F 남쪽: 2F 다락방 천장 해치 개방',
-        clue: '1F 남쪽 우측 대형 책장 하단 틈새에서 [접이식 나무 사다리]를 획득하세요.',
-        answer: `인벤토리에서 사다리를 장착해 천장 해치를 클릭한 뒤, 4자리 비밀번호 <b>[ ${s.atticPinText} ]</b> 를 입력하세요.`
+        key: 'step_attic_pin',
+        title: '2F 다락방 해치 자물쇠 해제',
+        clue: '1F 남쪽 천장 해치에 번호를 입력해야 합니다.',
+        answer: `1F 남쪽 <b>[천장 2F 다락방 해치]</b>에 UV 보드에서 확인한 4자리 번호 <b>[ ${s.atticPinText} ]</b> 를 입력하세요.`
       };
     }
+
+    // 4. 교차 퍼즐 ①: 2F 광학 동기화 모듈
     if (!state.f2RelayAligned) {
+      if (!hasEverObtained('glasses')) {
+        return {
+          key: 'step_f2_glasses',
+          title: '광학 동기화 준비 ①: 도수 안경',
+          clue: '1F 동쪽 라운지 테이블 위를 살펴보세요.',
+          answer: '1F 동쪽 원형 테이블 위의 <b>[도수 안경]</b>을 챙기세요.'
+        };
+      }
+      if (!hasNote('clue_freq_board')) {
+        return {
+          key: 'step_f2_whiteboard',
+          title: '광학 동기화 준비 ②: 수식 해독',
+          clue: '2F 북쪽 벽면의 대형 보드를 확인해 보세요.',
+          answer: '<b>[도수 안경]</b>을 장착한 채 2F 북쪽 화이트보드의 <b>[붉은 마커 수식 메모]</b>를 클릭해 편차 상수(Δ)를 확인하세요.'
+        };
+      }
+      if (!state.corkboardInspected) {
+        return {
+          key: 'step_f2_cork',
+          title: '광학 동기화 준비 ③: B1 설계도 메모',
+          clue: '2F 동쪽 중앙 벽면을 살펴보세요.',
+          answer: '2F 동쪽 <b>[중앙 벽면 공구 보드 & B1 설계도 메모]</b>를 클릭해 목표 유량(10L)을 확인하세요.'
+        };
+      }
       return {
-        key: 'step_cross_f2_f1',
-        title: '교차 퍼즐 ① (2F → 1F): 1F 광학 동기화 모듈',
-        clue: '1F 동쪽 테이블의 [도수 안경], 2F 북쪽 대형 수식 화이트보드, 2F 동쪽 중앙 벽면 [B1 설계도 메모]를 확보하세요.',
-        answer: `화이트보드 편차 상수(Δ: <b>${s.f2Delta}</b>) + 목표 유량(<b>10L</b>) = <b>[ ${s.f2RelayOffsetText} ]</b> 를 2F 동쪽 우측 벽면 광학 동기화 모듈에 입력하세요.`
+        key: 'step_f2_sync',
+        title: '1F RGB 광학 동기화',
+        clue: '2F 동쪽 우측 벽면의 제어 장치를 조작하세요.',
+        answer: `2F 동쪽 <b>[우측 벽면 1F 광학 동기화 모듈]</b>에 Δ(${s.f2Delta}) + 10 = <b>[ ${s.f2RelayOffsetText} ]</b> 를 입력하세요.`
       };
     }
+
+    // 5. 교차 퍼즐 ②: 1F 남쪽 차단기함 1단계 (원격 릴레이)
     if (!state.f1SubBreakerSolved) {
+      if (!state.blueprintInspected) {
+        return {
+          key: 'step_relay_bp',
+          title: '배선 릴레이 준비 ①: 배선 설계도',
+          clue: '1F 남쪽 문 좌측 벽면을 살펴보세요.',
+          answer: '1F 남쪽 <b>[좌측 벽면 배선 설계도 & 메모]</b>를 클릭해 채널 도표(CH-1~5)를 확인하세요.'
+        };
+      }
+      if (!state.uvChalkScanned) {
+        return {
+          key: 'step_relay_uv',
+          title: '배선 릴레이 준비 ②: 코르크 보드 UV 스캔',
+          clue: '2F 서쪽 좌측 벽면 보드를 특수 조명으로 확인하세요.',
+          answer: '<b>[UV 자외선 손전등]</b>을 켠 채 2F 서쪽 <b>[좌측 벽면 코르크 메모 보드]</b>를 스캔해 심볼 순서를 확인하세요.'
+        };
+      }
       return {
-        key: 'step_cross_f1_f2',
-        title: '교차 퍼즐 ② (2F → 1F): 금고실 배전함 보조 릴레이',
-        clue: '2F 다락방 서쪽 코르크 보드(UV 스캔)와 1F 남쪽 좌측 벽면 배선 설계도를 조사하세요.',
-        answer: `UV 심볼 순서(${s.uvSymbolText})를 채널 번호로 바꾼 <b>[ ${s.f1SubCircuitText} ]</b> 를 1F 남쪽 우측 투명 차단기함에 입력하세요.`
+        key: 'step_relay_solve',
+        title: '1F 차단기함 1단계 릴레이 연동',
+        clue: '1F 남쪽 우측 벽면의 차단기함을 열어보세요.',
+        answer: `1F 남쪽 <b>[우측 벽면 배전 차단기함]</b>에 <b>[ ${s.f1SubCircuitText} ]</b> 를 입력하세요.`
       };
     }
+
+    // 6. 1F 서쪽 비밀 개인금고실 개방
     if (!state.vaultUnlocked) {
+      if (!state.rgbBiosUnlocked) {
+        return {
+          key: 'step_rgb_pc',
+          title: 'RGB 본체 하드웨어 보안 키',
+          clue: '1F 북쪽 책상 우측의 본체를 살펴보세요.',
+          answer: '1F 북쪽 <b>[우측 RGB 수랭 본체]</b>에서 거울을 돌려 레이저가 코어 6개를 모두 지나 우하단 수신기에 닿게 하세요.'
+        };
+      }
+      if (!hasEverObtained('book_part_alpha')) {
+        return {
+          key: 'step_book_alpha',
+          title: '빠진 양장본 ①: 커널 아키텍처',
+          clue: '1F 북쪽 선반 위를 살펴보세요.',
+          answer: '1F 북쪽 <b>[선반 우측 양장본 서적]</b>을 챙기세요.'
+        };
+      }
+      if (!hasEverObtained('book_part_2')) {
+        return {
+          key: 'step_book_2',
+          title: '빠진 양장본 ②: 네트워크 프로토콜',
+          clue: '1F 동쪽 좌측 벽 선반을 살펴보세요.',
+          answer: '1F 동쪽 <b>[좌측 벽 선반 양장본 서적]</b>을 챙기세요.'
+        };
+      }
+      if (!hasEverObtained('book_part_3')) {
+        return {
+          key: 'step_book_3',
+          title: '빠진 양장본 ③: 제로-데이 방어론',
+          clue: '1F 남쪽 신발장 하단을 살펴보세요.',
+          answer: '1F 남쪽 <b>[신발장 하단 틈새 양장본 서적]</b>을 챙기세요.'
+        };
+      }
+      if (!hasEverObtained('book_part_beta')) {
+        return {
+          key: 'step_book_beta',
+          title: '빠진 양장본 ④: 광통신 신호처리',
+          clue: '2F 북쪽 좌측 하단 상자를 살펴보세요.',
+          answer: '2F 북쪽 <b>[좌측 하단 종이 상자 (서적)]</b>를 클릭해 양장본을 챙기세요.'
+        };
+      }
       return {
-        key: 'step_vault_door',
-        title: '1F 북쪽·서쪽: 비밀 개인금고실 개방',
-        clue: '1F 북쪽 RGB 본체(보안 키)와 집 안 4곳의 양장본 서적(1F 북쪽 선반, 1F 동쪽 선반, 1F 남쪽 신발장 하단, 2F 북쪽 종이 상자)을 모으세요.',
-        answer: 'RGB 본체 레이저로 코어 6개를 모두 관통시켜 보안 키를 얻은 뒤, 서쪽 책장을 <b>양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리</b> 순으로 정렬하세요.'
+        key: 'step_bookshelf',
+        title: '1F 서쪽 슬라이딩 책장 정렬',
+        clue: '1F 서쪽 중앙 책장에 모은 책들을 꽂아 정렬하세요.',
+        answer: '책장 빈칸에 4권을 꽂은 뒤 <b>양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리</b> 순으로 배치하세요.'
       };
     }
+
+    // 7. B1 지하 해치 개방
     if (!state.b1Unlocked) {
+      if (!hasEverObtained('screwdriver')) {
+        return {
+          key: 'step_screwdriver',
+          title: 'B1 진입 도구 ①: 일자 드라이버',
+          clue: '1F 서쪽 책장 사이 틈새를 살펴보세요.',
+          answer: '1F 서쪽 <b>[좌·중앙 책장 사이 틈새]</b>를 클릭해 [일자 드라이버]를 획득하세요.'
+        };
+      }
+      if (!state.windowNoteInspected) {
+        return {
+          key: 'step_window_note',
+          title: '배전함 나사 순서 단서',
+          clue: '2F 남쪽 중앙 창문 주변을 살펴보세요.',
+          answer: '2F 남쪽 <b>[중앙 창문 틈새 쪽지]</b>를 클릭해 나사 해제 순서를 확인하세요.'
+        };
+      }
+      if (!state.ventOpened) {
+        return {
+          key: 'step_vault_vent',
+          title: 'B1 마스터 키카드 획득',
+          clue: '1F 비밀 개인금고실 좌측 상단 배전함을 열어보세요.',
+          answer: `<b>[일자 드라이버]</b>를 손에 들고 금고실 <b>[좌측 상단 벽면 보안 배전함]</b> 나사를 <b>${s.ventOrderText}</b> 순으로 푸세요.`
+        };
+      }
+      if (!hasEverObtained('spanner')) {
+        return {
+          key: 'step_spanner',
+          title: 'B1 진입 도구 ②: 철제 스패너',
+          clue: '2F 동쪽 우측 작업 테이블을 살펴보세요.',
+          answer: '2F 동쪽 <b>[우측 빨간 공구함 & 작업 테이블]</b>에서 [철제 스패너]를 챙기세요.'
+        };
+      }
+      if (!state.hatchBoltLoosened) {
+        return {
+          key: 'step_hatch_bolt',
+          title: 'B1 해치 볼트 해제',
+          clue: '1F 비밀 개인금고실 우하단 바닥을 살펴보세요.',
+          answer: '<b>[철제 스패너]</b>를 손에 들고 금고실 <b>[우하단 바닥 B1 지하 해치]</b>를 클릭하세요.'
+        };
+      }
       return {
-        key: 'step_b1_hatch',
-        title: '1F 금고실: B1 지하 해치 개방',
-        clue: '1F 서쪽 책장 틈새(일자 드라이버), 2F 창문 틈새(정비 쪽지), 2F 동쪽 테이블(철제 스패너)을 확보하세요.',
-        answer: `1F 금고실 상단 배전함 나사를 <b>${s.ventOrderText}</b> 순으로 풀어 키카드를 얻고, 스패너로 바닥 해치 볼트를 푼 뒤 키카드를 태그하세요.`
+        key: 'step_hatch_card',
+        title: 'B1 해치 키카드 인증',
+        clue: '1F 비밀 개인금고실 우하단 바닥 해치에 키카드를 태그하세요.',
+        answer: '<b>[B1 비밀 서버실 마스터 키카드]</b>를 손에 들고 금고실 <b>[우하단 바닥 B1 지하 해치]</b>를 클릭하세요.'
       };
     }
+
+    // 8. B1 후면 제어실 가동 & 심층 코어 개방
     if (!state.deepCoreUnlocked) {
+      if (!state.coolantSet) {
+        return {
+          key: 'step_b1_valve',
+          title: 'B1 후면 냉각수 유압 밸브',
+          clue: 'B1 후면 제어실 좌측 밸브를 조작하세요.',
+          answer: 'B1 후면 <b>[좌측 냉각수 유압 밸브]</b>에서 탱크의 물을 옮겨 어느 한 탱크에 정확히 <b>10L</b>를 맞추세요.'
+        };
+      }
+      if (!hasEverObtained('jumper_cable')) {
+        return {
+          key: 'step_jumper',
+          title: 'B1 배선 도구: 점퍼 케이블',
+          clue: '2F 서쪽 좌측 선반 위를 살펴보세요.',
+          answer: '2F 서쪽 <b>[좌측 선반 위 점퍼 케이블]</b>을 획득하세요.'
+        };
+      }
+      if (!state.wiringFixed) {
+        return {
+          key: 'step_b1_wiring',
+          title: 'B1 후면 3상 배전 패널',
+          clue: 'B1 후면 제어실 좌중간 배전 캐비닛을 조작하세요.',
+          answer: '<b>[점퍼 케이블]</b>을 손에 들고 <b>PHASE-A(+3V) + PHASE-C(+2V)</b>를 켜서 <b>+5V</b>를 맞춘 뒤 연결하세요.'
+        };
+      }
+      if (!state.leverUp) {
+        return {
+          key: 'step_b1_lever',
+          title: 'B1 후면 수동 레버 가동',
+          clue: 'B1 후면 제어실 우측 제어 패널을 확인하세요.',
+          answer: 'B1 후면 <b>[우측 수동 오버라이드 제어 패널]</b>을 클릭해 레버를 UP으로 올리세요.'
+        };
+      }
+      if (!hasEverObtained('encrypted_usb')) {
+        return {
+          key: 'step_enc_usb',
+          title: '암호화 USB 획득',
+          clue: '1F 비밀 개인금고실 선반 우측을 살펴보세요.',
+          answer: '금고실 <b>[선반 3단 우측 기밀 보관함 & 바인더]</b>에서 [암호화 USB 드라이브]를 챙기세요.'
+        };
+      }
+      if (!state.vaultBioOpened) {
+        if (!state.atticDialOpened) {
+          return {
+            key: 'step_override_key',
+            title: '금고 오버라이드 키 획득',
+            clue: '2F 서쪽 우측 회로 잠금함을 열어보세요.',
+            answer: '2F 동쪽(점검 패널)과 2F 남쪽(창틀 걸쇠)에서 <b>브릿지 칩 A·B</b>를 얻은 뒤 2F 서쪽 <b>[회로 잠금함]</b>에서 [⚡IN]→[OUT]을 연결하세요.'
+          };
+        }
+        return {
+          key: 'step_vault_safe',
+          title: '복호화 동글 획득',
+          clue: '1F 비밀 개인금고실 좌측 하단 금고를 여세요.',
+          answer: `오버라이드 키를 꽂고 1F PC [노드 추적기] 완료 후 얻은 PIN <b>[ ${s.vaultPinText} ]</b> 을 입력하세요.`
+        };
+      }
+      if (!hasEverObtained('core_usb')) {
+        return {
+          key: 'step_craft_usb',
+          title: '해독된 코어 USB 조합',
+          clue: '인벤토리에서 USB와 동글을 조합하세요.',
+          answer: '<b>[암호화 USB 드라이브]</b>와 <b>[복호화 동글]</b>을 조합해 [해독된 코어 USB]를 만드세요.'
+        };
+      }
       return {
-        key: 'step_b1_control',
-        title: 'B1 서버실: 후면 제어실 가동 & 코어 USB 인증',
-        clue: '2F 서쪽 선반(점퍼 케이블), 2F 서쪽 회로 금고(오버라이드 키), 1F 금고실(암호화 USB, 복호화 동글)을 확보하세요.',
-        answer: `B1 후면에서 유압 <b>10L</b> → 3상 <b>+5V(PHASE-A + C)</b> 점퍼 연결 → 레버 <b>UP</b> 후, 1F 금고실 금고에 오버라이드 키와 PIN <b>[ ${s.vaultPinText} ]</b> 을 입력해 동글+USB를 조합해 B1 콘솔에 꽂으세요.`
+        key: 'step_insert_usb',
+        title: 'B1 메인 콘솔 USB 삽입',
+        clue: 'B1 정면 중앙 메인 서버 콘솔을 클릭하세요.',
+        answer: '<b>[해독된 코어 USB]</b>를 손에 들고 B1 정면 <b>[중앙 메인 서버 콘솔]</b>을 클릭하세요.'
       };
     }
+
+    // 9. B1 심층 코어 5x5 마방진
     if (!state.deepCoreReassembled) {
       return {
         key: 'step_magic_square',
-        title: 'B1 심층 코어: 5×5 마방진 (가로·세로 합 65)',
-        clue: '1F 금고실 선반(RED 칩), 2F 북쪽 좌측 하단(GREEN 칩), B1 우측 서버 랙(BLUE 칩)을 모두 장착하세요.',
-        answer: `빈칸 정답(위→아래, 왼→오 순):<br><b>${s.magicHint}</b>`
+        title: 'B1 심층 코어 5×5 마방진',
+        clue: 'B1 심층 코어 중앙 6모니터 콘솔에 연산 칩 3개를 장착해 안정화하세요.',
+        answer: `1F 금고실(RED), 2F 북쪽 좌측 하단(GREEN), B1 정면 우측 랙(BLUE) 칩을 장착한 뒤 빈칸에<br><b>${s.magicHint}</b> 를 채우세요.`
       };
     }
+
+    // 10. 비상 OTP & 필름 릴 복원
     if (!state.emergencyOtpIssued) {
       return {
         key: 'step_otp',
-        title: '긴급 복구: 2F 다락방 비상 OTP 발급',
-        clue: '2F 남쪽 작업 책상(안테나 코일)과 2F 동쪽 작업대(예비 진공관)를 2F 서쪽 라디오 수신기에 장착하세요.',
-        answer: `라디오 수신기에서 배속 <b>${s.tapeSpeed}</b>, 주파수 <b>${s.tapeFreq} MHz</b>로 기본 복조를 마친 뒤 다시 열어 비상 OTP <b>[ ${s.otpText} ]</b> 를 발급받으세요.`
+        title: '2F 다락방 비상 OTP 발급',
+        clue: '2F 서쪽 우측 라디오 수신기를 조작하세요.',
+        answer: `안테나 코일(2F 남쪽 책상)과 진공관(2F 동쪽 작업대)을 장착하고 배속 <b>${s.tapeSpeed}</b>, 주파수 <b>${s.tapeFreq} MHz</b>로 복조한 뒤 다시 열어 OTP를 받으세요.`
       };
     }
     if (!state.restoredEvidence?.film_reel) {
+      if (!hasEverObtained('film_reel')) {
+        return {
+          key: 'step_get_film',
+          title: '원형 보안 필름 릴 획득',
+          clue: '1F 비밀 개인금고실 선반 3단 좌측을 살펴보세요.',
+          answer: '금고실 <b>[선반 3단 좌측 원형 보안 필름 릴]</b>을 챙기세요.'
+        };
+      }
       return {
         key: 'step_restore_film',
-        title: '단서 복원: 원형 보안 필름 릴 동기화',
-        clue: '1F 비밀금고실 선반 3단 좌측에서 [원형 보안 필름 릴]을 확보해 2F 서쪽 라디오 수신기로 가져가세요.',
-        answer: `2F 서쪽 라디오 수신기에서 복조 배속 <b>${s.tapeSpeed}</b>, 샘플링 <b>60Hz</b>를 맞춰 복원하세요.`
+        title: '보안 필름 릴 복원',
+        clue: '2F 서쪽 라디오 수신기에서 필름을 동기화하세요.',
+        answer: `2F 서쪽 <b>[라디오 수신기]</b>에서 복조 배속 <b>${s.tapeSpeed}</b>, 샘플링 <b>60Hz</b>를 맞추세요.`
       };
     }
+
+    // 11. 1F 북쪽 PC 탈출 코드기 인증
     if (!state.snifferDone) {
       return {
         key: 'step_sniffer',
-        title: '1F 북쪽 PC: 탈출 코드기 인증',
-        clue: '발급받은 비상 OTP 6자리를 1F 북쪽 워크스테이션 PC [탈출 코드기]에 입력하세요.',
+        title: '1F PC 탈출 코드기 인증',
+        clue: '1F 북쪽 듀얼 모니터 PC의 [탈출 코드기] 탭을 여세요.',
         answer: `OTP <b>[ ${s.otpText} ]</b> 입력 후 <b>[RAW-CORE-SHA256] → [KST-05:29:44-CHAIN] → [DOOR-OVERRIDE-DIRECT]</b> 순으로 선택하세요.`
       };
     }
-    const unrestored = EVIDENCE_IDS.filter((id) => !state.restoredEvidence?.[id]);
-    if (unrestored.length > 0) {
+
+    // 12. 남은 5대 핵심 증거 복원
+    if (!state.restoredEvidence?.crumpled_alibi) {
       return {
-        key: 'step_restore_ev',
-        title: '단서 복원 단계: 5대 핵심 증거 데이터 복구',
-        clue: '• 택시 내역서: 1F 동쪽 소파 틈새<br>• 커널 패치 노트: 2F 남쪽 스탠드를 끈 뒤 서쪽 침대 아래<br>• 보안 필름 릴: 1F 금고실 선반<br>• 패치 로그 시트: B1 후면 3상 패널<br>• 코어 접근 지시서: 2F 동쪽 철제 보관함',
-        answer: `• 택시 내역서: 1F PC [단서 복원기] 명암 <b>75%</b>, 타임존 <b>+${s.tzOffset}h</b><br>• 커널 패치 노트: 1F PC [단서 복원기] <b>SHA-256 / 불일치</b><br>• 패치 로그 시트: B1 콘솔 <b>IR:40 / EMI:75 / MAG:25</b><br>• 코어 접근 지시서: B1 심층 코어 좌측 랙 <b>SHA-256 / 65</b>`
+        key: 'step_ev_alibi',
+        title: '핵심 증거 복원: 택시 호출 내역서',
+        clue: '1F 동쪽 소파 틈새에서 얻어 1F 북쪽 PC [단서 복원기]로 가져가세요.',
+        answer: `1F PC [단서 복원기]에서 명암 <b>75%</b>, 타임존 <b>+${s.tzOffset}h</b>로 복원하세요.`
       };
     }
+    if (!state.restoredEvidence?.kernel_patch_note) {
+      return {
+        key: 'step_ev_kernel',
+        title: '핵심 증거 복원: 커널 패치 노트',
+        clue: '2F 남쪽 스탠드를 끈 뒤 2F 서쪽 침대 아래 틈새를 확인하세요.',
+        answer: '획득 후 1F PC [단서 복원기]에서 <b>SHA-256 / 버전 불일치(v1.0 잔존)</b>로 복원하세요.'
+      };
+    }
+    if (!state.restoredEvidence?.patch_sheet) {
+      return {
+        key: 'step_ev_patch',
+        title: '핵심 증거 복원: 물리적 패치 로그 시트',
+        clue: 'B1 정면 메인 서버 콘솔에서 파장 간섭 베일을 걷어내세요.',
+        answer: 'B1 정면 메인 콘솔에서 <b>IR: 40 / EMI: 75 / MAG: 25</b> 로 맞추세요.'
+      };
+    }
+    if (!state.restoredEvidence?.zero_discard_order) {
+      return {
+        key: 'step_ev_order',
+        title: '핵심 증거 복원: 비인가 코어 접근 지시서',
+        clue: '2F 동쪽 좌측 철제 보관함에서 얻어 B1 심층 코어 좌측 랙으로 가져가세요.',
+        answer: `로터리 다이얼(<b>${s.dialText}</b>)로 지시서를 꺼낸 뒤, B1 심층 코어 좌측 랙에서 <b>SHA-256 / 65</b> 로 복호화하세요.`
+      };
+    }
+
+    // 13. 최종 탈출
     const swStr = s.breakerPattern.map((b, i) => `SW${i + 1}:${b ? 'ON' : 'OFF'}`).join(' / ');
+    if (!state.powerRestored) {
+      return {
+        key: 'step_final_breaker',
+        title: '1F 남쪽 차단기함 2단계 전원 복구',
+        clue: '1F 남쪽 우측 벽면 배전 차단기함의 스위치를 맞추세요.',
+        answer: `배열을 <b>[ ${swStr} ]</b> 로 맞춘 뒤 전원 인가 버튼을 누르세요.`
+      };
+    }
     return {
       key: 'step_final_exit',
-      title: '최종 탈출: 1F 차단기 복구 & 주 출입 보안문 개방',
-      clue: '1F 남쪽 우측 투명 차단기함과 중앙 주 출입 보안문으로 이동하세요.',
-      answer: `차단기함 배열 <b>[ ${swStr} ]</b> 인가 후 보안문에 <b>[ ${s.passcodeText} ]</b> 를 입력하세요.`
+      title: '최종 탈출: 주 출입 보안문 개방',
+      clue: '1F 남쪽 중앙의 주 출입 보안문으로 이동하세요.',
+      answer: `1F 남쪽 <b>[주 출입 보안문]</b>에 최종 패스워드 <b>[ ${s.passcodeText} ]</b> 를 입력하세요.`
     };
   }
 
@@ -1074,6 +1438,103 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
     window.ZeroAI.pushMessage('zero', reply);
   });
 
+  // [모바일 전용] 손전등/UV 터치 드래그 최적화 (PC 마우스 동작은 그대로 유지)
+  (function initMobileFlashlightTouch() {
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouchDevice) return;
+
+    let rafId = null;
+    let lastX = 0;
+    let lastY = 0;
+
+    function applyLightPos(x, y) {
+      // 손가락에 가려지지 않도록 빛 중심을 40px 위로 이동
+      const targetY = Math.max(0, y - 40);
+      // CSS 변수로 좌표를 넘기거나 기존 손전등 엘리먼트의 transform/left,top을 갱신
+      document.documentElement.style.setProperty('--uv-x', `${x}px`);
+      document.documentElement.style.setProperty('--uv-y', `${targetY}px`);
+
+      // 기존에 마우스 이벤트로 움직이던 손전등 요소가 있다면 mousemove로 좌표만 동기화
+      const sceneEl = document.querySelector('#scene, #stage, .scene-wrap') || document.body;
+      sceneEl.dispatchEvent(new MouseEvent('mousemove', {
+        clientX: x,
+        clientY: targetY,
+        bubbles: true,
+        cancelable: true
+      }));
+    }
+
+    document.addEventListener('touchmove', (e) => {
+      // 손전등/UV가 켜져 있을 때만 작동
+      if (!state.uvOn && !state.flashlightOn) return;
+      const t = e.touches[0];
+      if (!t) return;
+      lastX = t.clientX;
+      lastY = t.clientY;
+
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          applyLightPos(lastX, lastY);
+          rafId = null;
+        });
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchstart', (e) => {
+      if (!state.uvOn && !state.flashlightOn) return;
+      const t = e.touches[0];
+      if (t) applyLightPos(t.clientX, t.clientY);
+    }, { passive: true });
+  })();
+
+  function preloadRoomImages(urls) {
+    if (!Array.isArray(urls)) return;
+    urls.forEach((src) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+    });
+  }
+
+  // 게임 로드 1초 뒤 주요 1F/컷신 이미지를 조용히 프리로드 (초기 로딩 방해 방지)
+  setTimeout(() => {
+    const candidates = [
+      // 프로젝트 실제 이미지 경로에 맞게 컷신/방 배경 파일명을 넣어주세요
+      '/rooms/room1/game/images/f1_north.jpg',
+      '/rooms/room1/game/images/f1_east.jpg',
+      '/rooms/room1/game/images/f1_west.jpg',
+      '/rooms/room1/game/images/f1_south.jpg'
+    ];
+    preloadRoomImages(candidates);
+  }, 1000);
+
+  (function initMobileHudToggles() {
+    if (document.getElementById('btnToggleTopHud')) return;
+
+    const topBtn = document.createElement('button');
+    topBtn.id = 'btnToggleTopHud';
+    topBtn.type = 'button';
+    topBtn.className = 'mobile-toggle-btn';
+    topBtn.textContent = '상단 메뉴 ▼';
+    topBtn.addEventListener('click', () => {
+      const on = document.body.classList.toggle('show-top-hud');
+      topBtn.textContent = on ? '상단 메뉴 ▲' : '상단 메뉴 ▼';
+    });
+
+    const botBtn = document.createElement('button');
+    botBtn.id = 'btnToggleBottomDock';
+    botBtn.type = 'button';
+    botBtn.className = 'mobile-toggle-btn';
+    botBtn.textContent = '도구 ▲';
+    botBtn.addEventListener('click', () => {
+      const on = document.body.classList.toggle('show-bottom-dock');
+      botBtn.textContent = on ? '도구 ▼' : '도구 ▲';
+    });
+
+    document.body.appendChild(topBtn);
+    document.body.appendChild(botBtn);
+  })();
+
   window.ZD = {
     ITEMS,
     SCENES_DATA,
@@ -1094,6 +1555,8 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
     hasItem,
     isEquipped,
     hasEverObtained,
+    checkLoggedIn,
+    showLoginRequiredModal,
     addItem,
     removeItem,
     cleanupUsedItems,
@@ -1107,15 +1570,15 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
     renderInventory,
     openEvidenceDetailModal,
     addLog: function (msg) {
-  if (typeof showToast === 'function') {
-    showToast(msg);
-  } else {
-    console.log('[ZD LOG]', msg);
-  }
-  if (window.ZDZeroAI && typeof window.ZDZeroAI.addLog === 'function') {
-    window.ZDZeroAI.addLog(msg);
-  }
-},
+      if (window.ZDUI && typeof window.ZDUI.say === 'function') {
+        window.ZDUI.say(msg);
+      } else {
+        console.log('[ZD LOG]', msg);
+      }
+      if (window.ZeroAI && typeof window.ZeroAI.pushMessage === 'function') {
+        window.ZeroAI.pushMessage('zero', msg);
+      }
+    },
 saveState: () => {
   if (S && typeof S.saveProgress === 'function') {
     S.saveProgress();

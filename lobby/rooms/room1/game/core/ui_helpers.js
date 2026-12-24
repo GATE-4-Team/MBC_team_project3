@@ -35,56 +35,83 @@ window.ZDUI = (() => {
   }
 
   function openModal(title, html, onMount, hintText = '', clueKeys = []) {
-  const backdrop = document.getElementById('modalBackdrop');
-  const titleEl = document.getElementById('modalTitle');
-  const bodyEl = document.getElementById('modalBody');
-  const hintBox = document.getElementById('modalHintBox'); // HTML에 없으면 bodyEl 하단에 동적 생성
+    const backdrop = document.getElementById('modalBackdrop');
+    const titleEl = document.getElementById('modalTitle');
+    const bodyEl = document.getElementById('modalBody');
+    const closeBtn = document.getElementById('modalClose');
+    const headEl = titleEl?.parentElement;
 
-  if (!backdrop || !titleEl || !bodyEl) {
-    console.warn('모달 DOM 요소(modalBackdrop/modalTitle/modalBody)를 찾을 수 없습니다.');
-    return;
+    if (!backdrop || !titleEl || !bodyEl) {
+      console.warn('모달 DOM 요소(modalBackdrop/modalTitle/modalBody)를 찾을 수 없습니다.');
+      return;
+    }
+
+    titleEl.textContent = title || '';
+
+    // 이전에 삽입된 헤더 버튼 & 펼쳐지는 박스 정리
+    document.getElementById('modalHeaderActions')?.remove();
+    document.getElementById('modalMetaContainer')?.remove();
+
+    const hasClues = Array.isArray(clueKeys) && clueKeys.length > 0;
+
+    if (hasClues) {
+      // 제목과 같은 줄 오른쪽 끝(X 버튼 앞)에 들어갈 버튼 묶음
+      const bar = document.createElement('div');
+      bar.id = 'modalHeaderActions';
+      bar.style.cssText = 'display:flex;align-items:center;gap:6px;margin-left:auto;margin-right:6px;';
+
+      // 버튼 클릭 시 헤더 아래에 펼쳐질 단서 내용 컨테이너
+      const meta = document.createElement('div');
+      meta.id = 'modalMetaContainer';
+      meta.style.cssText = 'padding:10px 16px 0;display:flex;flex-direction:column;gap:8px;';
+
+      const clueBtn = document.createElement('button');
+      clueBtn.type = 'button';
+      clueBtn.className = 'btn-ghost';
+      clueBtn.style.cssText = 'padding:4px 10px;font-size:12px;border-color:#0284c7;color:#7dd3fc;';
+      clueBtn.textContent = `📎 관련 단서 보기 (${clueKeys.length})`;
+
+      const clueBox = document.createElement('div');
+      clueBox.className = 'hidden';
+      clueBox.style.cssText = 'background:#020617;border:1px solid #0284c7;border-radius:6px;padding:8px 10px;font-size:12px;color:#e0f2fe;line-height:1.5;';
+
+      const notes = window.ZD?.state?.notes || [];
+      clueBox.innerHTML = clueKeys.map((k) => {
+        const found = notes.find((n) => n.key === k);
+        return found
+          ? `<div style="margin-bottom:4px">• <b>${found.title}</b>: ${found.detail || found.text || ''}</div>`
+          : `<div style="margin-bottom:4px;color:#94a3b8">• 아직 확보하지 않은 단서입니다.</div>`;
+      }).join('');
+
+      clueBtn.onclick = () => clueBox.classList.toggle('hidden');
+      bar.appendChild(clueBtn);
+      meta.appendChild(clueBox);
+
+      // 버튼은 모달 헤더 안(X 버튼 바로 앞)에 삽입
+      if (closeBtn && headEl) {
+        headEl.insertBefore(bar, closeBtn);
+      } else if (headEl) {
+        headEl.appendChild(bar);
+      }
+
+      // 펼쳐지는 박스는 본문 바로 위에 삽입 (onMount가 bodyEl을 덮어써도 유지됨)
+      bodyEl.before(meta);
+    }
+
+    bodyEl.innerHTML = html || '';
+    backdrop.classList.remove('hidden');
+    backdrop.classList.add('flex');
+
+    if (typeof onMount === 'function') {
+      onMount(bodyEl);
+    }
   }
-
-  titleEl.textContent = title || '';
-
-  // 힌트 & 관련 단서 HTML 추가
-  let extraHtml = '';
-  if (hintText) {
-    extraHtml += `
-      <div class="mt-3 pt-2 border-t border-white/10">
-        <button type="button" id="btnToggleModalHint" class="text-xs px-2.5 py-1 rounded bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30">
-          💡 힌트 보기
-        </button>
-        <div id="modalHintText" class="hidden mt-2 text-xs text-amber-100/90 bg-black/40 p-2.5 rounded border border-amber-400/20">
-          ${hintText}
-        </div>
-      </div>`;
-  }
-  if (Array.isArray(clueKeys) && clueKeys.length > 0) {
-    extraHtml += `
-      <div class="mt-2 flex flex-wrap gap-1.5 text-[11px] text-cyan-200/80">
-        <span>관련 단서:</span>
-        ${clueKeys.map(k => `<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/30">${k}</span>`).join('')}
-      </div>`;
-  }
-
-  bodyEl.innerHTML = (html || '') + extraHtml;
-  backdrop.classList.remove('hidden');
-  backdrop.classList.add('flex');
-
-  const btnHint = bodyEl.querySelector('#btnToggleModalHint');
-  const hintTextEl = bodyEl.querySelector('#modalHintText');
-  if (btnHint && hintTextEl) {
-    btnHint.onclick = () => hintTextEl.classList.toggle('hidden');
-  }
-
-  if (typeof onMount === 'function') {
-    onMount(bodyEl);
-  }
-}
 
   function closeModal() {
-    $('modalBackdrop').classList.add('hidden');
+    const backdrop = $('modalBackdrop');
+    backdrop?.classList.add('hidden');
+    backdrop?.classList.remove('flex');
+    document.getElementById('modalHeaderActions')?.remove();
     document.getElementById('modalMetaContainer')?.remove();
   }
 
@@ -115,7 +142,7 @@ window.ZDUI = (() => {
     banner.className = 'pursuit-alert-banner';
     banner.innerHTML = `
       <div class="pa-title">🚨 SECURITY ALERT // AUTO-PURGE PROTOCOL</div>
-      <div class="pa-desc">비인가 코어 접근 감지! 관할 수사기관 위치 경보 자동 발신 및 12분 후 데이터 파기 카운트다운 시작! 2F 라디오 수신기에서 비상 OTP를 확보하세요!</div>
+      <div class="pa-desc">비인가 코어 접근 감지! 12분 후 데이터 파기가 자동 집행됩니다. (※ 법적 감사 예외 조항에 따라 단서 복원 모듈은 유지됨) 2F 라디오 수신기에서 비상 OTP를 확보하세요!</div>
     `;
     document.body.appendChild(banner);
     setTimeout(() => banner.remove(), 3800);

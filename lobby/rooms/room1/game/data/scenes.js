@@ -227,7 +227,7 @@ window.ROOM1_SCENES = (() => {
       },
       {
         title: '2단계: 타임스탬프 체인 동기화',
-        cluePrompt: '1F 개인금고실 [원형 보안 필름 릴] 에 기록된 외부 원격 접속 시각(KST)과 일치하는 체인을 선택하세요.',
+        cluePrompt: '1F 개인금고실에서 회수해 2F 다락방 라디오로 복원한 [원형 보안 필름 릴] 에 기록된 외부 원격 접속 시각(KST)과 일치하는 체인을 선택하세요.',
         options: [
           { id: 'p2_ok',   label: '🛡️ [KST-05:29:44-CHAIN] — 한국 표준시(KST) 기준 코어 접속 타임스탬프 고정', safe: true },
           { id: 'p2_bad1', label: '⚠️ [LOCAL-TZ-DRIFT] — 오차가 보정되지 않은 단말기 로컬 시각 동기화', safe: false },

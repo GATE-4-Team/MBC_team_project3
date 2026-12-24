@@ -3,7 +3,8 @@
 /* ---------- 2. 방 선택 ---------- */
 #scr-select { flex-direction: column; padding: 24px 40px 32px; }
 .topbar { display: flex; align-items: center; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--line-2); }
-.topbar .logo { font-size: 22px; font-weight: 900; letter-spacing: .24em; color: var(--gold-2); margin-right: auto; }
+.topbar .logo { font-size: 22px; font-weight: 900; letter-spacing: .24em; color: var(--gold-2); margin-right: auto; padding: 0; border: 0; background: none; text-align: left; }
+.topbar .logo:hover { filter: brightness(1.2); }
 .chip { display: flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 99px; background: rgba(0,0,0,.35);
   border: 1px solid var(--line-2); font-size: 14px; white-space: nowrap; color: #d9ccb0; transition: border-color .2s, color .2s, background .2s; }
 .chip-btn:hover { border-color: var(--gold); color: var(--gold-2); background: rgba(201,164,92,.08); }
