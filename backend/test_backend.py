@@ -77,6 +77,8 @@ def test_jhohno_argo():
     assert ok({'line': '엔딩은 말이야', 'hint': 2}) == {'line': jhohno_argo.DODGE, 'hint': 0} and ok({'line': None}) is None
     assert jhohno_argo.number('x', 2) == 0 and jhohno_argo.number(5, 2) == 2
     assert jhohno_argo.diary_ok({'diary': '짧음'}) is None
+    for line, say in (('(꼬리를 신나게 흔든다) 멍! 저기 봐!', '멍! 저기 봐!'), ('좋아! (귀를 쫑긋) 가자!', '좋아! 가자!'), ('멍멍! (꼬리를 흔든', '멍멍!'), ('*킁킁* 냄새가 나!', '냄새가 나!'), ('(고개를 갸웃한다)', ''), ('멍! 가자!', '멍! 가자!')):
+        assert jhohno_argo.aloud(line) == say, line   # 행동 글은 읽지 않음
     assert asyncio.run(jhohno_argo.tts({'text': '아르고가 하지 않은 말'})) == {'wav': None}   # 아무 글이나 읽어 주지 않음
 
 
