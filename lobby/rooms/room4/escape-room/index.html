@@ -1,63 +1,66 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>432Hz · 731호 방탈출 통합판</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css" />
+    <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body { overscroll-behavior-y: contain; touch-action: manipulation; }
+    button { touch-action: manipulation; user-select: none; }
+    @media (max-width: 720px) {
+      .top-hud { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; }
+      .hud-stats { flex-wrap: wrap; gap: 4px; }
+      .hud-stats .pill, .hud-stats button { font-size: 11px; padding: 4px 7px; }
+      .grid-3 { grid-template-columns: 1fr !important; }
+      .grid-2 { grid-template-columns: 1fr !important; }
+      .fpv-room { height: 280px !important; }
+    }
+  </style>
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩸</text></svg>" />
+
 </head>
 <body>
-
-  <!-- ================= 상단 상태바 (HUD) ================= -->
   <header class="top-hud">
     <div class="hud-title">
-      <strong style="color: var(--gold); font-size: 15px;">432Hz · 731호 방탈출</strong>
-      <button type="button" id="hud-timer" class="pill accent" title="클릭 시 00:00 도달 동작 전환">⏳ 08:30</button>
+      <span class="pill accent">432Hz · 731호 방탈출 통합판</span>
+      <span id="hud-timer" class="pill" style="cursor:pointer;">⏳ 08:30</span>
     </div>
-
     <div class="hud-stats">
       <span id="hud-hp" class="pill">HP 100/100</span>
       <span id="hud-contam" class="pill">오염 0%</span>
       <span id="hud-shards" class="pill">혈석 300</span>
       <span id="hud-dose" class="pill">묘약 0/5 (1일밤)</span>
       <span id="hud-keys" class="pill">열쇠 0/4</span>
-      <span id="hud-equip" class="pill">장착: 맨손</span>
-      <!-- JS(syncTopHud)에서 [사건 수첩], [훼방], [BGM], [진우 흔들림] 버튼이 이 앞에 자동 삽입됩니다 -->
-      <button type="button" id="btn-reset-run" class="btn-ghost">처음부터</button>
+      <span id="hud-equip" class="pill">장착: 붉은 교정 볼펜</span>
+      <button id="btn-reset-run" type="button" class="btn-danger">처음부터</button>
     </div>
   </header>
 
-  <!-- ================= 방 선택 탭 메뉴 ================= -->
-  <nav id="room-menu" class="room-menu" aria-label="방 이동 메뉴"></nav>
-
-  <!-- JS에서 #evidence-bar(증거 인벤토리)와 #case-notebook-panel(사건 수첩)이 자동 생성되어 삽입됩니다 -->
-
-  <!-- ================= 메인 게임 스테이지 ================= -->
+  <nav id="room-menu" class="room-menu"></nav>
   <main id="room-stage" class="room-stage"></main>
 
-  <!-- ================= 하단 대화창 및 채팅 도크 ================= -->
   <footer class="dialogue-dock">
     <div class="vn-box">
-      <div id="vn-speaker" class="vn-speaker">731호 당직실</div>
-      <p id="vn-text" class="vn-text">1방부터 차례대로 미션을 풀어 열쇠 4개를 모으세요.</p>
+      <strong id="vn-speaker" class="vn-speaker">731호 당직실</strong>
+      <div id="vn-text">1945년 경성병원 731호 스피커에서 432Hz 잡음이 울린다. 방 안의 단서 3개를 조사하세요.</div>
     </div>
-
     <form id="chat-form" class="chat-row">
-      <input type="text" id="live-chat-input" placeholder="등장인물에게 말 걸기 또는 병맛 드립 입력..." autocomplete="off">
-      <button type="submit" class="btn-primary">말 걸기</button>
+      <input id="live-chat-input" type="text" placeholder="말 걸기 또는 병맛 드립 입력..." autocomplete="off" />
+      <button type="submit" class="btn-primary">전송</button>
     </form>
-
-    <!-- JS에서 #drip-quick-bar(병맛 드립 추천 버튼)가 자동 생성됩니다 -->
-
     <ul id="event-log" class="event-log"></ul>
   </footer>
 
-  <!-- ================= 전환 & 엔딩 오버레이 ================= -->
-  <div id="transition-ov" class="overlay hidden"></div>
+    <div id="transition-ov" class="overlay hidden"></div>
   <div id="dream-ov" class="overlay hidden"></div>
 
-  <!-- 통합판 메인 스크립트 (source 1 파일명) -->
   <script src="app.js"></script>
 </body>
 </html>
+
+
+
+  
