@@ -378,8 +378,9 @@ button:active {
     radial-gradient(1.5px 1.5px at 64% 22%, rgba(254, 202, 202, 0.4), transparent),
     radial-gradient(2px 2px at 42% 72%, rgba(255, 255, 255, 0.3), transparent),
     radial-gradient(1.5px 1.5px at 82% 64%, rgba(253, 224, 71, 0.38), transparent);
-  animation: dustDrift 7s ease-in-out infinite alternate, lampFlicker 5.5s infinite;
+  animation: dustDrift 7s ease-in-out infinite alternate;
 }
+
 
 @keyframes dustDrift {
   from { transform: translate3d(-10px, 6px, 0) scale(1.03); }
