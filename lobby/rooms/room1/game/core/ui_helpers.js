@@ -44,10 +44,20 @@ window.ZDUI = (() => {
     clueKeys = Array.isArray(maybeClues) ? maybeClues : [];
   }
     const backdrop = document.getElementById('modalBackdrop');
-    const titleEl = document.getElementById('modalTitle');
-    const bodyEl = document.getElementById('modalBody');
-    const closeBtn = document.getElementById('modalClose');
-    const headEl = titleEl?.parentElement;
+  const titleEl = document.getElementById('modalTitle');
+  const bodyEl = document.getElementById('modalBody');
+  const closeBtn = document.getElementById('modalClose');
+  const headEl = titleEl?.parentElement;
+
+  const safeTitle = String(title || '');
+  const isFinalLockedModal = /EPILOGUE|최종 수사|엔딩|BAD ENDING|경찰|심문/i.test(safeTitle);
+  if (closeBtn) {
+    closeBtn.classList.toggle('hidden', isFinalLockedModal);
+    closeBtn.style.display = isFinalLockedModal ? 'none' : '';
+  }
+  if (backdrop) {
+    backdrop.dataset.lockClose = isFinalLockedModal ? '1' : '0';
+  }
 
     if (!backdrop || !titleEl || !bodyEl) {
       console.warn('모달 DOM 요소(modalBackdrop/modalTitle/modalBody)를 찾을 수 없습니다.');

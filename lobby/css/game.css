@@ -27,3 +27,116 @@
 .lockbox input { width: 60px; height: 72px; padding: 0; text-align: center; font: 800 36px ui-monospace, monospace; border-radius: 12px; }
 .lockbox.bad { animation: shake .4s; }
 iframe.game { width: 100%; height: 100%; border: 0; border-radius: 12px; background: #000; }
+
+/* ===== 1번 방 모바일 전용: 평소엔 접힘 / 열면 2줄 HUD + 채팅 우측 상단 ===== */
+.ghud-toggle-btn {
+  display: none;
+}
+
+@media (max-width: 900px), (max-height: 520px) {
+  /* 1) 토글 버튼 기본 위치 (접혔을 때: 우측 상단 모서리) */
+  #scr-game[data-room="1"] .ghud-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 4px;
+    right: 6px;
+    z-index: 10000;
+    height: 24px;
+    padding: 0 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #38bdf8;
+    border-radius: 6px;
+    color: #e0f2fe;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
+  /* 2) 접혀 있을 때: 상단바 숨김 + 게임 화면 100% 꽉 채움 */
+  #scr-game[data-room="1"].ghud-closed .ghud {
+    display: none !important;
+  }
+
+  #scr-game[data-room="1"].ghud-closed .stage {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #02040a !important;
+    z-index: 9000 !important;
+  }
+
+  #scr-game[data-room="1"].ghud-closed iframe.game {
+    border-radius: 0 !important;
+  }
+
+  /* 3) 펼쳐졌을 때: 1줄=제목+채팅 자리 / 2줄=버튼 5개 균등 배치 */
+  #scr-game[data-room="1"].ghud-open {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100dvh !important;
+    background: var(--room-bg, #111) !important;
+    z-index: 100 !important;
+    overflow: hidden !important;
+  }
+
+  #scr-game[data-room="1"].ghud-open .ghud {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    flex: 0 0 auto !important;
+    padding: 8px 10px !important;
+    z-index: 105 !important;
+  }
+
+  /* 1번째 줄: 제목이 한 줄을 다 차지해 아래 버튼들을 2번째 줄로 내림 */
+  #scr-game[data-room="1"].ghud-open .ghud .title {
+    flex: 1 0 100% !important;
+    margin: 0 0 2px 0 !important;
+    padding-right: 120px !important; /* 우측 상단 채팅 버튼 자리 확보 */
+    font-size: 16px !important;
+    line-height: 28px !important;
+  }
+
+  /* 2번째 줄: 힌트 / 타이머 / 중간 저장 / 포기 / 로비 5개 균등 배치 */
+  #scr-game[data-room="1"].ghud-open .ghud .gbtn,
+  #scr-game[data-room="1"].ghud-open .ghud .timer {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    height: 32px !important;
+    padding: 0 4px !important;
+    font-size: 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+
+  #scr-game[data-room="1"].ghud-open .ghud .timer {
+    font-size: 16px !important;
+  }
+
+  #scr-game[data-room="1"].ghud-open .stage {
+    position: relative !important;
+    inset: auto !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* 메뉴 ▲ 토글 버튼: 상단바 바로 아래 우측 */
+  #scr-game[data-room="1"].ghud-open .ghud-toggle-btn {
+    top: 84px !important;
+    background: #0284c7;
+    color: #04101d;
+  }
+}

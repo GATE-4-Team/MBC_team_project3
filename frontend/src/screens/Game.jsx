@@ -7,7 +7,7 @@ import { Join } from './Auth.jsx';
 
 export default function Game() {
   const { run } = useStore(), [, redraw] = useReducer((n) => n + 1, 0);
-  // 판(run = window.G)은 흐름 코드와 3번 방 story.js 가 직접 고치므로 0.25초마다 다시 그려 시계·힌트 수를 맞춤. watchSound: 모바일에서 창이 내려가면 방 소리도 멈추게 (lobby/js/core/hush.js, 창마다 한 번만 일함)
+  const [hudOpen, setHudOpen] = useState(false);
   useEffect(() => {
     if (!run) return;
     const t = setInterval(() => { tick(); redraw(); watchSound(gameFrame()); }, 250);
@@ -26,7 +26,17 @@ export default function Game() {
   if (!run) return <Screen id="scr-game" />;
 
   const r = ROOMS[run.i], c = clock(run);
-  return <Screen id="scr-game" data-room={run.i + 1} style={{ '--room-bg': r.bg, '--rc': r.color }}>{/* data-room: 방마다 머리줄·채팅을 꾸밀 수 있게 (rooms/room3/enter.css 등) */}
+  const isRoom1 = run.i === 0;
+  return <Screen id="scr-game" data-room={run.i + 1} className={isRoom1 ? (hudOpen ? 'ghud-open' : 'ghud-closed') : ''} style={{ '--room-bg': r.bg, '--rc': r.color }}>
+    {isRoom1 && (
+      <button
+        type="button"
+        className="ghud-toggle-btn"
+        onClick={() => setHudOpen((v) => !v)}
+      >
+        {hudOpen ? '메뉴 ▲' : '메뉴 ▼'}
+      </button>
+    )}
     <div className="ghud">
       <div className="title" id="gTitle">{r.title}</div>
       {/* 게임이 제 힌트 창을 엶 (1·4번 방). 3번 방은 story.js 가 이 단추의 클릭을 따로 들음 */}
@@ -59,3 +69,4 @@ const GiveUp = () => <>
     <button className="btn-sub" onClick={() => { closeModal(); failRoom('giveup'); }}>포기하기</button>
   </div>
 </>;
+

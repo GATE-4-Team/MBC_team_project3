@@ -1369,7 +1369,10 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (state.paused) { resumeGame(); return; }
-      if (!$('modalBackdrop')?.classList.contains('hidden')) { closeModal(); return; }
+      if (!$('modalBackdrop')?.classList.contains('hidden')) {
+      if ($('modalBackdrop').dataset.lockClose !== '1') closeModal();
+      return;
+    }
       if (!state.gameOver && !state.cleared) pauseGame(false);
       return;
     }
@@ -1385,7 +1388,11 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
   $('navRight').onclick = () => { if (!state.paused) { FX.click(); goScene(SCENES_DATA.scenes[state.scene].right); } };
   $('navBack').onclick = () => { if (!state.paused) { FX.click(); const sc = SCENES_DATA.scenes[state.scene]; if (sc.backTarget) goScene(sc.backTarget); } };
   $('modalClose').onclick = closeModal;
-  $('modalBackdrop').onclick = (e) => { if (e.target === $('modalBackdrop')) closeModal(); };
+  $('modalBackdrop').onclick = (e) => {
+  if (e.target === $('modalBackdrop') && $('modalBackdrop').dataset.lockClose !== '1') {
+    closeModal();
+  }
+};
 
   $('viewport').addEventListener('mousemove', (e) => {
     if (state.paused || !(hasItem('uv_light') && state.uvOn)) return;
