@@ -6,9 +6,10 @@ const lobbySettings = () => { try { return JSON.parse(localStorage.getItem('esc_
 const RUN = new URLSearchParams(location.search).get('run'), saveKey = RUN ? `r3-save-${RUN}` : null;
 // 이 탭의 저장이 없으면 로비가 건넨 계정 [중간 저장](esc_game_<run>)에서 이어 감. 건네받은 것은 읽고 바로 지움
 const saved = (() => { try {
-  const v = saveKey && JSON.parse(sessionStorage.getItem(saveKey) || sessionStorage.getItem(`esc_game_${RUN}`));
+  const live = (k) => { const v = JSON.parse(sessionStorage.getItem(k)); return v?.S?.stage === 'done' ? null : v; };   // 끝난 판은 이어 가지 않음
+  const v = saveKey && (live(saveKey) || live(`esc_game_${RUN}`));
   sessionStorage.removeItem(`esc_game_${RUN}`);
-  return v?.S?.stage === 'done' ? null : v;   // 끝난 판은 이어 가지 않음
+  return v;
 } catch { return null; } })();
 try { if (saveKey) Object.keys(sessionStorage).forEach((k) => { if (k.startsWith('r3-save-') && k !== saveKey) sessionStorage.removeItem(k); }); } catch {}   // 지난 판 저장이 쌓이지 않게
 const S = Object.assign(newState(), saved?.S);
@@ -136,7 +137,7 @@ function send(text, o) {
     : moved ? [{ src: placeSrc(), alt: PLACES[S.at].name }] : [];   // 아씨가 간 곳을 대화창 그림으로
   if (lidNow && !together) { const i = r.lines.indexOf(LID_ASK); r.lines.splice(i, 0, { src: 'img/place-well.jpg', alt: '우물가', lid: true }); }
   if (moved) { if (together) { showPlace(); if (lidNow) lidFade($('placeImg')); } else hidePlace(); steps(); }   // 함께 있을 때 뚜껑을 열면 큰 그림에서 열림 (touch 와 같음)
-  if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'r3-hint' }, '*');   // '*': file:// 로 열면 origin 이 'null' 이라 주소를 지정하면 오류. 받는 쪽(story.js)이 origin 을 확인함   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
+  if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');   // '*': file:// 로 열면 origin 이 'null' 이라 주소를 지정하면 오류. 받는 쪽(로비 flow.js)이 이 게임 화면에서 온 것인지 확인함   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
   refresh();
   say(r.haze || r.chat ? aiLines(r.lines, text, r.chat, r.talk, r.servant) : r.lines, () => { if (r.pick) { goPick = true; refresh(); } if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
 }

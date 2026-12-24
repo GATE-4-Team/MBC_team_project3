@@ -265,12 +265,10 @@ const r3FailSubs = () => [['헌책방 주인', '이번에도 끝을 맺지 못�
 
 // 게임(iframe)이 클리어 직전에 어느 결말인지 알려 줌 → 탈출 영상이 그 결말로 나옴
 let r3Ending = 'normal';
-// 게임에서 힌트를 받을 때마다 로비 상단 힌트 횟수 +1 (로비 flow.js 의 window.G 를 그대로 씀 → 점수·기록에도 반영)
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !e.data) return;
   if (e.data.type === 'r3-ending') r3Ending = e.data.ending;
   if (e.data.type === 'r3-stage' && R3_FAIL_AT[e.data.stage]) r3Stage = e.data.stage;   // 'done'(결말)은 실패 결말이 없어 그대로 둠
-  if (e.data.type === 'r3-hint' && G && !G.done) { G.hints++; $('hintCnt').textContent = G.hints; }
   // 게스트가 로그인 안내에 막힌 동안 시계를 멈춤 (가입하는 사이 시간이 다 되지 않게): G.end 가 있으면 로비 시계가 그때에 멈춤 (flow.js clock)
   if (e.data.type === 'r3-wall' && G && !G.done) {
     if (e.data.on) G.end ??= performance.now();

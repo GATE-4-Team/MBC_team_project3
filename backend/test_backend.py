@@ -10,7 +10,7 @@ from types import SimpleNamespace as NS
 for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY'):
     os.environ[key] = ''   # .env 에 진짜 키가 있어도 쓰지 않게 (config 보다 먼저)
 
-from . import admin, auth, chat, claude_ai, game, guide_ai, http_utils, jhohno_ai, jhohno_argo, outside, voice   # noqa: E402
+from . import admin, auth, chat, claude_ai, game, guide_ai, http_utils, jhohno_ai, jhohno_argo, outside, scores, voice   # noqa: E402
 from .yeonhwa_ai import epi_check, knows, tidy   # noqa: E402
 from .yeonhwa_prompts import SERVANT   # noqa: E402
 
@@ -334,6 +334,40 @@ def test_restore():
     auth.find_session = real
     auth.sessions.clear()
     auth.gone.clear()
+
+
+def test_scores():
+    """3번 방은 제 계산법과 화면 시계로, 1번 방은 서버 시계로 점수를 냄 (DB 는 가짜)"""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    app = FastAPI()
+    app.include_router(scores.router)
+    names = ('get_session', 'fetch_run', 'save_clear', 'log_play')
+    real, saved, row = {n: getattr(scores, n) for n in names}, [], {}
+    scores.get_session = lambda req: {'id': 1, 'role': 'user'}
+    scores.fetch_run = lambda run, uid: row or None
+    scores.save_clear = lambda *a: saved.append(a)
+    scores.log_play = lambda *a: None
+
+    def clear(ago, counted=0, room=3, cleared=0, **b):   # ago: 서버가 판을 연 지 몇 초 됐는지, counted: 서버가 센 힌트
+        row.clear()
+        row.update(room=room, started_at=scores.time.time() - ago, paid=counted, cleared=cleared)
+        res = TestClient(app).post('/api/scores/clear', json={'run': 'a' * 32, 'room': room, 'ending': 'true', **b})
+        got = res.json()
+        return (got['score'], got['stars'], got['time']) if res.status_code == 200 else res.status_code
+    try:
+        assert clear(549, 1, time=549, wrong=1) == (943, 3, 549)
+        assert clear(549, 1, time=549, wrong=1, ending='normal') == (643, 1, 549)
+        assert clear(549, 0, time=549, paid=3) == (903, 3, 549) and clear(549, 3, time=549, paid=0) == (903, 3, 549)   # 힌트는 둘 중 많은 쪽
+        assert clear(7800, time=600) == (950, 3, 600)   # 두 시간 쉬었다 이어 함
+        assert clear(100, time=900) == (875, 2, 900)    # 게스트로 하다 방 안에서 가입함
+        assert clear(290, time=290) == (1028, 3, 290)
+        assert clear(5, time=900) == 403 and clear(900, time=5) == 403 and clear(900, time=600, cleared=1) == 409
+        assert clear(700, 1, room=1, time=5) == (scores.calc_score(scores.ROOM_CONF[1], 700, 1) + (700,))   # 1번 방은 보낸 시간을 믿지 않음
+        assert saved[0][3:5] == (943, 3)
+    finally:
+        for n, f in real.items():
+            setattr(scores, n, f)
 
 
 def test_voice():
