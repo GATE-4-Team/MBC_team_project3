@@ -38,3 +38,31 @@
 #chat .ch-form input { flex: 1; height: 42px; font-size: 14px; padding: 0 12px; border-radius: 10px; }
 #chat .ch-form button { padding: 0 14px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #ecca83, #b08a3c); color: #261a06; font-weight: 800; }
 #chat .ch-off { padding: 10px; margin: 8px 0; border-radius: 8px; font-size: 12.5px; color: #fca5a5; background: rgba(239,68,68,.1); }
+
+/* ===== 1번 방 모바일 전용: 채팅(#chat) 버튼 연동 ===== */
+@media (max-width: 900px), (max-height: 520px) {
+  /* 1) 메뉴 접힘: 채팅 버튼 숨김 */
+  body:has(#scr-game[data-room="1"].ghud-closed) #chat {
+    display: none !important;
+  }
+
+  /* 2) 메뉴 펼침: 채팅 버튼을 1번 줄 오른쪽 끝에 배치 (네모 스타일) */
+  body:has(#scr-game[data-room="1"].ghud-open) #chat {
+    display: flex !important;
+    position: fixed !important;
+    top: 8px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    z-index: 9500 !important;
+  }
+
+  body:has(#scr-game[data-room="1"].ghud-open) #chat.min {
+    border-radius: 6px !important;
+  }
+
+  body:has(#scr-game[data-room="1"].ghud-open) #chat.min .ch-head {
+    padding: 4px 8px 4px 12px !important;
+    height: 28px !important;
+    box-sizing: border-box !important;
+  }
+}

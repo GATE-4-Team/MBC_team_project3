@@ -1333,3 +1333,93 @@ body.countdown-danger::after {
     margin-bottom: 10px !important;
   }
 }
+
+/* ===== 모바일 전용: AI ZERO 버튼 축소(도구 버튼 위) & 채팅창 전체 화면 ===== */
+@media (max-width: 900px), (max-height: 520px) {
+  /* AI ZERO 버튼: 도구 ▲ 버튼(right: 6px, bottom: 38px) 왼쪽에 같은 줄로 배치 */
+  #zeroWidget {
+    position: fixed !important;
+    right: 76px !important;   /* 도구 ▲ 버튼 폭만큼 띄워서 같은 줄에 나란히 */
+    bottom: 38px !important;  /* 도구 ▲ 버튼과 동일한 높이 */
+    z-index: 120 !important;
+  }
+
+  /* 도구창이 열렸을 때도 두 버튼이 같이 위로 올라가도록 맞춤 */
+  body.show-bottom-dock #zeroWidget {
+    bottom: 78px !important;
+  }
+
+  #zeroFloatingBtn {
+    height: 24px !important;
+    padding: 0 8px !important;
+    font-size: 9.5px !important;
+    gap: 4px !important;
+    border-radius: 6px !important;
+    line-height: 1 !important;
+  }
+
+  /* 대화창 전체 화면 유지 */
+  #zeroChatPanel {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    z-index: 999 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #zeroChatPanel.hidden {
+    display: none !important;
+  }
+
+  #zeroChatMessages {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+}
+
+.lobby-topbar-toggle {
+  display: none;
+}
+
+@media (max-width: 900px), (max-height: 520px) {
+  /* 로비 상단바 실제 클래스나 id가 다르면 아래 선택자를 맞게 바꿔주세요 */
+  body:not(.show-lobby-topbar) .top-bar,
+  body:not(.show-lobby-topbar) #topBar,
+  body:not(.show-lobby-topbar) header {
+    display: none !important;
+  }
+
+  .lobby-topbar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 4px;
+    right: 6px;
+    z-index: 9999;
+    height: 24px;
+    padding: 0 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #38bdf8;
+    border-radius: 6px;
+    color: #e0f2fe;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
+  body.show-lobby-topbar .lobby-topbar-toggle {
+    top: 52px; /* 로비 상단바 높이 바로 아래로 내려옴 */
+    background: #0284c7;
+    color: #04101d;
+  }
+}
+

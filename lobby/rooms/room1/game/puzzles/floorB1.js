@@ -369,7 +369,7 @@ window.ZDFloorB1 = (() => {
               ZD.addNote('clue_patch_breaker', '1F 투명 차단기함 스위치 배열', `물리적 패치 로그 시트: 1F 남쪽 투명 차단기함 4채널 배열 = [ ${swStr} ]`);
               ZD.renderInventory();
               ZD.saveProgress();
-              render(body);
+              closeModal();
               say('✅ [물리적 패치 로그 시트] 의 3중 간섭 베일을 완전히 걷어내 원본 로그와 1F 차단기 배열을 복구했다!');
             } else {
               FX.error();

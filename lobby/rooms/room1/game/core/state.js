@@ -164,15 +164,22 @@ eastToolboxOpened: false,
   function isNoteUsed(key) {
     switch (key) {
       case 'clue_receipt_time':
-      case 'clue_login_rule':
-        return state.tabletUnlocked;
+case 'clue_login_rule':
+  return Boolean(state.tabletUnlocked);
       case 'clue_mug_timezone':
-        return state.tabletUnlocked && Boolean(state.restoredEvidence?.crumpled_alibi);
-      case 'clue_ocr_contrast':
-        return Boolean(state.restoredEvidence?.crumpled_alibi);
-      case 'clue_audit_time':
-      case 'clue_core_hash_algo':
-        return Boolean(state.restoredEvidence?.zero_discard_order) && Boolean(state.restoredEvidence?.kernel_patch_note);
+  return Boolean(state.tabletUnlocked && state.restoredEvidence?.crumpled_alibi);
+case 'clue_ocr_contrast':
+  return Boolean(state.restoredEvidence?.crumpled_alibi);
+case 'clue_audit_time':
+  return Boolean(state.restoredEvidence?.zero_discard_order || state.restoredEvidence?.kernel_patch_note);
+case 'clue_core_hash_algo':
+  return Boolean(state.restoredEvidence?.zero_discard_order && state.restoredEvidence?.kernel_patch_note);
+case 'clue_emergency_otp':
+  return Boolean(state.pcLockdownBypassed || state.snifferDone);
+case 'clue_node_ping':
+case 'clue_node_region':
+case 'clue_node_sig':
+  return Boolean(state.financeTraced || state.vaultBioOpened);
       case 'clue_uv_attic':
         return state.atticUnlocked;
       case 'clue_uv_bookshelf':
@@ -189,16 +196,10 @@ eastToolboxOpened: false,
       case 'clue_poster_note':
       case 'clue_badge_screw':
         return state.ventOpened;
-      case 'clue_node_ping':
-      case 'clue_node_region':
-      case 'clue_node_sig':
-        return state.financeTraced;
       case 'clue_vault_pin':
         return state.vaultBioOpened;
       case 'clue_b1_blueprint':
         return state.leverUp;
-      case 'clue_emergency_otp':
-        return state.pcLockdownBypassed || state.snifferDone;
       case 'clue_patch_breaker':
         return state.powerRestored;
       case 'clue_final_passcode':
