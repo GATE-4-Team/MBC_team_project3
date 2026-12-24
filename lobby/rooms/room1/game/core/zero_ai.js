@@ -6,8 +6,7 @@ window.ZeroAI = (() => {
   const $ = (id) => document.getElementById(id);
 
   function buildSystemPrompt(state, context) {
-    const { sceneBadge, inventoryNames, noteTitles, maxAlertLevel, receiptTime } = context;
-    const s = window.ZDState.getCurSeed();
+    const { sceneBadge, inventoryNames, noteTitles, maxAlertLevel } = context;
 
     let currentObjective = '1F 사무실에서 단서를 모아 워크스테이션 PC에 로그인하라.';
     if (state.doorOpened) {
@@ -87,7 +86,7 @@ window.ZeroAI = (() => {
       const hasAudit = state.notes.some((n) => n.key === 'clue_audit_time');
       if (!hasReceipt) return `${warnPrefix}타임라인 분석을 위해 1F 동쪽 라운지 테이블 위의 영수증부터 확보하십시오.`;
       if (!hasAudit) return `${warnPrefix}결제 시각(${s.receipt1Time})은 확인됐습니다. 이제 1F 동쪽 감사 통지서 등 추가 시각 기록을 대조하십시오.`;
-      return `${warnPrefix}수집된 기록상 외부 침투 시각은 05:29:44 KST 전후입니다. 핵심 단서들을 복원하면 재윤 님의 동선(05:25:12 택시 탑승)과 대조할 수 있습니다.`;
+      return `${warnPrefix}수집된 기록상 외부 침투 시각은 ${s.intrusionTime || '05:29:44'} KST 전후입니다. 핵심 단서들을 복원하면 재윤 님의 동선(${s.taxiTime || '05:25:12'} 택시 탑승)과 대조할 수 있습니다.`;
     }
 
     if (q.includes('동결 해제') || q.includes('비상') || q.includes('otp')) {

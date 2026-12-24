@@ -836,7 +836,7 @@ window.ZDFloor1 = (() => {
           📌 POST-IT NOTE // WORKSTATION LOGIN RULE
         </div>
         <div>• 비밀번호 기준 시각: <strong style="background:#fef08a;color:#0369a1;padding:2px 6px;border-radius:4px;">GHT 법인카드 결제 영수증</strong> 시각 (KST 타임존 보정 포함)</div>
-        <div style="margin-top:4px;">• 이 방의 로컬 시스템 시계 오차: <strong style="background:#fed7aa;color:#c2410c;padding:2px 6px;border-radius:4px;">${s.clockOffsetText}</strong></div>
+        <div style="margin-top:4px;">• 벽면 시계를 확인해 오차를 보정할 것</div>
       </div>
     `;
 
@@ -845,7 +845,7 @@ window.ZDFloor1 = (() => {
       ZD.addNote(
         'clue_login_rule',
         '워크스테이션 로그인 규칙 메모',
-        `GHT 법인카드 결제 영수증 시각에 단말기 타임존 보정 및 시계 오차(${s.clockOffsetText}) 적용`
+        `GHT 법인카드 결제 영수증 시각에 단말기 타임존 보정 및 시계 오차 적용`
       );
       ZD.saveProgress();
       say('책 사이에 끼워진 포스트잇에서 워크스테이션 로그인 규칙을 발견해 단서 노트에 기록했다.');
@@ -1949,13 +1949,13 @@ window.ZDFloor1 = (() => {
   }
 
   function openSouthMat() {
-    const { state, saveState } = window.ZD;
+    const { state, saveProgress } = window.ZD;
     const { openModal, say } = window.ZDUI;
 
     state.southMatInspected = true;
     if (!state.flags) state.flags = {};
     state.flags.matSolved = true;
-    if (typeof saveState === 'function') saveState();
+    if (window.ZD && typeof window.ZD.saveProgress === 'function') window.ZD.saveProgress();
 
     if (state.pursuitActive) {
       if (state.alertLevel > 0 && !state.flags.matAlertReduced) {
@@ -1988,7 +1988,7 @@ window.ZDFloor1 = (() => {
     const seed = getCurSeed();
 
     state.northClockChecked = true;
-    if (typeof saveState === 'function') saveState();
+    if (window.ZD && typeof window.ZD.saveProgress === 'function') window.ZD.saveProgress();
 
     const isUvActive = hasItem('uv_light') && state.uvOn;
     const uvNote = isUvActive
