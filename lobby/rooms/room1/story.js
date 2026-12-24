@@ -355,4 +355,25 @@ defineRoom(1, { story: {
       subs: [],
     },
   ],
-}});
+},
+// 게임 포기
+failEnd(why) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.72);';
+    el.innerHTML = `
+      <div style="background:#0f172a;border:1px solid #38bdf8;border-radius:14px;padding:24px 28px;text-align:center;color:#f8fafc;max-width:320px;width:90%;box-shadow:0 12px 32px rgba(0,0,0,0.6);">
+        <h3 style="margin:0 0 20px;font-size:18px;">다시 도전하시겠습니까?</h3>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button data-c="select" style="flex:1;padding:10px 0;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-weight:700;cursor:pointer;">방 선택</button>
+          <button data-c="retry" style="flex:1;padding:10px 0;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;">다시 하기</button>
+        </div>
+      </div>`;
+    document.body.appendChild(el);
+    el.querySelectorAll('button').forEach((b) => {
+      b.onclick = () => { el.remove(); resolve(b.dataset.c); };
+    });
+  });
+}
+});
+

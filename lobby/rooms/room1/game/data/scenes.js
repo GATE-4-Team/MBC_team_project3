@@ -44,6 +44,7 @@ window.ROOM1_SCENES = (() => {
         { val: 0, locked: false },  { val: 18, locked: true },  { val: 25, locked: true },  { val: 0, locked: false },  { val: 9, locked: true },
       ],
       magicHint: '1행: 24, 15 / 2행: 14 / 3행: 6, 22 / 4행: 없음 / 5행: 11, 2',
+      intrusionTime: '05:29:44',
       hashes: {
         tablet: hashCode('0533'),
         attic: hashCode('7419'),
@@ -52,6 +53,7 @@ window.ROOM1_SCENES = (() => {
         vault: hashCode('4829'),
         otp: hashCode('892410'),
         passcode: hashCode('ZERO-EXIT-0419'),
+taxiTime: '05:25:12',
       }
     },
     {
@@ -86,6 +88,7 @@ window.ROOM1_SCENES = (() => {
         { val: 11, locked: true },  { val: 0, locked: false },  { val: 25, locked: true },  { val: 2, locked: true },   { val: 0, locked: false },
       ],
       magicHint: '1행: 17 / 2행: 5 / 3행: 없음 / 4행: 10, 21 / 5행: 18, 9',
+      intrusionTime: '05:29:44',
       hashes: {
         tablet: hashCode('0535'),
         attic: hashCode('3862'),
@@ -94,6 +97,7 @@ window.ROOM1_SCENES = (() => {
         vault: hashCode('7391'),
         otp: hashCode('547192'),
         passcode: hashCode('ZERO-EXIT-0827'),
+taxiTime: '05:25:12',
       }
     },
     {
@@ -128,6 +132,7 @@ window.ROOM1_SCENES = (() => {
         { val: 0, locked: false },  { val: 18, locked: true },  { val: 25, locked: true },  { val: 0, locked: false },  { val: 9, locked: true },
       ],
       magicHint: '1행: 1 / 2행: 16 / 3행: 6, 20 / 4행: 3 / 5행: 11, 2',
+      intrusionTime: '05:29:44',
       hashes: {
         tablet: hashCode('0542'),
         attic: hashCode('9154'),
@@ -136,6 +141,7 @@ window.ROOM1_SCENES = (() => {
         vault: hashCode('6185'),
         otp: hashCode('318604'),
         passcode: hashCode('ZERO-EXIT-0913'),
+taxiTime: '05:25:12',
       }
     }
   ];
