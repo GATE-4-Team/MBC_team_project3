@@ -29,6 +29,8 @@ footer a { color: #f1c66b; }
 .live[hidden], .btn[hidden] { display: none; }
 #screen iframe { width: 100%; aspect-ratio: 16 / 9; border: 1px solid #6b5126; border-radius: 12px; background: #000; }
 #screen:fullscreen iframe { width: 100vw; height: 100vh; aspect-ratio: auto; border: 0; border-radius: 0; }
+body.playing { background: #120c06; }
+body.playing .wrap > :not(.live) { display: none; }   /* 하는 동안은 게임 화면만 */
 .live .btn { cursor: pointer; font-family: inherit; border-width: 0; }
 .live .btn.ghost { border: 2px solid #c8962e; }
 .live .btn:disabled { opacity: .45; cursor: default; }

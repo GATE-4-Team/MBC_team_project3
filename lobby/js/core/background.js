@@ -8,6 +8,7 @@
   const N = 84, spawn = (p, y) => Object.assign(p, { x: Math.random() * W, y, r: Math.random() * 2.4 + 1.2, v: Math.random() * 0.55 + 0.18, p: Math.random() * 6, red: Math.random() < 0.25, sw: Math.random() * 0.5 + 0.2 });
   for (let i = 0; i < N; i++) ps.push(spawn({}, Math.random() * H));
   (function loop() {
+    if (document.body.classList.contains('calm')) { setTimeout(loop, 500); return; }   // 방이 무거운 화면(웹 게임)을 보여 주는 동안은 쉼
     g.clearRect(0, 0, W, H);
     for (const p of ps) {
       p.y -= p.v; p.p += 0.02; p.x += Math.sin(p.p) * p.sw; if (p.y < -20) spawn(p, H + 20);
