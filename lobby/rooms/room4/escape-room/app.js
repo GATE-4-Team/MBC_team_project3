@@ -865,10 +865,10 @@ summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라�
     syncTopHud();
   }
 
-  function unleashAntiChoiCounter() {
+    function unleashAntiChoiCounter() {
     const stack = getNum('siren432_choi_prank_stack', 0);
     if (stack < 5) {
-      say('🧄 역습 게이지 충전 중 (' + stack + '/5스택)', '최효선이 괴롭힐 때마다 스택이 쌓입니다! 5스택이 되면 상단 [😈 괴롭힘] 뱃지를 눌러 참교육할 수 있습니다.', false);
+      triggerChoiPrank();
       return;
     }
     setNum('siren432_choi_prank_stack', 0);
@@ -883,6 +883,7 @@ summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라�
     );
     syncTopHud();
   }
+
 
 function syncTopHud() {
 const cleared = Math.min(4, getNum(KEYS.stage, 0));
@@ -975,9 +976,15 @@ jwPill.className = 'pill';
       breathBtn.style.cssText = 'border-color:#38bdf8;color:#7dd3fc;';
       breathBtn.textContent = '🫁 숨참기';
       breathBtn.onclick = () => openBreathHoldEvent();
-
+      const introBtn = document.createElement('button');
+      introBtn.id = 'btn-replay-intro';
+      introBtn.type = 'button';
+      introBtn.className = 'btn-ghost';
+      introBtn.textContent = '🎬 인트로';
+      introBtn.onclick = () => showOpeningSplash(true);
       const resetBtn = document.getElementById('btn-reset-run');
       stats.insertBefore(nbBtn, resetBtn);
+      stats.insertBefore(introBtn, resetBtn);
       stats.insertBefore(phoneBtn, resetBtn);
       stats.insertBefore(breathBtn, resetBtn);
       stats.insertBefore(sabBtn, resetBtn);
@@ -4029,6 +4036,139 @@ renderMenuAndEvidence();
 
                    root.append(snackCard, quizCard, dexCard);
   };
+     // [시네마틱 풀스크린 오프닝 컷신 - 메뉴 박스 제거 & 9.5초 2막 연출]
+  function showOpeningSplash(forceShow = false) {
+    if (!forceShow && sessionStorage.getItem('siren432_intro_played') === '1') return;
+    sessionStorage.setItem('siren432_intro_played', '1');
+
+    const ov = document.getElementById('dream-ov');
+    if (!ov) return;
+    ov.replaceChildren();
+    ov.style.cssText =
+      'position:fixed;inset:0;z-index:30000;overflow:hidden;background:#020001;' +
+      'display:flex;align-items:center;justify-content:center;pointer-events:auto;opacity:1;transition:opacity 1s ease;';
+
+    // 풀스크린 배경 레이어 1 & 2 (서서히 줌인 + 크로스페이드)
+    const makeBgLayer = (src, zIdx, opacity) => {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '';
+      img.style.cssText =
+        'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:' + zIdx + ';' +
+        'opacity:' + opacity + ';transform:scale(1.0);filter:brightness(0.58) contrast(1.18);' +
+        'transition:opacity 1.8s ease-in-out, transform 6s ease-out;';
+      return img;
+    };
+
+    const bg1 = makeBgLayer('images/intro_bg1.jpg', 1, 1);
+    const bg2 = makeBgLayer('images/intro_bg2.jpg', 2, 0);
+
+    // 영화 상하 레터박스 & 어두운 비네팅
+    const vignette = document.createElement('div');
+    vignette.style.cssText =
+      'position:absolute;inset:0;z-index:3;pointer-events:none;' +
+      'background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0.15), rgba(2,0,1,0.92)),' +
+      'linear-gradient(to bottom, #000 0%, transparent 14%, transparent 86%, #000 100%);';
+
+    // 중앙 영화 자막 레이어 (테두리 박스 없음)
+    const captionWrap = document.createElement('div');
+    captionWrap.style.cssText =
+      'position:relative;z-index:4;max-width:680px;padding:0 24px;text-align:center;' +
+      'display:flex;flex-direction:column;align-items:center;gap:16px;';
+
+    const topStamp = document.createElement('div');
+    topStamp.style.cssText =
+      'font-size:12px;font-weight:800;letter-spacing:4px;color:#f43f5e;text-transform:uppercase;' +
+      'text-shadow:0 0 12px rgba(244,63,94,0.85);opacity:0;transition:opacity 1s ease;';
+    topStamp.textContent = '1945 · KYUNGSEONG HOSPITAL WARD 731';
+
+    const subtitle = document.createElement('p');
+    subtitle.style.cssText =
+      'margin:0;font-size:21px;font-weight:800;line-height:1.65;color:#fef2f2;' +
+      'text-shadow:0 2px 18px rgba(0,0,0,0.95), 0 0 24px rgba(220,38,38,0.65);' +
+      'opacity:0;transform:translateY(10px);transition:opacity 1.1s ease, transform 1.1s ease;';
+
+    const mainLogo = document.createElement('h1');
+    mainLogo.style.cssText =
+      'margin:8px 0 0;font-size:34px;font-weight:900;letter-spacing:3px;color:#fde047;' +
+      'text-shadow:0 0 28px rgba(220,38,38,0.95), 0 4px 14px #000;' +
+      'opacity:0;transform:scale(0.96);transition:opacity 1.2s ease, transform 1.4s ease;';
+    mainLogo.textContent = '432Hz · 731호의 망령들';
+
+    captionWrap.append(topStamp, subtitle, mainLogo);
+
+    // 우측 하단 작은 건너뛰기 버튼
+    const skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.style.cssText =
+      'position:absolute;right:20px;bottom:20px;z-index:5;padding:6px 12px;border-radius:6px;' +
+      'border:1px solid rgba(255,255,255,0.28);background:rgba(0,0,0,0.55);color:#e5e7eb;' +
+      'font-size:11.5px;cursor:pointer;';
+    skipBtn.textContent = 'SKIP ▸▸';
+
+    const timers = new Array();
+    let finished = false;
+
+    const finishIntro = () => {
+      if (finished) return;
+      finished = true;
+      timers.forEach((t) => clearTimeout(t));
+      ov.style.opacity = '0';
+      if (state.bgmEnabled && typeof ensureHorrorAudio === 'function') {
+        ensureHorrorAudio();
+      }
+      if (typeof playDoorSfx === 'function') playDoorSfx();
+      setTimeout(() => {
+        ov.style.cssText = '';
+        ov.classList.add('hidden');
+        say('🚪 731호 문턱 진입', '손전등을 움직여 어둠 속 단서 3개를 먼저 찾아내세요.', false);
+      }, 900);
+    };
+
+    skipBtn.onclick = finishIntro;
+    ov.onclick = () => {
+      if (state.bgmEnabled && typeof ensureHorrorAudio === 'function') ensureHorrorAudio();
+    };
+
+    ov.append(bg1, bg2, vignette, captionWrap, skipBtn);
+    ov.classList.remove('hidden');
+
+    // [연출 타임라인: 총 9.5초]
+    // 0.1초: 배경1 서서히 줌인 + 1막 자막 등장
+    timers.push(setTimeout(() => {
+      bg1.style.transform = 'scale(1.12)';
+      topStamp.style.opacity = '1';
+      subtitle.textContent = '1945년 광복 직전의 밤…\n경성병원 731호 스피커에서 432Hz 세뇌 파동이 울린다.';
+      subtitle.style.whiteSpace = 'pre-line';
+      subtitle.style.opacity = '1';
+      subtitle.style.transform = 'translateY(0)';
+    }, 120));
+
+    // 4.2초: 1막 자막 페이드아웃 & 배경2로 크로스페이드 전환
+    timers.push(setTimeout(() => {
+      subtitle.style.opacity = '0';
+      subtitle.style.transform = 'translateY(-8px)';
+      bg2.style.opacity = '1';
+      bg2.style.transform = 'scale(1.12)';
+    }, 4200));
+
+    // 5.1초: 2막 자막 & 타이틀 로고 등장
+    timers.push(setTimeout(() => {
+      subtitle.textContent = '1930년에 사망한 간호사가 오늘 밤 당직표에 서명했다.\n04:32이 되기 전에 4개의 철문을 열고 탈출하라.';
+      subtitle.style.opacity = '1';
+      subtitle.style.transform = 'translateY(0)';
+      mainLogo.style.opacity = '1';
+      mainLogo.style.transform = 'scale(1)';
+    }, 5100));
+
+    // 9.5초: 자연스럽게 암전되며 1방 본편으로 진입
+    timers.push(setTimeout(() => {
+      finishIntro();
+    }, 9500));
+  }
+
+  showOpeningSplash(false);
+
 
   renderAll();
 })();
