@@ -66,6 +66,14 @@ test('1번 방 결말 id 는 게임이 실제로 알리는 값과 같음', () =>
   for (const id of ROOMS[0].info.endings.flatMap((e) => e[2])) assert.ok(game.includes(`'${id}'`), id);
 });
 
+test('4번 방 결말 id 는 index.html 이 실제로 불러오는 게임이 알리는 값과 같음', () => {
+  const dir = 'rooms/room4/escape-room/', files = [...read(`${dir}index.html`).matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  const game = files.map((f) => read(dir + f)).join('\n');
+  const sent = new Set([...game.matchAll(/unlockEnd\('(\w+)'|endId: '(\w+)'/g)].map((m) => m[1] || m[2]));
+  for (const id of ['e1', 'e2', 'e3']) assert.ok(sent.delete(id), id);   // 1~3방을 넘을 때의 도감 기록: 결말이 아니라 안내 창엔 없음
+  assert.deepEqual(ROOMS[3].info.endings.flatMap((e) => e[2]).sort(), [...sent].sort());
+});
+
 test('1·4번 방 점수·별점: 서버와 같은 표 (backend/test_backend.py test_score_table)', () => {
   const table = [   // [방, 걸린 시간, 유료 힌트, 점수, 별]
     [1, 600, 0, 1178, 3], [1, 600, 1, 1078, 2], [1, 5400, 0, 1000, 3], [1, 5401, 0, 1000, 2], [1, 10800, 2, 600, 2], [1, 10801, 0, 800, 1],
