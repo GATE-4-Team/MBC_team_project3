@@ -10,7 +10,7 @@ from types import SimpleNamespace as NS
 for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY'):
     os.environ[key] = ''   # .env 에 진짜 키가 있어도 쓰지 않게 (config 보다 먼저)
 
-from . import admin, auth, chat, claude_ai, game, guide_ai, http_utils, jhohno_ai, jhohno_argo, outside, scores, voice   # noqa: E402
+from . import admin, auth, chat, claude_ai, game, guide_ai, http_utils, jhohno_ai, jhohno_argo, logs, outside, saves, scores, voice  # noqa: E402
 from .yeonhwa_ai import epi_check, knows, tidy   # noqa: E402
 from .yeonhwa_prompts import SERVANT   # noqa: E402
 
@@ -406,6 +406,131 @@ def test_chat():
         await a.aclose()
         assert not chat.clients
     asyncio.run(run())
+
+
+def test_score_formula():
+    """화면(records.js, room3/config.js)과 같은 식인지: 값은 frontend/src/records.test.js 와 같은 표"""
+    conf = {'level': 2, 'base': 1200, 'hint': 50}
+    assert [scores.calc_score(conf, t, paid)[0] for t, paid in ((0, 0), (600, 2), (99999, 0))] == [1100, 700, 100]
+    assert [scores.calc_score(conf, t, paid)[1] for t, paid in ((400, 0), (400, 1), (800, 0), (801, 0))] == [3, 2, 2, 1]
+    for args, want in (((0, 0, 0, 'true'), (1100, 3)), ((720, 0, 0, 'true'), (920, 3)), ((720, 1, 0, 'true'), (910, 3)), ((720, 2, 0, 'true'), (890, 2)), ((720, 3, 0, 'true'), (860, 2)),
+                       ((900, 10, 0, 'true'), (575, 1)), ((480, 3, 0, 'normal'), (620, 1)), ((720, 0, 4, 'true'), (880, 2)), ((720, 0, 99, 'true'), (820, 2)), ((1300, 99, 99, 'normal'), (100, 1)),
+                       ((800, 0, 0, 'true'), (900, 3)), ((800, 0, 1, 'true'), (890, 2))):   # 별 셋은 딱 900점부터
+        assert scores.room3_score(*args) == want, args
+    assert scores.score_of(3, 720, 1, 0, 'true') == (910, 3)
+    assert scores.score_of(4, 720, 1, 9, 'true') == scores.calc_score(scores.ROOM_CONF[4], 720, 1)   # 오답·결말은 3번 방만 셈
+    # 서버 ROOM_CONF 가 각 방 config.js 의 level·score.base·score.hint 와 같은지 (회원·게스트 점수가 갈리지 않게)
+    root = os.path.join(os.path.dirname(__file__), '..', 'lobby', 'rooms')
+    for room in (1, 4):
+        text = open(os.path.join(root, f'room{room}', 'config.js'), encoding='utf-8').read()
+        level = int(re.search(r'\blevel:\s*(\d+)', text).group(1))
+        base, hint = (int(n) for n in re.search(r'score:\s*\{\s*base:\s*(\d+),\s*hint:\s*(\d+)', text).groups())
+        assert (scores.ROOM_CONF[room]['level'], scores.ROOM_CONF[room]['base'], scores.ROOM_CONF[room]['hint']) == (level, base, hint), room
+    assert scores.score_of(1, 5400, 0, 0, '')[0] == 1000   # 1번 방: 1시간 30분 클리어 & 노힌트 = 1000점 (config.js 주석)
+
+
+def test_read_json():
+    def read(*parts, limit=4096):
+        async def stream():
+            for p in parts:
+                yield p
+        return asyncio.run(http_utils.read_json(NS(stream=stream), limit))
+
+    def fails(*parts, **kw):
+        try:
+            read(*parts, **kw)
+        except ValueError:
+            return True
+        return False
+    raw = '{"a":"가가"}'.encode()
+    assert read(raw[:7], raw[7:]) == {'a': '가가'}   # 한글 한 글자가 두 조각으로 나뉘어 와도 됨
+    assert read(raw, limit=10) == {'a': '가가'} and fails(raw, limit=9)   # 바이트가 아니라 글자 수로 셈
+    assert read() == {} and read(b'[1,2]') == {} and read(b'"x"') == {}   # 빈 요청, 묶음({})이 아닌 값
+    assert fails(b'{') and fails(b'\xff') and fails(b' ' * 41, limit=10)
+    assert http_utils.items([1]) == [1] and http_utils.items('ab') == http_utils.items(None) == http_utils.items({'a': 1}) == []
+    assert http_utils.pick({'a': 1}, 'a') == 1 and http_utils.pick({'a': 1}, 'b') is None and http_utils.pick({'a': 1}, ['a']) is None
+
+
+def test_saves():
+    """중간 저장: 입력 검사와 깨진 칸 (DB 는 가짜)"""
+    assert [saves.room_of(v) for v in (1, '3', 4)] == [1, 3, 4]
+    assert [saves.room_of(v) for v in (0, 5, '03', 3.0, True, None, 'x', [1])] == [0] * 8
+    asked, found = [], [{'room': 1, 'data': '{"spent": 5}'}, {'room': 3, 'data': '{깨짐'}]
+    real, saves.query = saves.query, lambda sql, args: asked.append((sql.split()[0], args)) or found
+
+    def ask(do, body=None, sid='s', **kw):
+        async def stream():
+            yield json.dumps(body).encode()
+        r = asyncio.run(do(NS(cookies={'esc_sid': sid}, stream=stream), **kw))
+        return r.status_code, json.loads(r.body)
+    auth.sessions['s'] = ({'id': 7}, auth.time.time() + 60)
+    try:
+        assert ask(saves.list_saves) == (200, {'ok': True, 'saves': {'1': {'spent': 5}}})   # 깨진 칸은 빼고 나머지는 줌
+        assert ask(saves.put_save, {'room': 3, 'data': {'a': 1}})[0] == 200 and asked[-1] == ('INSERT', (7, 3, '{"a": 1}'))
+        assert ask(saves.drop_save, room='3')[0] == 200 and asked[-1] == ('DELETE', (7, 3))
+        asked.clear()
+        for bad in ({'room': 9, 'data': {}}, {'data': {}}, {'room': 3}, {'room': 3, 'data': '글자'}, {'room': 3, 'data': {'a': 'x' * saves.MAX_CHARS}}):
+            assert ask(saves.put_save, bad)[0] == 400, str(bad)[:60]
+        assert ask(saves.drop_save, room='9')[0] == 400
+        for do, kw in ((saves.list_saves, {}), (saves.put_save, {}), (saves.drop_save, {'room': '3'})):   # 로그인 안 함
+            assert ask(do, {'room': 3, 'data': {}}, 'none', **kw)[0] == 401
+        assert not asked   # 거절한 요청은 DB 까지 가지 않음
+    finally:
+        saves.query = real
+        del auth.sessions['s']
+
+
+def test_login_device():
+    phone = 'Mozilla/5.0 (Linux; Android 15) Chrome/130 Mobile Safari/537.36'
+    device = lambda *a: logs.log_login(7, *a).args[-1]
+    assert device('login', phone) == (7, 'login', 'phone') and device('signup', 'Mozilla/5.0 (Windows NT 10.0)') == (7, 'signup', 'pc')
+    assert device('game', phone) == (7, 'game', 'game') and device('login') == (7, 'login', 'pc')
+
+
+def test_jhohno_providers():
+    """AI 를 부르는 차례와 대답 읽기 (부르는 함수는 가짜)"""
+    names = ('GEMINI_API_KEY', 'OPENAI_API_KEY', 'JHOHNO_ARGO_MODELS')
+    was, real, asked = {n: os.environ.get(n) for n in names}, (jhohno_argo.chat_json, jhohno_ai.post_chat), []
+    os.environ.update(dict.fromkeys(names, ''))
+    try:
+        assert jhohno_argo.providers() == [] == jhohno_ai.providers()   # 키가 없으면 아무도 안 부름
+        os.environ.update(GEMINI_API_KEY='g', OPENAI_API_KEY='o', JHOHNO_ARGO_MODELS=' m1, ,m2 ')
+        assert [(p['name'], p['key']) for p in jhohno_argo.providers()] == [('Gemini(m1)', 'g'), ('Gemini(m2)', 'g'), ('OpenAI', 'o')]   # OpenAI 는 맨 뒤
+
+        answers = {'a': RuntimeError(), 'b': None, 'c': {'no': 1}, 'd': {'yes': 1}, 'e': {'yes': 2}}
+
+        async def fake(p, *_):
+            asked.append(p['name'])
+            if isinstance(answers[p['name']], Exception):
+                raise answers[p['name']]
+            return answers[p['name']]
+        jhohno_argo.chat_json = fake
+        first = lambda who: asyncio.run(jhohno_argo.first_good([{'name': n} for n in who], '', '', 10, 5, lambda z: z.get('yes')))
+        assert first('abcde') == 1 and asked == list('abcd')   # 오류·빈 답·검사 탈락은 넘기고, 되면 거기서 멈춤
+        assert first('abc') is None
+
+        res, calls = {}, []
+
+        async def post(*a):
+            calls.append(a)
+            return res['now']
+        jhohno_ai.post_chat = post
+
+        def ask(status, text, model='시험-모델'):
+            res['now'] = NS(is_success=status == 200, status_code=status, text=text, json=lambda: {'choices': [{'message': {'content': text}}]})
+            return asyncio.run(jhohno_ai.chat_json({'name': 'x', 'model': model, 'key': 'k', 'base': 'b', 'spare': 0, 'extra': {}}, '', '', 10))
+        assert ask(200, '```json\n{"q": 1}\n```') == {'q': 1} and ask(200, '그냥 글') is None and ask(500, '') is None
+        for text, minutes in (('Please retry in 1h2m3s.', 62), ('Please retry in 30s.', 1), ('quota', 1)):
+            jhohno_ai.skip_until.clear()
+            assert ask(429, text) is None and abs(jhohno_ai.skip_until['시험-모델'] - jhohno_ai.time.time() - minutes * 60) < 5, text
+        n = len(calls)
+        assert ask(200, '{"q": 1}') is None and len(calls) == n   # 쉬는 모델은 부르지 않음
+        assert ask(200, '{"q": 1}', '다른-모델') == {'q': 1}
+    finally:
+        jhohno_argo.chat_json, jhohno_ai.post_chat = real
+        jhohno_ai.skip_until.clear()
+        for n, v in was.items():
+            os.environ.pop(n, None) if v is None else os.environ.update({n: v})
 
 
 if __name__ == '__main__':
