@@ -26,9 +26,9 @@ router = APIRouter(prefix='/api/scores', tags=['점수 및 랭킹'])
 
 # 방별 설정 (records.js / 각 방 config.js 와 동일하게 맞춤)
 ROOM_CONF = {
-    1: {'level': 1, 'base': 1800, 'hint': 100, 'min_sec': 600},   # 최소 10분
+    1: {'level': 4, 'base': 16200, 'hint': 100, 'min_sec': 600},   # 최소 10분. level·base·hint 는 room1/config.js 와 같게
     3: {'min_sec': 60, 'v': 3, 'stars': (650, 900)},   # 계산은 room3_score. v·stars 는 room3/config.js 의 score 와 같게
-    4: {'level': 4, 'base': 3000, 'hint': 100, 'min_sec': 60},   # 최소 60초
+    4: {'level': 4, 'base': 420, 'hint': 50, 'min_sec': 60},   # 최소 60초. level·base·hint 는 room4/config.js 와 같게
 }
 SCORE_VERSION = 2
 
