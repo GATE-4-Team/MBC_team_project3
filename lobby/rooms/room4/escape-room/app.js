@@ -816,7 +816,8 @@ summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라�
 }
 }
       // [최효선 괴롭힘 스택 & 16종 극악 멘탈 붕괴 방해 공작 시스템]
-  function triggerChoiPrank() {
+    function triggerChoiPrank() {
+    if (typeof playComedyPrankBgm === 'function') playComedyPrankBgm(5);
     const prankCnt = setNum('siren432_choi_prank_stack', getNum('siren432_choi_prank_stack', 0) + 1);
     const kind = Math.floor(Math.random() * 16);
 
@@ -1079,6 +1080,7 @@ syncTopHud();
     state.hp = Math.min(100, state.hp + 20);
     state.contam = Math.max(0, state.contam - 25);
     const total = setNum(KEYS.shards, getNum(KEYS.shards, 300) + 150);
+
     if (typeof playDramaticClimaxBgm === 'function') playDramaticClimaxBgm(8);
     say(
       '🧄💥 역습 성공! [1930년 퇴직금 환수 & 성수 세례]',
@@ -1967,28 +1969,34 @@ const row = document.createElement('div');
 row.className = 'dial-row';
 const digits = state.dials[st.id];
 digits.forEach((d, idx) => {
-const wheel = document.createElement('div');
-wheel.className = 'dial-wheel';
-const up = document.createElement('button');
-up.type = 'button';
-up.textContent = '▲';
-const view = document.createElement('div');
-view.className = 'dial-digit';
-view.textContent = String(d);
-const down = document.createElement('button');
-down.type = 'button';
-down.textContent = '▼';
-up.onclick = () => {
-digits[idx] = (digits[idx] + 1) % 10;
-state.dialCursor = idx;
-renderAll();
-};
-down.onclick = () => {
-digits[idx] = (digits[idx] + 9) % 10;
-state.dialCursor = idx;
-renderAll();
-};
-wheel.append(up, view, down);
+      const wheel = document.createElement('div');
+      wheel.className = 'dial-wheel';
+
+      const up = document.createElement('button');
+      up.type = 'button';
+      up.textContent = '▲';
+
+      const view = document.createElement('div');
+      view.className = 'dial-digit';
+      view.textContent = String(d);
+
+      const down = document.createElement('button');
+      down.type = 'button';
+      down.textContent = '▼';
+
+      up.onclick = () => {
+        digits[idx] = (digits[idx] + 1) % 10;
+        state.dialCursor = idx;
+        view.textContent = String(digits[idx]);
+      };
+      down.onclick = () => {
+        digits[idx] = (digits[idx] + 9) % 10;
+        state.dialCursor = idx;
+        view.textContent = String(digits[idx]);
+      };
+
+      wheel.append(up, view, down);
+
 row.appendChild(wheel);
 });
 const unlockBtn = document.createElement('button');
@@ -4234,7 +4242,9 @@ root.scrollTop = tabChanged ? 0 : sy;
         showJinwooFallOverlay();
         return { sp: '🔥 배드 엔딩 #49', tx: '플레이어가 최효선의 집착과 유혹에 완전히 함락되었습니다.', bgm: true };
       }
-      const roomFlirts = {
+            if (typeof playComedyPrankBgm === 'function') playComedyPrankBgm(5);
+
+            const roomFlirts = {
         room1: '최효선 (731호 문고리를 걸어 잠그며): "1방 문턱부터 그렇게 흔들리시면 어떡해요~ 오늘 밤 731호 VIP 연박 확정이에요♥"',
         room2: '최효선 (소각로 불빛 앞에서 속삭이며): "불길보다 당신 얼굴이 더 뜨겁네요? 이대로 저랑 재가 될 때까지 함께해요~♥"',
         room3: '최효선 (사랑의 묘약 주사기를 흔들며): "약제실까지 따라와서 그런 달콤한 말씀을 하시다니… 특별 보너스로 1방울 더 드릴게요~♥"',
@@ -4461,6 +4471,8 @@ const idx = Math.floor(Math.random() * 4);
 state.dials[curSt.id][idx] = (state.dials[curSt.id][idx] + 1) % 10;
 state.contam = Math.min(100, state.contam + 3);
 say('😈 최효선 훼방 발동', '최효선이 붉은 볼펜 끝으로 자물쇠 다이얼 한 칸을 슬쩍 돌려 놓았습니다! (오염 +3%)', false);
+if (typeof playComedyPrankBgm === 'function') playComedyPrankBgm(5);
+
 triggerChoiPrank();
 checkThresholds();
 syncTopHud();
