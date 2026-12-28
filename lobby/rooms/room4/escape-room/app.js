@@ -473,6 +473,22 @@ arenaKeyDown: null,
 arenaKeyUp: null
 };
 sessionStorage.setItem('siren432_nb_seen', '1');
+// 로비(iframe) 안에서만 신호를 보냄. 받는 쪽은 frontend/src/flow.js 의 onGameMessage. 게임만 따로 열면 아무것도 안 보냄
+const inLobby = window.parent !== window;
+const toLobby = (msg) => { if (inLobby) window.parent.postMessage(msg, '*'); };
+const tellTime = () => toLobby({ type: 'room-time', left: state.timerSec });
+// 판이 끝남(탈출·시간 초과). 로비가 바로 화면을 바꾸므로 결말 창을 닫을 때 알리고, 닫지 않아도 20초 뒤엔 알림. 먼저 난 결말 하나만 보냄
+let leaveToLobby = null;
+function endInLobby(msg) {
+if (!inLobby || leaveToLobby) return;
+let sent = false;
+leaveToLobby = () => {
+if (sent) return;
+sent = true;
+toLobby(msg);
+};
+setTimeout(leaveToLobby, 20000);
+}
 let audioCtx = null;
 let masterGain = null;
 let droneOscA = null;
@@ -673,6 +689,8 @@ const id = localStorage.getItem(KEYS.equipItem) || 'bandage';
 return BATTLE_ITEMS.find((it) => it.id === id) || BATTLE_ITEMS[0];
 }
 function unlockEnd(id, showDream) {
+// 결말 id 는 room4/config.js info.endings 세 번째 값과 같아야 함. 탈출(e48)은 로비가 escape-clear 를 받고 스스로 기록
+if (id !== 'e48' && !leaveToLobby) toLobby({ type: 'room-ending', id });
 const list = readJson(KEYS.ends, new Array());
 if (!list.includes(id)) {
 list.push(id);
@@ -737,6 +755,44 @@ ov.style.cssText = '';
 ov.classList.add('hidden');
 if (onDone) onDone();
 }, 1450);
+}
+function showDreamOverlay(isTragicClear) {
+    const ov = document.getElementById('dream-ov');
+    if (!ov) return;
+    ov.replaceChildren();
+    if (isTragicClear) playDramaticClimaxBgm(14);
+const sil = document.createElement('img');
+sil.src = 'images/ghost_choihyosun.png';
+sil.alt = '최효선 실루엣';
+sil.className = 'dream-sil';
+const card = document.createElement('div');
+card.className = 'dream-card';
+const tag = document.createElement('strong');
+tag.style.color = isTragicClear ? '#fca5a5' : '#f472b6';
+tag.textContent = isTragicClear
+? '비극 엔딩 · 문은 열렸지만 아무도 돌아오지 못했다'
+: '04:32 · 731호 당직실';
+const mainText = document.createElement('p');
+mainText.style.margin = '0';
+mainText.textContent = isTragicClear
+? '4개의 문을 모두 열었지만 1945년 군자금 장부는 재로 흩어졌고, 강세희와 서진우의 이름은 04:32 사망자 명부에서 끝내 지워지지 않았다.'
+: '식은땀에 젖어 눈을 뜬 최효선이 베개 밑 붉은 볼펜 명부를 내려다본다.';
+const writerHook = document.createElement('p');
+writerHook.style.cssText =
+'margin:0;padding:10px;border-radius:8px;border:1px dashed #f472b6;background:rgba(45,10,22,0.7);font-size:12.5px;color:#fbcfe8;';
+writerHook.textContent =
+'[잠긴 찐엔딩 잔상 · 해금 불가] 원룸 책상 위에서 엎드려 잠든 작가지망생 최효선이 식은 커피 옆 공모전 탈락 원고지를 덮으며 중얼거린다. "…경성 마루타 병원이랑 731부대랑 염라대왕까지, 방금 다 내가 꾼 꿈이었네."';
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = 'btn-primary';
+btn.textContent = '원고지를 덮는다';
+btn.onclick = () => {
+ov.classList.add('hidden');
+if (leaveToLobby) leaveToLobby();
+};
+card.append(tag, mainText, writerHook, btn);
+ov.append(sil, card);
+ov.classList.remove('hidden');
 }
   // [플레이어 흔들림 3/3 도달 -> 숨겨진 지옥불 연박 결말 #49 발동]
   function showJinwooFallOverlay() {
@@ -1629,6 +1685,7 @@ if (jwEl) jwEl.textContent = '💘 플레이어 흔들림 ' + tempt + '/3';
         setNum(KEYS.stage, 4);
         setNum(KEYS.shards, getNum(KEYS.shards, 300) + 200);
         unlockEnd('e48', true);
+        endInLobby({ type: 'escape-clear', roomId: 4, ending: 'e48' });
         say('🚪🎉 기적의 해체! [' + w.label + '번 선] 염라대왕방 즉시 탈출!', '단 10% 확률의 해체선을 정확히 끊어 법정을 즉시 탈출했습니다! (혈석 +200 · 진엔딩 해금)', true);
         renderAll();
       } else {
@@ -1936,6 +1993,7 @@ const nextStage = Math.max(cleared, st.step);
 setNum(KEYS.stage, nextStage);
 setNum(KEYS.shards, getNum(KEYS.shards, 300) + 50);
 unlockEnd(st.endId, st.step === 4);
+if (st.step === 4) endInLobby({ type: 'escape-clear', roomId: 4, ending: st.endId });
         if (st.step >= 3) playDramaticClimaxBgm(12);
 
 logLine('🔑 ' + st.menu + ' 클리어 (열쇠 ' + nextStage + '/4)');
@@ -4302,6 +4360,7 @@ if (state.timerMode === 'reverse') {
 state.revLeft = 25;
 } else {
 unlockEnd('e44', true);
+endInLobby({ type: 'escape-fail', reason: 'e44' });
 say('⏳ 00:00 시간 초과', '432Hz 타이머가 멈추며 지옥불 결말(#44)이 기록되었습니다.', false);
 }
 }
@@ -4309,6 +4368,7 @@ say('⏳ 00:00 시간 초과', '432Hz 타이머가 멈추며 지옥불 결말(#4
 const mm = String(Math.floor(state.timerSec / 60)).padStart(2, '0');
 const ss = String(state.timerSec % 60).padStart(2, '0');
 document.getElementById('hud-timer').textContent = (state.revLeft > 0 ? '↺ ' : '⏳ ') + mm + ':' + ss;
+tellTime();
 tickAmbientAudio();
 if (localStorage.getItem('siren432_vip_anti_sabotage') === '1') return;
 const mode = SABOTAGE_MODES[state.sabotageIdx];
@@ -4684,6 +4744,7 @@ renderMenuAndEvidence();
 
 
   renderAll();
+  tellTime();
 })();
 
 
