@@ -65,4 +65,7 @@ input:focus { border-color: var(--gold); background: rgba(0,0,0,.5); box-shadow:
 select { height: 40px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: #1a140e; color: var(--ink); font: inherit; }
 .seg2 { display: flex; flex: none; white-space: nowrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .seg2 button { padding: 8px 14px; border: 0; background: none; color: var(--mute); }
+.ask { width: min(440px, 90vw); color: var(--ink); text-align: center; }
+.ask::backdrop { background: rgba(4,3,2,.66); }
+.ask p { margin: 0 0 20px; font-size: 16px; line-height: 1.7; word-break: keep-all; }
 .seg2 button.on { background: rgba(212,175,98,.25); color: var(--gold-2); }

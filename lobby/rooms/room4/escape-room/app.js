@@ -476,6 +476,8 @@ sessionStorage.setItem('siren432_nb_seen', '1');
 // 로비(iframe) 안에서만 신호를 보냄. 받는 쪽은 frontend/src/flow.js 의 onGameMessage. 게임만 따로 열면 아무것도 안 보냄
 const inLobby = window.parent !== window;
 const toLobby = (msg) => { if (inLobby) window.parent.postMessage(msg, '*'); };
+// 로비 설정의 '스토리 안보기': 오프닝과 끝 결말 창(2.8초 뒤에 뜸) 없이 넘어감
+const storyOff = inLobby && JSON.parse(localStorage.getItem('esc_settings') || '{}').anim === 'short';
 const tellTime = () => toLobby({ type: 'room-time', left: state.timerSec });
 // 판이 끝남(탈출·시간 초과). 로비가 바로 화면을 바꾸므로 결말 창을 닫을 때 알리고, 닫지 않아도 20초 뒤엔 알림. 먼저 난 결말 하나만 보냄
 let leaveToLobby = null;
@@ -487,7 +489,7 @@ if (sent) return;
 sent = true;
 toLobby(msg);
 };
-setTimeout(leaveToLobby, 20000);
+setTimeout(leaveToLobby, storyOff ? 2000 : 20000);
 }
 let audioCtx = null;
 let masterGain = null;
@@ -4611,7 +4613,7 @@ renderMenuAndEvidence();
   };
      // [시네마틱 풀스크린 오프닝 컷신 - 메뉴 박스 제거 & 9.5초 2막 연출]
   function showOpeningSplash(forceShow = false) {
-    if (!forceShow && sessionStorage.getItem('siren432_intro_played') === '1') return;
+    if (!forceShow && (storyOff || sessionStorage.getItem('siren432_intro_played') === '1')) return;
     sessionStorage.setItem('siren432_intro_played', '1');
 
     const ov = document.getElementById('dream-ov');
