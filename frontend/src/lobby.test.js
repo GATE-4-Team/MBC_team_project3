@@ -66,6 +66,11 @@ test('1번 방 결말 id 는 게임이 실제로 알리는 값과 같음', () =>
   for (const id of ROOMS[0].info.endings.flatMap((e) => e[2])) assert.ok(game.includes(`'${id}'`), id);
 });
 
+test('2번 방 결말 id 는 서버가 받는 값과 같음 (clear 는 로비 탈출)', () => {
+  const sent = [...read('../backend/game.py').match(/^ENDINGS = \((.*?)\)/m)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual(ROOMS[1].info.endings.flatMap((e) => e[2]).sort(), [...sent, 'clear'].sort());
+});
+
 test('4번 방 결말 id 는 index.html 이 실제로 불러오는 게임이 알리는 값과 같음', () => {
   const dir = 'rooms/room4/escape-room/', files = [...read(`${dir}index.html`).matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   const game = files.map((f) => read(dir + f)).join('\n');
