@@ -126,6 +126,6 @@ function Info({ r, i }) {
     <ul className="ends">{endings.map((e, k) => (got(e)
       ? <li key={k}><b>{e[0]}</b>{e[1]}</li>
       : <li key={k} className="unseen" aria-label="아직 보지 못한 결말"><i /><i /><em>???</em></li>))}</ul>
-    <p className="meta">제한 시간 {Math.floor(time / 60)}분{time % 60 ? ` ${time % 60}초` : ''} · 난이도 {level(r)}</p>
+    <p className="meta">제한 시간 {r.gameClock && !r.time ? '없음' : `${Math.floor(time / 60)}분${time % 60 ? ` ${time % 60}초` : ''}`} · 난이도 {level(r)}</p>
   </div>;
 }
