@@ -225,12 +225,12 @@ function showPlace() {
   $('place').hidden = !viewable(S);   // 놋쇠 자물쇠를 열기 전엔 애기씨 혼자 다녀옴
   if ($('place').hidden) return refresh();
   $('placeImg').src = placeSrc(); $('placeImg').alt = PLACES[S.at].name; placeCue();   // 처음 닿았을 때만 그곳 소리
-  $('spots').innerHTML = spots.map((p, i) => p.hideOpen && S.lid ? '' : `<button class="spot" data-i="${i}" aria-label="${p.name}" style="left:${p.at[0]}%;top:${p.at[1]}%;width:${p.at[2]}%;height:${p.at[3]}%"></button>`).join('');
+  $('spots').innerHTML = spots.map((p, i) => p.hideOpen && S.lid ? '' : `<button class="spot" tabindex="-1" data-i="${i}" aria-label="${p.name}" style="left:${p.at[0]}%;top:${p.at[1]}%;width:${p.at[2]}%;height:${p.at[3]}%"></button>`).join('');
   $('spots').querySelectorAll('.spot').forEach((b) => b.onclick = () => touch(spots[+b.dataset.i]));
   $('place').setAttribute('aria-label', `${PLACES[S.at].name} 그림`);
   if (!placeTold) { placeTold = true; queue = queue.then(() => bubble('그림 속 눈에 띄는 곳을 누르면 애기씨가 살펴본다.', 'sys')); }   // 처음 한 번 (화면 읽기에도 알려짐)
   closePanel(); refresh();
-  if (document.activeElement !== $('msg')) $('spots').querySelector('.spot')?.focus({ preventScroll: true });   // 채팅 중이 아니면 키보드 포커스를 그림으로
+  if (document.activeElement !== $('msg')) $('place').focus({ preventScroll: true });   // 채팅 중이 아니면 키보드 포커스를 그림으로 (짚을 자리로 옮기면 숨은 자리가 드러남)
 }
 function hidePlace() {
   const inside = $('place').contains(document.activeElement);

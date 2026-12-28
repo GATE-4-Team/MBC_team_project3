@@ -49,11 +49,18 @@ function useSubmit(onDone) {
   return { err, setErr, errRef, sending, onLogin, onSignup };
 }
 
+// 엔터 한 번에 로그인: 한글 입력 중이면 첫 엔터가 글자 확정에 쓰여(key 가 'Process') 두 번 눌러야 하므로 직접 보냄. 보내는 중이면 무시
+const enterLogin = (e) => {
+  if ((e.key !== 'Enter' && e.code !== 'Enter' && e.code !== 'NumpadEnter') || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  if (!e.currentTarget.querySelector('[type=submit]').disabled) e.currentTarget.requestSubmit();
+};
+
 // p: 칸 id 앞글자. 로그인 화면은 늘 뒤에 남아 있어서, 창으로 띄울 땐 id 가 겹치지 않게 다른 글자를 씀
 const LoginFields = ({ p, sending }) => <>
   <Field label="아이디" id={`${p}id`} name="userid" autoComplete="username" maxLength={50} placeholder="아이디를 입력하세요" />
-  <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="current-password" placeholder="비밀번호를 입력하세요" />
-  <button className="btn-main" type="submit" disabled={sending}>로그인</button>
+  <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="current-password" enterKeyHint="go" placeholder="비밀번호를 입력하세요" />
+  <button className="btn-main" type="submit" disabled={sending}>{sending ? '로그인 중…' : '로그인'}</button>
 </>;
 const SignupFields = ({ p, sending, autoFocus }) => <>
   <Field label="아이디" id={`${p}id`} name="userid" autoComplete="username" maxLength={50} placeholder="영문·숫자 6자 이상" autoFocus={autoFocus} />
@@ -74,7 +81,7 @@ export function Join({ onDone }) {
       {[TABS[1], TABS[0]].map(([t, label]) => <button key={t} className={t === tab ? 'on' : ''} onClick={() => { SFX.click(); setTab(t); setErr(null); }}>{label}</button>)}
     </div>
     <form className={hide('signup')} noValidate onSubmit={onSignup}><SignupFields p="ms" sending={sending} autoFocus /></form>
-    <form className={hide('login')} onSubmit={onLogin}><LoginFields p="ml" sending={sending} /></form>
+    <form className={hide('login')} onSubmit={onLogin} onKeyDown={enterLogin}><LoginFields p="ml" sending={sending} /></form>
     <p className="err" role="alert" ref={errRef}>{err?.text}</p>
   </>;
 }
@@ -92,7 +99,7 @@ export default function Auth() {
       {TABS.map(([t, label]) => <button key={t} className={t === tab ? 'on' : ''} onClick={() => { SFX.click(); setTab(t); setErr(null); }}>{label}</button>)}
     </div>
 
-    <form id="fLogin" className={hide('login')} onSubmit={onLogin}><LoginFields p="l" sending={sending} /></form>
+    <form id="fLogin" className={hide('login')} onSubmit={onLogin} onKeyDown={enterLogin}><LoginFields p="l" sending={sending} /></form>
 
     <form id="fSignup" className={hide('signup')} noValidate onSubmit={onSignup}><SignupFields p="s" sending={sending} /></form>
 
