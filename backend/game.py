@@ -9,10 +9,14 @@
   GET  /api/game/stream  →  { state, can, mine, waiting, place }     POST /api/game/queue { leave? }  줄 서기·나가기
   POST /api/game/play    →  { url }  들어갈 표가 붙은 주소            POST /api/game/seat, /stream  게임 PC 전용 (X-Stream-Key)
   POST /api/game/playing { run, place, seconds }  하는 동안 1분마다 (관리자 화면의 플레이 기록)
-  GET·POST /api/game/progress  게임의 진행 상황 (계정마다 하나)
+  GET·POST /api/game/progress  게임의 진행 상황 (계정마다 하나. 웹·앱·PC 가 같이 씀)
+    GET  ?device=이번에 켠 게임  →  { user, data, age: 저장한 지 몇 초 }   부른 쪽이 '지금 하는 기기'가 됨
+    POST { data?, base?, device?, start? }  →  { ok } | 409 { why: 'device' 다른 기기에서 하는 중 | 'rev' 그사이 다른 곳에서 저장함 }
+         base = 마지막으로 맞춘 저장의 지문(rev), start = 서버 없이 시작했다가 처음 닿음, data 없이 보내면 '지금 하는 기기'인지만 봄
   POST /api/game/score   { run, score, time, version, ending }  →  { ok }   run 이 같으면 한 번만 저장
 DB: game_tokens (토큰은 해시만 저장), game_runs, game_progress, room_score_logs, user_endings
 """
+import hashlib
 import re
 import secrets
 import time
@@ -44,6 +48,7 @@ tries = limiter(60, 20)
 stream = {'state': 'off', 'url': '', 'until': 0.0}   # 게임 PC 가 20초마다 알려 줌. 줄·자리도 메모리 (서버를 다시 켜면 줄은 새로)
 line: dict[int, dict] = {}                      # 기다리는 사람 (먼저 온 순서) uid → { seen, turn }
 seat: dict = {}                                 # 하는 사람 { uid, ticket, until, used, token }
+holders: dict[int, str] = {}                     # 지금 하는 기기 uid → 켠 게임의 번호 (메모리. 서버를 다시 켜면 base 로 가림)
 WAIT_GONE = 150                                 # 페이지를 닫은 지 이만큼 지나면 줄에서 뺌 (숨은 탭은 1분에 한 번만 물어봄)
 TURN = 120                                      # 차례가 되면 이 안에 들어와야 함
 
@@ -262,19 +267,36 @@ async def playing(req: Request):
     return reply({'ok': True})
 
 
-# ---------- 진행 상황 (웹에서 하는 사람: 다음에 들어오면 이어서) ----------
-def load_progress(uid: int) -> str | None:
-    make_tables()
-    with cursor() as cur:
-        cur.execute('SELECT data FROM game_progress WHERE user_id = %s', (uid,))
-        row = cur.fetchone()
-    return row['data'] if row else None
+# ---------- 진행 상황 (웹·앱·PC 가 저장 하나를 같이 씀) ----------
+def rev(data: str) -> str:
+    """저장의 지문 (게임 JhohnoLogin.cpp 의 Rev 와 같은 계산)"""
+    return hashlib.sha1(data.encode()).hexdigest()[:16]
 
 
-def save_progress(uid: int, data: str):
+def load_progress(uid: int) -> dict | None:
     make_tables()
     with cursor() as cur:
+        cur.execute('SELECT data, TIMESTAMPDIFF(SECOND, updated_at, CURRENT_TIMESTAMP) AS age FROM game_progress WHERE user_id = %s', (uid,))
+        return cur.fetchone()
+
+
+def save_progress(uid: int, data: str, base: str | None) -> bool:
+    """base 가 있으면, 그 뒤로 다른 곳에서 저장한 적이 없을 때만 저장"""
+    make_tables()
+    with cursor() as cur:
+        cur.execute('START TRANSACTION')
+        if base is not None:
+            cur.execute('SELECT data FROM game_progress WHERE user_id = %s FOR UPDATE', (uid,))
+            row = cur.fetchone()
+            if row and row['data'] != data and rev(row['data']) != base:
+                return False   # COMMIT 전에 연결이 닫히며 되돌아감
         cur.execute('INSERT INTO game_progress (user_id, data) VALUES (%s, %s) ON DUPLICATE KEY UPDATE data = VALUES(data)', (uid, data))
+        cur.execute('COMMIT')
+    return True
+
+
+def device_of(v) -> str:
+    return v if isinstance(v, str) and re.fullmatch(r'[\w-]{8,40}', v) else ''
 
 
 @router.get('/progress')
@@ -283,7 +305,10 @@ async def get_progress(req: Request):
         user = await token_user(req)
         if not user:
             return reply({'error': '다시 로그인해 주세요.'}, 401)
-        return reply({'user': user, 'data': await run_in_threadpool(load_progress, user['id'])})
+        if device := device_of(req.query_params.get('device')):
+            holders[user['id']] = device
+        row = await run_in_threadpool(load_progress, user['id'])
+        return reply({'user': user, 'data': row['data'] if row else None, 'age': max(0, row['age']) if row else None})
     except pymysql.Error as e:
         return db_down(e)
 
@@ -294,10 +319,18 @@ async def put_progress(req: Request):
         user = await token_user(req)
         if not user:
             return reply({'error': '다시 로그인해 주세요.'}, 401)
-        data = (await read_json(req, 200_000)).get('data')
-        if not isinstance(data, str) or not data:
+        b = await read_json(req, 200_000)
+        uid, data, base, device = user['id'], b.get('data'), b.get('base'), device_of(b.get('device'))
+        if data is None and not device or data is not None and (not isinstance(data, str) or not data) or base is not None and not isinstance(base, str):
             return reply({'error': 'invalid'}, 400)
-        await run_in_threadpool(save_progress, user['id'], data)
+        mine = bool(device) and holders.get(uid) == device
+        if device and not mine and uid in holders and b.get('start') is not True:
+            return reply({'why': 'device'}, 409)
+        if data is not None:
+            if not await run_in_threadpool(save_progress, uid, data, None if mine else base):
+                return reply({'why': 'rev'}, 409)
+            if device:
+                holders[uid] = device
     except ValueError:
         return reply({'error': 'invalid'}, 400)
     except pymysql.Error as e:

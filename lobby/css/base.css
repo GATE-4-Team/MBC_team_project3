@@ -49,6 +49,9 @@ body::after { content: ''; position: fixed; left: -10%; right: -10%; bottom: 0; 
   52% { opacity: .232; transform: scaleY(1.08); } 67% { opacity: .168; transform: scaleY(.97); } 84% { opacity: .24; transform: scaleY(1.15); } }
 @keyframes emberSway { from { background-position: 0% 100%; } to { background-position: 100% 100%; } }
 @media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
+/* 웹 게임을 하는 동안: 뒤에 가려진 배경 효과를 꺼서 받는 컴퓨터가 게임 화면만 그리게 함 (2번 방이 body 에 calm 을 붙임) */
+body.calm::before, body.calm::after, body.calm :is(#bgc, #bgGlow) { display: none; }
+body.calm #botBtn, body.calm #botBtn * { animation: none !important; }
 /* 한지 결 같은 잔 무늬 */
 #bgGlow::after { content: ''; position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }

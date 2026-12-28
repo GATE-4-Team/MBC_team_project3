@@ -403,3 +403,29 @@ console.log('yeonhwa OK');
   assert.match(txt(Y.reply(st({ stage: 'truth', t2: true }), '왜 이런 일이 생긴 거야?')), /무언가를 보았소/);
 }
 console.log('해요체 검수 OK');
+/* ---------- 힌트: 막힌 곳마다 세 단계, 네 번째부터는 같은 말이라 횟수에 안 셈 ---------- */
+{ const all = { dolsoe: true, eommeom: true, park: true }, read = { items: { note: 1 }, lit: true };
+  const last = {};
+  for (const [key, o] of Object.entries({
+    'locked-note': {}, 'locked-lit': { items: { note: 1 } }, 'locked-lock': read,
+    'open-ask': { stage: 'open' }, 'open-d': { stage: 'open', asked: all }, 'open-liar': { stage: 'open', asked: all, dSolved: true },
+    'truth-sarang': { stage: 'truth' }, 'truth-search': { stage: 'truth', sarangOk: true }, 'truth-match': { stage: 'truth', sarangOk: true, items: { honseo: 1 } },
+    'truth-lid': { stage: 'truth', sarangOk: true, items: { honseo: 1, rope: 1 } }, 'truth-well': { stage: 'truth', sarangOk: true, items: { honseo: 1, rope: 1 }, lid: true },
+    'page-suni': { stage: 'page' }, page: { stage: 'page', t1: true, t2: true }, page2: { stage: 'page2', ...read },
+  })) {
+    const H = Object.assign(Y.newState(), structuredClone(o)); assert.strictEqual(Y.phase(H), key);
+    const got = [1, 2, 3, 4].map(() => Y.reply(H, '힌트'));
+    assert.deepStrictEqual(got.map((r) => !!r.hint), [true, true, true, false], key);
+    assert.strictEqual(new Set(got.slice(0, 3).map(txt)).size, 3, `${key} 단계마다 다른 말`);
+    assert.strictEqual(txt(got[3]), txt(got[2]), key); assert.strictEqual(H.hints, 4, key);
+    assert.strictEqual(Y.phase(H), key, `${key} 힌트만으론 진행되지 않음`);
+    last[key] = txt(got[2]);
+  }
+  // 마지막 힌트가 실제 정답과 맞음
+  const [hae, ja] = last['open-d'].split(' / ');
+  assert.match(hae, /해시.*보따리.*어멈의 발걸음/); assert.match(ja, /자시.*자물쇠.*기왓장/);
+  assert.deepStrictEqual(Y.D_CARDS.filter((c) => c.at === 'hae').map((c) => c.k), ['bottari', 'eommeom']);
+  assert.ok(last['open-liar'].includes(Y.SUSPECTS[Y.LIAR].replace('찬모 ', '')));
+  assert.ok(Y.checkName(last.page) && Y.checkLover(last.page2));
+}
+console.log('힌트 단계 OK');

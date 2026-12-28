@@ -29,7 +29,7 @@ export function login(nick, account = null, silent = false) {
 // 게스트가 방 안에서 바로 회원가입·로그인함 (Game.jsx): 화면과 하던 판은 그대로 두고 회원으로만 바꾼 뒤 게임에 알림
 export function joinInRoom(account) {
   SFX.select(); closeModal(); followName(account);
-  set({ user: account.nickname, account, saves: {} }); loadSaves(account);
+  set({ user: account.nickname, account, saves: {} }); loadSaves(account); openRun();
   gameFrame()?.postMessage({ type: 'room-login' }, '*');
 }
 /* 회원정보(Profile.jsx): 잘 되면 아무것도 안 돌려주고, 안 되면 까닭을 돌려줌 */
@@ -139,22 +139,27 @@ export function savedRun(i) {
 function saveRun() {
   try { sessionStorage.setItem(runKey(G.i), JSON.stringify({ who: get().user, ...runData() })); } catch {}
 }
-function endRun() {   // 탈출·실패로 판이 끝남 → 이 탭 자동 저장과 계정 중간 저장 둘 다 지움
+function endRun() {   // 탈출·실패로 판이 끝남 → 이 탭 자동 저장을 지움
   G.end = performance.now(); G.done = true;
   sessionStorage.removeItem(runKey(G.i));
-  const { [G.i]: _, ...saves } = get().saves; set({ saves });
-  if (get().account) fetch(`/api/save?room=${G.i + 1}`, { method: 'DELETE' }).catch(() => {});
+}
+function dropSave(i) {   // 계정 중간 저장도 지움
+  const { [i]: _, ...saves } = get().saves; set({ saves });
+  if (get().account) fetch(`/api/save?room=${i + 1}`, { method: 'DELETE' }).catch(() => {});
+}
+// 점수 서버에 판을 알림 (회원만, 2번 방은 따로 함). 게스트가 방 안에서 가입했을 때도 부름
+async function openRun() {
+  const g = G;
+  if (!g || g.done || g.serverRun || g.i === 1 || !get().account) return;
+  try {
+    const res = await post('/api/scores/start', { room: g.i + 1 }), data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) g.serverRun = data.run;
+  } catch {}
 }
 async function startGame(i, run) {
   window.G = { i, hints: run?.hints || 0, freeHints: run?.freeHints || 0, t0: performance.now() - (run?.spent || 0), done: false, run: run?.id || String(Date.now()), serverRun: run?.serverRun || null };
   if (run?.game) try { sessionStorage.setItem(`esc_game_${G.run}`, JSON.stringify(run.game)); } catch {}   // 중간 저장의 게임 상태를 iframe 에 건넴
-  if (get().account && i !== 1 && !G.serverRun) {
-    try {
-      const res = await post('/api/scores/start', { room: i + 1 });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) G.serverRun = data.run;
-    } catch {}
-  }
+  await openRun();
   set({ run: G }); logPlay();
 }
 
@@ -237,7 +242,7 @@ const announce = (kind, time = '') => post('/chat/event', { kind, nick: get().us
 /* ---------- 실패: 영원히 갇히는 스토리 → 끝없는 미궁 ---------- */
 export async function failRoom(why = 'time') {
   if (!G || G.done || busy) return;
-  window.busy = true; endRun(); logPlay('fail'); SFX.boom();
+  window.busy = true; endRun(); dropSave(G.i); logPlay('fail'); SFX.boom();
   if (why !== 'lose') saveEnding(get().user, G.i, 'fail');   // 포기·시간 초과. 게임에서 진 결말은 게임이 알려 준 id 로 이미 기록
   announce('fail');
   fxOpen();
@@ -264,10 +269,12 @@ export async function clearRoom(ending, wrong = 0) {   // ending: 게임이 알�
         paid: hints - free,
         ending: ending || 'clear',
         time,
+        wrong,
         score,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status < 500) dropSave(room);   // 서버·DB 가 잠깐 멈춘 것이면 중간 저장은 남겨 그 자리부터 다시 할 수 있게
         alert(data.error || '클리어 기록을 저장하지 못했어요.');
         fxClose(); window.busy = false;
         return toLobby();
@@ -281,6 +288,7 @@ export async function clearRoom(ending, wrong = 0) {   // ending: 게임이 알�
     }
   }
 
+  dropSave(room);
   saveEnding(user, room, ending);
   saveRecord(user, { room, time, hints, free, score, at: Date.now(), v: scoreV(room) });
   announce('clear', fmt(time)); logPlay('clear', score);

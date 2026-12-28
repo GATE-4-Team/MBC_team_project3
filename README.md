@@ -69,6 +69,7 @@ frontend/                 로비 화면 (React + Vite)
   src/records.js          점수, 별점, 랭킹 계산 (records.test.js 점검)
   src/fit.js              해상도가 달라도 로비를 같은 모양으로 확대·축소 (fit.test.js 점검)
   src/botPlace.js         로비 안내 AI 자리·흔들기 계산 (botPlace.test.js 점검)
+  src/crop.js             프로필 사진의 크기·위치 계산 (crop.test.js 점검)
   src/screens/            Intro(로그인 앞 영상), Auth, Settings, Select, Profile(이름 메뉴·회원정보), Game, Result, Rank, Chat, Bot(로비 안내 AI)
 
 lobby/                    ── 방 게임과, 로비가 함께 쓰는 스타일·소리·영상 ──

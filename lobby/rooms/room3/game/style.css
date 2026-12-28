@@ -66,8 +66,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 @keyframes r3rain { to { transform: translateY(50%); } }
 /* 결말에 문가에 잠깐 비치는 아씨 */
 .door .ghost { position: absolute; bottom: 0; left: 50%; height: 94%; transform: translateX(-50%); opacity: 0; pointer-events: none;
-  filter: grayscale(.5) brightness(.75) blur(.6px); transition: opacity 1.8s; }
-.door .ghost.on { opacity: .6; }
+  filter: grayscale(.5) brightness(.75) blur(.6px); }
+.door .ghost.on { opacity: .6; transition: opacity 1.8s; }   /* 서서히 나타나기는 여기에만: .ghost 에 두면 방을 열 때마다 나타났다 사라짐 */
 .door .bar { position: relative; z-index: 1; width: 17%; aspect-ratio: 111 / 144; display: grid; place-items: center; filter: drop-shadow(0 0 6px #000); }
 .door .bar[hidden] { display: none; }
 .door .bar .ico { font-size: 24px; font-size: clamp(18px, 2.6cqw, 30px); }

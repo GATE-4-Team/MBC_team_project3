@@ -42,7 +42,7 @@
 |---|---|---|
 | 게임 → 로비 | `escape-clear` | 탈출 (공통) |
 | 게임 → 로비 | `r3-ending` | 어느 결말 영상을 틀지 (`normal`/`true`) |
-| 게임 → 로비 | `r3-hint` | 새 힌트를 받음 → 상단 힌트 횟수 +1 (공통 `G`·`hintCnt` 사용) |
+| 게임 → 로비 | `room-hint` | 새 힌트를 받음 → 상단 힌트 횟수 +1, 점수 서버에도 셈 (공통) |
 | 로비 → 게임 | `r3-ask-hint` | 상단 힌트 버튼 → 애기씨에게 힌트를 물음 |
 
 공통 파일을 건드린 곳 (PR 때 알릴 것): `rooms.js` 의 `domestic` 태그, `backend/main.py` 의 `yeonhwa_ai`.

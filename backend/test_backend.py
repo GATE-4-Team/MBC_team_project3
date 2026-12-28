@@ -4,15 +4,17 @@ import base64
 import json
 import os
 import re
+from contextlib import contextmanager
 from datetime import date
+from decimal import Decimal
 from types import SimpleNamespace as NS
 
 for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY'):
     os.environ[key] = ''   # .env 에 진짜 키가 있어도 쓰지 않게 (config 보다 먼저)
 
-from . import admin, auth, chat, claude_ai, game, guide_ai, http_utils, jhohno_ai, jhohno_argo, outside, voice   # noqa: E402
+from . import admin, auth, chat, claude_ai, game, guide_ai, http_utils, jhohno_ai, jhohno_argo, logs, outside, saves, scores, voice, yeonhwa_ai, zero_ai  # noqa: E402
 from .yeonhwa_ai import epi_check, knows, tidy   # noqa: E402
-from .yeonhwa_prompts import SERVANT   # noqa: E402
+from .yeonhwa_prompts import SERVANT, SYSTEM, SYSTEM_CHAT, WHY   # noqa: E402
 
 
 def test_tidy():
@@ -77,6 +79,8 @@ def test_jhohno_argo():
     assert ok({'line': '엔딩은 말이야', 'hint': 2}) == {'line': jhohno_argo.DODGE, 'hint': 0} and ok({'line': None}) is None
     assert jhohno_argo.number('x', 2) == 0 and jhohno_argo.number(5, 2) == 2
     assert jhohno_argo.diary_ok({'diary': '짧음'}) is None
+    for line, say in (('(꼬리를 신나게 흔든다) 멍! 저기 봐!', '멍! 저기 봐!'), ('좋아! (귀를 쫑긋) 가자!', '좋아! 가자!'), ('멍멍! (꼬리를 흔든', '멍멍!'), ('*킁킁* 냄새가 나!', '냄새가 나!'), ('(고개를 갸웃한다)', ''), ('멍! 가자!', '멍! 가자!')):
+        assert jhohno_argo.aloud(line) == say, line   # 행동 글은 읽지 않음
     assert asyncio.run(jhohno_argo.tts({'text': '아르고가 하지 않은 말'})) == {'wav': None}   # 아무 글이나 읽어 주지 않음
 
 
@@ -105,6 +109,33 @@ def test_game():
     assert who('') is None and who('g') == 'user7'   # AI 는 로그인한 사람만
     os.environ['JHOHNO_AI_OPEN'] = was
     assert ask(game.score, good)[0] == 401
+
+    # 진행 상황: 웹·앱·PC 가 저장 하나를 같이 씀
+    db, real_db = {}, (game.token_user, game.load_progress, game.save_progress)
+
+    async def someone(req, fresh=False):
+        return {'id': 7, 'nickname': '철수'}
+
+    def save(uid, data, base):
+        if base is not None and uid in db and db[uid] != data and game.rev(db[uid]) != base:
+            return False
+        db[uid] = data
+        return True
+    game.token_user, game.load_progress, game.save_progress = someone, lambda uid: {'data': db[uid], 'age': 5} if uid in db else None, save
+
+    def load(device):
+        return json.loads(asyncio.run(game.get_progress(NS(query_params={'device': device}))).body)
+    put = lambda **b: ask(game.put_progress, b)
+    assert load('phone-0001')['data'] is None and put(device='phone-0001', data='A', base='')[0] == 200
+    assert load('web-000001')['data'] == 'A' and put(device='phone-0001')[1] == put(device='phone-0001', data='B')[1] == {'why': 'device'}   # 웹에서 켜면 폰은 멈춤
+    assert put(device='web-000001', data='C')[0] == put(device='web-000001')[0] == 200 and db[7] == 'C'
+    assert put(device='pc-0000001', data='D', base=game.rev('A'), start=True)[1] == {'why': 'rev'} and db[7] == 'C'   # 서버 없이 하던 옛 저장이 새 저장을 덮지 않음
+    assert put(device='pc-0000001', data='D', base=game.rev('C'), start=True)[0] == 200 and put(device='web-000001')[1] == {'why': 'device'}
+    game.holders.clear()   # 서버를 다시 켬
+    assert put(device='web-000001', data='E', base=game.rev('C'))[1] == {'why': 'rev'} and put(device='pc-0000001', data='E', base=game.rev('D'))[0] == 200
+    assert put()[0] == put(data='')[0] == put(data=3)[0] == put(device='x')[0] == 400 and put(data='F')[0] == 200   # 예전 게임은 device 없이 보냄
+    game.token_user, game.load_progress, game.save_progress = real_db
+    game.holders.clear()
 
     # 웹에서 바로 하기: 한 명씩 + 대기 줄
     assert ask(game.get_progress)[0] == ask(game.put_progress, {'data': 'x'})[0] == 401
@@ -307,6 +338,40 @@ def test_restore():
     auth.gone.clear()
 
 
+def test_scores():
+    """3번 방은 제 계산법과 화면 시계로, 1번 방은 서버 시계로 점수를 냄 (DB 는 가짜)"""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    app = FastAPI()
+    app.include_router(scores.router)
+    names = ('get_session', 'fetch_run', 'save_clear', 'log_play')
+    real, saved, row = {n: getattr(scores, n) for n in names}, [], {}
+    scores.get_session = lambda req: {'id': 1, 'role': 'user'}
+    scores.fetch_run = lambda run, uid: row or None
+    scores.save_clear = lambda *a: saved.append(a)
+    scores.log_play = lambda *a: None
+
+    def clear(ago, counted=0, room=3, cleared=0, **b):   # ago: 서버가 판을 연 지 몇 초 됐는지, counted: 서버가 센 힌트
+        row.clear()
+        row.update(room=room, started_at=scores.time.time() - ago, paid=counted, cleared=cleared)
+        res = TestClient(app).post('/api/scores/clear', json={'run': 'a' * 32, 'room': room, 'ending': 'true', **b})
+        got = res.json()
+        return (got['score'], got['stars'], got['time']) if res.status_code == 200 else res.status_code
+    try:
+        assert clear(549, 1, time=549, wrong=1) == (943, 3, 549)
+        assert clear(549, 1, time=549, wrong=1, ending='normal') == (643, 1, 549)
+        assert clear(549, 0, time=549, paid=3) == (903, 3, 549) and clear(549, 3, time=549, paid=0) == (903, 3, 549)   # 힌트는 둘 중 많은 쪽
+        assert clear(7800, time=600) == (950, 3, 600)   # 두 시간 쉬었다 이어 함
+        assert clear(100, time=900) == (875, 2, 900)    # 게스트로 하다 방 안에서 가입함
+        assert clear(290, time=290) == (1028, 3, 290)
+        assert clear(5, time=900) == 403 and clear(900, time=5) == 403 and clear(900, time=600, cleared=1) == 409
+        assert clear(700, 1, room=1, time=5) == (scores.calc_score(scores.ROOM_CONF[1], 700, 1) + (700,))   # 1번 방은 보낸 시간을 믿지 않음
+        assert saved[0][3:5] == (943, 3)
+    finally:
+        for n, f in real.items():
+            setattr(scores, n, f)
+
+
 def test_voice():
     b64 = base64.b64encode(b'MP3').decode()
     assert asyncio.run(voice.speak_lines([('헌책방 주인', '그렇소.')])) is None   # 키가 없으면 만들지 않음
@@ -343,6 +408,425 @@ def test_chat():
         await a.aclose()
         assert not chat.clients
     asyncio.run(run())
+
+
+def test_score_formula():
+    """화면(records.js, room3/config.js)과 같은 식인지: 값은 frontend/src/records.test.js 와 같은 표"""
+    conf = {'level': 2, 'base': 1200, 'hint': 50}
+    assert [scores.calc_score(conf, t, paid)[0] for t, paid in ((0, 0), (600, 2), (99999, 0))] == [1100, 700, 100]
+    assert [scores.calc_score(conf, t, paid)[1] for t, paid in ((400, 0), (400, 1), (800, 0), (801, 0))] == [3, 2, 2, 1]
+    for args, want in (((0, 0, 0, 'true'), (1100, 3)), ((720, 0, 0, 'true'), (920, 3)), ((720, 1, 0, 'true'), (910, 3)), ((720, 2, 0, 'true'), (890, 2)), ((720, 3, 0, 'true'), (860, 2)),
+                       ((900, 10, 0, 'true'), (575, 1)), ((480, 3, 0, 'normal'), (620, 1)), ((720, 0, 4, 'true'), (880, 2)), ((720, 0, 99, 'true'), (820, 2)), ((1300, 99, 99, 'normal'), (100, 1)),
+                       ((800, 0, 0, 'true'), (900, 3)), ((800, 0, 1, 'true'), (890, 2))):   # 별 셋은 딱 900점부터
+        assert scores.room3_score(*args) == want, args
+    assert scores.score_of(3, 720, 1, 0, 'true') == (910, 3)
+    assert scores.score_of(4, 720, 1, 9, 'true') == scores.calc_score(scores.ROOM_CONF[4], 720, 1)   # 오답·결말은 3번 방만 셈
+    # 서버 ROOM_CONF 가 각 방 config.js 의 level·score.base·score.hint 와 같은지 (회원·게스트 점수가 갈리지 않게)
+    root = os.path.join(os.path.dirname(__file__), '..', 'lobby', 'rooms')
+    for room in (1, 4):
+        text = open(os.path.join(root, f'room{room}', 'config.js'), encoding='utf-8').read()
+        level = int(re.search(r'\blevel:\s*(\d+)', text).group(1))
+        base, hint = (int(n) for n in re.search(r'score:\s*\{\s*base:\s*(\d+),\s*hint:\s*(\d+)', text).groups())
+        assert (scores.ROOM_CONF[room]['level'], scores.ROOM_CONF[room]['base'], scores.ROOM_CONF[room]['hint']) == (level, base, hint), room
+    assert scores.score_of(1, 5400, 0, 0, '')[0] == 1000   # 1번 방: 1시간 30분 클리어 & 노힌트 = 1000점 (config.js 주석)
+
+
+def test_read_json():
+    def read(*parts, limit=4096):
+        async def stream():
+            for p in parts:
+                yield p
+        return asyncio.run(http_utils.read_json(NS(stream=stream), limit))
+
+    def fails(*parts, **kw):
+        try:
+            read(*parts, **kw)
+        except ValueError:
+            return True
+        return False
+    raw = '{"a":"가가"}'.encode()
+    assert read(raw[:7], raw[7:]) == {'a': '가가'}   # 한글 한 글자가 두 조각으로 나뉘어 와도 됨
+    assert read(raw, limit=10) == {'a': '가가'} and fails(raw, limit=9)   # 바이트가 아니라 글자 수로 셈
+    assert read() == {} and read(b'[1,2]') == {} and read(b'"x"') == {}   # 빈 요청, 묶음({})이 아닌 값
+    assert fails(b'{') and fails(b'\xff') and fails(b' ' * 41, limit=10)
+    assert http_utils.items([1]) == [1] and http_utils.items('ab') == http_utils.items(None) == http_utils.items({'a': 1}) == []
+    assert http_utils.pick({'a': 1}, 'a') == 1 and http_utils.pick({'a': 1}, 'b') is None and http_utils.pick({'a': 1}, ['a']) is None
+
+
+def test_saves():
+    """중간 저장: 입력 검사와 깨진 칸 (DB 는 가짜)"""
+    assert [saves.room_of(v) for v in (1, '3', 4)] == [1, 3, 4]
+    assert [saves.room_of(v) for v in (0, 5, '03', 3.0, True, None, 'x', [1])] == [0] * 8
+    asked, found = [], [{'room': 1, 'data': '{"spent": 5}'}, {'room': 3, 'data': '{깨짐'}]
+    real, saves.query = saves.query, lambda sql, args: asked.append((sql.split()[0], args)) or found
+
+    def ask(do, body=None, sid='s', **kw):
+        async def stream():
+            yield json.dumps(body).encode()
+        r = asyncio.run(do(NS(cookies={'esc_sid': sid}, stream=stream), **kw))
+        return r.status_code, json.loads(r.body)
+    auth.sessions['s'] = ({'id': 7}, auth.time.time() + 60)
+    try:
+        assert ask(saves.list_saves) == (200, {'ok': True, 'saves': {'1': {'spent': 5}}})   # 깨진 칸은 빼고 나머지는 줌
+        assert ask(saves.put_save, {'room': 3, 'data': {'a': 1}})[0] == 200 and asked[-1] == ('INSERT', (7, 3, '{"a": 1}'))
+        assert ask(saves.drop_save, room='3')[0] == 200 and asked[-1] == ('DELETE', (7, 3))
+        asked.clear()
+        for bad in ({'room': 9, 'data': {}}, {'data': {}}, {'room': 3}, {'room': 3, 'data': '글자'}, {'room': 3, 'data': {'a': 'x' * saves.MAX_CHARS}}):
+            assert ask(saves.put_save, bad)[0] == 400, str(bad)[:60]
+        assert ask(saves.drop_save, room='9')[0] == 400
+        for do, kw in ((saves.list_saves, {}), (saves.put_save, {}), (saves.drop_save, {'room': '3'})):   # 로그인 안 함
+            assert ask(do, {'room': 3, 'data': {}}, 'none', **kw)[0] == 401
+        assert not asked   # 거절한 요청은 DB 까지 가지 않음
+    finally:
+        saves.query = real
+        del auth.sessions['s']
+
+
+def test_login_device():
+    phone = 'Mozilla/5.0 (Linux; Android 15) Chrome/130 Mobile Safari/537.36'
+    device = lambda *a: logs.log_login(7, *a).args[-1]
+    assert device('login', phone) == (7, 'login', 'phone') and device('signup', 'Mozilla/5.0 (Windows NT 10.0)') == (7, 'signup', 'pc')
+    assert device('game', phone) == (7, 'game', 'game') and device('login') == (7, 'login', 'pc')
+
+
+def test_jhohno_providers():
+    """AI 를 부르는 차례와 대답 읽기 (부르는 함수는 가짜)"""
+    names = ('GEMINI_API_KEY', 'OPENAI_API_KEY', 'JHOHNO_ARGO_MODELS')
+    was, real, asked = {n: os.environ.get(n) for n in names}, (jhohno_argo.chat_json, jhohno_ai.post_chat), []
+    os.environ.update(dict.fromkeys(names, ''))
+    try:
+        assert jhohno_argo.providers() == [] == jhohno_ai.providers()   # 키가 없으면 아무도 안 부름
+        os.environ.update(GEMINI_API_KEY='g', OPENAI_API_KEY='o', JHOHNO_ARGO_MODELS=' m1, ,m2 ')
+        assert [(p['name'], p['key']) for p in jhohno_argo.providers()] == [('Gemini(m1)', 'g'), ('Gemini(m2)', 'g'), ('OpenAI', 'o')]   # OpenAI 는 맨 뒤
+
+        answers = {'a': RuntimeError(), 'b': None, 'c': {'no': 1}, 'd': {'yes': 1}, 'e': {'yes': 2}}
+
+        async def fake(p, *_):
+            asked.append(p['name'])
+            if isinstance(answers[p['name']], Exception):
+                raise answers[p['name']]
+            return answers[p['name']]
+        jhohno_argo.chat_json = fake
+        first = lambda who: asyncio.run(jhohno_argo.first_good([{'name': n} for n in who], '', '', 10, 5, lambda z: z.get('yes')))
+        assert first('abcde') == 1 and asked == list('abcd')   # 오류·빈 답·검사 탈락은 넘기고, 되면 거기서 멈춤
+        assert first('abc') is None
+
+        res, calls = {}, []
+
+        async def post(*a):
+            calls.append(a)
+            return res['now']
+        jhohno_ai.post_chat = post
+
+        def ask(status, text, model='시험-모델'):
+            res['now'] = NS(is_success=status == 200, status_code=status, text=text, json=lambda: {'choices': [{'message': {'content': text}}]})
+            return asyncio.run(jhohno_ai.chat_json({'name': 'x', 'model': model, 'key': 'k', 'base': 'b', 'spare': 0, 'extra': {}}, '', '', 10))
+        assert ask(200, '```json\n{"q": 1}\n```') == {'q': 1} and ask(200, '그냥 글') is None and ask(500, '') is None
+        for text, minutes in (('Please retry in 1h2m3s.', 62), ('Please retry in 30s.', 1), ('quota', 1)):
+            jhohno_ai.skip_until.clear()
+            assert ask(429, text) is None and abs(jhohno_ai.skip_until['시험-모델'] - jhohno_ai.time.time() - minutes * 60) < 5, text
+        n = len(calls)
+        assert ask(200, '{"q": 1}') is None and len(calls) == n   # 쉬는 모델은 부르지 않음
+        assert ask(200, '{"q": 1}', '다른-모델') == {'q': 1}
+    finally:
+        jhohno_argo.chat_json, jhohno_ai.post_chat = real
+        jhohno_ai.skip_until.clear()
+        for n, v in was.items():
+            os.environ.pop(n, None) if v is None else os.environ.update({n: v})
+
+
+def call(do, body=None, sid='', **kw):
+    """API 함수를 서버 없이 바로 부름 → (상태 번호, 답)"""
+    async def stream():
+        yield json.dumps(body or {}).encode()
+    r = asyncio.run(do(NS(cookies={'esc_sid': sid}, headers={}, client=NS(host='t'), scope={}, stream=stream), **kw))
+    return r.status_code, json.loads(r.body)
+
+
+def fake_cursor(asked, *results):
+    """DB 흉내: 물은 말은 asked 에 적고, 답은 results 를 차례로 줌"""
+    left = list(results)
+
+    @contextmanager
+    def cursor():
+        yield NS(execute=lambda sql, args=(): asked.append(args), fetchall=lambda: left.pop(0))
+    return cursor
+
+
+def test_score_table():
+    """1·4번 방: 화면과 같은 표 (frontend/src/lobby.test.js)"""
+    for room, elapsed, paid, score, stars in ((1, 600, 0, 1178, 3), (1, 600, 1, 1078, 2), (1, 5400, 0, 1000, 3), (1, 5401, 0, 1000, 2), (1, 10800, 2, 600, 2), (1, 10801, 0, 800, 1),
+                                              (4, 60, 0, 1114, 3), (4, 140, 0, 1000, 3), (4, 141, 0, 999, 2), (4, 280, 1, 750, 2), (4, 281, 0, 799, 1), (4, 999999, 0, 100, 1)):
+        assert scores.score_of(room, elapsed, paid, 0, '') == (score, stars), (room, elapsed, paid)
+
+
+def test_clear_rules():
+    """클리어 저장: 회원은 서버 기록으로만, 관리자는 시험 저장 가능 (DB 는 가짜)"""
+    names = ('get_session', 'fetch_run', 'save_clear', 'log_play', 'create_run', 'add_hint')
+    real, saved, hints, now = {n: getattr(scores, n) for n in names}, [], [], {'user': None, 'row': None}
+    scores.get_session = lambda req: now['user']
+    scores.fetch_run = lambda run, uid: now['row']
+    scores.save_clear = lambda *a: saved.append(a)
+    scores.log_play = lambda *a: None
+    scores.create_run = lambda uid, room: f'run-{uid}-{room}'
+    scores.add_hint = lambda *a: hints.append(a)
+    run = 'a' * 32
+
+    def clear(ago=1000, paid=0, row_room=None, **b):
+        now['row'] = {'room': row_room or b['room'], 'started_at': scores.time.time() - ago, 'paid': paid, 'cleared': 0}
+        status, got = call(scores.clear_run, {'run': run, **b})
+        return (got['score'], got['stars']) if status == 200 else status
+    try:
+        assert clear(room=4) == call(scores.start_run, {'room': 4})[0] == call(scores.record_hint, {'run': run})[0] == 401   # 로그인 안 함
+        now['user'] = {'id': 1, 'role': 'user'}
+        for bad, status in (({'room': 2}, 400), ({'room': 'x'}, 400), ({'room': None}, 400), ({'room': 4, 'ending': 'x' * 81}, 400), ({'room': 4, 'run': 'zz'}, 403), ({'room': 4, 'run': None}, 403),
+                            ({'room': 4, 'row_room': 3}, 403), ({'room': 4, 'ago': 30}, 403), ({'room': 1, 'ago': 500}, 403)):   # 다른 방의 판, 너무 빠른 클리어
+            assert clear(**bad) == status, bad
+        assert not saved
+        assert clear(ago=140.5, paid=2, room=4, score=9999) == (900, 2)   # 보낸 점수는 안 믿고, 힌트는 서버가 센 것으로
+        for odd in ({'paid': 0}, {'wrong': -1}, {'wrong': True}, {'wrong': '9'}):   # 이상한 값은 0 으로
+            assert clear(room=3, time=720, ending='true', **odd) == (920, 3), odd
+        assert clear(room=3, time=720, ending=['true']) == (620, 1)   # 글자가 아닌 결말은 없는 셈
+
+        now['user'] = {'id': 9, 'role': 'admin'}
+        test = lambda **b: (lambda got: (got['score'], got['stars'], got['time']))(call(scores.clear_run, {'room': 4, **b})[1])
+        assert test(time=140) == (1000, 3, 140) and saved[-1][1] is None   # 관리자는 판 번호 없이도
+        assert [test(score=n)[1] for n in (800, 799, 500, 499)] == [3, 2, 2, 1] and test(score=800) == (800, 3, 10)
+        assert test(time=140, score=10001) == test(time=140, score=True) == (1000, 3, 140)
+
+        assert call(scores.start_run, {'room': '3'})[1] == {'ok': True, 'run': 'run-9-3', 'is_admin': True}
+        assert [call(scores.start_run, {'room': r})[0] for r in (2, 'x', None, [1])] == [400] * 4
+        assert call(scores.record_hint, {'run': run})[0] == call(scores.record_hint, {'run': "x' OR 1=1"})[0] == 200 and hints == [(run, 9)]
+    finally:
+        for n, f in real.items():
+            setattr(scores, n, f)
+
+
+def test_score_rows():
+    """DB 줄 → 화면에 보낼 모양 (DB 는 가짜)"""
+    asked, real = [], (scores.cursor, scores.query_board, admin.cursor, admin.make_tables, admin.rows)
+    try:
+        scores.cursor = fake_cursor(asked, [{'n': '가람', 's': Decimal('1800')}, {'n': '나래', 's': Decimal('900')}])
+        assert json.loads(json.dumps(scores.query_board(7))) == [{'n': '가람', 's': 1800, 'rank': 1}, {'n': '나래', 's': 900, 'rank': 2}] and asked == [(7,)]
+        scores.cursor = fake_cursor(asked, [{'room': 3}], [{'room': 3, 'ending_id': 'normal'}, {'room': 1, 'ending_id': 'clear_defend'}, {'room': 3, 'ending_id': 'true'}])
+        assert scores.query_me(1) == ([{'room': 3}], {'3': ['normal', 'true'], '1': ['clear_defend']})
+        scores.query_board = lambda days: days
+        assert [call(scores.board, kind=k)[1]['rows'] for k in ('week', 'month', 'x')] == [7, 30, 30]
+
+        admin.make_tables, admin.cursor = lambda: None, fake_cursor(asked, [{'plays_n': Decimal('3'), 'total_sec': None, 'created_at': Decimal('1.9'), 'nickname': '가람'}])
+        assert admin.rows('') == [{'plays_n': 3, 'total_sec': None, 'created_at': 1, 'nickname': '가람'}]
+        asked.clear()
+        admin.rows = lambda sql, args=(): asked.append(args) or []
+        admin.make_users('50%_\\', 2)   # 찾는 말의 % _ \ 는 글자 그대로
+        assert asked == [('%50\\%\\_\\\\%', '%50\\%\\_\\\\%', admin.PAGE, admin.PAGE * 2)]
+    finally:
+        scores.cursor, scores.query_board, admin.cursor, admin.make_tables, admin.rows = real
+
+
+def test_signup():
+    """가입·로그인 입력 검사 (DB·메일 서버 확인은 가짜)"""
+    good = {'userid': 'member01', 'name': '홍길동', 'email': 'Hong@Example.com', 'nickname': '길동', 'password': 'abcde1234!', 'password2': 'abcde1234!'}
+    mx, made, real = [], [], (auth.has_valid_mx, auth.insert_user, auth.find_user)
+
+    async def fake_mx(email):
+        mx.append(email)
+        return email.endswith('@example.com')
+
+    def insert(u):
+        if u['userid'] == 'taken01':
+            raise auth.pymysql.IntegrityError(1062, "Duplicate entry 'taken01' for key 'users.userid'")
+        made.append(dict(u))
+        return 42
+    auth.has_valid_mx, auth.insert_user = fake_mx, insert
+    auth.find_user = lambda userid, pw: {'id': 42, 'nickname': '길동'} if pw == good['password'] else None
+    auth.sessions.clear()
+    try:
+        for change in ({'userid': 'short'}, {'userid': '한글아이디예요'}, {'name': '홍<b>'}, {'email': 'a@b'}, {'email': '한글@example.com'}, {'nickname': '길 동'}, {'nickname': ''}, {'nickname': None},
+                       {'password': 'short1!', 'password2': 'short1!'}, {'password2': 'abcde1234?'}, {'password': ['x']}):
+            assert call(auth.signup, {**good, **change})[0] == 400, change
+        assert not mx and not made   # 모양이 틀리면 메일 서버까지 가지 않음
+        assert call(auth.signup, {**good, 'email': 'a@nowhere.test'})[0] == 400 and not made
+        status, got = call(auth.signup, {**good, 'userid': 'taken01'})
+        assert status == 409 and '아이디' in got['error'] and not auth.sessions
+        status, got = call(auth.signup, good)
+        assert status == 201 and got['user'] == {'id': 42, 'userid': 'member01', 'name': '홍길동', 'email': 'hong@example.com', 'nickname': '길동', 'role': 'user', 'photo': ''}   # 비밀번호는 돌려주지 않음
+        assert made[0]['password'] == good['password'] and len(auth.sessions) == 1
+
+        before = set(auth.sessions)
+        assert [call(auth.login, b)[0] for b in ({'userid': 'member01'}, {'password': 'x'}, {'userid': 'member01', 'password': ['x']})] == [400] * 3
+        assert call(auth.login, {'userid': 'member01', 'password': 'wrong'})[0] == 401 and set(auth.sessions) == before
+        assert call(auth.login, {'userid': 'member01', 'password': good['password']})[0] == 200
+        assert len(auth.sessions) == 1 and not before & set(auth.sessions)   # 새로 로그인하면 앞의 로그인은 끊김
+
+        for key, word in (('users.email', '이메일'), ('nickname', '닉네임'), ('users.other', '등록된')):
+            r = auth.db_error(auth.pymysql.IntegrityError(1062, f"Duplicate entry 'userid' for key '{key}'"))
+            assert r.status_code == 409 and word in json.loads(r.body)['error'], key
+        assert auth.db_error(auth.pymysql.OperationalError(2003, '꺼짐')).status_code == 503
+    finally:
+        auth.has_valid_mx, auth.insert_user, auth.find_user = real
+        auth.sessions.clear()
+
+
+def test_session_end():
+    now = auth.time.time()
+    auth.sessions.update(old=({'id': 1}, now - 1), a=({'id': 1}, now + 60), b=({'id': 1}, now + 60), c=({'id': 2}, now + 60))
+    see = lambda sid: auth.get_session(NS(cookies={'esc_sid': sid}))
+    assert see('old') is None and 'old' not in auth.sessions and see('a') == {'id': 1}   # 끝난 로그인은 지움
+    auth.drop_sessions(1, keep='a')
+    assert set(auth.sessions) == {'a', 'c'}
+    auth.drop_sessions(1)
+    assert set(auth.sessions) == {'c'}
+    auth.sessions.clear()
+
+
+def test_chat_send():
+    say = lambda **b: call(chat.send, {'ch': 'room-2', 'nick': '시험이', 'text': '안녕', **b})[0]
+    assert say(text=' 안녕\n ') == 200
+    last = chat.history['room-2'][-1]
+    assert (last['type'], last['nick'], last['text']) == ('msg', '시험이', '안녕')
+    n = len(chat.history['room-2'])
+    for bad in ({'ch': 'room-9'}, {'ch': ['lobby']}, {'nick': ' '}, {'text': '\n'}, {'text': None}):
+        assert say(**bad) == 400, bad
+    assert len(chat.history['room-2']) == n
+    assert [say() for _ in range(5)] == [200] * 4 + [429] and say(nick='다른이') == 200   # 도배는 그 사람만 막음
+
+    event = lambda **b: call(chat.event, {'kind': 'clear', 'nick': '시험이', 'room': 3, 'title': '붉은 댕기', 'time': '9:05', **b})[0]
+    assert event() == 200
+    last = chat.history['lobby'][-1]
+    assert last['kind'] == 'clear' and all(w in last['text'] for w in ('시험이', '3번 방', '붉은 댕기', '9:05'))
+    assert event(kind='fail') == 200 and chat.history['lobby'][-1]['kind'] == 'fail'
+    assert [event(room=r) for r in (5, 0, None)] == [400] * 3 and event(nick='') == 400
+    for i in range(chat.HISTORY_MAX + 5):
+        chat.post('room-1', type='msg', nick='가', text=str(i))
+    assert [chat.history['room-1'][k]['text'] for k in (0, -1)] == ['5', str(chat.HISTORY_MAX + 4)]   # 오래된 글부터 잊음
+
+
+def test_limiter_window():
+    at, real = [0], http_utils.time
+    http_utils.time = NS(monotonic=lambda: at[0])
+    try:
+        limited = http_utils.limiter(60, 2)
+
+        def ask(t):
+            at[0] = t
+            return limited('a')
+        assert [ask(t) for t in (0, 1, 2)] == [False, False, True]
+        assert ask(60.5) is True and ask(200) is False   # 막힌 요청도 세므로 쉬어야 풀림
+    finally:
+        http_utils.time = real
+
+
+def test_yeonhwa_ask():
+    """AI 에게 보내는 말과 답 거르기 (부르는 함수는 가짜)"""
+    asked, answer, real = [], {'now': '돌쇠는 말수가 적소.'}, yeonhwa_ai.ask_ai
+
+    async def fake(system, user, *_):
+        asked.append((system, user))
+        return answer['now']
+    yeonhwa_ai.ask_ai = fake
+
+    def ask(**b):
+        got = asyncio.run(yeonhwa_ai.ask({'said': '뭐래?', **b}))
+        return got, *asked[-1]
+    try:
+        line, system, user = ask(kind='chat', stage='open', servant='dolsoe', base='대본대답', recent=[f'<{i}>' for i in range(10)])
+        assert line == answer['now'] and system == SYSTEM_CHAT
+        assert all(w in user for w in ('[하인에게 되물음]', SERVANT['dolsoe']['open'], '대본대답', '뭐래?', '<4>', '<9>')) and '<3>' not in user   # 최근 6마디만
+        assert SERVANT['dolsoe']['truth'] in ask(kind='chat', stage='truth', servant='dolsoe')[2]
+        for b in ({'stage': 'page', 'servant': 'dolsoe'}, {'stage': 'locked', 'servant': 'dolsoe'}, {'stage': 'open', 'servant': 'evil'}, {'stage': 'open', 'servant': ['dolsoe']}):
+            assert '[하인에게 되물음]' not in ask(kind='chat', **b)[2], b   # 2·3장의 아는 하인만
+        _, system, user = ask(stage='truth', why='well', servant='dolsoe', base='대본대답')   # 흐림 대사: 하인·대본 대답은 안 씀
+        assert system == SYSTEM and WHY['well'] in user and '대본대답' not in user and '[하인에게 되물음]' not in user
+        for text in ('나는 연화요.', '', None):
+            answer['now'] = text
+            assert ask(kind='chat', stage='open')[0] is None, text
+        answer['now'] = '돌쇠가 만나자 하였소.'   # 그 하인이 말하지 않는 것만 더 거름
+        assert ask(kind='chat', stage='open', servant='dolsoe')[0] is None and ask(kind='chat', stage='open')[0]
+
+        answer['now'], n = GOOD, len(asked)
+        epilogue = lambda **b: asyncio.run(yeonhwa_ai.ask_epilogue(b))
+        assert [epilogue(step=s) for s in (True, -1, 4, '0', None)] == [None] * 5 and len(asked) == n   # 없는 단계는 묻지도 않음
+        got = epilogue(step=0, picked='고른말', hints=3, kind='free')
+        assert len(got['lines']) == 2 and len(got['choices']) == 3 and got['voice'] is None
+        assert '고른말' in asked[-1][1] and '힌트를 3번' in asked[-1][1] and '단, 첫 줄은' not in asked[-1][1]
+        assert epilogue(step=3, hints='3', kind='free')['choices'] == [] and '단, 첫 줄은' in asked[-1][1] and '독자의 기록' not in asked[-1][1]
+        assert epilogue(step=2) is None   # 이름이 떠오르는 지문이 없음 → 대본으로
+    finally:
+        yeonhwa_ai.ask_ai = real
+    assert call(yeonhwa_ai.haze) == (200, {'line': None}) and call(yeonhwa_ai.epilogue) == (200, None)   # 키가 없으면 대본으로
+
+
+def test_zero_chat():
+    sent, real, res = [], zero_ai.post_chat, {'text': ' 알겠습니다. '}
+
+    async def fake(body, key):
+        sent.append(body['messages'])
+        if res['text'] is None:
+            raise RuntimeError
+        return NS(raise_for_status=lambda: None, json=lambda: {'choices': [{'message': {'content': res['text']}}]})
+    zero_ai.post_chat = fake
+    ask = lambda **b: call(zero_ai.zero_chat, b)[1]['reply']
+    me = {'role': 'user', 'content': '안녕'}
+    try:
+        assert ask(messages=[me]) is None and not sent   # 키가 없으면 부르지 않음
+        os.environ['OPENAI_API_KEY'] = 'k'
+        assert ask(systemPrompt='지시', messages=[me]) == '알겠습니다.' and sent[-1] == [{'role': 'system', 'content': '지시'}, me]
+        assert ask(messages='x') and sent[-1] == [{'role': 'system', 'content': ''}]
+        for res['text'] in ('  ', None):   # 빈 대답·오류면 게임이 준비된 대답을 씀
+            assert ask(messages=[me]) is None
+        n = len(sent)
+        assert ask(systemPrompt='가' * 9000) is None and len(sent) == n   # 너무 긴 요청
+    finally:
+        zero_ai.post_chat = real
+        os.environ['OPENAI_API_KEY'] = ''
+
+
+def test_jhohno_quiz_stock():
+    short = {'kind': 'short', 'q': '수도는?', 'answer': ' 서울 ', 'accept': ['서울시', '', None, *'abcdefg']}
+    assert jhohno_ai.quiz_ok(short) == {'kind': 'short', 'q': '수도는?', 'choices': [], 'answer': '서울', 'accept': ['서울시', *'abcde']}
+    assert jhohno_ai.quiz_ok({'kind': 'choice', 'q': '문제', 'choices': ['선물', '나', '다', '라'], 'answer': '2'}) is None   # 생일을 떠올리게 하는 보기
+    assert jhohno_ai.quiz_ok(None) is None and len(jhohno_ai.tidy('가' * 100)) == 80
+
+    made, real = [], jhohno_ai.make_quiz
+
+    async def fake(lv, seen):
+        made.append((lv, seen))
+        return {'q': f'새 문제 {len(made)}'}
+    jhohno_ai.make_quiz = fake
+    take = lambda **b: asyncio.run(jhohno_ai.take_quiz(b))['q']
+    try:
+        jhohno_ai.stock[:] = [None, {'q': '하나'}, None, {'q': '셋'}]
+        assert take(lv=99) == '셋' and jhohno_ai.stock[3] is None and not made   # 쌓아 둔 것부터, 난이도는 0~3 으로
+        assert take(lv=1, seen=['하나']) == '새 문제 1' and made == [(1, ['하나'])]   # 이미 본 문제면 새로
+        assert take(lv='x', seen='x') == '새 문제 2' and made[-1] == (0, []) and take(lv=float('inf')) == '새 문제 3'
+        assert jhohno_ai.recent == ['셋', '새 문제 1', '새 문제 2', '새 문제 3']
+    finally:
+        jhohno_ai.make_quiz = real
+        jhohno_ai.stock[:] = [None] * 4
+        jhohno_ai.recent.clear()
+
+
+def test_argo_ask():
+    users, real = [], jhohno_argo.first_good
+
+    async def fake(found, system, user, *_):
+        users.append(user)
+        return {'line': f'멍 {len(users)}', 'hint': 1}
+    jhohno_argo.first_good = fake
+    jhohno_argo.spoken.clear()
+
+    async def many(n):
+        for _ in range(n):
+            await jhohno_argo.ask_argo({'said': '안녕', 'map': 'evil', 'helpN': 9})
+    try:
+        assert asyncio.run(jhohno_argo.ask_argo({'said': ' '})) == {'line': None, 'hint': 0} and not users
+        asyncio.run(many(205))
+        assert jhohno_argo.ARGO_MAPS['tiny'] in users[0] and '[helpN] 2' in users[0]   # 모르는 맵·너무 큰 값
+        assert len(jhohno_argo.spoken) == 200 and '멍 5' not in jhohno_argo.spoken and '멍 6' in jhohno_argo.spoken   # 읽어 줄 수 있는 말은 최근 200개
+        assert jhohno_argo.diary_ok({'diary': '가' * 60}) is None and jhohno_argo.diary_ok({'diary': '가' * 61})
+    finally:
+        jhohno_argo.first_good = real
+        jhohno_argo.spoken.clear()
 
 
 if __name__ == '__main__':

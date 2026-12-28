@@ -2,7 +2,7 @@
    방 게임(iframe)마다 소리를 따로 내므로, 소리를 내는 브라우저 기능을 지켜보다 한꺼번에 멈춤 → 방 코드는 고칠 것이 없음. 방 창은 Game.jsx 가 watchSound 로 알려 줌
    shortcut: 다른 사이트에서 불러온 창(2번 방 웹 플레이)은 못 멈춤, 그 게임이 모바일을 지원하면 게임 쪽에서 */
 window.watchSound = (() => {
-  if (!matchMedia('(pointer: coarse)').matches) return () => {};
+  if (!matchMedia('(pointer: coarse)').matches && !/Android|iPhone|iPad/i.test(navigator.userAgent)) return () => {};   // 펜이 있는 갤럭시는 손가락 화면(coarse)이 아니라고 답해서 기종도 봄
   const played = new Set(), contexts = new Set(), later = new Set();   // later: 돌아오면 다시 낼 것
   const PLAY = Symbol('play'), PAUSE = Symbol('pause'), RESUME = Symbol('resume');   // 원래 기능
 
