@@ -43,7 +43,7 @@ ENDINGS = ('party',)                            # 게임이 보내는 결말 id 
 
 links: dict[str, dict] = {}                     # secret → { code, until, user }. shortcut: 메모리에만 있어 서버를 여러 개 띄우면 DB 로
 known: dict[str, tuple[dict, float]] = {}       # 토큰 해시 → (user, 다시 DB 를 볼 때). AI 를 부를 때마다 DB 를 보지 않게
-new_link = limiter(60, 20)
+new_link = limiter(60, 100)   # 같은 와이파이(교실·발표장)에서 여럿이 한꺼번에 로그인해도 안 막히게 (12/25)
 tries = limiter(60, 20)
 stream = {'state': 'off', 'url': '', 'until': 0.0}   # 게임 PC 가 20초마다 알려 줌. 줄·자리도 메모리 (서버를 다시 켜면 줄은 새로)
 line: dict[int, dict] = {}                      # 기다리는 사람 (먼저 온 순서) uid → { seen, turn }
@@ -178,7 +178,7 @@ async def poll(req: Request):
     del links[secret]
     try:
         res = reply({'token': await run_in_threadpool(new_token, found['user']['id']), 'user': found['user']})
-        res.background = log_login(found['user']['id'], 'game')
+        res.background = log_login(found['user']['id'], 'game', req.headers.get('user-agent', ''))
         return res
     except pymysql.Error as e:
         links[secret] = found
@@ -262,7 +262,7 @@ async def playing(req: Request):
     run, place, seconds = b.get('run'), b.get('place'), b.get('seconds')
     if not isinstance(run, str) or not re.fullmatch(r'[\w-]{8,40}', run) or not isinstance(place, str) or not re.fullmatch(r'\w{1,40}', place) or type(seconds) is not int or not 0 <= seconds <= 1_000_000:
         return reply({'error': 'invalid'}, 400)
-    source = 'web' if seat and seat['token'] and digest(seat['token']) == bearer(req) else 'pc'
+    source = 'web' if seat and seat['token'] and digest(seat['token']) == bearer(req) else 'app' if 'Android' in req.headers.get('user-agent', '') else 'pc'   # 앱의 언리얼은 자기 이름에 Android 를 적어 보냄
     await run_in_threadpool(log_play, user['id'], ROOM, run, source, seconds, place)
     return reply({'ok': True})
 

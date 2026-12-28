@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS play_logs (
   user_id BIGINT UNSIGNED NOT NULL,
   room TINYINT UNSIGNED NOT NULL,          -- 방 번호 1~4
   run_id VARCHAR(40) NOT NULL,             -- 판 번호
-  source VARCHAR(10) NOT NULL,             -- lobby 로비 방, web 웹에서 바로 하기, pc 내려받은 게임
+  source VARCHAR(10) NOT NULL,             -- lobby 로비 방, web 웹에서 바로 하기, pc 내려받은 게임, app 휴대폰 앱
   place VARCHAR(40) NOT NULL DEFAULT '',   -- 2번 방: 지금 있는 맵
   seconds INT NOT NULL DEFAULT 0,          -- 한 시간(초)
   result VARCHAR(10) NOT NULL DEFAULT 'playing', -- playing, clear, fail
