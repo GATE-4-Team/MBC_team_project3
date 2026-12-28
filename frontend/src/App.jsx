@@ -30,14 +30,14 @@ export default function App() {
 }
 
 // 화면 한 장: 늘 자리에 있고, 보일 때 active → visible 클래스가 차례로 붙어 떠오르며 나타남 (base.css)
-export function Screen({ id, children, ...rest }) {
+export function Screen({ id, className = '', children, ...rest }) {
   const active = useStore().screen === id, [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!active) return;
     let on = true; raf2().then(() => on && setVisible(true));
     return () => { on = false; setVisible(false); };
   }, [active]);
-  return <section id={id} className={`screen${active ? ' active' : ''}${active && visible ? ' visible' : ''}`} {...rest}>{children}</section>;
+  return <section id={id} className={`screen${active ? ' active' : ''}${active && visible ? ' visible' : ''}${className && ` ${className}`}`} {...rest}>{children}</section>;
 }
 
 function Modal() {
