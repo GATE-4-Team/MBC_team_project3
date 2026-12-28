@@ -473,22 +473,6 @@ arenaKeyDown: null,
 arenaKeyUp: null
 };
 sessionStorage.setItem('siren432_nb_seen', '1');
-// 로비(iframe) 안에서만 신호를 보냄. 받는 쪽은 frontend/src/flow.js 의 onGameMessage. 게임만 따로 열면 아무것도 안 보냄
-const inLobby = window.parent !== window;
-const toLobby = (msg) => { if (inLobby) window.parent.postMessage(msg, '*'); };
-const tellTime = () => toLobby({ type: 'room-time', left: state.timerSec });
-// 판이 끝남(탈출·시간 초과). 로비가 바로 화면을 바꾸므로 결말 창을 닫을 때 알리고, 닫지 않아도 20초 뒤엔 알림. 먼저 난 결말 하나만 보냄
-let leaveToLobby = null;
-function endInLobby(msg) {
-if (!inLobby || leaveToLobby) return;
-let sent = false;
-leaveToLobby = () => {
-if (sent) return;
-sent = true;
-toLobby(msg);
-};
-setTimeout(leaveToLobby, 20000);
-}
 let audioCtx = null;
 let masterGain = null;
 let droneOscA = null;
@@ -689,8 +673,6 @@ const id = localStorage.getItem(KEYS.equipItem) || 'bandage';
 return BATTLE_ITEMS.find((it) => it.id === id) || BATTLE_ITEMS[0];
 }
 function unlockEnd(id, showDream) {
-// 결말 id 는 room4/config.js info.endings 세 번째 값과 같아야 함. 탈출(e48)은 로비가 escape-clear 를 받고 스스로 기록
-if (id !== 'e48' && !leaveToLobby) toLobby({ type: 'room-ending', id });
 const list = readJson(KEYS.ends, new Array());
 if (!list.includes(id)) {
 list.push(id);
@@ -755,44 +737,6 @@ ov.style.cssText = '';
 ov.classList.add('hidden');
 if (onDone) onDone();
 }, 1450);
-}
-function showDreamOverlay(isTragicClear) {
-    const ov = document.getElementById('dream-ov');
-    if (!ov) return;
-    ov.replaceChildren();
-    if (isTragicClear) playDramaticClimaxBgm(14);
-const sil = document.createElement('img');
-sil.src = 'images/ghost_choihyosun.png';
-sil.alt = '최효선 실루엣';
-sil.className = 'dream-sil';
-const card = document.createElement('div');
-card.className = 'dream-card';
-const tag = document.createElement('strong');
-tag.style.color = isTragicClear ? '#fca5a5' : '#f472b6';
-tag.textContent = isTragicClear
-? '비극 엔딩 · 문은 열렸지만 아무도 돌아오지 못했다'
-: '04:32 · 731호 당직실';
-const mainText = document.createElement('p');
-mainText.style.margin = '0';
-mainText.textContent = isTragicClear
-? '4개의 문을 모두 열었지만 1945년 군자금 장부는 재로 흩어졌고, 강세희와 서진우의 이름은 04:32 사망자 명부에서 끝내 지워지지 않았다.'
-: '식은땀에 젖어 눈을 뜬 최효선이 베개 밑 붉은 볼펜 명부를 내려다본다.';
-const writerHook = document.createElement('p');
-writerHook.style.cssText =
-'margin:0;padding:10px;border-radius:8px;border:1px dashed #f472b6;background:rgba(45,10,22,0.7);font-size:12.5px;color:#fbcfe8;';
-writerHook.textContent =
-'[잠긴 찐엔딩 잔상 · 해금 불가] 원룸 책상 위에서 엎드려 잠든 작가지망생 최효선이 식은 커피 옆 공모전 탈락 원고지를 덮으며 중얼거린다. "…경성 마루타 병원이랑 731부대랑 염라대왕까지, 방금 다 내가 꾼 꿈이었네."';
-const btn = document.createElement('button');
-btn.type = 'button';
-btn.className = 'btn-primary';
-btn.textContent = '원고지를 덮는다';
-btn.onclick = () => {
-ov.classList.add('hidden');
-if (leaveToLobby) leaveToLobby();
-};
-card.append(tag, mainText, writerHook, btn);
-ov.append(sil, card);
-ov.classList.remove('hidden');
 }
   // [플레이어 흔들림 3/3 도달 -> 숨겨진 지옥불 연박 결말 #49 발동]
   function showJinwooFallOverlay() {
@@ -870,63 +814,61 @@ setNum(KEYS.dose, 0);
 summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라대왕 법정으로 끌려갔습니다.', false);
 }
 }
-    // [최효선 괴롭힘 스택 & 8종 초강력 킹받는 방해 공작 시스템]
+     // [최효선 괴롭힘 스택 & 12종 극대노 유발 방해 공작 시스템]
   function triggerChoiPrank() {
     const prankCnt = setNum('siren432_choi_prank_stack', getNum('siren432_choi_prank_stack', 0) + 1);
-    const kind = Math.floor(Math.random() * 8);
+    const kind = Math.floor(Math.random() * 12);
 
     if (kind === 0) {
       // #1) 화면 붉은 볼펜 낙서 시야 방해 (3초)
       const ink = document.createElement('div');
       ink.style.cssText =
         'position:fixed;inset:0;z-index:28000;pointer-events:none;display:flex;align-items:center;justify-content:center;' +
-        'font-size:32px;font-weight:900;color:rgba(244,63,94,0.52);transform:rotate(-12deg);text-shadow:0 0 18px #be123c;';
+        'font-size:32px;font-weight:900;color:rgba(244,63,94,0.55);transform:rotate(-12deg);text-shadow:0 0 18px #be123c;';
       ink.textContent = '✒️ 최효선: 오늘도 731호 연박 확정~♥ (탈출 불가)';
       document.body.appendChild(ink);
       setTimeout(() => ink.remove(), 3000);
       say('✒️ 최효선 괴롭힘 #1 · 붉은 볼펜 낙서 (' + prankCnt + '/5스택)', '최효선 (키득거리며): "어머, 앞이 잘 안 보이시죠? 제 붉은 볼펜 자국 좀 구경하세요~"', false);
     } else if (kind === 1) {
       // #2) 혈석 슬쩍 소매치기
-      const stolen = Math.min(15, getNum(KEYS.shards, 300));
+      const stolen = Math.min(20, getNum(KEYS.shards, 300));
       setNum(KEYS.shards, getNum(KEYS.shards, 300) - stolen);
-      say('💸 최효선 괴롭힘 #2 · 야간 수당 선불 차감 (' + prankCnt + '/5스택)', '최효선: "간호 서비스 비용으로 혈석 ' + stolen + '개 미리 챙겨갈게요~ 5스택 모이면 돌려드릴지도?"', false);
+      say('💸 최효선 괴롭힘 #2 · 야간 수당 선불 차감 (' + prankCnt + '/5스택)', '최효선: "특별 간호비로 혈석 ' + stolen + '개 미리 챙겨갈게요~ 약 오르시죠?"', false);
     } else if (kind === 2) {
-      // #3) 타이머 8초 단축
-      state.timerSec = Math.max(15, state.timerSec - 8);
-      say('⏱️ 최효선 괴롭힘 #3 · 당직 시계 바늘 돌리기 (' + prankCnt + '/5스택)', '최효선: "04:32까지 시간이 너무 많이 남았네요? 시계 바늘 8초만 앞으로 당길게요!"', false);
+      // #3) 타이머 10초 단축
+      state.timerSec = Math.max(15, state.timerSec - 10);
+      say('⏱️ 최효선 괴롭힘 #3 · 당직 시계 바늘 돌리기 (' + prankCnt + '/5스택)', '최효선: "04:32까지 시간이 너무 많네요? 시계 바늘 10초만 앞으로 확 돌릴게요!"', false);
     } else if (kind === 3) {
-      // #4) 432Hz 기습 휘파람 (오염 +5%)
-      state.contam = Math.min(100, state.contam + 5);
+      // #4) 432Hz 기습 휘파람 (오염 +6%)
+      state.contam = Math.min(100, state.contam + 6);
       if (typeof play432Alarm === 'function') play432Alarm();
-      say('🎶 최효선 괴롭힘 #4 · 귓가 432Hz 휘파람 (' + prankCnt + '/5스택)', '최효선: "휘이잉~ 집중 깨지셨죠? 432Hz 파동이 조금 더 스며들었네요!" (오염 +5%)', false);
+      say('🎶 최효선 괴롭힘 #4 · 귓가 432Hz 휘파람 (' + prankCnt + '/5스택)', '최효선: "휘이잉~ 집중 깨지셨죠? 432Hz 세뇌 파동이 머릿속에 스며들었네요!" (오염 +6%)', false);
       checkThresholds();
     } else if (kind === 4) {
       // #5) 화면 180도 거꾸로 뒤집기 (3.5초)
       document.body.style.transition = 'transform 0.45s ease';
       document.body.style.transform = 'rotate(180deg)';
-      setTimeout(() => {
-        document.body.style.transform = '';
-      }, 3500);
+      setTimeout(() => { document.body.style.transform = ''; }, 3500);
       say('🙃 최효선 괴롭힘 #5 · 중력 역전 물구나무 (' + prankCnt + '/5스택)', '최효선 (거꾸로 매달린 채): "세상을 거꾸로 보면 비밀번호가 보일까요? 3.5초만 버텨보세요~!"', false);
     } else if (kind === 5) {
-      // #6) 화면 가득 붉은 입술 도장 6개 도배 (클릭해서 직접 지우기)
-      for (let i = 0; i < 6; i += 1) {
+      // #6) 화면 가득 붉은 입술 도장 7개 도배
+      for (let i = 0; i < 7; i += 1) {
         const stamp = document.createElement('button');
         stamp.type = 'button';
-        const topPct = 18 + Math.floor(Math.random() * 62);
-        const leftPct = 12 + Math.floor(Math.random() * 72);
-        const rot = -25 + Math.floor(Math.random() * 50);
+        const topPct = 16 + Math.floor(Math.random() * 64);
+        const leftPct = 10 + Math.floor(Math.random() * 74);
+        const rot = -28 + Math.floor(Math.random() * 56);
         stamp.style.cssText =
           'position:fixed;top:' + topPct + '%;left:' + leftPct + '%;z-index:28500;padding:10px 14px;' +
-          'border-radius:12px;border:2px solid #fda4af;background:rgba(159,18,57,0.92);color:#fff;' +
-          'font-size:15px;font-weight:900;box-shadow:0 6px 20px rgba(0,0,0,0.65);cursor:pointer;' +
+          'border-radius:12px;border:2px solid #fda4af;background:rgba(159,18,57,0.94);color:#fff;' +
+          'font-size:15px;font-weight:900;box-shadow:0 6px 20px rgba(0,0,0,0.7);cursor:pointer;' +
           'transform:rotate(' + rot + 'deg);';
         stamp.textContent = '💋 연박 승인 도장 (클릭해 닦기)';
         stamp.onclick = () => stamp.remove();
         document.body.appendChild(stamp);
-        setTimeout(() => { if (document.body.contains(stamp)) stamp.remove(); }, 7000);
+        setTimeout(() => { if (document.body.contains(stamp)) stamp.remove(); }, 7500);
       }
-      say('💋 최효선 괴롭힘 #6 · 붉은 입술 도장 테러 (' + prankCnt + '/5스택)', '최효선: "화면 여기저기에 제 승인 도장 찍어놨어요! 답답하면 손으로 직접 클릭해서 닦아내세요~"', false);
+      say('💋 최효선 괴롭힘 #6 · 붉은 입술 도장 도배 (' + prankCnt + '/5스택)', '최효선: "화면 전체에 제 입술 도장 찍어놨어요! 답답하면 일일이 클릭해서 닦아내세요~"', false);
     } else if (kind === 6) {
       // #7) 도망치는 가짜 초기화 저지 버튼
       const dodgeBtn = document.createElement('button');
@@ -934,18 +876,18 @@ summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라�
       dodgeBtn.style.cssText =
         'position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);z-index:28800;padding:14px 20px;' +
         'border-radius:12px;border:2px solid #fde047;background:#991b1b;color:#fde047;font-size:14px;font-weight:900;' +
-        'box-shadow:0 0 30px rgba(220,38,38,0.85);cursor:pointer;transition:top 0.18s ease, left 0.18s ease;';
+        'box-shadow:0 0 30px rgba(220,38,38,0.85);cursor:pointer;transition:top 0.16s ease, left 0.16s ease;';
       let dodges = 0;
       dodgeBtn.textContent = '🚨 효선이 [1방 리셋] 누르기 직전! 클릭해 저지! (3회)';
       const moveAway = () => {
         if (dodges < 2) {
           dodges += 1;
-          dodgeBtn.style.top = (25 + Math.random() * 50) + '%';
-          dodgeBtn.style.left = (22 + Math.random() * 56) + '%';
+          dodgeBtn.style.top = (24 + Math.random() * 52) + '%';
+          dodgeBtn.style.left = (20 + Math.random() * 60) + '%';
           dodgeBtn.textContent = '😜 메롱~ 못 잡겠지? 한 번 더 클릭! (' + (3 - dodges) + '회 남음)';
         } else {
           dodgeBtn.remove();
-          say('😜 최효선 괴롭힘 #7 · 가짜 리셋 장난 (' + prankCnt + '/5스택)', '최효선: "푸하핫! 진짜 1방으로 돌아가는 줄 알고 식겁하셨죠? 농담이에요~"', false);
+          say('😜 최효선 괴롭힘 #7 · 가짜 리셋 장난 (' + prankCnt + '/5스택)', '최효선: "푸하핫! 진짜 1방으로 초기화되는 줄 알고 심장 철렁하셨죠? 메롱~"', false);
         }
       };
       dodgeBtn.onmouseenter = moveAway;
@@ -953,15 +895,100 @@ summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라�
       document.body.appendChild(dodgeBtn);
       setTimeout(() => { if (document.body.contains(dodgeBtn)) dodgeBtn.remove(); }, 6500);
       say('🚨 최효선 괴롭힘 #7 · 강제 초기화 협박 (' + prankCnt + '/5스택)', '최효선이 리셋 버튼 위에 손을 올렸습니다! 도망치는 버튼을 잡아 저지하세요!', false);
-    } else {
-      // #8) 하단 채팅창에 굴욕적인 최효선 찬양 문장 강제 타이핑
+    } else if (kind === 7) {
+      // #8) 채팅창 강제 찬양 문장 타이핑
       const chatInp = document.getElementById('live-chat-input');
       if (chatInp) {
         chatInp.value = '최효선 간호사님 너무 예뻐서 오늘 731호에서 평생 연박하고 싶어요♥';
         chatInp.focus();
       }
       say('📝 최효선 괴롭힘 #8 · 채팅창 손가락 조종 (' + prankCnt + '/5스택)', '최효선: "어머, 채팅창에 진심을 적어두셨네요? 그대로 [전송] 버튼만 누르시면 돼요~♥"', false);
+    } else if (kind === 8) {
+      // #9) 432Hz 초고출력 지진 화면 흔들림 (3.5초)
+      let shakeTicks = 0;
+      const shakeIv = setInterval(() => {
+        shakeTicks += 1;
+        if (shakeTicks >= 35) {
+          clearInterval(shakeIv);
+          document.body.style.transform = '';
+          return;
+        }
+        const dx = (Math.random() - 0.5) * 18;
+        const dy = (Math.random() - 0.5) * 18;
+        document.body.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+      }, 90);
+      if (typeof play432Alarm === 'function') play432Alarm();
+      say('🫨 최효선 괴롭힘 #9 · 432Hz 우퍼 지진 테러 (' + prankCnt + '/5스택)', '최효선: "스피커 볼륨 최대로 올렸어요! 손 떨려서 버튼 제대로 누르실 수 있겠어요?"', false);
+    } else if (kind === 9) {
+      // #10) 도망치는 거절 버튼이 달린 [무기한 연박 동의서] 강제 팝업
+      const modal = document.createElement('div');
+      modal.style.cssText =
+        'position:fixed;inset:0;z-index:29200;display:flex;align-items:center;justify-content:center;' +
+        'background:rgba(8,1,3,0.88);padding:16px;';
+      const card = document.createElement('div');
+      card.className = 'dream-card';
+      card.style.cssText = 'max-width:400px;width:92%;border-color:#fde047;text-align:center;';
+      const title = document.createElement('strong');
+      title.style.color = '#fde047';
+      title.textContent = '📜 [긴급] 731호 무기한 연박 동의서';
+      const bodyTxt = document.createElement('p');
+      bodyTxt.style.fontSize = '13px';
+      bodyTxt.textContent = '최효선: "자, 탈출은 포기하고 저랑 731호에서 평생 함께하겠다고 서명하세요~ 거절 버튼은 안 눌릴걸요?"';
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:10px;justify-content:center;position:relative;min-height:44px;';
+      const yesBtn = document.createElement('button');
+      yesBtn.type = 'button';
+      yesBtn.className = 'btn-danger';
+      yesBtn.textContent = '💘 네, 평생 연박합니다♥';
+      yesBtn.onclick = () => {
+        modal.remove();
+        const nextT = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
+        syncTopHud();
+        if (nextT >= 3) {
+          setNum(KEYS.jinwooTempt, 0);
+          showJinwooFallOverlay();
+          return;
+        }
+        say('💘 강제 연박 서명 완료! (' + nextT + '/3)', '최효선: "역시 제 곁에 남으실 줄 알았어요~♥"', false);
+      };
+      const noBtn = document.createElement('button');
+      noBtn.type = 'button';
+      noBtn.className = 'btn-ghost';
+      noBtn.textContent = '❌ 싫어요 (거절)';
+      const dodgeNo = () => {
+        noBtn.style.position = 'fixed';
+        noBtn.style.top = (20 + Math.random() * 60) + '%';
+        noBtn.style.left = (20 + Math.random() * 60) + '%';
+        noBtn.style.zIndex = '29300';
+      };
+      noBtn.onmouseenter = dodgeNo;
+      noBtn.onclick = () => { noBtn.remove(); modal.remove(); };
+      row.append(yesBtn, noBtn);
+      card.append(title, bodyTxt, row);
+      modal.appendChild(card);
+      document.body.appendChild(modal);
+      setTimeout(() => { if (document.body.contains(modal)) { noBtn.remove(); modal.remove(); } }, 8000);
+      say('📜 최효선 괴롭힘 #10 · 연박 계약서 강제 청구 (' + prankCnt + '/5스택)', '최효선이 거절 버튼이 도망가는 악질 계약서를 내밀었습니다!', false);
+    } else if (kind === 10) {
+      // #11) 상단 방 메뉴 이름을 4초간 전부 '최효선 병실'로 통일
+      const navBtns = document.querySelectorAll('#room-menu button');
+      const backups = Array.from(navBtns).map((b) => b.textContent);
+      navBtns.forEach((b) => { b.textContent = '💋 최효선 병실 ♥'; });
+      setTimeout(() => {
+        navBtns.forEach((b, idx) => { if (backups.at(idx)) b.textContent = backups.at(idx); });
+      }, 4000);
+      say('🌀 최효선 괴롭힘 #11 · 병실 표지판 싹쓸이 (' + prankCnt + '/5스택)', '최효선: "어디로 도망가시려고요? 이제 모든 방이 다 제 병실이에요~ (4초간 표지판 조작)"', false);
+    } else {
+      // #12) 자물쇠 다이얼을 7-3-1-0으로 강제 리셋
+      const curSt = STAGES.find((s) => s.id === state.tab);
+      if (curSt && state.doorOpen[curSt.id]) {
+        state.dials[curSt.id] = new Array(7, 3, 1, 0);
+        const digitsEls = document.querySelectorAll('#room-stage .dial-digit');
+        digitsEls.forEach((el, dIdx) => { el.textContent = String(state.dials[curSt.id].at(dIdx)); });
+      }
+      say('🎰 최효선 괴롭힘 #12 · 자물쇠 [7-3-1-0] 초기화 (' + prankCnt + '/5스택)', '최효선: "열심히 맞추던 비밀번호 다 지우고 제 전용 번호 [7-3-1-0]으로 맞춰놨어요~ 화나시죠?"', false);
     }
+
     if (prankCnt >= 5) {
       const nextTempt = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
       if (nextTempt >= 3) {
@@ -973,10 +1000,9 @@ summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라�
       say('💘 최효선 집착 심화 · 플레이어 흔들림 (' + nextTempt + '/3)', '최효선의 끈질긴 괴롭힘에 정신력이 무너집니다! 3/3이 되면 지옥 엔딩으로 추락합니다!', false);
     }
 
-
-
     syncTopHud();
   }
+
 
 
     function unleashAntiChoiCounter() {
@@ -1603,7 +1629,6 @@ if (jwEl) jwEl.textContent = '💘 플레이어 흔들림 ' + tempt + '/3';
         setNum(KEYS.stage, 4);
         setNum(KEYS.shards, getNum(KEYS.shards, 300) + 200);
         unlockEnd('e48', true);
-        endInLobby({ type: 'escape-clear', roomId: 4, ending: 'e48' });
         say('🚪🎉 기적의 해체! [' + w.label + '번 선] 염라대왕방 즉시 탈출!', '단 10% 확률의 해체선을 정확히 끊어 법정을 즉시 탈출했습니다! (혈석 +200 · 진엔딩 해금)', true);
         renderAll();
       } else {
@@ -1911,7 +1936,6 @@ const nextStage = Math.max(cleared, st.step);
 setNum(KEYS.stage, nextStage);
 setNum(KEYS.shards, getNum(KEYS.shards, 300) + 50);
 unlockEnd(st.endId, st.step === 4);
-if (st.step === 4) endInLobby({ type: 'escape-clear', roomId: 4, ending: st.endId });
         if (st.step >= 3) playDramaticClimaxBgm(12);
 
 logLine('🔑 ' + st.menu + ' 클리어 (열쇠 ' + nextStage + '/4)');
@@ -2028,10 +2052,11 @@ renderAll();
 }
 },
 {
-lb: '🧵 친일귀족집 어머니 장부 추궁',
-fn: () => {
-setNum(KEYS.shards, getNum(KEYS.shards, 300) + 35);
-state.yamaOutput = '강세희 (눈물을 흘리며): "어머니는 친일귀족 집안 안방에서 목숨 걸고 독립군 돈줄을 대셨는데… 저는 731부대 지령을 받았어요!"';
+        lb: '🧵 친일귀족집 어머니 장부 추궁',
+        fn: () => {
+          setNum(KEYS.shards, getNum(KEYS.shards, 300) + 35);
+          state.yamaOutput = '강세희 (장부 모서리를 쥐며): "친일귀족 집안의 비밀 영수증 장부가 맞아요. 매달 19일마다 거액이 빠져나간 흔적이 있는데… 그 돈의 행방과 제 731부대 지령에 대해선 묵비권을 행사할게요."';
+
 say('💔 강세희 동요', state.yamaOutput, false);
 renderAll();
 }
@@ -4277,7 +4302,6 @@ if (state.timerMode === 'reverse') {
 state.revLeft = 25;
 } else {
 unlockEnd('e44', true);
-endInLobby({ type: 'escape-fail', reason: 'e44' });
 say('⏳ 00:00 시간 초과', '432Hz 타이머가 멈추며 지옥불 결말(#44)이 기록되었습니다.', false);
 }
 }
@@ -4285,7 +4309,6 @@ say('⏳ 00:00 시간 초과', '432Hz 타이머가 멈추며 지옥불 결말(#4
 const mm = String(Math.floor(state.timerSec / 60)).padStart(2, '0');
 const ss = String(state.timerSec % 60).padStart(2, '0');
 document.getElementById('hud-timer').textContent = (state.revLeft > 0 ? '↺ ' : '⏳ ') + mm + ':' + ss;
-tellTime();
 tickAmbientAudio();
 if (localStorage.getItem('siren432_vip_anti_sabotage') === '1') return;
 const mode = SABOTAGE_MODES[state.sabotageIdx];
@@ -4661,7 +4684,6 @@ renderMenuAndEvidence();
 
 
   renderAll();
-  tellTime();
 })();
 
 
