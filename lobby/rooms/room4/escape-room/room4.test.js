@@ -21,6 +21,8 @@ class El {
   remove() {}
   addEventListener(type, f) { this.on[type] = f; }
   removeEventListener() {}
+  contains(e) { return all(this).includes(e); }
+  getContext() { return new Proxy({}, { get: () => () => {}, set: () => true }); }   // 그림은 안 봄
 }
 const all = (el) => [el, ...el.children.flatMap(all)];
 
@@ -96,6 +98,17 @@ assert.ok(ENDINGS.includes(CLEAR.ending) && ENDINGS.includes(FAIL.reason));   //
   g.wait(60000); assert.deepStrictEqual(g.ends(), [CLEAR]);
 }
 { const g = boot(); g.escape(); g.wait(20000); assert.deepStrictEqual(g.ends(), [CLEAR]); }   // 창을 안 닫아도 알림
+
+/* ---------- 폭탄 전선 10가닥: '즉시 탈출' 한 가닥만 탈출로 알림 ---------- */
+{ const out = [];
+  for (let i = 0; i < 10; i++) {
+    const g = boot(); g.box.siren432_escape_stage = '3'; g.press('room-stage', '젖은 구두'); g.press('room-menu', '4방');
+    const bomb = all(g.get('room-stage')).find((e) => e.onpointerdown); bomb.getBoundingClientRect = () => ({ left: 0, top: 0, width: 720, height: 250 });
+    bomb.onpointerdown({ clientX: 115 + i * 54, clientY: 120 }); g.wait(3000);
+    if (g.box.siren432_escape_stage === '4') { g.press('dream-ov', '원고지를 덮는다'); out.push(...g.ends()); } else { g.wait(30000); assert.deepStrictEqual(g.ends(), []); }
+  }
+  assert.deepStrictEqual(out, [CLEAR]);
+}
 
 /* ---------- 실패: '바로 결말'로 바꾼 판의 시간 초과 ---------- */
 { const g = boot(); g.runOut();
