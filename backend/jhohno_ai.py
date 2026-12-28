@@ -36,12 +36,12 @@ def log(text: str):
 
 
 # ---------- 가족 대화 ----------
-def tidy(text) -> str | None:
+def tidy(text, most: int = 80) -> str | None:
     line = re.sub(r'^(아빠|엄마|누나|나|너|동생|아들)\s*[:：]\s*', '', clean(text, 200))
     line = re.sub(r'''^["'“”‘’]+|["'“”‘’]+$''', '', line).strip()
     if not line or BANNED.search(line):   # 아무도 생일을 기억하지 못해야 함
         return None
-    return f'{line[:79]}…' if len(line) > 80 else line
+    return f'{line[:most - 1]}…' if len(line) > most else line
 
 
 async def ask(b: dict) -> str | None:
