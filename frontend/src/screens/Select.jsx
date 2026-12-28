@@ -23,10 +23,10 @@ function enter(i) {
 
 // 카드 입장: 밀기·클릭·키보드 모두 손잡이가 끝까지 간 뒤 enter
 let sliding = false;
-async function slide(i, quick) {
+async function slide(i) {
   if (busy || sliding || get().modal) return;
   sliding = true;
-  const reset = await run(document.querySelector(`.card[data-i="${i}"] .swipe`), quick);
+  const reset = await run(document.querySelector(`.card[data-i="${i}"] .swipe`));
   if (get().screen === 'scr-select' && !get().modal) enter(i);   // 움직이는 사이 로그아웃했거나 다른 창을 열었으면 들어가지 않음
   setTimeout(() => { reset(); sliding = false; }, 600);
 }
@@ -74,7 +74,7 @@ function untilt(e) { e.currentTarget.style.removeProperty('--rx'); e.currentTarg
 function Card({ r, i, onHover }) {
   const { user } = useStore(), recs = myRecords(user).filter((x) => x.room === i);
   const best = recs.length && Math.min(...recs.map((x) => x.time)), top = Math.max(0, ...scored(recs).map((x) => x.score));
-  const label = <>{savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`}<i className="ar" /></>, drop = (e) => { if (up(e)) slide(i, true); };
+  const label = <>{savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`}<i className="ar" /></>, drop = (e) => { if (up(e)) slide(i); };
   return <div className="cardbox" style={{ '--c': r.color, '--glow': `${r.color}55` }} onPointerMove={tilt} onPointerLeave={untilt}>
     <button className="card" data-i={i} style={{ '--art': r.art }} onClick={() => { if (!dragged()) slide(i); }} onMouseEnter={() => onHover(i)}>
       <div className="art">

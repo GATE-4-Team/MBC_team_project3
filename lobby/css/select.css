@@ -139,7 +139,7 @@
 .card:focus-visible .swipe { --x: 7px; }
 .cardbox:hover .swipe, .card:focus-visible .swipe { box-shadow: inset 0 2px 8px rgba(0,0,0,.45), 0 8px 24px var(--glow); }
 .swipe.drag { cursor: grabbing; transition: none; }
-.swipe.run { cursor: default; transition: --x var(--t, .55s) cubic-bezier(.45,.05,.25,1); }
+.swipe.run { cursor: default; transition: --x .25s cubic-bezier(.45,.05,.25,1); }
 .swipe.run .ar, .swipe.drag .ar { animation: none; }
 .card .swipe.done { box-shadow: 0 0 0 1px rgba(255,233,189,.55), 0 6px 26px var(--glow), 0 0 18px rgba(255,226,170,.28); }
 /* 하얀빛이 테두리를 한 바퀴씩 돎: 카드에 올렸을 때는 은은하게, 밀거나 눌렀을 때는 밝게. 꼬리는 길이가 다른 선 세 겹 */
