@@ -104,3 +104,11 @@
   }
 }
 
+#fx:not(.hidden) ~ #chat,
+body.in-cutscene #chat {
+  display: none !important;
+}
+#scr-game[data-room="1"] ~ #fx {
+  z-index: 20000 !important;
+}
+

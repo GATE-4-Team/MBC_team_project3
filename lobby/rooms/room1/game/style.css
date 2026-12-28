@@ -36,15 +36,13 @@ html, body {
   width: 100%;
   height: 100%;
   max-width: 1600px;
-  max-height: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 #viewport {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1 1 0%;   
   width: 100%;
   overflow: hidden;
 }
@@ -1335,7 +1333,7 @@ body.countdown-danger::after {
 }
 
 /* ===== 모바일 전용: AI ZERO 버튼 축소(도구 버튼 위) & 채팅창 전체 화면 ===== */
-@media (max-width: 900px), (max-height: 520px) {
+@media (max-width: 768px) {
   /* AI ZERO 버튼: 도구 ▲ 버튼(right: 6px, bottom: 38px) 왼쪽에 같은 줄로 배치 */
   #zeroWidget {
     position: fixed !important;
@@ -1388,11 +1386,10 @@ body.countdown-danger::after {
   display: none;
 }
 
-@media (max-width: 900px), (max-height: 520px) {
+@media (max-width: 768px) {
   /* 로비 상단바 실제 클래스나 id가 다르면 아래 선택자를 맞게 바꿔주세요 */
   body:not(.show-lobby-topbar) .top-bar,
-  body:not(.show-lobby-topbar) #topBar,
-  body:not(.show-lobby-topbar) header {
+  body:not(.show-lobby-topbar) #topBar {
     display: none !important;
   }
 
