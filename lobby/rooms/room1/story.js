@@ -1,10 +1,18 @@
 let _cutBgm = null;
-const playCutBgm = (name) => {
+
+const stopCutBgm = () => {
   try {
     if (_cutBgm) {
       _cutBgm.pause();
       _cutBgm.currentTime = 0;
+      _cutBgm = null;
     }
+  } catch (e) {}
+};
+
+const playCutBgm = (name) => {
+  stopCutBgm();
+  try {
     const a = new Audio(`/rooms/room1/game/audio/bgm_${name}.mp3`);
     a.loop = true;
     a.volume = 0.35;
@@ -12,6 +20,32 @@ const playCutBgm = (name) => {
     _cutBgm = a;
   } catch (e) {}
 };
+
+window.stopRoom1CutBgm = stopCutBgm;
+
+// 1) 페이지 이탈/숨김 시 즉시 정지
+window.addEventListener('pagehide', stopCutBgm);
+window.addEventListener('beforeunload', stopCutBgm);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopCutBgm();
+});
+
+// 2) '건너뛰기'나 'skip' 클릭 시 즉시 정지
+document.addEventListener('click', (e) => {
+  const btn = e.target?.closest?.('button, a, [role="button"]');
+  const text = (btn?.textContent || e.target?.textContent || '').trim().toLowerCase();
+  if (text.includes('건너뛰기') || text.includes('skip')) {
+    stopCutBgm();
+  }
+}, true);
+
+// 3) 게임 본편으로 완전히 넘어갔을 때만 정지
+const _cutBgmWatcher = setInterval(() => {
+  if (!_cutBgm) return;
+  if (window.ZDState && window.ZDState.state) {
+    stopCutBgm();
+  }
+}, 300);
 
 /* 1번 방 스토리 영상 — 프로토콜: 제로-데이 */
 
@@ -208,7 +242,6 @@ defineRoom(1, { story: {
       ],
       cam: [{ z: 0 }, { z: 0 }],
       subs: [],
-      cues: [[100, () => { window.ZDAudio?.setBgm?.('ending1'); }]],
     },
   ],
 
@@ -307,7 +340,6 @@ defineRoom(1, { story: {
       cam: [{ z: 0 }, { z: 0 }],
       subs: [],
       cues: [
-  [100, () => { window.ZDAudio?.setBgm?.('ending3'); }],
   [300, C.sfx('whisper')]
 ],
     },
@@ -371,7 +403,11 @@ failEnd(why) {
       </div>`;
     document.body.appendChild(el);
     el.querySelectorAll('button').forEach((b) => {
-      b.onclick = () => { el.remove(); resolve(b.dataset.c); };
+      b.onclick = () => {
+        stopCutBgm();
+        el.remove();
+        resolve(b.dataset.c);
+      };
     });
   });
 }

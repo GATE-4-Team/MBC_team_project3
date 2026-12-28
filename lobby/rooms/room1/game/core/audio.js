@@ -8,12 +8,12 @@ window.ZDAudio = (() => {
 
   const BGM_PATHS = {
     main: 'audio/bgm_main.mp3',
-    intro: 'audio/bgm_intro.mp3',     // 추가: 컷신 처음
+    intro: 'audio/bgm_intro.mp3',     // 컷신 처음
     timer: 'audio/bgm_timer.mp3',     // 타이머 흐른 후
     ending1: 'audio/bgm_ending1.mp3', // 엔딩 A
     ending2: 'audio/bgm_ending2.mp3', // 엔딩 B
-    ending3: 'audio/bgm_ending3.mp3', // 추가: 엔딩 C
-    ending4: 'audio/bgm_ending4.mp3', // 추가: 배드 엔딩
+    ending3: 'audio/bgm_ending3.mp3', // 엔딩 C
+    ending4: 'audio/bgm_ending4.mp3', // 배드 엔딩
   };
 
   const BGM_VOLUMES = {
@@ -28,7 +28,8 @@ window.ZDAudio = (() => {
 
   const bgmTracks = {};
   let currentBgmKey = null;
-  let manualBgmKey = null; // 엔딩 등 강제 지정용
+  let manualBgmKey = null; // 엔딩/컷신 등 강제 지정용
+  let isStoppedManually = false;
 
   function getTrack(key) {
     if (!BGM_PATHS[key]) return null;
@@ -42,15 +43,44 @@ window.ZDAudio = (() => {
     return bgmTracks[key];
   }
 
-  function fadeVolume(audio, targetVol, durationMs = 1200, pauseAfter = false) {
+  function clearFadeTimer(audio) {
+    if (audio && audio._fadeTimer) {
+      clearInterval(audio._fadeTimer);
+      audio._fadeTimer = null;
+    }
+  }
+
+  function hardStopTrack(audio, resetTime = false) {
     if (!audio) return;
-    if (audio._fadeTimer) clearInterval(audio._fadeTimer);
+    clearFadeTimer(audio);
+    audio.volume = 0;
+    audio.pause();
+    if (resetTime) {
+      try {
+        audio.currentTime = 0;
+      } catch (e) {}
+    }
+  }
+
+  function fadeVolume(audio, targetVol, durationMs = 1200, pauseAfter = false, resetTimeAfter = false) {
+    if (!audio) return;
+    clearFadeTimer(audio);
+
+    if (durationMs <= 0) {
+      audio.volume = Math.max(0, Math.min(1, targetVol));
+      if (pauseAfter && targetVol === 0) {
+        hardStopTrack(audio, resetTimeAfter);
+      }
+      return;
+    }
 
     const startVol = audio.volume;
     const diff = targetVol - startVol;
     if (Math.abs(diff) < 0.005) {
       audio.volume = targetVol;
-      if (pauseAfter && targetVol === 0) audio.pause();
+      if (pauseAfter && targetVol === 0) {
+        hardStopTrack(audio, resetTimeAfter);
+      }
       return;
     }
 
@@ -63,35 +93,38 @@ window.ZDAudio = (() => {
       const ratio = count / steps;
       audio.volume = Math.max(0, Math.min(1, startVol + diff * ratio));
       if (count >= steps) {
-        clearInterval(audio._fadeTimer);
-        audio._fadeTimer = null;
+        clearFadeTimer(audio);
         audio.volume = targetVol;
-        if (pauseAfter && targetVol === 0) audio.pause();
+        if (pauseAfter && targetVol === 0) {
+          hardStopTrack(audio, resetTimeAfter);
+        }
       }
     }, stepMs);
   }
 
   function playBgm(key, fadeMs = 1400) {
-    isStoppedManually = false;
     const ZD = window.ZD;
     const muted = ZD && ZD.state && ZD.state.muted;
     const paused = ZD && ZD.state && ZD.state.paused;
 
     if (!key || !BGM_PATHS[key]) return;
 
+    // 1) 요청된 트랙 외의 모든 트랙을 반드시 페이드아웃 및 정지 (겹침 원천 차단)
+    Object.entries(bgmTracks).forEach(([k, track]) => {
+      if (k !== key) {
+        fadeVolume(track, 0, Math.min(fadeMs, 400), true, k === 'intro');
+      }
+    });
+
     if (currentBgmKey === key) {
       const cur = getTrack(key);
-      if (cur && !muted && !paused && cur.paused) {
-        cur.play().catch(() => {});
+      if (cur && !muted && !paused) {
+        if (cur.paused) {
+          cur.play().catch(() => {});
+        }
         fadeVolume(cur, BGM_VOLUMES[key] ?? 0.3, 600);
       }
       return;
-    }
-
-    // 기존 트랙 페이드아웃
-    if (currentBgmKey) {
-      const prev = getTrack(currentBgmKey);
-      if (prev) fadeVolume(prev, 0, fadeMs, true);
     }
 
     currentBgmKey = key;
@@ -103,6 +136,7 @@ window.ZDAudio = (() => {
       return;
     }
 
+    clearFadeTimer(next);
     if (next.paused) {
       next.volume = 0;
       next.play().catch(() => {});
@@ -113,22 +147,33 @@ window.ZDAudio = (() => {
   function setBgm(key) {
     isStoppedManually = false;
     manualBgmKey = key;
-    playBgm(key, 1200);
+    playBgm(key, 800);
   }
 
   function clearManualBgm() {
+    const prevManual = manualBgmKey;
     manualBgmKey = null;
+    isStoppedManually = false;
+
+    // 컷신(intro)에서 빠져나올 때는 즉시 정지하고 다음 곡으로 전환
+    if (prevManual === 'intro' && bgmTracks.intro) {
+      hardStopTrack(bgmTracks.intro, true);
+      if (currentBgmKey === 'intro') currentBgmKey = null;
+    }
+
     syncBgmByState();
   }
 
-  let isStoppedManually = false;
-
-  function stopBgm(fadeMs = 600) {
+  function stopBgm(fadeMs = 0) {
     isStoppedManually = true;
     manualBgmKey = null;
     currentBgmKey = null;
     Object.values(bgmTracks).forEach((a) => {
-      fadeVolume(a, 0, fadeMs, true);
+      if (fadeMs <= 0) {
+        hardStopTrack(a, true);
+      } else {
+        fadeVolume(a, 0, fadeMs, true, true);
+      }
     });
   }
 
@@ -168,10 +213,9 @@ window.ZDAudio = (() => {
     const st = ZD.state;
 
     if (st.muted || st.paused) {
-      if (currentBgmKey) {
-        const cur = getTrack(currentBgmKey);
-        if (cur && !cur.paused) fadeVolume(cur, 0, 350, true);
-      }
+      Object.values(bgmTracks).forEach((track) => {
+        if (!track.paused) fadeVolume(track, 0, 350, true);
+      });
       return;
     }
 
@@ -182,7 +226,7 @@ window.ZDAudio = (() => {
       else desired = 'main';
     }
 
-    playBgm(desired, 1400);
+    playBgm(desired, 1000);
   }
 
   function startAmbienceLoop() {
@@ -195,7 +239,9 @@ window.ZDAudio = (() => {
   const bootAudio = () => {
     try {
       ensureContext();
-      startAmbienceLoop();
+      if (!isStoppedManually) {
+        startAmbienceLoop();
+      }
     } catch (e) {}
     window.removeEventListener('pointerdown', bootAudio);
     window.removeEventListener('keydown', bootAudio);
@@ -219,10 +265,10 @@ window.ZDAudio = (() => {
       setTimeout(() => playTone(164.81, 'sine', 0.28, 0.12), 110);
     },
     success: () => {
-  playTone(440, 'triangle', 0.09, 0.16);
-  setTimeout(() => playTone(554.37, 'triangle', 0.09, 0.16), 80);
-  setTimeout(() => playTone(659.25, 'sine', 0.22, 0.18), 160);
-},
+      playTone(440, 'triangle', 0.09, 0.16);
+      setTimeout(() => playTone(554.37, 'triangle', 0.09, 0.16), 80);
+      setTimeout(() => playTone(659.25, 'sine', 0.22, 0.18), 160);
+    },
     error: () => {
       playTone(175, 'triangle', 0.22, 0.12);
       setTimeout(() => playTone(145, 'triangle', 0.25, 0.12), 120);
