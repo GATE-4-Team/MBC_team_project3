@@ -7,7 +7,8 @@
   --ease: cubic-bezier(.22, .61, .36, 1);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #080605; color: var(--ink);
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior-x: none;   /* 휴대폰에서 입장 버튼을 밀다 옆으로 쓸려 '뒤로 가기'가 되지 않게 */
+  background: #080605; color: var(--ink);
   font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
   letter-spacing: -.005em; -webkit-font-smoothing: antialiased;
   scrollbar-color: #3a3024 transparent; }   /* 물려받으므로 로그인·결과·모달 스크롤 막대도 어둡게 */
