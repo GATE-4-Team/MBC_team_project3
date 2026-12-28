@@ -26,8 +26,8 @@ class El {
 }
 const all = (el) => [el, ...el.children.flatMap(all)];
 
-function boot({ lobby = true } = {}) {   // 새로 연 게임. lobby: 로비 iframe 안인지
-  const sent = [], body = new El(), stats = new El(), box = {}, session = { siren432_intro_played: '1' };
+function boot({ lobby = true, anim } = {}) {   // 새로 연 게임. lobby: 로비 iframe 안인지, anim: 로비 설정의 스토리 보기(full)·안보기(short). 안 주면 오프닝을 이미 본 것으로
+  const sent = [], body = new El(), stats = new El(), box = anim ? { esc_settings: JSON.stringify({ anim }) } : {}, session = anim ? {} : { siren432_intro_played: '1' };
   const store = (o) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } });
   for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) body.append(new El(id));
   let now = 0, seq = 0; const timers = new Map();
@@ -98,6 +98,13 @@ assert.ok(ENDINGS.includes(CLEAR.ending) && ENDINGS.includes(FAIL.reason));   //
   g.wait(60000); assert.deepStrictEqual(g.ends(), [CLEAR]);
 }
 { const g = boot(); g.escape(); g.wait(20000); assert.deepStrictEqual(g.ends(), [CLEAR]); }   // 창을 안 닫아도 알림
+
+/* ---------- 로비 설정 '스토리 안보기': 오프닝도 끝 결말 창도 없이 로비로 ---------- */
+assert.ok(boot({ anim: 'full' }).get('dream-ov').children.length);   // 보기면 오프닝이 나옴
+{ const g = boot({ anim: 'short' }), ov = g.get('dream-ov'); assert.strictEqual(ov.children.length, 0);
+  g.escape(); g.wait(1000); assert.deepStrictEqual([g.ends(), ov.children.length], [[CLEAR], 0]);
+}
+{ const g = boot({ anim: 'short' }); g.runOut(); g.wait(2000); assert.deepStrictEqual([g.ends(), g.get('dream-ov').children.length], [[FAIL], 0]); }
 
 /* ---------- 폭탄 전선 10가닥: '즉시 탈출' 한 가닥만 탈출로 알림 ---------- */
 { const out = [];
