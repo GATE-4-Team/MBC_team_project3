@@ -486,7 +486,7 @@ def test_login_device():
     phone = 'Mozilla/5.0 (Linux; Android 15) Chrome/130 Mobile Safari/537.36'
     device = lambda *a: logs.log_login(7, *a).args[-1]
     assert device('login', phone) == (7, 'login', 'phone') and device('signup', 'Mozilla/5.0 (Windows NT 10.0)') == (7, 'signup', 'pc')
-    assert device('game', phone) == (7, 'game', 'game') and device('login') == (7, 'login', 'pc')
+    assert device('game', phone) == (7, 'game', 'app') and device('game') == (7, 'game', 'game') and device('login') == (7, 'login', 'pc')
 
 
 def test_jhohno_providers():
