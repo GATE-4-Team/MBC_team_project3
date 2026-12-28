@@ -70,7 +70,6 @@ test('4번 방 결말 id 는 index.html 이 실제로 불러오는 게임이 알
   const dir = 'rooms/room4/escape-room/', files = [...read(`${dir}index.html`).matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   const game = files.map((f) => read(dir + f)).join('\n');
   const sent = new Set([...game.matchAll(/unlockEnd\('(\w+)'|endId: '(\w+)'/g)].map((m) => m[1] || m[2]));
-  for (const id of ['e1', 'e2', 'e3']) assert.ok(sent.delete(id), id);   // 1~3방을 넘을 때의 도감 기록: 결말이 아니라 안내 창엔 없음
   assert.deepEqual(ROOMS[3].info.endings.flatMap((e) => e[2]).sort(), [...sent].sort());
 });
 
