@@ -823,10 +823,30 @@ def test_argo_ask():
         asyncio.run(many(205))
         assert jhohno_argo.ARGO_MAPS['tiny'] in users[0] and '[helpN] 2' in users[0]   # 모르는 맵·너무 큰 값
         assert len(jhohno_argo.spoken) == 200 and '멍 5' not in jhohno_argo.spoken and '멍 6' in jhohno_argo.spoken   # 읽어 줄 수 있는 말은 최근 200개
+        lake = {'said': '도와줘', 'map': 'tiny', 'objective': '벤치 쪽으로 · 앞을 막은 웅덩이 호수 건너기', 'helpN': 0}
+        n = len(users)
+        assert [asyncio.run(jhohno_argo.ask_argo(lake, who='가'))['hint'] for _ in range(4)] == [1, 2, 3, 3]   # 서버가 사람마다 힌트를 셈
+        assert '솜털 씨앗을' not in users[n] and '솜털 씨앗을' in users[n + 2]   # 뒤 힌트는 때가 되어야 AI 에게 줌
+        assert asyncio.run(jhohno_argo.ask_argo(lake, who='나'))['hint'] == 1
+        assert jhohno_argo.argo_ok({'line': '① 던져 봐. ② 피해!'})['line'] == '던져 봐. 피해!'
+        assert '2.6m 남았다' in jhohno_argo.argo_state('비가 와!   ·   물 높이 4.2m / 천장 8m') and '지금 바로 판다' in jhohno_argo.argo_state('물 높이 6.9m / 천장 8m')
+        fair = lambda line, floor=6: jhohno_argo.argo_fair('school', f'{floor}층 둘러보고 엘리베이터 ▲ / ▼ 누르기', line)
+        for bad in ('시계가 멈춘 건 1층이랑 달라서 이상한 것 같아.', '그럼 이 층은 이상한 게 맞네! ▼를 누르자.', '여기는 정상이야!', '어, 1층 교실에는 그림자가 없었어! 뭔가 이상한 거야. ▼를 눌러봐.', '문이 움직이는 건 분명 이상한 현상이야. 1층과 다르다고 확신한다면 ▼를 눌러서 내려가자.',
+                    '문이 움직이는 건 1층에선 없던 일 같아. 1층과 다르다면 ▼를 눌러야 해.'):
+            assert fair(bad) == jhohno_argo.SCHOOL_LINE, bad
+        for good in ('하나라도 다르면 ▼, 다 똑같으면 ▲를 누르자.', '복도를 끝까지 걷고 교실 안도 들여다보자.', '이상한 것이 있으면 ▼, 없으면 ▲를 눌러.'):
+            assert fair(good) == good, good
+        assert jhohno_argo.argo_ok({'line': '물은 7m에서 멈춘다고 적혀 있어. [▼]를 눌러.'})['line'] == '물은 7m에서 멈춘대. ▼를 눌러.'
+        assert fair('1층은 언제나 정상이야!', 1) == '1층은 언제나 정상이야!'
+        assert not re.search('건너편 방 이야기|출구 이야기|좌표', jhohno_argo.ARGO_MAPS['cube'] + str(jhohno_argo.ARGO_SCENES['cube']))   # 큐브 숫자의 뜻은 아르고가 모름
+        for where, scenes in jhohno_argo.ARGO_SCENES.items():
+            for look, facts in scenes:
+                assert where in jhohno_argo.ARGO_MAPS and not jhohno_argo.ARGO_BANNED.search(facts), look
         assert jhohno_argo.diary_ok({'diary': '가' * 60}) is None and jhohno_argo.diary_ok({'diary': '가' * 61})
     finally:
         jhohno_argo.first_good = real
         jhohno_argo.spoken.clear()
+        jhohno_argo.helped.clear()
 
 
 if __name__ == '__main__':
