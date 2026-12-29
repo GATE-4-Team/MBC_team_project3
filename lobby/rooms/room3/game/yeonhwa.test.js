@@ -287,6 +287,13 @@ assert.ok(!Y.reply(H, '힌트').hint);   // 마지막 힌트를 다시 받으면
   const T3 = { stage: 'truth', sarangOk: true, items: { note: 1, honseo: 1, diary: 1, piece: 1 } };
   assert.match(say1(T3, '물건 맞춰봤어').x, /맞춰 놓는 칸/); assert.match(say1(T3, '줄 어디서 구해?').x, /책에 맞춰/);
   ['박 서방 불러줘', '장정 불러'].forEach((m) => assert.ok(say1(Object.assign({}, T3, { lidSeen: true }), m).s.lid, m));
+  // 부탁이 아닌 말로는 뚜껑이 열리지도, 다른 곳으로 가지도 않음
+  ['너가 장정인데', '네가 장정이잖아', '너가 장정인데 뚜껑 열어 봐', '난 장정인데', '너는 장정 아니야?', '내가 장정이야', '박 서방이 장정이네', '돌쇠도 장정이잖아', '장정이 어디 있어?', '장정이 필요하대', '문 열어 줘'].forEach((m) => {
+    const { s } = say1(Object.assign({}, T3, { lidSeen: true, at: 'well' }), m); assert.ok(!s.lid, m); assert.strictEqual(s.at, 'well', m); });
+  ['대문 열어 줘', '장정한테 가 줘'].forEach((m) => { const { s } = say1(Object.assign({}, T3, { lidSeen: true, at: 'well' }), m); assert.ok(!s.lid, m); assert.strictEqual(s.at, 'gate', m); });
+  assert.match(say1(Object.assign({}, T3, { lidSeen: true }), '넌 장정이잖아').x, /장정일 리가/); assert.match(say1(Object.assign({}, T3, { lidSeen: true }), '제가 장정입니다').x, /그 손은 여기까지/);
+  ['네가 장정 데려와', '장정 구해 줘', '박 서방한테 부탁해', '문지기한테 열어 달라고 해'].forEach((m) => assert.ok(say1(Object.assign({}, T3, { lidSeen: true }), m).s.lid, m));
+  assert.ok(say1(Object.assign({}, T3, { items: { ...T3.items, rope: 1 } }), '장정 불러').s.lid);   // 우물을 안 봤어도 줄이 있으면 (그림에서 짚을 때와 같음)
   assert.ok(!say1(T3, '박 서방 불러줘').s.lid); assert.match(say1({ stage: 'open' }, '장정이 누구야?').x, /박 서방/);
   // 부르는 말·같이 가자·칸·그곳에 누가 있는지
   ['아씨', '저기요', '들려요?', '내 말 들리니'].forEach((m) => assert.match(say1({}, m).x, /들리오/, m));
