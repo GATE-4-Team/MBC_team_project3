@@ -1,9 +1,9 @@
-/* 0. 로그인 화면 앞 인트로 영상 (lobby/video/escape-intro.mp4, 스타일은 lobby/css/intro.css)
+/* 0. 로그인 화면 앞 인트로 영상 (lobby/video/escape-intro.mp4, 세로 화면은 escape-intro-9x16.mp4, 스타일은 lobby/css/intro.css)
    들어가기 → 영상 → 영상 속 로고가 로그인 카드의 로고 자리로 옮겨 가며 카드가 나타남. 탭마다 한 번만, 로그인 화면의 [인트로 다시 보기]로 또 볼 수 있음 */
 import { useEffect, useRef, useState } from 'react';
 import { set, useStore } from '../store.js';
 
-const HAND = 19.9, ZOOM = 2.6;   // 영상에서 로고가 다 나온 때(초), 1920×1080 영상 속 로고가 카드 로고보다 큰 배수
+const HAND = 19.9, ZOOM = 2.6;   // 영상에서 로고가 다 나온 때(초), 영상(가로·세로 모두) 속 로고가 카드 로고보다 큰 배수
 const SEEN = 'esc_intro';
 export function wantIntro() {
   let seen = false; try { seen = !!sessionStorage.getItem(SEEN); } catch {}
@@ -23,7 +23,7 @@ export default function Intro() {
 }
 
 function Film({ again }) {   // again: 로그인 화면의 [인트로 다시 보기] → 이미 눌렀으니 [들어가기] 없이 바로 틂
-  const [phase, setPhase] = useState(again ? 'play' : 'gate'), video = useRef(null);   // gate → play → hand
+  const [phase, setPhase] = useState(again ? 'play' : 'gate'), video = useRef(null), [tall] = useState(() => innerHeight > innerWidth);   // gate → play → hand
   const close = () => { look(); set({ intro: false }); };
   const start = () => {
     const v = video.current;
@@ -33,11 +33,10 @@ function Film({ again }) {   // again: 로그인 화면의 [인트로 다시 보
   const hand = () => {
     if (phase !== 'play') return;
     setPhase('hand'); look('intro-hand');
-    if (innerWidth > innerHeight) {   // 세로 화면은 영상 전체를 작게 보여 주므로(intro.css) 로고 자리를 잇지 않고 흐려지며 바뀜
-      const brand = document.querySelector('.brand'), b = brand.getBoundingClientRect(), s = Math.max(innerWidth / 1920, innerHeight / 1080) * ZOOM;
-      brand.animate([{ transform: `translate(${innerWidth / 2 - b.left - b.width / 2}px, ${innerHeight / 2 - b.top - b.height / 2}px) scale(${s})` }, { transform: 'none' }],
-        { duration: 1300, delay: 250, fill: 'backwards', easing: 'cubic-bezier(.7, 0, .2, 1)' });
-    }
+    // 영상은 화면을 꽉 채우고(cover) 로고는 영상 한가운데 → 그 자리에서 카드 로고 자리로 옮겨 감
+    const v = video.current, brand = document.querySelector('.brand'), b = brand.getBoundingClientRect(), s = Math.max(innerWidth / v.videoWidth, innerHeight / v.videoHeight) * ZOOM;
+    brand.animate([{ transform: `translate(${innerWidth / 2 - b.left - b.width / 2}px, ${innerHeight / 2 - b.top - b.height / 2}px) scale(${s})` }, { transform: 'none' }],
+      { duration: 1300, delay: 250, fill: 'backwards', easing: 'cubic-bezier(.7, 0, .2, 1)' });
   };
 
   useEffect(() => {
@@ -54,7 +53,7 @@ function Film({ again }) {   // again: 로그인 화면의 [인트로 다시 보
   }, [phase]);
 
   return <div id="intro" className={phase}>
-    <video ref={video} src="/video/escape-intro.mp4" preload="auto" playsInline onError={close} onEnded={hand}
+    <video ref={video} src={tall ? '/video/escape-intro-9x16.mp4' : '/video/escape-intro.mp4'} preload="auto" playsInline onError={close} onEnded={hand}
       onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= HAND) hand(); }} />
     {phase === 'gate' && <button className="intro-in serif" onClick={start} autoFocus>들어가기<small>소리를 켜고 들어오세요</small></button>}
     {phase !== 'hand' && <button className="intro-skip" onClick={close}>건너뛰기</button>}
