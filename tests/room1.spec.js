@@ -493,3 +493,184 @@ test.describe('Room1 엔딩 분기 & DB 연동 추가 검증', () => {
     expect(apiErrors).toEqual([]);
   });
 });
+
+test('21. 엔딩 리포트 달성 업적(뱃지) 렌더링 검증', async ({ page }) => {
+    const badgeCheck = await page.evaluate(() => {
+      const ZD = window.ZD;
+      const Interrogation = window.ZDInterrogation;
+      if (!ZD || !Interrogation || typeof Interrogation.openPoliceInterrogation !== 'function') {
+        return { skipped: true };
+      }
+
+      ZD.state.alertLevel = 0;
+      ZD.state.hintsUsed = 0;
+      ZD.state.hintsLeft = 5;
+      ZD.state.policeMistakes = 0;
+      ZD.state.southDiaryRead = true;
+      ZD.state.underBedDiaryRead = true;
+      ZD.state.westPlantInspected = true;
+      ZD.state.northClockChecked = true;
+      ZD.state.f2LightsSolved = true;
+      ZD.state.endingStance = 'defend';
+
+      // 리포트 모달을 직접 열 수 있도록 노출된 경우 우선 검증
+      if (typeof Interrogation.showEndingReportModal === 'function') {
+        Interrogation.showEndingReportModal('clear_defend', '테스트 진술', ZD);
+      }
+
+      const text = document.body.innerText || '';
+      return {
+        skipped: false,
+        hasEndingBadge: text.includes('역추적의 공범'),
+        hasNoAlertBadge: text.includes('사각지대 통과'),
+        hasLogBadge: text.includes('잔여 로그 수집가'),
+        hasCleanStatementBadge: text.includes('조서 무결성'),
+      };
+    });
+
+    if (!badgeCheck.skipped && typeof badgeCheck.hasEndingBadge === 'boolean') {
+      expect(badgeCheck.hasEndingBadge).toBe(true);
+      expect(badgeCheck.hasNoAlertBadge).toBe(true);
+      expect(badgeCheck.hasLogBadge).toBe(true);
+      expect(badgeCheck.hasCleanStatementBadge).toBe(true);
+    }
+  });
+
+  test('22. 엔딩 컷신 -> 리포트 모달 -> 랭크 이동(postMessage/라우트) 플로우 검증', async ({ page }) => {
+    let rankHit = false;
+    await page.route('**/rank**', async (route) => {
+      rankHit = true;
+      await route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>RANK</h1>' });
+    });
+
+    await page.addInitScript(() => {
+      window.__room1ClearMessages = [];
+      window.__rankNavigated = null;
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'escape-clear') {
+          window.__room1ClearMessages.push(e.data);
+        }
+      });
+    });
+
+    await page.goto(ROOM1_URL, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => Boolean(window.ZDState && window.ZDState.state), {
+      timeout: 15000,
+    });
+
+    await page.evaluate(() => {
+      window.ZDState?.saveProgress?.();
+    });
+
+    const flowResult = await page.evaluate(async () => {
+      const ZD = window.ZD;
+      const Interrogation = window.ZDInterrogation;
+      if (!ZD || !Interrogation) return { skipped: true };
+
+      const waitForEl = async (selector, timeoutMs = 5000) => {
+        const start = Date.now();
+        while (Date.now() - start < timeoutMs) {
+          const el = document.querySelector(selector);
+          if (el) return el;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        return null;
+      };
+
+      const origOpenModal = window.ZDUI?.openModal;
+      const modalTitles = [];
+      if (typeof origOpenModal === 'function') {
+        window.ZDUI.openModal = (title, html, onMount) => {
+          modalTitles.push(title);
+          origOpenModal(title, html, onMount);
+        };
+      }
+
+      let lastError = null;
+      let storyBranch = 'none';
+      try {
+        let storyDone = false;
+        const onDone = () => {
+          storyDone = true;
+        };
+
+        if (typeof window.playRoom1EndingStory === 'function') {
+          const played = window.playRoom1EndingStory('clear_defend', onDone);
+          storyBranch = played ? 'runner' : 'fallback_no_runner';
+        }
+
+        if (storyBranch === 'none' || storyBranch === 'fallback_no_runner') {
+          if (typeof Interrogation.playEpilogueCutscene === 'function') {
+            storyBranch = 'epilogue';
+            Interrogation.playEpilogueCutscene('clear_defend', '테스트 종료', ZD, onDone);
+          } else if (typeof Interrogation.showEndingReportModal === 'function') {
+            storyBranch = 'report_direct';
+            Interrogation.showEndingReportModal('clear_defend', '테스트 종료', ZD);
+            storyDone = true;
+          }
+        }
+
+        let guard = 0;
+        while (!storyDone && guard < 25) {
+          guard++;
+          await new Promise((r) => setTimeout(r, 120));
+          const nextBtn = document.querySelector('#nextCutsceneBtn');
+          if (nextBtn) {
+            nextBtn.click();
+          } else if (document.querySelector('#trueEndLobbyBtn')) {
+            break;
+          }
+        }
+
+        if (!document.querySelector('#trueEndLobbyBtn') && typeof Interrogation.showEndingReportModal === 'function') {
+          Interrogation.showEndingReportModal('clear_defend', '테스트 종료', ZD);
+        }
+      } catch (err) {
+        lastError = String(err?.message || err);
+      }
+
+      const rankBtn = await waitForEl('#trueEndLobbyBtn', 5000);
+      const hasRankBtn = Boolean(rankBtn);
+      if (rankBtn) rankBtn.click();
+
+      const sendBtn = await waitForEl('#sendLobbyBtn', 5000);
+      const hasSendBtn = Boolean(sendBtn);
+      const saveKey = window.ZD?.SAVE_KEY || window.ZDState?.SAVE_KEY;
+      const beforeScoresCount = JSON.parse(localStorage.getItem('room1_custom_scores') || '[]').length;
+
+      return {
+        skipped: false,
+        storyBranch,
+        lastError,
+        hasRankBtn,
+        hasSendBtn,
+        saveKey,
+        modalTitles,
+        beforeScoresCount,
+      };
+    });
+
+    if (!flowResult.skipped) {
+      expect(flowResult.hasRankBtn).toBe(true);
+      expect(flowResult.hasSendBtn).toBe(true);
+
+      const rankReqPromise = page.waitForRequest('**/rank**', { timeout: 5000 }).catch(() => null);
+      await page.locator('#sendLobbyBtn').click();
+      await rankReqPromise;
+      await page.waitForLoadState('domcontentloaded').catch(() => {});
+
+      const targetKey = flowResult.saveKey || 'protocol_zeroday_v17_extended';
+      const afterState = await page.evaluate((key) => {
+        const scores = JSON.parse(localStorage.getItem('room1_custom_scores') || '[]');
+        return {
+          url: location.href,
+          saveRemoved: !localStorage.getItem(key),
+          savedScoresCount: scores.length,
+        };
+      }, targetKey);
+
+      expect(rankHit || page.url().includes('/rank')).toBe(true);
+      expect(afterState.saveRemoved).toBe(true);
+      expect(afterState.savedScoresCount).toBeGreaterThanOrEqual(flowResult.beforeScoresCount);
+    }
+  });

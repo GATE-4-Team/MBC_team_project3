@@ -511,12 +511,12 @@ taxiTime: '05:25:12',
         backLabel: '↩ B1 정면 콘솔로 나가기',
         introLine: 'GATE-4-Tech 심층 코어 격리실이다. 중앙 6모니터 코어 콘솔에서 5×5 주파수 매트릭스가 인증을 요구하고 있다.',
         hotspots: [
-          { id: 'core_rack_left',  icon: '🖥️', label: '좌측 보조 백업 서버 랙', x: 2,  y: 8,  w: 27, h: 80 },
-          { id: 'core_rack_right', icon: '📡', label: '우측 광통신 중계 서버 랙', x: 71, y: 8,  w: 27, h: 80 },
-          { id: 'b1_mon_cctv', label: '현관 CCTV 모니터', x: 18, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('cctv') },
-{ id: 'b1_mon_zero', label: 'ZERO 락다운 로그', x: 32, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('zero') },
-{ id: 'b1_mon_dispatch', label: '외부 출동 현황', x: 46, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('dispatch') },
-          { id: 'core_holo_panel', icon: '🧬', label: '중앙 6모니터 코어 콘솔 (5×5)', x: 32, y: 41, w: 36, h: 15 },
+          { id: 'core_rack_left',  icon: '🖥️', label: '좌측 보조 백업 서버 랙', x: 1,  y: 12, w: 20, h: 76 },
+          { id: 'core_rack_right', icon: '📡', label: '우측 광통신 중계 서버 랙', x: 79, y: 12, w: 20, h: 76 },
+          { id: 'b1_mon_cctv',     label: '현관 CCTV 모니터', x: 33, y: 26, w: 11, h: 13, action: () => window.ZDFloorB1.openSecretMonitor('cctv') },
+          { id: 'b1_mon_zero',     label: 'ZERO 락다운 로그', x: 45, y: 26, w: 11, h: 13, action: () => window.ZDFloorB1.openSecretMonitor('zero') },
+          { id: 'b1_mon_dispatch', label: '외부 출동 현황', x: 57, y: 26, w: 11, h: 13, action: () => window.ZDFloorB1.openSecretMonitor('dispatch') },
+          { id: 'core_holo_panel', icon: '🧬', label: '중앙 6모니터 코어 콘솔 (5×5)', x: 33, y: 41, w: 35, h: 16 },
         ]
       }
     }

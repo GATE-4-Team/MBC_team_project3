@@ -752,9 +752,9 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
       case 'core_rack_left':   return B1.openCoreLeftRack();
       case 'core_rack_right':  return B1.openCoreRightRack();
       case 'b1_server_led':    return B1.openB1ServerRackLed();
-      case 'secret_mon_cctv':  return B1.openSecretMonitor('cctv');
-      case 'secret_mon_zero':  return B1.openSecretMonitor('zero');
-      case 'secret_mon_pol':   return B1.openSecretMonitor('dispatch');
+      case 'b1_mon_cctv':      return B1.openSecretMonitor('cctv');
+    case 'b1_mon_zero':      return B1.openSecretMonitor('zero');
+    case 'b1_mon_dispatch':  return B1.openSecretMonitor('dispatch');
     }
   }
 
@@ -1121,7 +1121,7 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
           key: 'step_b1_wiring',
           title: 'B1 후면 3상 배전 패널',
           clue: 'B1 후면 제어실 좌중간 배전 캐비닛을 조작하세요.',
-          answer: '<b>[점퍼 케이블]</b>을 손에 들고 <b>PHASE-A(+3V) + PHASE-C(+2V)</b>를 켜서 <b>+5V</b>를 맞춘 뒤 연결하세요.'
+          answer: '<b>[점퍼 케이블]</b>을 손에 들고 <b>PHASE-A(+7V) · PHASE-B(-4V) · PHASE-D(+2V)</b>를 켜서 <b>+5V</b>를 맞춘 뒤 연결하세요.'
         };
       }
       if (!state.leverUp) {
@@ -1423,6 +1423,19 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
   $('zeroCloseBtn')?.addEventListener('click', () => { FX.click(); window.ZeroAI.toggleChat(false); });
   $('zeroChatForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (window.ZeroAI?.isBusy?.()) return;
+    
+    const today = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+}).format(new Date());
+const usedToday = state.zeroDailyQuota?.date === today ? (state.zeroDailyQuota.count || 0) : 0;
+if (usedToday >= 100) {
+  window.ZeroAI.renderChat();
+  return;
+}
     const inp = $('zeroChatInput');
     const q = inp.value.trim();
     if (!q) return;

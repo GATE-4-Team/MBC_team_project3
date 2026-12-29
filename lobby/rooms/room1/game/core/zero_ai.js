@@ -5,6 +5,52 @@ window.ZeroAI = (() => {
   const API_URL = '/ai/zero-chat';
   const $ = (id) => document.getElementById(id);
 
+  const MAX_ZERO_QUESTIONS = 100;
+  let isAsking = false;
+
+  function getTodayKey() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function ensureDailyQuota(state) {
+  const today = getTodayKey();
+  if (!state.zeroDailyQuota || state.zeroDailyQuota.date !== today) {
+    state.zeroDailyQuota = { date: today, count: 0 };
+  }
+  return state.zeroDailyQuota;
+}
+
+function getAskCount(state) {
+  return ensureDailyQuota(state).count;
+}
+
+function syncLockUI(state) {
+  const inp = $('zeroChatInput');
+  const form = $('zeroChatForm');
+  const submitBtn = form?.querySelector('button[type="submit"]');
+  const remaining = Math.max(0, MAX_ZERO_QUESTIONS - getAskCount(state));
+  const exhausted = remaining <= 0;
+  const locked = Boolean(isAsking || exhausted);
+
+  if (inp) {
+    inp.disabled = locked;
+    inp.placeholder = exhausted
+      ? '오늘 질문 한도(100/100회)에 도달했습니다.'
+      : isAsking
+        ? '제로의 응답을 기다리는 중...'
+        : `제로에게 질문 입력... (오늘 남은 ${remaining}회)`;
+  }
+  if (submitBtn) submitBtn.disabled = locked;
+  document.querySelectorAll('#zeroQuickChips .zero-chip').forEach((btn) => {
+    btn.disabled = locked;
+  });
+}
+
   function buildSystemPrompt(state, context) {
     const { sceneBadge, inventoryNames, noteTitles, maxAlertLevel } = context;
 
@@ -196,10 +242,30 @@ window.ZeroAI = (() => {
       evBar.innerHTML = `<span>📁 발견한 의문의 단서: <b style="color:#4ade80">${evCount}/${ZD.EVIDENCE_IDS.length}</b></span><span>📍 ${ZD.SCENES_DATA.scenes[state.scene]?.badge || '1F'}</span>`;
     }
 
-    msgBox.innerHTML = state.zeroChatLog.map((m) => `
-      <div class="zero-msg ${m.role === 'user' ? 'user' : 'zero'}">${escapeHtml(m.text)}</div>
-    `).join('');
-    msgBox.scrollTop = msgBox.scrollHeight;
+    msgBox.innerHTML = state.zeroChatLog.map((m) => {
+      if (m.role === 'user') {
+        return `<div class="zero-msg user">${escapeHtml(m.text)}</div>`;
+      }
+
+      const raw = String(m.text ?? '');
+      const isCritical = raw.startsWith('중대 경고:') || raw.startsWith('🚨');
+      const isWarn = !isCritical && (raw.startsWith('보안 알림:') || raw.startsWith('⚠️'));
+
+      const cls = isCritical
+        ? 'zero-msg zero zero-msg--critical'
+        : isWarn
+          ? 'zero-msg zero zero-msg--warn'
+          : 'zero-msg zero';
+
+      const cleaned = raw.replace(/^(중대 경고:|보안 알림:)\s*/, '');
+      const head = isCritical
+        ? '<span class="zero-msg-head">▲ 중대 경고</span>'
+        : isWarn
+          ? '<span class="zero-msg-head">△ 보안 알림</span>'
+          : '';
+
+      return `<div class="${cls}">${head}${escapeHtml(cleaned)}</div>`;
+    }).join('');
 
     if (chipBox) {
       const chips = state.pursuitActive
@@ -231,15 +297,29 @@ window.ZeroAI = (() => {
     }
     const willOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !willOpen);
-    if (willOpen) {
-      $('zeroUnreadDot')?.classList.add('hidden');
-      renderChat();
-      $('zeroChatInput')?.focus();
-    }
+document.body.classList.toggle('zero-chat-open', willOpen);
+if (window.parent && window.parent !== window) {
+  window.parent.postMessage({ type: 'ZERO_CHAT_OPEN', open: willOpen }, '*');
+}
   }
 
   async function ask(userText, state, context) {
+  if (isAsking) return '이전 질문에 대한 응답을 처리 중입니다. 잠시만 기다려 주세요.';
+
+  const quota = ensureDailyQuota(state);
+  if (quota.count >= MAX_ZERO_QUESTIONS) {
+    syncLockUI(state);
+    return `오늘 질문 한도(${MAX_ZERO_QUESTIONS}회)를 모두 사용했습니다.`;
+  }
+
+  isAsking = true;
+  syncLockUI(state);
+
+  try {
     if (window.location.protocol === 'file:' || window.ZD?.FORCE_LOCAL_AI) {
+      quota.count += 1;
+      state.zeroAskCount = quota.count;
+      window.ZDState?.saveProgress?.();
       return getLocalFallbackReply(userText);
     }
 
@@ -252,19 +332,37 @@ window.ZeroAI = (() => {
         content: String(m.text ?? '')
       }));
 
-    try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ systemPrompt, messages: recentHistory })
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      return (data.reply && data.reply.trim()) || getLocalFallbackReply(userText);
-    } catch (err) {
-      return getLocalFallbackReply(userText);
-    }
-  }
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ systemPrompt, messages: recentHistory })
+    });
 
-  return { ask, pushMessage, renderChat, toggleChat, getLocalFallbackReply };
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 429 || data.limitReached) {
+      quota.count = MAX_ZERO_QUESTIONS;
+      state.zeroAskCount = MAX_ZERO_QUESTIONS;
+      window.ZDState?.saveProgress?.();
+      return data.reply || `오늘 질문 한도(${MAX_ZERO_QUESTIONS}회)를 모두 사용했습니다.`;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    if (typeof data.used === 'number') {
+      quota.count = Math.max(0, Math.min(MAX_ZERO_QUESTIONS, data.used));
+    } else {
+      quota.count += 1;
+    }
+    state.zeroAskCount = quota.count;
+    window.ZDState?.saveProgress?.();
+    return (data.reply && data.reply.trim()) || getLocalFallbackReply(userText);
+  } catch (err) {
+    return getLocalFallbackReply(userText);
+  } finally {
+    isAsking = false;
+    renderChat();
+  }
+}
+
+  return { ask, pushMessage, renderChat, toggleChat, getLocalFallbackReply, isBusy: () => isAsking };
 })();

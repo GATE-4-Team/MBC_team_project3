@@ -42,6 +42,8 @@ window.ZDState = (() => {
     b1ActivePhases: [false, false, false],
 
     zeroAwakened: false,
+    zeroAskCount: 0,
+    zeroDailyQuota: { date: '', count: 0 },
     elapsedSec: 0,
     pursuitActive: false,
     timeLeft: PURSUIT_DURATION_SEC,
@@ -164,8 +166,9 @@ eastToolboxOpened: false,
   function isNoteUsed(key) {
     switch (key) {
       case 'clue_receipt_time':
-case 'clue_login_rule':
-  return Boolean(state.tabletUnlocked);
+      case 'clue_login_rule':
+      case 'clue_clock_offset':
+        return Boolean(state.tabletUnlocked);
       case 'clue_mug_timezone':
   return Boolean(state.tabletUnlocked && state.restoredEvidence?.crumpled_alibi);
 case 'clue_ocr_contrast':
@@ -270,6 +273,7 @@ case 'clue_kernel_diff':
     $('pauseOverlay')?.classList.add('hidden');
     localStorage.removeItem(SAVE_KEY);
     FX.alarm();
+    window.ZDAudio?.setBgm?.('ending4');
     closeModal();
     say(`🚨 [BAD ENDING: ${reasonTitle}] ${reasonDesc}`, 'SYSTEM');
     openModal(`🚨 BAD ENDING — ${reasonTitle}`, `
@@ -395,6 +399,18 @@ case 'clue_kernel_diff':
       if (!saved || typeof saved !== 'object') return false;
 
       Object.assign(state, saved);
+      state.zeroAskCount = Number.isFinite(Number(saved.zeroAskCount))
+        ? Math.max(0, Math.floor(Number(saved.zeroAskCount)))
+        : 0;
+      state.zeroDailyQuota =
+        saved.zeroDailyQuota && typeof saved.zeroDailyQuota === 'object'
+          ? {
+              date: typeof saved.zeroDailyQuota.date === 'string' ? saved.zeroDailyQuota.date : '',
+              count: Number.isFinite(Number(saved.zeroDailyQuota.count))
+                ? Math.max(0, Math.floor(Number(saved.zeroDailyQuota.count)))
+                : 0,
+            }
+          : { date: '', count: 0 };
       if (!Array.isArray(state.memoPartsFound)) state.memoPartsFound = [];
       if (!Array.isArray(state.radioPartsInstalled)) state.radioPartsInstalled = [];
       if (!Array.isArray(state.coreChipsInstalled)) state.coreChipsInstalled = [];
