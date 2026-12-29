@@ -1,9 +1,10 @@
 import asyncio
 from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
 
+from .admin import KST   # ZoneInfo('Asia/Seoul') 는 윈도우에 시간대 정보가 없어 오류가 남
+from .auth import get_session
 from .config import OPENAI_MODEL, env
 from .http_utils import chat_text, items, post_chat, read_json, reply
 
@@ -15,25 +16,19 @@ _ZERO_LOCK = asyncio.Lock()
 
 
 def _kst_date_key() -> str:
-    return datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d')
+    return datetime.now(KST).strftime('%Y-%m-%d')
 
 
 def _get_account_key(req: Request) -> str | None:
-    # 프로젝트 인증 구조에 맞게 세션/유저 식별자 키를 맞추세요.
-    user = getattr(req.state, 'user', None)
-    if isinstance(user, dict) and user.get('id'):
-        return f"user:{user['id']}"
-    if getattr(user, 'id', None):
-        return f"user:{user.id}"
-    sid = req.cookies.get('esc_sid')
-    return f"sid:{sid}" if sid else None
+    user = get_session(req)
+    return f"user:{user['id']}" if user else None
 
 
 @router.post('/ai/zero-chat')
 async def zero_chat(req: Request):
     account_key = _get_account_key(req)
     if not account_key:
-        return reply({'ok': False, 'error': 'LOGIN_REQUIRED', 'reply': '로그인 후 이용해 주세요.'}, status_code=401)
+        return reply({'ok': False, 'error': 'LOGIN_REQUIRED', 'reply': '로그인 후 이용해 주세요.'}, 401)
 
     date_key = _kst_date_key()
     usage_key = (account_key, date_key)
@@ -47,7 +42,7 @@ async def zero_chat(req: Request):
                 'used': used,
                 'remaining': 0,
                 'reply': f'오늘 AI [ZERO] 질문 한도({DAILY_ZERO_LIMIT}/{DAILY_ZERO_LIMIT}회)를 모두 사용했습니다.',
-            }, status_code=429)
+            }, 429)
 
     key, text = env('OPENAI_API_KEY'), None
     if key:

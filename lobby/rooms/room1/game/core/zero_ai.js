@@ -361,6 +361,7 @@ if (window.parent && window.parent !== window) {
   } finally {
     isAsking = false;
     renderChat();
+    syncLockUI(state);   // 답이 온 뒤 입력칸을 다시 풂
   }
 }
 
