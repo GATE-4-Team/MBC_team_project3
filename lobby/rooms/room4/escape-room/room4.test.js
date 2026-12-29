@@ -46,7 +46,8 @@ function boot({ lobby = true, anim } = {}) {   // 새로 연 게임. lobby: 로�
   if (!lobby) win.postMessage = (m) => sent.push(m);   // 따로 열었을 때 자기 자신에게라도 보내면 걸림
   vm.createContext(win);
   vm.runInContext('Math.random = () => 0.99', win);   // 훼방이 끼어들지 않게
-  for (const f of scripts) vm.runInContext(read(f), win, { filename: f });
+  // 폭탄·슬롯 카드가 어느 화면에도 안 붙어 있어도(미니게임 모음으로 옮기는 중) 신호는 보도록 4방에 붙임
+  for (const f of scripts) vm.runInContext(read(f).replace('wrap.append(kwCard);', 'wrap.append(kwCard, slotCard, createBombWireCard());'), win, { filename: f });
 
   const get = win.document.getElementById;
   const g = {
