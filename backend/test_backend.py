@@ -765,9 +765,11 @@ def test_zero_chat():
             raise RuntimeError
         return NS(raise_for_status=lambda: None, json=lambda: {'choices': [{'message': {'content': res['text']}}]})
     zero_ai.post_chat = fake
-    ask = lambda **b: call(zero_ai.zero_chat, b)[1]['reply']
+    ask = lambda **b: call(zero_ai.zero_chat, b, 'z')[1]['reply']
     me = {'role': 'user', 'content': '안녕'}
     try:
+        assert call(zero_ai.zero_chat, {'messages': [me]}, '가짜')[0] == 401   # 로그인하지 않았으면 (쿠키만 있어도) 막음
+        auth.sessions['z'] = ({'id': 7}, 9e9)
         assert ask(messages=[me]) is None and not sent   # 키가 없으면 부르지 않음
         os.environ['OPENAI_API_KEY'] = 'k'
         assert ask(systemPrompt='지시', messages=[me]) == '알겠습니다.' and sent[-1] == [{'role': 'system', 'content': '지시'}, me]
@@ -776,8 +778,14 @@ def test_zero_chat():
             assert ask(messages=[me]) is None
         n = len(sent)
         assert ask(systemPrompt='가' * 9000) is None and len(sent) == n   # 너무 긴 요청
+        zero_ai._ZERO_USAGE[('user:7', zero_ai._kst_date_key())] = zero_ai.DAILY_ZERO_LIMIT   # 하루 한도는 다시 로그인해도 계정마다 이어 셈
+        auth.sessions['z2'] = auth.sessions['z']
+        code, r = call(zero_ai.zero_chat, {'messages': [me]}, 'z2')
+        assert code == 429 and r['limitReached'] and len(sent) == n
     finally:
         zero_ai.post_chat = real
+        zero_ai._ZERO_USAGE.clear()
+        auth.sessions.pop('z', None), auth.sessions.pop('z2', None)
         os.environ['OPENAI_API_KEY'] = ''
 
 
