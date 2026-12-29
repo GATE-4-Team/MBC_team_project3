@@ -50,7 +50,7 @@ window.ZDUI = (() => {
   const headEl = titleEl?.parentElement;
 
   const safeTitle = String(title || '');
-  const isFinalLockedModal = /EPILOGUE|최종 수사|엔딩|BAD ENDING|경찰|심문/i.test(safeTitle);
+  const isFinalLockedModal = /EPILOGUE|ENDING|최종 수사|BAD ENDING|경찰서 심문/i.test(safeTitle);
   if (closeBtn) {
     closeBtn.classList.toggle('hidden', isFinalLockedModal);
     closeBtn.style.display = isFinalLockedModal ? 'none' : '';
@@ -119,6 +119,7 @@ window.ZDUI = (() => {
     bodyEl.innerHTML = html || '';
     backdrop.classList.remove('hidden');
     backdrop.classList.add('flex');
+    document.body.classList.add('modal-open');
 
     if (typeof onMount === 'function') {
       onMount(bodyEl);
@@ -129,6 +130,7 @@ window.ZDUI = (() => {
     const backdrop = $('modalBackdrop');
     backdrop?.classList.add('hidden');
     backdrop?.classList.remove('flex');
+    document.body.classList.remove('modal-open'); // ← 이 줄 추가
     document.getElementById('modalHeaderActions')?.remove();
     document.getElementById('modalMetaContainer')?.remove();
   }

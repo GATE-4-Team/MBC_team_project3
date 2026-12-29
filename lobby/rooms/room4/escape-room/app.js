@@ -476,6 +476,8 @@ sessionStorage.setItem('siren432_nb_seen', '1');
 // 로비(iframe) 안에서만 신호를 보냄. 받는 쪽은 frontend/src/flow.js 의 onGameMessage. 게임만 따로 열면 아무것도 안 보냄
 const inLobby = window.parent !== window;
 const toLobby = (msg) => { if (inLobby) window.parent.postMessage(msg, '*'); };
+// 로비 설정의 '스토리 안보기': 오프닝과 끝 결말 창(2.8초 뒤에 뜸) 없이 넘어감
+const storyOff = inLobby && JSON.parse(localStorage.getItem('esc_settings') || '{}').anim === 'short';
 const tellTime = () => toLobby({ type: 'room-time', left: state.timerSec });
 // 판이 끝남(탈출·시간 초과). 로비가 바로 화면을 바꾸므로 결말 창을 닫을 때 알리고, 닫지 않아도 20초 뒤엔 알림. 먼저 난 결말 하나만 보냄
 let leaveToLobby = null;
@@ -487,7 +489,7 @@ if (sent) return;
 sent = true;
 toLobby(msg);
 };
-setTimeout(leaveToLobby, 20000);
+setTimeout(leaveToLobby, storyOff ? 2000 : 20000);
 }
 let audioCtx = null;
 let masterGain = null;
@@ -794,38 +796,56 @@ card.append(tag, mainText, writerHook, btn);
 ov.append(sil, card);
 ov.classList.remove('hidden');
 }
-function showJinwooFallOverlay() {
-const ov = document.getElementById('dream-ov');
-if (!ov) return;
-unlockEnd('e49', false);
-ov.replaceChildren();
-const card = document.createElement('div');
-card.className = 'dream-card';
-const row = document.createElement('div');
-row.style.cssText = 'display:flex;justify-content:center;gap:12px;';
-new Array('images/jinwoo.jpg', 'images/nurse.jpg').forEach((src) => {
-const im = document.createElement('img');
-im.src = src;
-im.alt = '';
-im.style.cssText = 'width:88px;aspect-ratio:3/4;object-fit:cover;object-position:center top;border-radius:8px;border:1px solid #f472b6;';
-row.appendChild(im);
-});
-const tag = document.createElement('strong');
-tag.style.color = '#f472b6';
-tag.textContent = '💋 [배드 엔딩 #49] 1945년 추적자 서진우의 함락';
-const p = document.createElement('p');
-p.style.margin = '0';
-p.textContent =
-'고지식하던 추적자 서진우가 최효선의 세 번째 유혹에 끝내 무너졌다. 압수했던 1945년 군자금 장부는 붉은 볼펜으로 덮였고, 두 사람은 04:32 당직실에 나란히 남았다.';
-const btn = document.createElement('button');
-btn.type = 'button';
-btn.className = 'btn-primary';
-btn.textContent = '당직실 문을 닫는다';
-btn.onclick = () => ov.classList.add('hidden');
-card.append(row, tag, p, btn);
-ov.appendChild(card);
-ov.classList.remove('hidden');
-}
+  // [플레이어 흔들림 3/3 도달 -> 숨겨진 지옥불 연박 결말 #49 발동]
+  function showJinwooFallOverlay() {
+    const ov = document.getElementById('dream-ov');
+    if (!ov) return;
+    if (typeof play432Alarm === 'function') play432Alarm();
+    if (typeof playDramaticClimaxBgm === 'function') playDramaticClimaxBgm(12);
+    unlockEnd('e49', false);
+
+    ov.replaceChildren();
+    ov.style.cssText =
+      'position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:16px;' +
+      'background:radial-gradient(circle at 50% 38%, rgba(185,28,28,0.92), rgba(5,1,2,0.98));pointer-events:auto;';
+
+    const card = document.createElement('div');
+    card.className = 'dream-card';
+    card.style.cssText = 'max-width:460px;width:92%;border-color:#fde047;box-shadow:0 0 55px rgba(239,68,68,0.9);';
+
+    const badge = document.createElement('strong');
+    badge.style.cssText = 'color:#fde047;font-size:14px;';
+    badge.textContent = '🔥 숨겨진 배드 엔딩 #49 · 최효선 지옥불 연박 함락 (3/3)';
+
+    const av = document.createElement('img');
+    av.src = 'images/nurse.jpg';
+    av.alt = '최효선';
+    av.style.cssText = 'width:96px;height:120px;margin:0 auto;object-fit:cover;object-position:center top;border-radius:12px;border:2px solid #fde047;';
+
+    const msg = document.createElement('p');
+    msg.style.cssText = 'margin:0;font-size:13.5px;line-height:1.6;color:#fef2f2;';
+    msg.textContent =
+      '최효선 (붉은 볼펜으로 당신의 손등에 영구 연박 도장을 찍으며): "결국 제 유혹과 괴롭힘을 못 이기고 넘어가셨네요? ' +
+      '이제 이승으로 돌아가는 문은 영원히 닫혔어요. 지옥불 731호에서 저랑 평생 단둘이 함께해요~♥"';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn-danger';
+    closeBtn.textContent = '🔥 숨겨진 결말 #49 기록 확인 & 정신 차리기';
+    closeBtn.onclick = () => {
+      ov.style.cssText = '';
+      ov.classList.add('hidden');
+      state.hp = 15;
+      state.contam = 90;
+      say('🔥 숨겨진 배드 엔딩 #49 해금!', '최효선의 집착과 유혹에 완전히 함락되어 지옥불 연박 계약이 도감에 기록되었습니다.', false);
+      syncTopHud();
+    };
+
+    card.append(badge, av, msg, closeBtn);
+    ov.appendChild(card);
+    ov.classList.remove('hidden');
+  }
+
 function summonToYama(reason, withBgradeBgm) {
 const cur = getNum(KEYS.stage, 0);
 if (cur < 3) setNum(KEYS.stage, 3);
@@ -852,39 +872,196 @@ setNum(KEYS.dose, 0);
 summonToYama('사랑의 묘약을 5번 복용해 효력이 완성되며 염라대왕 법정으로 끌려갔습니다.', false);
 }
 }
-  // [최효선 괴롭힘 스택 & 4종 방해 공작 시스템]
+     // [최효선 괴롭힘 스택 & 12종 극대노 유발 방해 공작 시스템]
   function triggerChoiPrank() {
     const prankCnt = setNum('siren432_choi_prank_stack', getNum('siren432_choi_prank_stack', 0) + 1);
-    const kind = Math.floor(Math.random() * 4);
+    const kind = Math.floor(Math.random() * 12);
 
     if (kind === 0) {
-      // 1) 화면 붉은 볼펜 낙서 시야 방해 (3초)
+      // #1) 화면 붉은 볼펜 낙서 시야 방해 (3초)
       const ink = document.createElement('div');
       ink.style.cssText =
         'position:fixed;inset:0;z-index:28000;pointer-events:none;display:flex;align-items:center;justify-content:center;' +
-        'font-size:34px;font-weight:900;color:rgba(244,63,94,0.48);transform:rotate(-12deg);text-shadow:0 0 18px #be123c;';
+        'font-size:32px;font-weight:900;color:rgba(244,63,94,0.55);transform:rotate(-12deg);text-shadow:0 0 18px #be123c;';
       ink.textContent = '✒️ 최효선: 오늘도 731호 연박 확정~♥ (탈출 불가)';
       document.body.appendChild(ink);
-      setTimeout(() => ink.remove(), 2800);
+      setTimeout(() => ink.remove(), 3000);
       say('✒️ 최효선 괴롭힘 #1 · 붉은 볼펜 낙서 (' + prankCnt + '/5스택)', '최효선 (키득거리며): "어머, 앞이 잘 안 보이시죠? 제 붉은 볼펜 자국 좀 구경하세요~"', false);
     } else if (kind === 1) {
-      // 2) 혈석 슬쩍 소매치기
-      const stolen = Math.min(15, getNum(KEYS.shards, 300));
+      // #2) 혈석 슬쩍 소매치기
+      const stolen = Math.min(20, getNum(KEYS.shards, 300));
       setNum(KEYS.shards, getNum(KEYS.shards, 300) - stolen);
-      say('💸 최효선 괴롭힘 #2 · 야간 수당 선불 차감 (' + prankCnt + '/5스택)', '최효선: "간호 서비스 비용으로 혈석 ' + stolen + '개 미리 챙겨갈게요~ 5스택 모이면 돌려드릴지도?"', false);
+      say('💸 최효선 괴롭힘 #2 · 야간 수당 선불 차감 (' + prankCnt + '/5스택)', '최효선: "특별 간호비로 혈석 ' + stolen + '개 미리 챙겨갈게요~ 약 오르시죠?"', false);
     } else if (kind === 2) {
-      // 3) 타이머 8초 단축
-      state.timerSec = Math.max(15, state.timerSec - 8);
-      say('⏱️ 최효선 괴롭힘 #3 · 당직 시계 바늘 돌리기 (' + prankCnt + '/5스택)', '최효선: "04:32까지 시간이 너무 많이 남았네요? 시계 바늘 8초만 앞으로 당길게요!"', false);
-    } else {
-      // 4) 432Hz 기습 휘파람 (오염 +5%)
-      state.contam = Math.min(100, state.contam + 5);
+      // #3) 타이머 10초 단축
+      state.timerSec = Math.max(15, state.timerSec - 10);
+      say('⏱️ 최효선 괴롭힘 #3 · 당직 시계 바늘 돌리기 (' + prankCnt + '/5스택)', '최효선: "04:32까지 시간이 너무 많네요? 시계 바늘 10초만 앞으로 확 돌릴게요!"', false);
+    } else if (kind === 3) {
+      // #4) 432Hz 기습 휘파람 (오염 +6%)
+      state.contam = Math.min(100, state.contam + 6);
       if (typeof play432Alarm === 'function') play432Alarm();
-      say('🎶 최효선 괴롭힘 #4 · 귓가 432Hz 휘파람 (' + prankCnt + '/5스택)', '최효선: "휘이잉~ 집중 깨지셨죠? 432Hz 파동이 조금 더 스며들었네요!" (오염 +5%)', false);
+      say('🎶 최효선 괴롭힘 #4 · 귓가 432Hz 휘파람 (' + prankCnt + '/5스택)', '최효선: "휘이잉~ 집중 깨지셨죠? 432Hz 세뇌 파동이 머릿속에 스며들었네요!" (오염 +6%)', false);
       checkThresholds();
+    } else if (kind === 4) {
+      // #5) 화면 180도 거꾸로 뒤집기 (3.5초)
+      document.body.style.transition = 'transform 0.45s ease';
+      document.body.style.transform = 'rotate(180deg)';
+      setTimeout(() => { document.body.style.transform = ''; }, 3500);
+      say('🙃 최효선 괴롭힘 #5 · 중력 역전 물구나무 (' + prankCnt + '/5스택)', '최효선 (거꾸로 매달린 채): "세상을 거꾸로 보면 비밀번호가 보일까요? 3.5초만 버텨보세요~!"', false);
+    } else if (kind === 5) {
+      // #6) 화면 가득 붉은 입술 도장 7개 도배
+      for (let i = 0; i < 7; i += 1) {
+        const stamp = document.createElement('button');
+        stamp.type = 'button';
+        const topPct = 16 + Math.floor(Math.random() * 64);
+        const leftPct = 10 + Math.floor(Math.random() * 74);
+        const rot = -28 + Math.floor(Math.random() * 56);
+        stamp.style.cssText =
+          'position:fixed;top:' + topPct + '%;left:' + leftPct + '%;z-index:28500;padding:10px 14px;' +
+          'border-radius:12px;border:2px solid #fda4af;background:rgba(159,18,57,0.94);color:#fff;' +
+          'font-size:15px;font-weight:900;box-shadow:0 6px 20px rgba(0,0,0,0.7);cursor:pointer;' +
+          'transform:rotate(' + rot + 'deg);';
+        stamp.textContent = '💋 연박 승인 도장 (클릭해 닦기)';
+        stamp.onclick = () => stamp.remove();
+        document.body.appendChild(stamp);
+        setTimeout(() => { if (document.body.contains(stamp)) stamp.remove(); }, 7500);
+      }
+      say('💋 최효선 괴롭힘 #6 · 붉은 입술 도장 도배 (' + prankCnt + '/5스택)', '최효선: "화면 전체에 제 입술 도장 찍어놨어요! 답답하면 일일이 클릭해서 닦아내세요~"', false);
+    } else if (kind === 6) {
+      // #7) 도망치는 가짜 초기화 저지 버튼
+      const dodgeBtn = document.createElement('button');
+      dodgeBtn.type = 'button';
+      dodgeBtn.style.cssText =
+        'position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);z-index:28800;padding:14px 20px;' +
+        'border-radius:12px;border:2px solid #fde047;background:#991b1b;color:#fde047;font-size:14px;font-weight:900;' +
+        'box-shadow:0 0 30px rgba(220,38,38,0.85);cursor:pointer;transition:top 0.16s ease, left 0.16s ease;';
+      let dodges = 0;
+      dodgeBtn.textContent = '🚨 효선이 [1방 리셋] 누르기 직전! 클릭해 저지! (3회)';
+      const moveAway = () => {
+        if (dodges < 2) {
+          dodges += 1;
+          dodgeBtn.style.top = (24 + Math.random() * 52) + '%';
+          dodgeBtn.style.left = (20 + Math.random() * 60) + '%';
+          dodgeBtn.textContent = '😜 메롱~ 못 잡겠지? 한 번 더 클릭! (' + (3 - dodges) + '회 남음)';
+        } else {
+          dodgeBtn.remove();
+          say('😜 최효선 괴롭힘 #7 · 가짜 리셋 장난 (' + prankCnt + '/5스택)', '최효선: "푸하핫! 진짜 1방으로 초기화되는 줄 알고 심장 철렁하셨죠? 메롱~"', false);
+        }
+      };
+      dodgeBtn.onmouseenter = moveAway;
+      dodgeBtn.onclick = moveAway;
+      document.body.appendChild(dodgeBtn);
+      setTimeout(() => { if (document.body.contains(dodgeBtn)) dodgeBtn.remove(); }, 6500);
+      say('🚨 최효선 괴롭힘 #7 · 강제 초기화 협박 (' + prankCnt + '/5스택)', '최효선이 리셋 버튼 위에 손을 올렸습니다! 도망치는 버튼을 잡아 저지하세요!', false);
+    } else if (kind === 7) {
+      // #8) 채팅창 강제 찬양 문장 타이핑
+      const chatInp = document.getElementById('live-chat-input');
+      if (chatInp) {
+        chatInp.value = '최효선 간호사님 너무 예뻐서 오늘 731호에서 평생 연박하고 싶어요♥';
+        chatInp.focus();
+      }
+      say('📝 최효선 괴롭힘 #8 · 채팅창 손가락 조종 (' + prankCnt + '/5스택)', '최효선: "어머, 채팅창에 진심을 적어두셨네요? 그대로 [전송] 버튼만 누르시면 돼요~♥"', false);
+    } else if (kind === 8) {
+      // #9) 432Hz 초고출력 지진 화면 흔들림 (3.5초)
+      let shakeTicks = 0;
+      const shakeIv = setInterval(() => {
+        shakeTicks += 1;
+        if (shakeTicks >= 35) {
+          clearInterval(shakeIv);
+          document.body.style.transform = '';
+          return;
+        }
+        const dx = (Math.random() - 0.5) * 18;
+        const dy = (Math.random() - 0.5) * 18;
+        document.body.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+      }, 90);
+      if (typeof play432Alarm === 'function') play432Alarm();
+      say('🫨 최효선 괴롭힘 #9 · 432Hz 우퍼 지진 테러 (' + prankCnt + '/5스택)', '최효선: "스피커 볼륨 최대로 올렸어요! 손 떨려서 버튼 제대로 누르실 수 있겠어요?"', false);
+    } else if (kind === 9) {
+      // #10) 도망치는 거절 버튼이 달린 [무기한 연박 동의서] 강제 팝업
+      const modal = document.createElement('div');
+      modal.style.cssText =
+        'position:fixed;inset:0;z-index:29200;display:flex;align-items:center;justify-content:center;' +
+        'background:rgba(8,1,3,0.88);padding:16px;';
+      const card = document.createElement('div');
+      card.className = 'dream-card';
+      card.style.cssText = 'max-width:400px;width:92%;border-color:#fde047;text-align:center;';
+      const title = document.createElement('strong');
+      title.style.color = '#fde047';
+      title.textContent = '📜 [긴급] 731호 무기한 연박 동의서';
+      const bodyTxt = document.createElement('p');
+      bodyTxt.style.fontSize = '13px';
+      bodyTxt.textContent = '최효선: "자, 탈출은 포기하고 저랑 731호에서 평생 함께하겠다고 서명하세요~ 거절 버튼은 안 눌릴걸요?"';
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:10px;justify-content:center;position:relative;min-height:44px;';
+      const yesBtn = document.createElement('button');
+      yesBtn.type = 'button';
+      yesBtn.className = 'btn-danger';
+      yesBtn.textContent = '💘 네, 평생 연박합니다♥';
+      yesBtn.onclick = () => {
+        modal.remove();
+        const nextT = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
+        syncTopHud();
+        if (nextT >= 3) {
+          setNum(KEYS.jinwooTempt, 0);
+          showJinwooFallOverlay();
+          return;
+        }
+        say('💘 강제 연박 서명 완료! (' + nextT + '/3)', '최효선: "역시 제 곁에 남으실 줄 알았어요~♥"', false);
+      };
+      const noBtn = document.createElement('button');
+      noBtn.type = 'button';
+      noBtn.className = 'btn-ghost';
+      noBtn.textContent = '❌ 싫어요 (거절)';
+      const dodgeNo = () => {
+        noBtn.style.position = 'fixed';
+        noBtn.style.top = (20 + Math.random() * 60) + '%';
+        noBtn.style.left = (20 + Math.random() * 60) + '%';
+        noBtn.style.zIndex = '29300';
+      };
+      noBtn.onmouseenter = dodgeNo;
+      noBtn.onclick = () => { noBtn.remove(); modal.remove(); };
+      row.append(yesBtn, noBtn);
+      card.append(title, bodyTxt, row);
+      modal.appendChild(card);
+      document.body.appendChild(modal);
+      setTimeout(() => { if (document.body.contains(modal)) { noBtn.remove(); modal.remove(); } }, 8000);
+      say('📜 최효선 괴롭힘 #10 · 연박 계약서 강제 청구 (' + prankCnt + '/5스택)', '최효선이 거절 버튼이 도망가는 악질 계약서를 내밀었습니다!', false);
+    } else if (kind === 10) {
+      // #11) 상단 방 메뉴 이름을 4초간 전부 '최효선 병실'로 통일
+      const navBtns = document.querySelectorAll('#room-menu button');
+      const backups = Array.from(navBtns).map((b) => b.textContent);
+      navBtns.forEach((b) => { b.textContent = '💋 최효선 병실 ♥'; });
+      setTimeout(() => {
+        navBtns.forEach((b, idx) => { if (backups.at(idx)) b.textContent = backups.at(idx); });
+      }, 4000);
+      say('🌀 최효선 괴롭힘 #11 · 병실 표지판 싹쓸이 (' + prankCnt + '/5스택)', '최효선: "어디로 도망가시려고요? 이제 모든 방이 다 제 병실이에요~ (4초간 표지판 조작)"', false);
+    } else {
+      // #12) 자물쇠 다이얼을 7-3-1-0으로 강제 리셋
+      const curSt = STAGES.find((s) => s.id === state.tab);
+      if (curSt && state.doorOpen[curSt.id]) {
+        state.dials[curSt.id] = new Array(7, 3, 1, 0);
+        const digitsEls = document.querySelectorAll('#room-stage .dial-digit');
+        digitsEls.forEach((el, dIdx) => { el.textContent = String(state.dials[curSt.id].at(dIdx)); });
+      }
+      say('🎰 최효선 괴롭힘 #12 · 자물쇠 [7-3-1-0] 초기화 (' + prankCnt + '/5스택)', '최효선: "열심히 맞추던 비밀번호 다 지우고 제 전용 번호 [7-3-1-0]으로 맞춰놨어요~ 화나시죠?"', false);
     }
+
+    if (prankCnt >= 5) {
+      const nextTempt = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
+      if (nextTempt >= 3) {
+        setNum(KEYS.jinwooTempt, 0);
+        setNum('siren432_choi_prank_stack', 0);
+        showJinwooFallOverlay();
+        return;
+      }
+      say('💘 최효선 집착 심화 · 플레이어 흔들림 (' + nextTempt + '/3)', '최효선의 끈질긴 괴롭힘에 정신력이 무너집니다! 3/3이 되면 지옥 엔딩으로 추락합니다!', false);
+    }
+
     syncTopHud();
   }
+
+
 
     function unleashAntiChoiCounter() {
     const stack = getNum('siren432_choi_prank_stack', 0);
@@ -1023,7 +1200,7 @@ bgmEl.textContent = !state.bgmEnabled
 : (state.tab === 'arena' ? '⚔️ BGM: 결투' : '🔊 BGM: 공포');
 }
 const jwEl = document.getElementById('hud-jw-pill');
-if (jwEl) jwEl.textContent = '💘 진우 흔들림 ' + tempt + '/3';
+if (jwEl) jwEl.textContent = '💘 플레이어 흔들림 ' + tempt + '/3';
 }
     const prankEl = document.getElementById('hud-prank-pill');
     if (prankEl) {
@@ -1293,6 +1470,372 @@ if (jwEl) jwEl.textContent = '💘 진우 흔들림 ' + tempt + '/3';
     });
     return wrap;
   }
+   // [4방 염라대왕 법정 업그레이드 미니게임 1] 9칸 네온 보석 색깔 감별기
+  function createColorDiffCard() {
+    const card = document.createElement('section');
+    card.className = 'card';
+    card.style.borderColor = '#38bdf8';
+
+    const h3 = document.createElement('h3');
+    h3.style.color = '#7dd3fc';
+    h3.textContent = '🎨 432Hz 환각 색깔 감별 (9칸 중 미세하게 다른 보석 1개 찾기)';
+
+    const desc = document.createElement('p');
+    desc.textContent = '9개의 빛나는 유리 패널 중 미세하게 색감이 다른 1칸을 5초 안에 찾아 클릭하세요! (성공 시 혈석 +40 · 오염 -10%)';
+
+    const timerTrack = document.createElement('div');
+    timerTrack.style.cssText = 'width:100%;max-width:340px;height:8px;margin:0 auto;border-radius:999px;background:#0c192c;overflow:hidden;border:1px solid #38bdf8;';
+    const timerFill = document.createElement('div');
+    timerFill.style.cssText = 'width:100%;height:100%;background:linear-gradient(90deg,#38bdf8,#fde047);transition:width 0.1s linear;';
+    timerTrack.appendChild(timerFill);
+
+    const grid = document.createElement('div');
+    grid.style.cssText =
+      'display:grid;grid-template-columns:repeat(3, 96px);justify-content:center;gap:12px;' +
+      'padding:14px;margin:6px auto;border-radius:14px;background:rgba(8,3,6,0.75);border:1px solid rgba(56,189,248,0.35);';
+
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
+    startBtn.className = 'btn-primary';
+    startBtn.textContent = '👁️ 환각 색깔 감별 시작 (5초 제한)';
+
+    let lv = 1;
+    let timerId = null;
+    let barIv = null;
+
+    const clearTimers = () => {
+      clearTimeout(timerId);
+      clearInterval(barIv);
+    };
+
+    const paintIdleTiles = () => {
+      grid.replaceChildren();
+      for (let i = 0; i < 9; i += 1) {
+        const box = document.createElement('div');
+        box.style.cssText =
+          'width:96px;height:96px;border-radius:14px;border:2px solid rgba(255,255,255,0.14);' +
+          'background:radial-gradient(circle at 30% 30%, rgba(56,189,248,0.28), rgba(15,23,42,0.85));' +
+          'box-shadow:inset 0 2px 8px rgba(255,255,255,0.12);';
+        grid.appendChild(box);
+      }
+    };
+    paintIdleTiles();
+
+    const startRound = () => {
+      clearTimers();
+      grid.replaceChildren();
+      const hue = Math.floor(Math.random() * 360);
+      const sat = 74;
+      const light = 48;
+      const diff = Math.max(5, 19 - lv * 2);
+      const oddLight = light + (Math.random() < 0.5 ? diff : -diff);
+      const oddIdx = Math.floor(Math.random() * 9);
+
+      startBtn.textContent = '⏳ 제한 시간 5초 진행 중... (단계 Lv.' + lv + ')';
+      startBtn.disabled = true;
+
+      let leftMs = 5000;
+      timerFill.style.width = '100%';
+      barIv = setInterval(() => {
+        leftMs = Math.max(0, leftMs - 100);
+        timerFill.style.width = ((leftMs / 5000) * 100) + '%';
+      }, 100);
+
+      for (let i = 0; i < 9; i += 1) {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        const lVal = i === oddIdx ? oddLight : light;
+        tile.style.cssText =
+          'width:96px;height:96px;padding:0;min-width:96px;border-radius:14px;' +
+          'border:2px solid rgba(255,255,255,0.28);cursor:pointer;' +
+          'background:radial-gradient(circle at 32% 28%, hsla(' + hue + ',' + sat + '%,' + Math.min(82, lVal + 14) + '%,0.95), hsl(' + hue + ',' + sat + '%,' + lVal + '%));' +
+          'box-shadow:0 6px 14px rgba(0,0,0,0.5), inset 0 2px 6px rgba(255,255,255,0.35);' +
+          'transition:transform 0.12s ease;';
+        tile.onmouseenter = () => { tile.style.transform = 'scale(1.05)'; };
+        tile.onmouseleave = () => { tile.style.transform = 'scale(1)'; };
+
+        tile.onclick = () => {
+          clearTimers();
+          startBtn.disabled = false;
+          if (i === oddIdx) {
+            lv += 1;
+            const total = setNum(KEYS.shards, getNum(KEYS.shards, 300) + 40);
+            state.contam = Math.max(0, state.contam - 10);
+            startBtn.textContent = '🎯 정답! 다음 단계 도전 (Lv.' + lv + ')';
+            say('🎨 환각 색깔 감별 성공!', '미세한 명암 차이를 정확히 찾아냈습니다! 혈석 +40 · 오염 -10% (보유 ' + total + ')', false);
+          } else {
+            lv = 1;
+            state.contam = Math.min(100, state.contam + 12);
+            startBtn.textContent = '❌ 오답! 다시 도전하기';
+            say('😵 색깔 감별 실패', '432Hz 잔상에 속아 잘못된 보석 칸을 눌렀습니다! (오염 +12%)', false);
+            checkThresholds();
+          }
+          syncTopHud();
+        };
+        grid.appendChild(tile);
+      }
+
+      timerId = setTimeout(() => {
+        if (!document.body.contains(grid)) return;
+        clearTimers();
+        startBtn.disabled = false;
+        lv = 1;
+        state.contam = Math.min(100, state.contam + 10);
+        startBtn.textContent = '⌛ 시간 초과! 다시 도전하기';
+        say('⌛ 색깔 감별 시간 초과', '5초 안에 다른 색을 찾지 못했습니다! (오염 +10%)', false);
+        syncTopHud();
+        checkThresholds();
+      }, 5000);
+    };
+
+    startBtn.onclick = startRound;
+    card.append(h3, desc, timerTrack, grid, startBtn);
+    return card;
+  }
+
+  // [4방 염라대왕 법정 업그레이드 미니게임 2] 시한폭탄 10가닥 와이어 가위 슬래시 절단 (비밀 유지 버전)
+  function createBombWireCard() {
+    const card = document.createElement('section');
+    card.className = 'card';
+    card.style.borderColor = '#f43f5e';
+
+    const h3 = document.createElement('h3');
+    h3.style.color = '#fda4af';
+    h3.textContent = '💣 731호 시한폭탄 와이어 절단 (10가닥 중 단 1가닥 드래그 절단)';
+
+    const desc = document.createElement('p');
+    desc.textContent =
+      '전선 위를 마우스나 손가락으로 슥 그어(드래그) 1가닥만 자르세요! [💀 7개: 자폭 / 🌋 1개: 방 대폭발 / 🚪 1개: 즉시 탈출 / 💘 1개: 최효선과의 하룻밤]';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 720;
+    canvas.height = 250;
+    canvas.style.cssText =
+      'width:100%;height:auto;border-radius:12px;border:1px solid #f43f5e;background:#090204;cursor:crosshair;touch-action:none;';
+    const ctx = canvas.getContext('2d');
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn-ghost';
+    resetBtn.textContent = '🔄 새 시한폭탄 장착 (10가닥 무작위 재배선)';
+
+    const wirePalette = new Array(
+      { label: '01', hex: '#ef4444' },
+      { label: '02', hex: '#3b82f6' },
+      { label: '03', hex: '#eab308' },
+      { label: '04', hex: '#22c55e' },
+      { label: '05', hex: '#a855f7' },
+      { label: '06', hex: '#f8fafc' },
+      { label: '07', hex: '#94a3b8' },
+      { label: '08', hex: '#ec4899' },
+      { label: '09', hex: '#06b6d4' },
+      { label: '10', hex: '#f97316' }
+    );
+
+    let wires = new Array();
+    let cutDone = false;
+    let dragging = false;
+    let slashTrail = new Array();
+    let sparks = new Array();
+    let rafId = null;
+
+    const initBomb = () => {
+      cutDone = false;
+      dragging = false;
+      slashTrail = new Array();
+      sparks = new Array();
+      const fates = new Array(
+        'boom', 'boom', 'boom', 'boom', 'boom', 'boom', 'boom',
+        'room_boom', 'escape', 'choi_night'
+      ).sort(() => Math.random() - 0.5);
+
+      wires = wirePalette.map((wp, idx) => ({
+        x: 115 + idx * 54,
+        label: wp.label,
+        hex: wp.hex,
+        fate: fates.at(idx),
+        cutY: null,
+        gap: 0
+      }));
+    };
+
+    const spawnCutSparks = (x, y, color) => {
+      for (let i = 0; i < 18; i += 1) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 4.5;
+        sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 22, color });
+      }
+    };
+
+    const triggerWireOutcome = (w) => {
+      if (w.fate === 'boom') {
+        state.hp = Math.max(10, state.hp - 45);
+        state.contam = Math.min(100, state.contam + 30);
+        if (typeof play432Alarm === 'function') play432Alarm();
+        say('💥 콰광!! [' + w.label + '번 선] 플레이어 자폭 뇌관 절단!', '자폭 뇌관을 건드려 큰 폭발이 일어났습니다! 나머지 9가닥의 비밀은 여전히 베일에 싸여 있습니다. (HP -45 · 오염 +30%)', false);
+        syncTopHud();
+        checkThresholds();
+           } else if (w.fate === 'room_boom') {
+        if (typeof play432Alarm === 'function') play432Alarm();
+        state.hp = 10;
+        state.contam = 100;
+        unlockEnd('e44', false);
+        say('🌋 대폭발!! [' + w.label + '번 선] 염라대왕 법정 붕괴!', '법정 전체를 날려버리는 주 기폭선을 잘랐습니다! 지옥불 나락 결말(#44)이 도감에 기록되었습니다! (HP 10 · 오염 100%)', false);
+        syncTopHud();
+      }
+        else if (w.fate === 'escape') {
+        setNum(KEYS.stage, 4);
+        setNum(KEYS.shards, getNum(KEYS.shards, 300) + 200);
+        unlockEnd('e48', true);
+        endInLobby({ type: 'escape-clear', roomId: 4, ending: 'e48' });
+        say('🚪🎉 기적의 해체! [' + w.label + '번 선] 염라대왕방 즉시 탈출!', '단 10% 확률의 해체선을 정확히 끊어 법정을 즉시 탈출했습니다! (혈석 +200 · 진엔딩 해금)', true);
+        renderAll();
+      } else {
+        const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 2);
+        const nights = setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
+        unlockEnd('e42', false);
+        say(
+          '💘💋 [' + w.label + '번 선] 최효선과의 하룻밤 당첨!',
+          '최효선 (미소 지으며): "어머, 하필 사랑의 묘약 연결선을 자르셨네요? 오늘 밤은 731호에서 저랑 단둘이 연박이에요~" (묘약 ' + dose + '/5 · ' + nights + '일밤)',
+          true
+        );
+        syncTopHud();
+        checkThresholds();
+      }
+    };
+
+    const tryCutAt = (cx, cy) => {
+      if (cutDone) return;
+      for (let i = 0; i < wires.length; i += 1) {
+        const w = wires.at(i);
+        if (Math.abs(cx - w.x) <= 16 && cy >= 44 && cy <= 206) {
+          cutDone = true;
+          w.cutY = cy;
+          w.gap = 6;
+          spawnCutSparks(w.x, cy, '#fde047');
+          spawnCutSparks(w.x, cy, w.hex);
+          triggerWireOutcome(w);
+          break;
+        }
+      }
+    };
+
+    const getCanvasPos = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * canvas.width,
+        y: ((e.clientY - r.top) / r.height) * canvas.height
+      };
+    };
+
+    canvas.onpointerdown = (e) => {
+      if (cutDone) return;
+      dragging = true;
+      const p = getCanvasPos(e);
+      slashTrail = new Array({ x: p.x, y: p.y, life: 14 });
+      tryCutAt(p.x, p.y);
+    };
+
+    canvas.onpointermove = (e) => {
+      if (!dragging || cutDone) return;
+      const p = getCanvasPos(e);
+      slashTrail.push({ x: p.x, y: p.y, life: 14 });
+      tryCutAt(p.x, p.y);
+    };
+  window.addEventListener('pointerup', () => { dragging = false; });
+const renderBombLoop = () => {
+if (!document.body.contains(canvas)) {
+cancelAnimationFrame(rafId);
+return;
+}
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+// 상단·하단 폭탄 기폭 터미널 금속 바
+ctx.fillStyle = '#1f090d';
+ctx.fillRect(68, 16, 584, 30);
+ctx.fillRect(68, 204, 584, 30);
+ctx.strokeStyle = '#991b1b';
+ctx.lineWidth = 2;
+ctx.strokeRect(68, 16, 584, 30);
+ctx.strokeRect(68, 204, 584, 30);
+ctx.fillStyle = '#fde047';
+ctx.font = 'bold 12px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText(
+cutDone ? '✂️ 절단 완료 — 다른 선의 정체는 비공개입니다 (재도전하려면 아래 버튼 클릭)' : '✂️ 전선 위를 마우스/손가락으로 그어서(드래그) 단 1가닥을 절단하세요!',
+canvas.width / 2,
+35
+);
+// 10가닥 입체 전선 그리기
+wires.forEach((w) => {
+ctx.save();
+ctx.lineCap = 'round';
+ctx.lineWidth = 8;
+ctx.strokeStyle = w.hex;
+ctx.shadowColor = w.hex;
+ctx.shadowBlur = w.cutY !== null ? 14 : 5;
+if (w.cutY === null) {
+ctx.beginPath();
+ctx.moveTo(w.x, 46);
+ctx.lineTo(w.x, 204);
+ctx.stroke();
+} else {
+// 잘린 전선이 위아래로 벌어지는 모션
+w.gap = Math.min(22, w.gap + 1.4);
+ctx.beginPath();
+ctx.moveTo(w.x, 46);
+ctx.lineTo(w.x - 5, Math.max(52, w.cutY - w.gap));
+ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(w.x + 5, Math.min(198, w.cutY + w.gap));
+ctx.lineTo(w.x, 204);
+ctx.stroke();
+}
+ctx.restore();
+// 하단 번호 뱃지
+ctx.fillStyle = '#fef2f2';
+ctx.font = 'bold 12px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText(w.label, w.x, 224);
+});
+// 가위 슬래시 궤적 그리기
+if (slashTrail.length > 1) {
+ctx.save();
+ctx.strokeStyle = '#ffffff';
+ctx.shadowColor = '#fde047';
+ctx.shadowBlur = 12;
+ctx.lineWidth = 4;
+ctx.beginPath();
+ctx.moveTo(slashTrail.at(0).x, slashTrail.at(0).y);
+for (let i = 1; i < slashTrail.length; i += 1) {
+ctx.lineTo(slashTrail.at(i).x, slashTrail.at(i).y);
+}
+ctx.stroke();
+ctx.restore();
+}
+for (let i = slashTrail.length - 1; i >= 0; i -= 1) {
+slashTrail.at(i).life -= 1;
+if (slashTrail.at(i).life <= 0) slashTrail.splice(i, 1);
+}
+// 절단 불꽃 스파크
+for (let i = sparks.length - 1; i >= 0; i -= 1) {
+const sp = sparks.at(i);
+sp.x += sp.vx;
+sp.y += sp.vy;
+sp.vy += 0.15;
+sp.life -= 1;
+ctx.fillStyle = sp.color;
+ctx.fillRect(sp.x - 2.5, sp.y - 2.5, 5, 5);
+if (sp.life <= 0) sparks.splice(i, 1);
+}
+rafId = requestAnimationFrame(renderBombLoop);
+};
+resetBtn.onclick = initBomb;
+initBomb();
+rafId = requestAnimationFrame(renderBombLoop);
+card.append(h3, desc, canvas, resetBtn);
+return card;
+}
+  
 
   function renderStageRoom(st) {
 const root = document.getElementById('room-stage');
@@ -1569,10 +2112,11 @@ renderAll();
 }
 },
 {
-lb: '🧵 친일귀족집 어머니 장부 추궁',
-fn: () => {
-setNum(KEYS.shards, getNum(KEYS.shards, 300) + 35);
-state.yamaOutput = '강세희 (눈물을 흘리며): "어머니는 친일귀족 집안 안방에서 목숨 걸고 독립군 돈줄을 대셨는데… 저는 731부대 지령을 받았어요!"';
+        lb: '🧵 친일귀족집 어머니 장부 추궁',
+        fn: () => {
+          setNum(KEYS.shards, getNum(KEYS.shards, 300) + 35);
+          state.yamaOutput = '강세희 (장부 모서리를 쥐며): "친일귀족 집안의 비밀 영수증 장부가 맞아요. 매달 19일마다 거액이 빠져나간 흔적이 있는데… 그 돈의 행방과 제 731부대 지령에 대해선 묵비권을 행사할게요."';
+
 say('💔 강세희 동요', state.yamaOutput, false);
 renderAll();
 }
@@ -2007,8 +2551,8 @@ mScoreEl.textContent = '점수: ' + moleScore + '점 · 남은 시간: ' + moleT
       rewardGrid.appendChild(b);
     });
 
-    pointCard.append(ph, pInfo, btnRow, rewardGrid);
-    wrap.append(kwCard, slotCard, moleCard, pointCard);
+       wrap.append(kwCard, slotCard, moleCard, pointCard, createColorDiffCard(), createBombWireCard());
+
     return wrap;
   }
 
@@ -2073,7 +2617,7 @@ if (next >= 3) {
 setNum(KEYS.jinwooTempt, 0);
 showJinwooFallOverlay();
 } else {
-say('💘 서진우 이성 흔들림 (' + next + '/3)', '최효선: "진우 씨 몸으로 들어오셨네요? 가까이 오시면 제가 봐드릴게요~"', false);
+say('💘 플레이어 흔들림 (' + next + '/3)', '최효선: "진우 씨 몸으로 들어오셨네요? 가까이 오시면 제가 봐드릴게요~"', false);
 }
 }
 renderAll();
@@ -2784,7 +3328,13 @@ bar.appendChild(shf);
                 return;
               }
             }
-            say('💀 최효선 미모 심리전 패배 (묘약 ' + dose + '/5)', pen, false);
+            const nextTempt = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
+            if (nextTempt >= 3) {
+              setNum(KEYS.jinwooTempt, 0);
+              showJinwooFallOverlay();
+              return;
+            }
+          say('💀 최효선 미모 심리전 패배 (묘약 ' + dose + '/5)', pen, false);
             syncTopHud();
             checkThresholds();
           };
@@ -3617,20 +4167,21 @@ root.scrollTop = tabChanged ? 0 : sy;
 }
 }
 function replyBgradeAi(text) {
-if (/진우|서진우|유혹|반했|흔들/.test(text)) {
-const next = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
-syncTopHud();
-if (next >= 3) {
-setNum(KEYS.jinwooTempt, 0);
-showJinwooFallOverlay();
-return { sp: '💋 배드 엔딩 #49', tx: '서진우가 최효선의 유혹에 완전히 넘어갔습니다.', bgm: true };
-}
-return {
-sp: '💘 서진우 이성 흔들림 (' + next + '/3)',
-tx: '최효선: "진우 씨, 귀 끝까지 빨개졌네요~ 한 번만 더 흔들리시면 제 편 되시는 거예요."',
-bgm: true
-};
-}
+    if (/진우|서진우|유혹|반했|흔들|예뻐|연박|최효선|사랑/.test(text)) {
+      const next = setNum(KEYS.jinwooTempt, getNum(KEYS.jinwooTempt, 0) + 1);
+      syncTopHud();
+      if (next >= 3) {
+        setNum(KEYS.jinwooTempt, 0);
+        showJinwooFallOverlay();
+        return { sp: '🔥 배드 엔딩 #49', tx: '플레이어가 최효선의 유혹에 완전히 함락되었습니다.', bgm: true };
+      }
+      return {
+        sp: '💘 플레이어 흔들림 (' + next + '/3)',
+        tx: '최효선: "어머, 귀 끝까지 새빨개지셨네요~ 한 번만 더 흔들리시면 제 영원한 연박 파트너가 되시는 거예요♥"',
+        bgm: true
+      };
+    }
+
 const pool = new Array(
 {
 sp: '🤖 731호 병맛 AI · 최효선',
@@ -4062,7 +4613,7 @@ renderMenuAndEvidence();
   };
      // [시네마틱 풀스크린 오프닝 컷신 - 메뉴 박스 제거 & 9.5초 2막 연출]
   function showOpeningSplash(forceShow = false) {
-    if (!forceShow && sessionStorage.getItem('siren432_intro_played') === '1') return;
+    if (!forceShow && (storyOff || sessionStorage.getItem('siren432_intro_played') === '1')) return;
     sessionStorage.setItem('siren432_intro_played', '1');
 
     const ov = document.getElementById('dream-ov');

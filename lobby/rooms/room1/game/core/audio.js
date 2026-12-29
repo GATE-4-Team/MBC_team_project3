@@ -6,14 +6,20 @@ window.ZDAudio = (() => {
   let actx = null;
   let ambInterval = null;
 
+ const BASE_AUDIO_DIR = window.location.pathname.includes('/rooms/room1/game/')
+  ? 'audio/'
+  : window.location.pathname.includes('/rooms/room1/')
+    ? 'game/audio/'
+    : '/rooms/room1/game/audio/';
+
   const BGM_PATHS = {
-    main: 'audio/bgm_main.mp3',
-    intro: 'audio/bgm_intro.mp3',     // 컷신 처음
-    timer: 'audio/bgm_timer.mp3',     // 타이머 흐른 후
-    ending1: 'audio/bgm_ending1.mp3', // 엔딩 A
-    ending2: 'audio/bgm_ending2.mp3', // 엔딩 B
-    ending3: 'audio/bgm_ending3.mp3', // 엔딩 C
-    ending4: 'audio/bgm_ending4.mp3', // 배드 엔딩
+    main: `${BASE_AUDIO_DIR}bgm_main.mp3`,
+    intro: `${BASE_AUDIO_DIR}bgm_intro.mp3`,
+    timer: `${BASE_AUDIO_DIR}bgm_timer.mp3`,
+    ending1: `${BASE_AUDIO_DIR}bgm_ending1.mp3`,
+    ending2: `${BASE_AUDIO_DIR}bgm_ending2.mp3`,
+    ending3: `${BASE_AUDIO_DIR}bgm_ending3.mp3`,
+    ending4: `${BASE_AUDIO_DIR}bgm_ending4.mp3`,
   };
 
   const BGM_VOLUMES = {
@@ -28,8 +34,18 @@ window.ZDAudio = (() => {
 
   const bgmTracks = {};
   let currentBgmKey = null;
-  let manualBgmKey = null; // 엔딩/컷신 등 강제 지정용
+  let manualBgmKey = null;
   let isStoppedManually = false;
+
+  function stopExternalCutBgm() {
+    document.querySelectorAll('audio[data-zd-cut-bgm="1"]').forEach((el) => {
+      try {
+        el.pause();
+        el.currentTime = 0;
+        el.remove();
+      } catch (e) {}
+    });
+  }
 
   function getTrack(key) {
     if (!BGM_PATHS[key]) return null;
@@ -102,80 +118,108 @@ window.ZDAudio = (() => {
     }, stepMs);
   }
 
-  function playBgm(key, fadeMs = 1400) {
+  function stopAllExcept(keepKey) {
+    Object.entries(bgmTracks).forEach(([k, track]) => {
+      if (k !== keepKey) {
+        hardStopTrack(track, true);
+      }
+    });
+  }
+
+  function playBgm(key, fadeMs = 800) {
     const ZD = window.ZD;
-    const muted = ZD && ZD.state && ZD.state.muted;
-    const paused = ZD && ZD.state && ZD.state.paused;
+    const muted = Boolean(ZD && ZD.state && ZD.state.muted);
+    const paused = Boolean(ZD && ZD.state && ZD.state.paused);
 
     if (!key || !BGM_PATHS[key]) return;
 
-    // 1) 요청된 트랙 외의 모든 트랙을 반드시 페이드아웃 및 정지 (겹침 원천 차단)
-    Object.entries(bgmTracks).forEach(([k, track]) => {
-      if (k !== key) {
-        fadeVolume(track, 0, Math.min(fadeMs, 400), true, k === 'intro');
-      }
-    });
+    stopAllExcept(key);
 
-    if (currentBgmKey === key) {
-      const cur = getTrack(key);
-      if (cur && !muted && !paused) {
-        if (cur.paused) {
-          cur.play().catch(() => {});
-        }
-        fadeVolume(cur, BGM_VOLUMES[key] ?? 0.3, 600);
-      }
-      return;
-    }
-
-    currentBgmKey = key;
     const next = getTrack(key);
     if (!next) return;
 
     if (muted || paused) {
-      next.volume = 0;
+      hardStopTrack(next, false);
+      currentBgmKey = key;
       return;
     }
 
-    clearFadeTimer(next);
-    if (next.paused) {
+    if (currentBgmKey !== key || next.paused) {
+      currentBgmKey = key;
+      clearFadeTimer(next);
       next.volume = 0;
-      next.play().catch(() => {});
+      next.play().catch((err) => {
+        console.warn('[ZDAudio] BGM play failed:', key, next.src, err);
+      });
+      fadeVolume(next, BGM_VOLUMES[key] ?? 0.3, fadeMs);
     }
-    fadeVolume(next, BGM_VOLUMES[key] ?? 0.3, fadeMs);
   }
 
   function setBgm(key) {
-    isStoppedManually = false;
-    manualBgmKey = key;
-    playBgm(key, 800);
+  // 컷신 키(intro, ending1~4)는 audio.js 트랙으로 재생하지 않음
+  if (key && String(key).startsWith('ending') || key === 'intro') return;
+  isStoppedManually = false;
+  manualBgmKey = key;
+  currentBgmKey = null;
+  playBgm(key, 300);
+}
+
+function clearManualBgm() {
+  const prev = manualBgmKey;
+  manualBgmKey = null;
+  isStoppedManually = false;
+  if (prev && bgmTracks[prev]) {
+    hardStopTrack(bgmTracks[prev], true);
   }
-
-  function clearManualBgm() {
-    const prevManual = manualBgmKey;
-    manualBgmKey = null;
-    isStoppedManually = false;
-
-    // 컷신(intro)에서 빠져나올 때는 즉시 정지하고 다음 곡으로 전환
-    if (prevManual === 'intro' && bgmTracks.intro) {
-      hardStopTrack(bgmTracks.intro, true);
-      if (currentBgmKey === 'intro') currentBgmKey = null;
-    }
-
-    syncBgmByState();
+  if (currentBgmKey === prev) {
+    currentBgmKey = null;
   }
+  syncBgmByState();
+}
 
   function stopBgm(fadeMs = 0) {
-    isStoppedManually = true;
-    manualBgmKey = null;
-    currentBgmKey = null;
-    Object.values(bgmTracks).forEach((a) => {
-      if (fadeMs <= 0) {
-        hardStopTrack(a, true);
-      } else {
-        fadeVolume(a, 0, fadeMs, true, true);
-      }
-    });
+  isStoppedManually = true;
+  manualBgmKey = null;
+  currentBgmKey = null;
+  stopExternalCutBgm();
+  Object.values(bgmTracks).forEach((a) => {
+    if (fadeMs <= 0) {
+      hardStopTrack(a, true);
+    } else {
+      fadeVolume(a, 0, fadeMs, true, true);
+    }
+  });
+}
+
+function resumeBgm() {
+  isStoppedManually = false;
+  manualBgmKey = null;
+  currentBgmKey = null;
+  syncBgmByState();
+}
+
+function setGamePhase(phase) {
+  if (phase === 'cutscene') {
+    window.__ZD_ACTIVE_BGM_OWNER__ = 'story';
+    window.__ZD_CUTSCENE_ACTIVE__ = true;
+    stopBgm(0);
+    return;
   }
+  if (phase === 'off') {
+    window.__ZD_ACTIVE_BGM_OWNER__ = null;
+    window.__ZD_CUTSCENE_ACTIVE__ = false;
+    stopBgm(0);
+    return;
+  }
+  // 게임 본편('main' | 'timer') 진입 시 컷신 오디오부터 무조건 제거
+  window.__ZD_ACTIVE_BGM_OWNER__ = 'game';
+  window.__ZD_CUTSCENE_ACTIVE__ = false;
+  stopExternalCutBgm();
+  
+  isStoppedManually = false;
+  manualBgmKey = null;
+  playBgm(phase === 'timer' ? 'timer' : 'main', 200);
+}
 
   function ensureContext() {
     if (!actx) actx = new AudioCtx();
@@ -205,28 +249,51 @@ window.ZDAudio = (() => {
     } catch (e) {}
   }
 
-  /* 게임 상태에 따라 자동으로 BGM 선택·전환 */
   function syncBgmByState() {
+    if (window.__ZD_ACTIVE_BGM_OWNER__ === 'story' || window.__ZD_CUTSCENE_ACTIVE__) {
+  Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+  currentBgmKey = null;
+  return;
+}
     if (isStoppedManually) return;
     const ZD = window.ZD;
-    if (!ZD || !ZD.state) return;
-    const st = ZD.state;
+    const st = (ZD && ZD.state) || window.ZDState?.state;
 
-    if (st.muted || st.paused) {
-      Object.values(bgmTracks).forEach((track) => {
-        if (!track.paused) fadeVolume(track, 0, 350, true);
-      });
+    if (st && (st.muted || st.paused)) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, false));
       return;
     }
 
-    let desired = manualBgmKey;
-    if (!desired) {
-      if (st.cleared || st.gameOver) return;
-      else if (st.pursuitActive) desired = 'timer';
-      else desired = 'main';
-    }
+    const cutsceneActive = Boolean(
+  window.__ZD_CUTSCENE_ACTIVE__ ||
+  document.querySelector('.story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay')
+);
+  const inGameDom = Boolean(
+    document.getElementById('viewport') || document.getElementById('policeTimer')
+  );
 
-    playBgm(desired, 1000);
+  // 컷신 음악은 story.js가 전담하므로 게임 BGM 루프는 개입하지 않음
+  if (cutsceneActive) {
+    Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+    currentBgmKey = null;
+    return;
+  }
+
+  if (window.__ZD_GIVEUP_MODAL_OPEN__ || st?.gameOver || st?.cleared) {
+  Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+  currentBgmKey = null;
+  return;
+}
+
+  // 게임 본편 밖(로비/다른 페이지 등)에서는 BGM 정지
+  if (!inGameDom || st?.gameOver || st?.cleared) {
+    Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+    currentBgmKey = null;
+    return;
+  }
+
+  const desired = st?.pursuitActive ? 'timer' : 'main';
+  playBgm(desired, 500);
   }
 
   function startAmbienceLoop() {
@@ -235,7 +302,6 @@ window.ZDAudio = (() => {
     ambInterval = setInterval(syncBgmByState, 500);
   }
 
-  /* 첫 사용자 입력 시 오디오 컨텍스트 및 BGM 자동 활성화 */
   const bootAudio = () => {
     try {
       ensureContext();
@@ -282,5 +348,22 @@ window.ZDAudio = (() => {
     },
   };
 
-  return { playTone, FX, setBgm, clearManualBgm, stopBgm, stopDrone: stopBgm };
+  const isPlaying = () =>
+    Boolean(
+      currentBgmKey &&
+      bgmTracks[currentBgmKey] &&
+      !bgmTracks[currentBgmKey].paused
+    );
+
+  return {
+    playTone,
+    FX,
+    setBgm,
+    clearManualBgm,
+    stopBgm,
+    stopDrone: stopBgm,
+    setGamePhase,
+    resumeBgm,
+    isPlaying,
+  };
 })();

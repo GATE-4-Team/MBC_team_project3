@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 
 const TABS = [['overview', '한눈에'], ['users', '회원'], ['logins', '로그인 기록'], ['plays', '플레이 기록']];
 const PLACE = { L_House: '집', L_Town: '동네', L_Tiny: '작아진 세상', L_Cube: '큐브', L_Prison: '감옥', L_School: '이상한 학교' };
-const SOURCE = { lobby: '로비', web: '웹에서 바로 하기', pc: '내려받은 게임' };
+const SOURCE = { lobby: '로비', web: '웹에서 바로 하기', pc: 'PC 게임', app: '휴대폰 앱' };
 const RESULT = { playing: '하는 중', left: '나감', clear: '탈출', fail: '실패' };
-const KIND = { signup: '회원가입', login: '로그인', game: '게임 연결' }, DEVICE = { pc: 'PC', phone: '휴대폰', game: '컴퓨터용 게임' };
+const KIND = { signup: '회원가입', login: '로그인', game: '게임 연결' }, DEVICE = { pc: 'PC', phone: '휴대폰', game: 'PC 게임', app: '휴대폰 앱' };
 const STREAM = { off: '꺼져 있음', loading: '준비 중', ready: '비어 있음', busy: '플레이 중', hold: '방금 나감', turn: '다음 사람이 들어오는 중' };
 const when = (t) => (t ? new Date(t * 1000).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '—');
 const long = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분` : s >= 60 ? `${Math.floor(s / 60)}분` : `${s}초`);

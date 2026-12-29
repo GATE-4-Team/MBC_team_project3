@@ -4,6 +4,7 @@ import { enterRoom, logout, reloadLobby, savedRun, touch } from '../flow.js';
 import { gpuName } from '../gpu.js';
 import { myRecords, scored, seenEndings } from '../records.js';
 import { closeModal, get, openModal, useStore } from '../store.js';
+import { down, dragged, move, run, up } from '../swipe.js';
 import Admin from './Admin.jsx';
 import { Me } from './Profile.jsx';
 import Rank from './Rank.jsx';
@@ -20,11 +21,21 @@ function enter(i) {
   SFX.click(); openModal(`${r.title} 안내`, <Spec r={r} i={i} />);
 }
 
+// 카드 입장: 밀기·클릭·키보드 모두 손잡이가 끝까지 간 뒤 enter
+let sliding = false;
+async function slide(i, quick) {
+  if (busy || sliding || get().modal) return;
+  sliding = true;
+  const reset = await run(document.querySelector(`.card[data-i="${i}"] .swipe`), quick);
+  if (get().screen === 'scr-select' && !get().modal) enter(i);   // 움직이는 사이 로그아웃했거나 다른 창을 열었으면 들어가지 않음
+  setTimeout(() => { reset(); sliding = false; }, 600);
+}
+
 // 숫자 키: 처음 누르면 그 카드를 고르기만(포커스 → 카드가 들리고 빛남), 같은 숫자를 한 번 더 누르면 입장
 function onKey(e) {
   if (e.target.tagName === 'INPUT' || get().screen !== 'scr-select' || busy || get().modal || !/^[1-4]$/.test(e.key)) return;
   const i = e.key - 1, card = document.querySelector(`.card[data-i="${i}"]`);
-  if (document.activeElement === card) return enter(i);
+  if (document.activeElement === card) return slide(i);
   card.focus(); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); hum(i);
 }
 
@@ -43,7 +54,7 @@ export default function Select() {
     </div>
     <div className="sel-head">
       <h2 className="serif">탈출할 방을 선택하세요</h2>
-      <p>카드를 클릭해 입장 · 키보드 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> 로 고른 뒤 같은 숫자를 한 번 더 누르면 입장</p>
+      <p>버튼을 오른쪽으로 밀거나 카드를 클릭해 입장 · 키보드 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> 로 고른 뒤 같은 숫자를 한 번 더 누르면 입장</p>
     </div>
     <div className="cards" id="cards">{ROOMS.map((r, i) => <Card key={i} r={r} i={i} onHover={hover} />)}</div>
   </>;
@@ -52,7 +63,7 @@ export default function Select() {
 // 카드 기울기: 마우스 자리를 따라 살짝 기울고 그 자리에 빛이 비침 (마우스일 때만, 움직임 줄이기 설정이면 끔)
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function tilt(e) {
-  if (e.pointerType !== 'mouse' || calm.matches) return;
+  if (e.pointerType !== 'mouse' || calm.matches || e.buttons) return;   // 누르고 미는 동안엔 기울이지 않음
   const c = e.currentTarget, b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
   c.style.setProperty('--rx', `${((0.5 - y) * 6).toFixed(2)}deg`); c.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
   c.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`); c.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
@@ -63,8 +74,9 @@ function untilt(e) { e.currentTarget.style.removeProperty('--rx'); e.currentTarg
 function Card({ r, i, onHover }) {
   const { user } = useStore(), recs = myRecords(user).filter((x) => x.room === i);
   const best = recs.length && Math.min(...recs.map((x) => x.time)), top = Math.max(0, ...scored(recs).map((x) => x.score));
+  const label = <>{savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`}<i className="ar" /></>, drop = (e) => { if (up(e)) slide(i, true); };
   return <div className="cardbox" style={{ '--c': r.color, '--glow': `${r.color}55` }} onPointerMove={tilt} onPointerLeave={untilt}>
-    <button className="card" data-i={i} style={{ '--art': r.art }} onClick={() => enter(i)} onMouseEnter={() => onHover(i)}>
+    <button className="card" data-i={i} style={{ '--art': r.art }} onClick={() => { if (!dragged()) slide(i); }} onMouseEnter={() => onHover(i)}>
       <div className="art">
         <span className="deco" style={{ top: '22%', left: '12%' }}>{r.deco[0]}</span><span className="deco" style={{ bottom: '14%', right: '12%' }}>{r.deco[1]}</span>
         <span className="deco" style={{ bottom: '18%', left: '18%' }}>{r.deco[2]}</span>{r.icon}
@@ -76,7 +88,11 @@ function Card({ r, i, onHover }) {
         <div className="tease">“{r.tease}”</div>
         <div className="tags"><span className="tag">{CONCEPT[r.concept]} 컨셉</span><span className="tag">{r.type} 방</span><span className="tag">난이도 {level(r)}</span></div>
         <div className="best">{recs.length ? <>내 최고 기록 <b>{fmt(best)}</b>{top > 0 && ` · ${top}점`}</> : '아직 탈출 기록 없음'}</div>
-        <div className="go">{savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`} →</div>
+        <div className="swipe" onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
+          <span className="lb">{label}</span><span className="lb on" aria-hidden="true">{label}</span>
+          <svg className="ring" aria-hidden="true"><rect pathLength="100" /><rect pathLength="100" /><rect pathLength="100" /></svg>
+          <span className="knob"><i className="ic ic-lock" /></span>
+        </div>
       </div>
     </button>
     <button className="help" type="button" aria-label={`${r.title} 게임 안내`} onClick={() => { SFX.click(); openModal(`${r.title} 안내`, <Info r={r} i={i} />); }}>?</button>
@@ -101,7 +117,7 @@ function Spec({ r, i }) {
 // 방 안내 창: 줄거리 · 게임 방식 · 결말 (문구는 각 방 config.js 의 info)
 // 본 결말만 공개. 안 본 결말은 글 대신 흐린 빈 줄 위에 ??? (DOM 에도 내용을 넣지 않음). 세 번째 값 = 결말 id (여러 개면 배열)
 function Info({ r, i }) {
-  const { story, how, endings } = r.info, seen = seenEndings(useStore().user, i);
+  const { story, how, endings } = r.info, time = r.time || TIME_LIMIT, seen = seenEndings(useStore().user, i);
   const got = (e) => [e[2]].flat().some((id) => seen.includes(id));
   return <div className="rinfo" style={{ '--c': r.color }}>
     <p className="story">{story}</p>
@@ -110,6 +126,6 @@ function Info({ r, i }) {
     <ul className="ends">{endings.map((e, k) => (got(e)
       ? <li key={k}><b>{e[0]}</b>{e[1]}</li>
       : <li key={k} className="unseen" aria-label="아직 보지 못한 결말"><i /><i /><em>???</em></li>))}</ul>
-    <p className="meta">제한 시간 {Math.round((r.time || TIME_LIMIT) / 60)}분 · 난이도 {level(r)}</p>
+    <p className="meta">제한 시간 {Math.floor(time / 60)}분{time % 60 ? ` ${time % 60}초` : ''} · 난이도 {level(r)}</p>
   </div>;
 }

@@ -35,7 +35,7 @@ def safe(what: str, sql: str, args: tuple):
 
 def log_login(uid: int, kind: str, agent: str = '') -> BackgroundTask:
     """답을 보낸 뒤에 적음 (로그인이 느려지지 않게). kind: signup 가입 / login 로그인 / game 게임 연결"""
-    device = 'game' if kind == 'game' else 'phone' if 'Mobi' in agent else 'pc'
+    device = ('app' if 'Android' in agent else 'game') if kind == 'game' else 'phone' if 'Mobi' in agent else 'pc'
     return BackgroundTask(safe, 'login', 'INSERT INTO login_logs (user_id, kind, device) VALUES (%s, %s, %s)', (uid, kind, device))
 
 

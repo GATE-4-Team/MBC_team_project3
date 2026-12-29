@@ -116,9 +116,8 @@ export async function enterRoom(i) {
   document.body.classList.add('entering'); await turned();   // 영상보다 먼저 가로로
   fxOpen();
   const run = savedRun(i);   // 하다 나간 판이 있으면 입장 연출 없이 그 자리로
-  if (!run && r.story.intro.length) {   // 입장 장면이 없는 방(story.js 의 intro 가 빈 배열)은 영상·'간단히' 연출 없이 바로 게임으로
-    if (settings.anim === 'short') await r.enter(r);
-    else await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, r.subtitle || '그날, 나는 아무것도 몰랐다.'], keep: true });   // 부제는 방 config 의 subtitle (없으면 공통 문구)
+  if (!run && settings.anim !== 'short' && r.story.intro.length) {   // '스토리 안보기'이거나 입장 장면이 없는 방(story.js 의 intro 가 빈 배열)은 바로 게임으로
+    await playFilm(r.story.intro, { title: [`ROOM ${i + 1}`, r.title, r.subtitle || '그날, 나는 아무것도 몰랐다.'], keep: true });   // 부제는 방 config 의 subtitle (없으면 공통 문구)
     if (r.lockIn) await r.lockIn(r);   // 방마다 갇히는 연출을 따로 둘 수 있음
   }
   startGame(i, run);
@@ -295,12 +294,13 @@ export async function clearRoom(ending, wrong = 0) {   // ending: 게임이 알�
 
   fxOpen();
   const light = () => { add(`<div class="light"></div>`); add(`<div class="rays"></div>`); };
+  const story = settings.anim !== 'short';   // '스토리 안보기'는 탈출 연출도 없이 바로 결과 화면
   const scenes = r.story[ending] || r.story.clear || [];   // 결말 id 와 이름이 같은 장면이 있으면 그것을 (1번 방 clear_defend 등), 없으면 공통 clear
-  if (settings.anim !== 'short' && scenes.length) {
+  if (story && scenes.length) {
     // 🎬 진실: 내가 왜 갇혔는지 스토리 영상 → 빛 속으로 탈출
     await playFilm(scenes, { title: ['EPILOGUE', '나는 왜 갇혔을까', r.title] });
     if (!r.noEscaped) light();   // noEscaped 방은 빛 번쩍임 없이 영상 끝 → 결과 화면
-  } else {   // 탈출 장면이 없는 방은 '간단히'와 같은 철창·문 연출
+  } else if (story) {   // 탈출 장면이 없는 방은 철창·문 연출
     light();
     const dl = add(`<div class="door l"></div>`), dr = add(`<div class="door r"></div>`);
     const bars = add(`<div class="bars go">${'<div class="bar"></div>'.repeat(11)}</div>`);
@@ -312,7 +312,7 @@ export async function clearRoom(ending, wrong = 0) {   // ending: 게임이 알�
     dl.classList.add('go'); dr.classList.add('go'); SFX.whoosh();
     await wait(700);
   }
-  if (!r.noEscaped) {   // 방이 원하면 ESCAPED! 장면 없이 바로 결과 화면
+  if (story && !r.noEscaped) {   // 방이 원하면 ESCAPED! 장면 없이 바로 결과 화면
     const t = add(`<div class="escaped"><h2 class="serif">ESCAPED!</h2><p>${esc(r.title)} 탈출 성공 · ${fmt(time)}</p></div>`);
     await raf2(); t.classList.add('go'); FX.start(null); FX.burst(); SFX.fanfare();
     await wait(2000);
