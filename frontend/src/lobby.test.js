@@ -88,3 +88,8 @@ test('1·4번 방 점수·별점: 서버와 같은 표 (backend/test_backend.py 
     assert.deepEqual([scoreOf(r, time, paid, TIME_LIMIT), starsOf(r, time, paid, TIME_LIMIT)], [score, stars], JSON.stringify([n, time, paid]));
   }
 });
+
+test('1번 방 휴대폰: [메뉴] 단추(game.css)와 채팅(chat.css)이 같은 화면 기준을 씀 (다르면 채팅이 단추를 가리거나 채팅만 사라짐)', () => {
+  const media = (css, rule) => read(css).split(rule)[0].match(/@media [^{]+/g).at(-1).trim();
+  assert.equal(media('css/chat.css', 'body:has(#scr-game[data-room="1"].ghud-closed) #chat'), media('css/game.css', '#scr-game[data-room="1"] .ghud-toggle-btn {'));
+});
