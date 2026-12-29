@@ -10,7 +10,7 @@ window.Room1Score = (() => {
    * @param {number} elapsedSec - 클리어까지 걸린 시간(초)
    * @param {number} paidHints  - 기본 힌트 외 사용한 추가 힌트 수
    */
-  function calculate(elapsedSec, paidHints = 0, gameState = null) {
+  function calculate(elapsedSec, paidHints = 0, gameState = null, endingKey = null) {
     const overSec = Math.max(0, elapsedSec - LIMIT_SEC);
     const timePenalty = Math.floor(overSec / 60) * TIME_PENALTY_PER_MIN;
     const hintPenalty = Math.max(0, paidHints) * HINT_PENALTY;
@@ -49,6 +49,7 @@ window.Room1Score = (() => {
       score,
       stars,
       title,
+      endingKey,
       subCount,
       subBonus,
       elapsedSec,

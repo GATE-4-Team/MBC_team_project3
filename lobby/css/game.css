@@ -40,7 +40,10 @@ iframe.game { width: 100%; height: 100%; border: 0; border-radius: 12px; backgro
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-height: 550px) {
+  body.zero-chat-open #scr-game[data-room="1"] .ghud-toggle-btn {
+    display: none !important;
+  }
   /* 1) 토글 버튼 기본 위치 (접혔을 때: 우측 상단 모서리) */
   #scr-game[data-room="1"] .ghud-toggle-btn {
     display: inline-flex;
@@ -147,4 +150,5 @@ iframe.game { width: 100%; height: 100%; border: 0; border-radius: 12px; backgro
     color: #04101d;
   }
 }
+
 
