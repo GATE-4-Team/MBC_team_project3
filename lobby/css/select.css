@@ -129,9 +129,13 @@
     linear-gradient(90deg, color-mix(in oklab, var(--c) 30%, #080303), color-mix(in oklab, var(--c) 57%, #080303) calc(var(--x) - 14px), var(--c) calc(var(--x) + 26px), color-mix(in oklab, var(--c) 45%, #ffedc8) calc(var(--x) + 48px));
   box-shadow: inset 0 1px 0 rgba(255,245,220,.35); clip-path: inset(0 calc(100% - var(--x) - var(--k) - 8px) 0 0 round 99px); }
 .swipe .knob { position: absolute; top: 4px; left: 4px; width: var(--k); height: var(--k); display: grid; place-items: center; border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #fffaf0, #e6d5ad); color: #2a2017; font-size: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.5); transform: translateX(var(--x)); }
-/* 끝까지 가면 자물쇠가 열림 */
-.swipe.done .ic-lock { --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'><rect x='5' y='10.5' width='14' height='10.5' rx='2'/><path d='M8 10.5V6.5a4 4 0 0 1 7.6-1.8M12 14.5v2.5'/></svg>"); }
+  background: linear-gradient(160deg, rgba(255,255,255,.88), rgba(255,255,255,.74)); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); color: #160e08;   /* 흐림: 밀 때 뒤 글자가 자물쇠와 겹쳐 보이지 않게 */
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 2px 8px rgba(0,0,0,.4); transform: translateX(var(--x)); }
+/* 자물쇠: 몸통(::before)과 고리(::after)를 나눠 고리만 움직임 */
+.swipe .ic-lock { position: relative; width: 22px; height: 22px; background: none; -webkit-mask: none; mask: none; }
+.swipe .ic-lock::before, .swipe .ic-lock::after { content: ''; position: absolute; inset: 0; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+.swipe .ic-lock::before { --m: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'><rect x='4.5' y='10.5' width='15' height='10.5' rx='2.2'/><path d='M12 14.7v2.1'/></svg>"); }
+.swipe .ic-lock::after { --m: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'><path d='M8 10.5V7a4 4 0 0 1 8 0v3.5'/></svg>"); transform-origin: 33% 44%; }
 /* 오른쪽으로 미는 버튼임을 알리는 화살표 */
 .swipe .ar { width: 22px; height: 11px; background: currentColor; -webkit-mask: var(--a) center / contain no-repeat; mask: var(--a) center / contain no-repeat;
   --a: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 11' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M2 1.5l4 4-4 4M9 1.5l4 4-4 4M16 1.5l4 4-4 4'/></svg>"); animation: arrow 1.8s ease-in-out infinite; }
@@ -142,17 +146,17 @@
 .swipe.run { cursor: default; transition: --x .25s cubic-bezier(.45,.05,.25,1); }
 .swipe.run .ar, .swipe.drag .ar { animation: none; }
 .card .swipe.done { box-shadow: 0 0 0 1px rgba(255,233,189,.55), 0 6px 26px var(--glow), 0 0 18px rgba(255,226,170,.28); }
-/* 끝까지 간 순간(.done): 자물쇠가 튕기며 열리고, 문틈으로 빛이 새어 나오듯 손잡이에서 왼쪽으로 빛이 번짐 */
+/* 끝까지 간 순간(.done): 자물쇠 고리가 들렸다가 젖혀지고, 문틈으로 빛이 새어 나오듯 손잡이에서 왼쪽으로 빛이 번짐 */
 @property --r { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 .swipe .knob { z-index: 1; }
 .swipe::after { content: ''; position: absolute; inset: 0; border-radius: 99px; pointer-events: none; opacity: 0; mix-blend-mode: screen;
   background: radial-gradient(circle at calc(100% - 24px) 50%, rgba(255,246,226,.42), color-mix(in oklab, var(--c) 62%, rgba(255,236,200,.5)) calc(var(--r) * .3), color-mix(in oklab, var(--c) 28%, transparent) calc(var(--r) * .65), transparent var(--r)); }
-.swipe.done::after { animation: spill .55s ease-out both; }
-.swipe.done .knob { animation: burst .55s ease-out both; }
-.swipe.done .ic-lock { animation: unlock .4s cubic-bezier(.3,1.7,.5,1) both; }
+.swipe.done::after { animation: spill .55s .14s ease-out both; }
+.swipe.done .knob { animation: glass .5s .12s ease-out backwards; }
+.swipe.done .ic-lock::after { animation: shackle .4s both; }
 @keyframes spill { 0% { --r: 0%; opacity: 0; } 25% { opacity: .6; } 50% { opacity: .5; } 100% { --r: 150%; opacity: 0; } }
-@keyframes burst { 0% { box-shadow: 0 0 0 0 rgba(255,240,205,.4), 0 0 0 0 rgba(255,243,214,0); } 35% { box-shadow: 0 0 0 5px rgba(255,240,205,.2), 0 0 18px 4px rgba(255,243,214,.45); } 100% { box-shadow: 0 0 0 13px rgba(255,240,205,0), 0 0 12px 1px rgba(255,226,170,.35); } }
-@keyframes unlock { 0% { transform: scale(.7) rotate(0); } 55% { transform: scale(1.28) rotate(-14deg); } 100% { transform: none; } }
+@keyframes glass { 0% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 0 0 0 rgba(255,240,205,.4); } 40% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.75), 0 0 0 5px rgba(255,240,205,.2), 0 0 18px 4px rgba(255,243,214,.45); } 100% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 0 0 13px rgba(255,240,205,0); } }
+@keyframes shackle { 0% { transform: none; animation-timing-function: ease-out; } 32% { transform: translateY(-13%); animation-timing-function: cubic-bezier(.3,1.5,.5,1); } 80%, 100% { transform: translateY(-5%) rotate(-30deg); } }
 /* 하얀빛이 테두리를 한 바퀴씩 돎: 카드에 올렸을 때는 은은하게, 밀거나 눌렀을 때는 밝게. 꼬리는 길이가 다른 선 세 겹 */
 .swipe .ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); overflow: visible; pointer-events: none; opacity: 0; transition: opacity .25s; }
 .swipe .ring rect { x: .75px; y: .75px; width: calc(100% - 1.5px); height: calc(100% - 1.5px); rx: 24.25px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round;
@@ -165,7 +169,7 @@
 .swipe:is(.hold, .drag, .run) .ring { opacity: 1; filter: drop-shadow(0 0 5px #fff); }
 /* 터치 기기는 손을 떼도 hover 가 남아 빛이 계속 돌므로 마우스가 있을 때만 */
 @media (hover: hover) { .cardbox:hover .swipe { --x: 7px; } .cardbox:hover .ring { opacity: .55; } .cardbox:hover .ring rect { animation: ring 1.3s linear infinite; } .cardbox:hover .swipe:is(.hold, .drag, .run) .ring { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .swipe .ring rect { animation: none !important; stroke-dasharray: none; } .swipe, .swipe.run { transition: none; } .swipe .ar, .swipe.done::after, .swipe.done .knob, .swipe.done .ic-lock { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .swipe .ring rect { animation: none !important; stroke-dasharray: none; } .swipe, .swipe.run { transition: none; } .swipe .ar, .swipe.done::after, .swipe.done .knob, .swipe.done .ic-lock::after { animation: none; } .swipe.done .ic-lock::after { transform: translateY(-5%) rotate(-30deg); } }
 
 /* 소개 문구는 늘 두 줄 자리 (한 줄이면 아래를 비우고, 더 길면 두 줄에서 말줄임) → 네 카드의 제목 높이가 맞음 */
 .card .tease { margin-top: 8px; font-family: "Noto Serif KR", Georgia, serif; font-size: 13px; line-height: 1.55; color: #c8b993; word-break: keep-all;

@@ -32,6 +32,6 @@ export async function run(s) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   s.classList.add('run'); s.style.setProperty('--x', `${range(s)}px`);
   if (!calm) await rest(250);
-  s.classList.add('done'); if (!calm) await rest(250);
+  s.classList.add('done'); if (!calm) await rest(450);   // 고리가 다 젖혀질 때까지(.4초) 보여 줌
   return () => { s.classList.remove('run', 'done'); s.style.removeProperty('--x'); };
 }
