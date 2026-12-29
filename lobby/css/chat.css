@@ -40,7 +40,7 @@
 #chat .ch-off { padding: 10px; margin: 8px 0; border-radius: 8px; font-size: 12.5px; color: #fca5a5; background: rgba(239,68,68,.1); }
 
 /* ===== 1번 방 모바일 전용: 채팅(#chat) 버튼 연동 ===== */
-@media (max-width: 768px) {   /* game.css 의 접는 메뉴(.ghud-toggle-btn)와 같은 기준이어야 함: 다르면 펼칠 단추 없이 채팅만 숨음 */
+@media (max-height: 550px) {   /* game.css 의 접는 메뉴(.ghud-toggle-btn)와 같은 기준이어야 함: 다르면 펼칠 단추 없이 채팅만 숨음 */
   /* 1) 메뉴 접힘: 채팅 버튼 숨김 */
   body:has(#scr-game[data-room="1"].ghud-closed) #chat {
     display: none !important;
