@@ -60,12 +60,12 @@ export default function Select() {
   </>;
 }
 
-// 카드 기울기: 마우스 자리를 따라 살짝 기울고 그 자리에 빛이 비침 (마우스일 때만, 움직임 줄이기 설정이면 끔)
+// 카드 기울기: 마우스 자리를 따라 위·왼쪽·오른쪽으로만 살짝 기울고(아래는 입장 버튼이 눕지 않게 뺌) 그 자리에 빛이 비침 (마우스일 때만, 움직임 줄이기 설정이면 끔)
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function tilt(e) {
   if (e.pointerType !== 'mouse' || calm.matches || e.buttons) return;   // 누르고 미는 동안엔 기울이지 않음
   const c = e.currentTarget, b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
-  c.style.setProperty('--rx', `${((0.5 - y) * 6).toFixed(2)}deg`); c.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
+  c.style.setProperty('--rx', `${(Math.max(0, 0.5 - y) * 6).toFixed(2)}deg`); c.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
   c.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`); c.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
 }
 function untilt(e) { e.currentTarget.style.removeProperty('--rx'); e.currentTarget.style.removeProperty('--ry'); }
