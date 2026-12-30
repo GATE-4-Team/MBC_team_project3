@@ -66,6 +66,11 @@ test('1번 방 결말 id 는 게임이 실제로 알리는 값과 같음', () =>
   for (const id of ROOMS[0].info.endings.flatMap((e) => e[2])) assert.ok(game.includes(`'${id}'`), id);
 });
 
+test('2번 방 결말 id 는 서버가 받는 값과 같음 (clear 는 로비 탈출)', () => {
+  const sent = [...read('../backend/game.py').match(/^ENDINGS = \((.*?)\)/m)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual(ROOMS[1].info.endings.flatMap((e) => e[2]).sort(), [...sent, 'clear'].sort());
+});
+
 test('4번 방 결말 id 는 index.html 이 실제로 불러오는 게임이 알리는 값과 같음', () => {
   const dir = 'rooms/room4/escape-room/', files = [...read(`${dir}index.html`).matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   const game = files.map((f) => read(dir + f)).join('\n');
@@ -82,4 +87,9 @@ test('1·4번 방 점수·별점: 서버와 같은 표 (backend/test_backend.py 
     const r = ROOMS[n - 1];
     assert.deepEqual([scoreOf(r, time, paid, TIME_LIMIT), starsOf(r, time, paid, TIME_LIMIT)], [score, stars], JSON.stringify([n, time, paid]));
   }
+});
+
+test('1번 방 휴대폰: [메뉴] 단추(game.css)와 채팅(chat.css)이 같은 화면 기준을 씀 (다르면 채팅이 단추를 가리거나 채팅만 사라짐)', () => {
+  const media = (css, rule) => read(css).split(rule)[0].match(/@media [^{]+/g).at(-1).trim();
+  assert.equal(media('css/chat.css', 'body:has(#scr-game[data-room="1"].ghud-closed) #chat'), media('css/game.css', '#scr-game[data-room="1"] .ghud-toggle-btn {'));
 });

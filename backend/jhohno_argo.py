@@ -9,6 +9,7 @@
              JHOHNO_VOICE_URL (집 컴퓨터 목소리 서버 주소. 비우면 안 씀, 예: http://127.0.0.1:5175/tts)
 """
 import asyncio
+import hashlib
 import re
 import time
 from collections import OrderedDict
@@ -18,7 +19,7 @@ from fastapi import APIRouter, Request
 from .config import OPENAI_BASE, OPENAI_MODEL, env
 from .http_utils import clean, items, pick, read_json, reply, web
 from .jhohno_ai import chat_json, log, refuse, tidy
-from .jhohno_prompts import ARGO_BANNED, ARGO_MAPS, ARGO_SYS, DIARY_SYS
+from .jhohno_prompts import ARGO_BANNED, ARGO_MAPS, ARGO_PC, ARGO_PHONE, ARGO_SCENES, ARGO_SYS, DIARY_SYS
 
 router = APIRouter(tags=['2번 방'])
 
@@ -74,22 +75,79 @@ def argo_ok(z: dict) -> dict | None:
     said = re.sub(r'^아르고\s*[:：]\s*', '', clean(z.get('line'), 200))
     if ARGO_BANNED.search(said):   # 말하면 안 되는 이야기(생일·엔딩) → 다른 모델에 또 묻지 않고 바로 딴청
         return {'line': DODGE, 'hint': 0}
-    line = tidy(said)
+    said = re.sub(r'\[([▲▼])\]', r'\1', re.sub(r'다고 적혀 있(어|네)', '대', said))
+    line = tidy(re.sub(r'[①②③]\s*', '', said), 120)
     if not line:
         return None
     return {'line': line, 'hint': number(z.get('hint'), 3)}
 
 
-async def ask_argo(b: dict) -> dict:
+def argo_scene(where: str, todo: str) -> str:
+    """화면의 '지금 할 일' 글로 지금 장면을 찾아 그 장면의 진짜 정보만 줌 (앞으로 나올 장면은 안 보냄)"""
+    return next((facts for look, facts in ARGO_SCENES[where] if re.search(look, todo)), '(따로 아는 것 없음)')
+
+
+def argo_help(facts: str, n: int) -> str:
+    """① ② ③ 가운데 지금 말해도 되는 데까지만 (AI 가 뒤 힌트를 미리 말하지 않게). 맨 끝 괄호(모르는 것)는 늘 남김"""
+    head, *steps = re.split(r'[①②③]\s*', facts)
+    if not steps:
+        return facts
+    note = re.search(r'\([^()]*\)$', facts)
+    kept = ' '.join(s.strip() for s in steps[:n + 1])
+    return f"{head}\n[지금 말해도 되는 도움] {kept}{' ' + note[0] if note and note[0] not in kept else ''}"
+
+
+SCHOOL_JUDGE = re.compile(r'이상한 (것|거|게|층|점이)? ?(맞|같|있는 거|있네|있어|야|네|다)|이상한 (거야|거네|층이야)|이상한 현상(이야|이네|인|이 맞)|분명|없었(어|는데)|없던|이상해|정상이(야|네|니까|라)|(다르|달라)(니까|서|네)|(▲|▼)(를|을)? ?(누르자|눌러|누르는 게 (좋|맞))')
+SCHOOL_LINE = '나는 봐도 잘 몰라. 1층에서도 그랬는지 떠올려 봐. 정말 다르면 ▼, 다 똑같으면 ▲야.'
+
+
+def argo_fair(where: str, todo: str, line: str) -> str:
+    """학교 층 맞히기에서 AI 가 '이상한 거 맞아' 하고 정답처럼 말해 버리면 바꿔 말함 (1층은 늘 정상이라 괜찮음)"""
+    floor = re.match(r'(\d+)층 둘러보고', todo)
+    if where != 'school' or not floor or floor[1] == '1' or not SCHOOL_JUDGE.search(line):
+        return line
+    return line if re.search(r'(으면|다면|면,?) ?(그때 )?(엘리베이터에서 )?[▲▼]', line) and not re.search(r'(것|거|게) 같아|맞네|맞아|거야|거네|현상이|분명|없었어|없던', line) else SCHOOL_LINE
+
+
+def argo_state(todo: str) -> str:
+    """화면 숫자로 하는 셈은 AI 가 자주 틀려서 미리 계산해 줌"""
+    m = re.search(r'물 높이 ([\d.]+)m', todo)
+    if not m:
+        return ''
+    left = 6.8 - float(m[1])
+    if left <= 0:
+        return f'\n[계산] 물 높이 {m[1]}m. 이미 천장에 손이 닿는다. 지금 바로 판다.'
+    return f'\n[계산] 물 높이 {m[1]}m. 천장에 손이 닿는 6.8m까지 {left:.1f}m 남았다. (얼마나 남았는지 물으면 이 숫자로 답한다)'
+
+
+# 사람·장면마다 받은 힌트 수. 게임은 '할 일' 글이 조금만 바뀌어도(남은 시간·떨어진 횟수) 0부터 다시 세서 서버가 함께 셈
+helped: OrderedDict[tuple, int] = OrderedDict()
+
+
+async def ask_argo(b: dict, phone: bool = False, who: str = '') -> dict:
     said = clean(b.get('said'), 160)
     if not said:
         return {'line': None, 'hint': 0}
     past = '\n'.join(filter(None, (clean(s, 160) for s in items(b.get('recent'))[-8:])))
-    user = (f"[지금 세상] {pick(ARGO_MAPS, b.get('map')) or ARGO_MAPS['tiny']}\n[지금 할 일(화면 왼쪽 위)] {clean(b.get('objective'), 120) or '(없음)'}\n"
-            f"[helpN] {number(b.get('helpN'), 2)}\n[최근 대화]\n{past or '(없음)'}\n[주인공이 방금 한 말] {said}")
-    answer = await first_good(providers(), ARGO_SYS, user, 400, 4.5, argo_ok)
+    where = b.get('map') if pick(ARGO_MAPS, b.get('map')) else 'tiny'
+    todo = clean(b.get('objective'), 300)
+    scene = argo_scene(where, todo)
+    n = max(number(b.get('helpN'), 2), helped.get((who, scene), 0) if who else 0)
+    user = (f"[이 세상] {ARGO_MAPS[where]}\n\n[지금 장면] {argo_help(scene, n)}\n\n[기기] {ARGO_PHONE if phone else ARGO_PC}\n"
+            f"[지금 할 일(화면 왼쪽 위)] {todo or '(없음)'}{argo_state(todo)}\n[helpN] {n}\n[최근 대화]\n{past or '(없음)'}\n[주인공이 방금 한 말] {said}")
+    answer = await first_good(sorted(providers(), key=lambda p: p['model'] == DIARY_FIRST), ARGO_SYS, user, 400, 4.5, argo_ok)   # 일기 모델은 느려서 맨 뒤
     if not answer:
         return {'line': None, 'hint': 0}
+    answer['line'] = argo_fair(where, todo, answer['line'])
+    if re.search(r'몰라|모르겠|모르거든|알 수 없', answer['line']):   # 모른다고 했으면 힌트를 준 것이 아님 (힌트 수·점수에 안 넣음)
+        answer['hint'] = 0
+    if answer['hint']:
+        answer['hint'] = n + 1
+        if who:
+            helped[(who, scene)] = min(2, n + 1)
+            helped.move_to_end((who, scene))
+            while len(helped) > 1000:
+                helped.popitem(last=False)
     spoken.setdefault(answer['line'], None)
     spoken.move_to_end(answer['line'])
     while len(spoken) > 200:
@@ -191,7 +249,10 @@ async def run(req: Request, work, empty: dict, limit: int = 8000):
 
 @router.post('/ai/jhohno-argo')
 async def argo_route(req: Request):
-    return await run(req, ask_argo, {'line': None, 'hint': 0})
+    phone = 'Android' in req.headers.get('user-agent', '')   # 앱의 언리얼은 자기 이름에 Android 를 적어 보냄
+    who = req.headers.get('authorization') or req.cookies.get('esc_sid') or ''
+    who = hashlib.sha256(who.encode()).hexdigest() if who else ''   # 로그인 표는 그대로 들고 있지 않음
+    return await run(req, lambda b: ask_argo(b, phone, who), {'line': None, 'hint': 0})
 
 
 @router.post('/ai/jhohno-stt')

@@ -23,10 +23,10 @@ function enter(i) {
 
 // 카드 입장: 밀기·클릭·키보드 모두 손잡이가 끝까지 간 뒤 enter
 let sliding = false;
-async function slide(i, quick) {
+async function slide(i) {
   if (busy || sliding || get().modal) return;
   sliding = true;
-  const reset = await run(document.querySelector(`.card[data-i="${i}"] .swipe`), quick);
+  const reset = await run(document.querySelector(`.card[data-i="${i}"] .swipe`));
   if (get().screen === 'scr-select' && !get().modal) enter(i);   // 움직이는 사이 로그아웃했거나 다른 창을 열었으면 들어가지 않음
   setTimeout(() => { reset(); sliding = false; }, 600);
 }
@@ -60,12 +60,12 @@ export default function Select() {
   </>;
 }
 
-// 카드 기울기: 마우스 자리를 따라 살짝 기울고 그 자리에 빛이 비침 (마우스일 때만, 움직임 줄이기 설정이면 끔)
+// 카드 기울기: 마우스 자리를 따라 위·왼쪽·오른쪽으로만 살짝 기울고(아래는 입장 버튼이 눕지 않게 뺌) 그 자리에 빛이 비침 (마우스일 때만, 움직임 줄이기 설정이면 끔)
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function tilt(e) {
   if (e.pointerType !== 'mouse' || calm.matches || e.buttons) return;   // 누르고 미는 동안엔 기울이지 않음
   const c = e.currentTarget, b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
-  c.style.setProperty('--rx', `${((0.5 - y) * 6).toFixed(2)}deg`); c.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
+  c.style.setProperty('--rx', `${(Math.max(0, 0.5 - y) * 6).toFixed(2)}deg`); c.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
   c.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`); c.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
 }
 function untilt(e) { e.currentTarget.style.removeProperty('--rx'); e.currentTarget.style.removeProperty('--ry'); }
@@ -74,7 +74,7 @@ function untilt(e) { e.currentTarget.style.removeProperty('--rx'); e.currentTarg
 function Card({ r, i, onHover }) {
   const { user } = useStore(), recs = myRecords(user).filter((x) => x.room === i);
   const best = recs.length && Math.min(...recs.map((x) => x.time)), top = Math.max(0, ...scored(recs).map((x) => x.score));
-  const label = <>{savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`}<i className="ar" /></>, drop = (e) => { if (up(e)) slide(i, true); };
+  const label = <>{savedRun(i) ? '하던 곳에서 이어 하기' : `${i + 1}번 방 입장`}<i className="ar" /></>, drop = (e) => { if (up(e)) slide(i); };
   return <div className="cardbox" style={{ '--c': r.color, '--glow': `${r.color}55` }} onPointerMove={tilt} onPointerLeave={untilt}>
     <button className="card" data-i={i} style={{ '--art': r.art }} onClick={() => { if (!dragged()) slide(i); }} onMouseEnter={() => onHover(i)}>
       <div className="art">
@@ -126,6 +126,6 @@ function Info({ r, i }) {
     <ul className="ends">{endings.map((e, k) => (got(e)
       ? <li key={k}><b>{e[0]}</b>{e[1]}</li>
       : <li key={k} className="unseen" aria-label="아직 보지 못한 결말"><i /><i /><em>???</em></li>))}</ul>
-    <p className="meta">제한 시간 {Math.floor(time / 60)}분{time % 60 ? ` ${time % 60}초` : ''} · 난이도 {level(r)}</p>
+    <p className="meta">제한 시간 {r.gameClock && !r.time ? '없음' : `${Math.floor(time / 60)}분${time % 60 ? ` ${time % 60}초` : ''}`} · 난이도 {level(r)}</p>
   </div>;
 }

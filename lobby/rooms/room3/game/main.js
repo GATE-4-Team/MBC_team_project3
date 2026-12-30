@@ -104,7 +104,8 @@ function itemBubble(k) {
 }
 // 아씨 대사는 순서대로, "…" 뒤에 하나씩. pre 그림은 대사 앞, post 물건은 대사 뒤
 // lines 가 Promise 면 (LLM 대사를 기다리는 중) "…" 를 띄워 두고 기다림
-function say(lines, after, { pre = [], post = [] } = {}) {
+// wit: false 면 '박 서방의 말' 머리표를 붙이지 않음 (애기씨가 그 사람을 두고 하는 말)
+function say(lines, after, { pre = [], post = [], wit = true } = {}) {
   let cue = voxCue();   // 이 대사 묶음을 부른 일로 상태가 어떻게 바뀌었는지 → 추임새 (첫 말풍선과 함께)
   queue = queue.then(async () => {
     pre.forEach(picBubble);
@@ -113,7 +114,7 @@ function say(lines, after, { pre = [], post = [] } = {}) {
       if (typeof line !== 'string') { picBubble(line); continue; }   // 대사 사이에 끼운 그림 (우물 뚜껑)
       const typing = bubble('…', 'ai typing');
       await new Promise((r) => setTimeout(r, Math.min(1500, 400 + line.length * 18)));
-      typing.remove(); bubble(line, 'ai');
+      typing.remove(); const b = bubble(line, 'ai'); if (!wit) b.querySelector('.wit')?.remove();
       if (/^…?\s*이건/.test(line)) vox('igeon');   // 애기씨가 "…이건" 하고 말을 꺼낼 때 (소반 짚기 등)
       if (cue && (cue !== 'sigh' || line === WAKE_LINE || !lines.includes(WAKE_LINE))) { vox(cue); if (cue === 'fear') heartbeat(); cue = null; }   // 저절로 깨어날 땐 [엉뚱한 말, 깨는 말] → 한숨은 깨는 말에
     }
@@ -139,7 +140,7 @@ function send(text, o) {
   if (moved) { if (together) { showPlace(); if (lidNow) lidFade($('placeImg')); } else hidePlace(); steps(); }   // 함께 있을 때 뚜껑을 열면 큰 그림에서 열림 (touch 와 같음)
   if (r.hint && window.parent !== window) window.parent.postMessage({ type: 'room-hint' }, '*');   // '*': file:// 로 열면 origin 이 'null' 이라 주소를 지정하면 오류. 받는 쪽(로비 flow.js)이 이 게임 화면에서 온 것인지 확인함   // 로비 상단 힌트 횟수 +1 (room3/story.js 가 받음)
   refresh();
-  say(r.haze || r.chat ? aiLines(r.lines, text, r.chat, r.talk, r.servant) : r.lines, () => { if (r.pick) { goPick = true; refresh(); } if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [] });
+  say(r.haze || r.chat ? aiLines(r.lines, text, r.chat, r.talk, r.servant) : r.lines, () => { if (r.pick) { goPick = true; refresh(); } if (S.stage === 'done') closeBook(); }, { pre, post: r.give || [], wit: !r.chat || !!r.servant });   // 대화(chat)는 하인에게 되물은 답(servant)만 하인의 말
 }
 // 흐림 중 대사·못 알아들은 말·마음/사연 물음(talk): 서버(Claude/OpenAI)가 만든 한 줄로 첫 줄을 바꿈. 키가 없거나 실패·지연되면 대본 대사 그대로
 // servant: 이미 증언을 들은 하인에게 되물음 → 마지막 줄(그 하인의 증언)을 AI가 전하는 하인의 대답으로 바꿈. 앞줄("○○로 다녀오리다…")은 그대로
@@ -225,12 +226,12 @@ function showPlace() {
   $('place').hidden = !viewable(S);   // 놋쇠 자물쇠를 열기 전엔 애기씨 혼자 다녀옴
   if ($('place').hidden) return refresh();
   $('placeImg').src = placeSrc(); $('placeImg').alt = PLACES[S.at].name; placeCue();   // 처음 닿았을 때만 그곳 소리
-  $('spots').innerHTML = spots.map((p, i) => p.hideOpen && S.lid ? '' : `<button class="spot" data-i="${i}" aria-label="${p.name}" style="left:${p.at[0]}%;top:${p.at[1]}%;width:${p.at[2]}%;height:${p.at[3]}%"></button>`).join('');
+  $('spots').innerHTML = spots.map((p, i) => p.hideOpen && S.lid ? '' : `<button class="spot" tabindex="-1" data-i="${i}" aria-label="${p.name}" style="left:${p.at[0]}%;top:${p.at[1]}%;width:${p.at[2]}%;height:${p.at[3]}%"></button>`).join('');
   $('spots').querySelectorAll('.spot').forEach((b) => b.onclick = () => touch(spots[+b.dataset.i]));
   $('place').setAttribute('aria-label', `${PLACES[S.at].name} 그림`);
   if (!placeTold) { placeTold = true; queue = queue.then(() => bubble('그림 속 눈에 띄는 곳을 누르면 애기씨가 살펴본다.', 'sys')); }   // 처음 한 번 (화면 읽기에도 알려짐)
   closePanel(); refresh();
-  if (document.activeElement !== $('msg')) $('spots').querySelector('.spot')?.focus({ preventScroll: true });   // 채팅 중이 아니면 키보드 포커스를 그림으로
+  if (document.activeElement !== $('msg')) $('place').focus({ preventScroll: true });   // 채팅 중이 아니면 키보드 포커스를 그림으로 (짚을 자리로 옮기면 숨은 자리가 드러남)
 }
 function hidePlace() {
   const inside = $('place').contains(document.activeElement);

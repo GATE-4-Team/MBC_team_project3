@@ -905,3 +905,130 @@ text-align: center;
 box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
 transform: translateZ(40px);
 }
+/* ==========================================================================
+   [UI/UX 전면 개편] 1인칭 탐색 창 & 인물 초상화 겹침 완전 제거 레이아웃
+   ========================================================================== */
+
+/* 1. 인물 초상화 영역: 탐색 화면을 가리지 않고 상단에 깔끔하게 3열 정돈 */
+.scene-active .cast-strip,
+.cast-strip {
+  position: relative !important;
+  z-index: 1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 10px !important;
+  margin-bottom: 12px !important;
+}
+.cast-card {
+  max-width: 100% !important;
+  background: rgba(12, 3, 6, 0.92) !important;
+  border: 1px solid #7f1d1d !important;
+  border-radius: 10px !important;
+  padding: 6px !important;
+}
+.cast-card img {
+  height: 150px !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+}
+
+/* 2. 1인칭 방 탐색 캔버스: 세로 높이를 400px로 확장해 가려짐 완벽 해소 */
+.fpv-room {
+  position: relative !important;
+  height: 400px !important;
+  min-height: 400px !important;
+  margin-top: 0 !important;
+  border-radius: 14px !important;
+  border: 2px solid #991b1b !important;
+  overflow: hidden !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* 3. 탐색 상단 HUD 바: 방 제목과 단서 카운트를 별도 상단 줄에 고정 (버튼 겹침 차단) */
+.fpv-hud {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12 !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 10px 14px !important;
+  background: linear-gradient(to bottom, rgba(5, 1, 2, 0.92), rgba(5, 1, 2, 0.45)) !important;
+  border-bottom: 1px solid rgba(220, 38, 38, 0.35) !important;
+  pointer-events: none !important;
+}
+
+/* 4. 중앙 731호 철문 버튼: 글자 잘림 없이 정중앙 배치 */
+.fpv-door-hotspot {
+  position: absolute !important;
+  top: 52% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 10 !important;
+  min-width: 185px !important;
+  padding: 12px 18px !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  border-radius: 12px !important;
+  background: rgba(18, 4, 8, 0.92) !important;
+  border: 2px solid #f43f5e !important;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.9) !important;
+}
+
+/* 5. 숨겨진 단서 버튼: 상·하단 바를 침범하지 않는 안전 구역 내 선명하게 표시 */
+.clue-spot {
+  z-index: 11 !important;
+  min-width: 116px !important;
+  padding: 8px 13px !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  border-radius: 10px !important;
+  border: 2px solid #fde047 !important;
+  background: rgba(15, 4, 8, 0.95) !important;
+  color: #fef08a !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.9) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+.clue-spot:hover {
+  transform: scale(1.07) !important;
+  box-shadow: 0 0 20px rgba(253, 224, 71, 0.85) !important;
+}
+
+/* 6. 하단 안내 가이드 바: 바닥에 깔끔하게 고정되어 단서 버튼과 분리 */
+.fpv-hint {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12 !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-top: 1px solid rgba(253, 224, 71, 0.35) !important;
+  background: rgba(8, 2, 4, 0.92) !important;
+  font-size: 12.5px !important;
+  text-align: center !important;
+}
+
+/* 7. 모바일 화면 대응 */
+@media (max-width: 720px) {
+  .cast-card img {
+    height: 115px !important;
+  }
+  .fpv-room {
+    height: 350px !important;
+    min-height: 350px !important;
+  }
+}
+
+/* 8. 자물쇠 다이얼 클릭 시 흔들림 원천 차단 */
+.dial-box, .dial-digit, .dial-btn, .dial-wheel {
+  transform: none !important;
+  animation: none !important;
+}

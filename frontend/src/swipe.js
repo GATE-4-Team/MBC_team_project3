@@ -28,10 +28,10 @@ export const dragged = () => !!grab?.moved;
 
 // 손잡이를 끝까지 보내고 자물쇠를 엶. 돌려주는 함수를 부르면 처음 모습으로
 const rest = (ms) => new Promise((r) => setTimeout(r, ms));   // CSS 전환 시간과 맞아야 해서 설정에 따라 줄어드는 wait 를 쓰지 않음
-export async function run(s, quick) {
+export async function run(s) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  s.style.setProperty('--t', quick ? '.25s' : '.55s'); s.classList.add('run'); s.style.setProperty('--x', `${range(s)}px`);
-  if (!calm) await rest(quick ? 250 : 550);
-  s.classList.add('done'); if (!calm) await rest(250);
+  s.classList.add('run'); s.style.setProperty('--x', `${range(s)}px`);
+  if (!calm) await rest(250);
+  s.classList.add('done'); if (!calm) await rest(450);   // 고리가 다 젖혀질 때까지(.4초) 보여 줌
   return () => { s.classList.remove('run', 'done'); s.style.removeProperty('--x'); };
 }
