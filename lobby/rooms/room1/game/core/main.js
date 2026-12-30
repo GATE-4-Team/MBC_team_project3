@@ -37,6 +37,7 @@
   let isLoggedIn = false;
 
   // 로비에서 { type: 'auth-status', loggedIn: true } 메시지를 보내주면 갱신 (기존 호환 유지)
+  // 'save-request' 는 로비의 [중간 저장] (frontend/src/flow.js)
   window.addEventListener('message', (e) => {
     if (e.source !== window.parent) return;
     const type = e.data?.type;
@@ -46,7 +47,7 @@
       window.__ZD_ENDING_BGM_HOLD__ = false;
       window.stopRoom1CutBgm?.();
       try { window.ZDAudio?.stopBgm?.(0); } catch (e2) {}
-    } else if (type === 'room-save' || type === 'manual-save' || type === 'save-game' || type === 'room-manual-save') {
+    } else if (type === 'save-request' || type === 'room-save' || type === 'manual-save' || type === 'save-game' || type === 'room-manual-save') {
       const ok = S.saveManualProgress?.();
       window.parent.postMessage({ type: 'room-save-result', ok: Boolean(ok) }, '*');
     }

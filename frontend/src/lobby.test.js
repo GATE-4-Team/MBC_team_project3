@@ -66,6 +66,11 @@ test('1번 방 결말 id 는 게임이 실제로 알리는 값과 같음', () =>
   for (const id of ROOMS[0].info.endings.flatMap((e) => e[2])) assert.ok(game.includes(`'${id}'`), id);
 });
 
+test('1번 방은 로비의 [중간 저장] 신호를 들음 (못 들으면 이어 하기가 안 됨)', () => {
+  assert.ok(read('../frontend/src/flow.js').includes("postMessage({ type: 'save-request' }"));
+  assert.match(read('rooms/room1/game/core/main.js'), /type === 'save-request'[^{]*\{\s*const ok = S\.saveManualProgress/);
+});
+
 test('2번 방 결말 id 는 서버가 받는 값과 같음 (clear 는 로비 탈출)', () => {
   const sent = [...read('../backend/game.py').match(/^ENDINGS = \((.*?)\)/m)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
   assert.deepEqual(ROOMS[1].info.endings.flatMap((e) => e[2]).sort(), [...sent, 'clear'].sort());
