@@ -17,6 +17,26 @@ jobs:
       run: npm ci
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps
+    # tests/room1.spec.js 는 실제 서버(localhost:3000)가 떠 있다고 가정한다.
+    # 서버를 띄우지 않으면 전부 ERR_CONNECTION_REFUSED 로 실패한다.
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Install backend dependencies
+      run: pip install -r backend/requirements.txt
+    - name: Start server
+      run: |
+        nohup python -m backend.main > server.log 2>&1 &
+        for i in $(seq 1 60); do
+          if curl -s -o /dev/null http://localhost:3000/rooms/room1/game/index.html; then
+            echo "server up after ${i}s"
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "server did not start in 60s"
+        cat server.log
+        exit 1
     - name: Run Playwright tests
       run: npx playwright test
     - uses: actions/upload-artifact@v4
