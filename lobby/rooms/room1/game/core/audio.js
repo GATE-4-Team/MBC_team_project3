@@ -38,11 +38,32 @@ window.ZDAudio = (() => {
   let isStoppedManually = false;
 
   function stopExternalCutBgm() {
-    document.querySelectorAll('audio[data-zd-cut-bgm="1"]').forEach((el) => {
+    document.querySelectorAll('audio').forEach((el) => {
       try {
-        el.pause();
-        el.currentTime = 0;
-        el.remove();
+        const src = String(el.currentSrc || el.src || '');
+        if (
+          el.dataset?.zdCutBgm === '1' ||
+          el.dataset?.zdEndingBgm === '1' ||
+          src.includes('bgm_intro') ||
+          src.includes('bgm_ending') ||
+          src.includes('ending')
+        ) {
+          el.pause();
+          el.currentTime = 0;
+          if (el.dataset?.zdCutBgm === '1' || el.dataset?.zdEndingBgm === '1') {
+            el.remove();
+          }
+        }
+      } catch (e) {}
+    });
+
+    // 엔딩 BGM을 별도 전역 객체로 들고 있는 경우 대비
+    [window.__ZD_ENDING_AUDIO__, window.room1EndingBgm, window.stopRoom1CutBgm].forEach((ref) => {
+      try {
+        if (ref && typeof ref.pause === 'function') {
+          ref.pause();
+          ref.currentTime = 0;
+        }
       } catch (e) {}
     });
   }
@@ -126,17 +147,52 @@ window.ZDAudio = (() => {
     });
   }
 
+  let _bgmSeq = 0;
+
+  function stopAllDomAudioExcept(keepAudio) {
+    document.querySelectorAll('audio').forEach((el) => {
+      if (el === keepAudio) return;
+      try {
+        el.pause();
+        el.currentTime = 0;
+        if (el.dataset?.zdCutBgm === '1') el.remove();
+      } catch (e) {}
+    });
+  }
+
   function playBgm(key, fadeMs = 800) {
+    if (isStoryCutsceneLocked() && !(key && String(key).startsWith('ending'))) {
+      return;
+    }
     const ZD = window.ZD;
     const muted = Boolean(ZD && ZD.state && ZD.state.muted);
     const paused = Boolean(ZD && ZD.state && ZD.state.paused);
 
     if (!key || !BGM_PATHS[key]) return;
 
-    stopAllExcept(key);
-
     const next = getTrack(key);
     if (!next) return;
+
+    const alreadyPlayingSame =
+      currentBgmKey === key &&
+      !next.paused &&
+      !next.ended &&
+      next.currentTime > 0 &&
+      !muted &&
+      !paused;
+
+    if (alreadyPlayingSame) {
+      stopAllDomAudioExcept(next);
+      const targetVol = BGM_VOLUMES[key] ?? 0.3;
+      if (Math.abs(next.volume - targetVol) > 0.02) {
+        fadeVolume(next, targetVol, Math.min(fadeMs, 200));
+      }
+      return;
+    }
+
+    const seq = ++_bgmSeq;
+    stopAllExcept(key);
+    stopAllDomAudioExcept(next);
 
     if (muted || paused) {
       hardStopTrack(next, false);
@@ -144,82 +200,93 @@ window.ZDAudio = (() => {
       return;
     }
 
-    if (currentBgmKey !== key || next.paused) {
-      currentBgmKey = key;
-      clearFadeTimer(next);
-      next.volume = 0;
-      next.play().catch((err) => {
+    currentBgmKey = key;
+    clearFadeTimer(next);
+    next.volume = 0;
+    next.play()
+      .then(() => {
+        if (seq !== _bgmSeq) {
+          hardStopTrack(next, true);
+        }
+      })
+      .catch((err) => {
         console.warn('[ZDAudio] BGM play failed:', key, next.src, err);
       });
-      fadeVolume(next, BGM_VOLUMES[key] ?? 0.3, fadeMs);
-    }
+    fadeVolume(next, BGM_VOLUMES[key] ?? 0.3, fadeMs);
   }
 
   function setBgm(key) {
-  // 컷신 키(intro, ending1~4)는 audio.js 트랙으로 재생하지 않음
-  if (key && String(key).startsWith('ending') || key === 'intro') return;
-  isStoppedManually = false;
-  manualBgmKey = key;
-  currentBgmKey = null;
-  playBgm(key, 300);
-}
-
-function clearManualBgm() {
-  const prev = manualBgmKey;
-  manualBgmKey = null;
-  isStoppedManually = false;
-  if (prev && bgmTracks[prev]) {
-    hardStopTrack(bgmTracks[prev], true);
-  }
-  if (currentBgmKey === prev) {
+    if ((key && String(key).startsWith('ending')) || key === 'intro') return;
+    isStoppedManually = false;
+    manualBgmKey = key;
     currentBgmKey = null;
+    playBgm(key, 300);
   }
-  syncBgmByState();
-}
+
+  function clearManualBgm() {
+    const prev = manualBgmKey;
+    manualBgmKey = null;
+    isStoppedManually = false;
+    if (prev && bgmTracks[prev]) {
+      hardStopTrack(bgmTracks[prev], true);
+    }
+    if (currentBgmKey === prev) {
+      currentBgmKey = null;
+    }
+    syncBgmByState();
+  }
 
   function stopBgm(fadeMs = 0) {
-  isStoppedManually = true;
-  manualBgmKey = null;
-  currentBgmKey = null;
-  stopExternalCutBgm();
-  Object.values(bgmTracks).forEach((a) => {
-    if (fadeMs <= 0) {
-      hardStopTrack(a, true);
-    } else {
-      fadeVolume(a, 0, fadeMs, true, true);
+    window.__ZD_ENDING_BGM_HOLD__ = false;
+    _bgmSeq += 1;
+    isStoppedManually = true;
+    manualBgmKey = null;
+    currentBgmKey = null;
+    stopExternalCutBgm();
+    stopAllDomAudioExcept(null);
+    Object.values(bgmTracks).forEach((a) => {
+      if (fadeMs <= 0) {
+        hardStopTrack(a, true);
+      } else {
+        fadeVolume(a, 0, fadeMs, true, true);
+      }
+    });
+  }
+
+  function resumeBgm() {
+    isStoppedManually = false;
+    manualBgmKey = null;
+    currentBgmKey = null;
+    syncBgmByState();
+  }
+
+  function setGamePhase(phase) {
+    if (phase === 'cutscene') {
+      window.__ZD_ACTIVE_BGM_OWNER__ = 'story';
+      window.__ZD_CUTSCENE_ACTIVE__ = true;
+      stopBgm(0);
+      return;
     }
-  });
-}
-
-function resumeBgm() {
-  isStoppedManually = false;
-  manualBgmKey = null;
-  currentBgmKey = null;
-  syncBgmByState();
-}
-
-function setGamePhase(phase) {
-  if (phase === 'cutscene') {
-    window.__ZD_ACTIVE_BGM_OWNER__ = 'story';
-    window.__ZD_CUTSCENE_ACTIVE__ = true;
-    stopBgm(0);
-    return;
-  }
-  if (phase === 'off') {
-    window.__ZD_ACTIVE_BGM_OWNER__ = null;
+    if (phase === 'off') {
+      window.__ZD_ACTIVE_BGM_OWNER__ = null;
+      window.__ZD_CUTSCENE_ACTIVE__ = false;
+      stopBgm(0);
+      return;
+    }
+    const targetKey = phase === 'timer' ? 'timer' : 'main';
+    window.__ZD_ACTIVE_BGM_OWNER__ = 'game';
     window.__ZD_CUTSCENE_ACTIVE__ = false;
-    stopBgm(0);
-    return;
+    stopExternalCutBgm();
+    isStoppedManually = false;
+    manualBgmKey = null;
+
+    const existing = bgmTracks[targetKey];
+    if (currentBgmKey === targetKey && existing && !existing.paused) {
+      stopAllDomAudioExcept(existing);
+      return;
+    }
+    playBgm(targetKey, 200);
   }
-  // 게임 본편('main' | 'timer') 진입 시 컷신 오디오부터 무조건 제거
-  window.__ZD_ACTIVE_BGM_OWNER__ = 'game';
-  window.__ZD_CUTSCENE_ACTIVE__ = false;
-  stopExternalCutBgm();
-  
-  isStoppedManually = false;
-  manualBgmKey = null;
-  playBgm(phase === 'timer' ? 'timer' : 'main', 200);
-}
 
   function ensureContext() {
     if (!actx) actx = new AudioCtx();
@@ -249,13 +316,23 @@ function setGamePhase(phase) {
     } catch (e) {}
   }
 
+  function isStoryCutsceneLocked() {
+    return (
+      window.__ZD_ACTIVE_BGM_OWNER__ === 'story' ||
+      Boolean(window.__ZD_CUTSCENE_ACTIVE__) ||
+      Boolean(window.__ZD_GIVEUP_MODAL_OPEN__)
+    );
+  }
+
   function syncBgmByState() {
-    if (window.__ZD_ACTIVE_BGM_OWNER__ === 'story' || window.__ZD_CUTSCENE_ACTIVE__) {
-  Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
-  currentBgmKey = null;
-  return;
-}
+    if (window.__ZD_ENDING_BGM_HOLD__) return;
+    if (isStoryCutsceneLocked()) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+      currentBgmKey = null;
+      return;
+    }
     if (isStoppedManually) return;
+
     const ZD = window.ZD;
     const st = (ZD && ZD.state) || window.ZDState?.state;
 
@@ -265,35 +342,33 @@ function setGamePhase(phase) {
     }
 
     const cutsceneActive = Boolean(
-  window.__ZD_CUTSCENE_ACTIVE__ ||
-  document.querySelector('.story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay')
-);
-  const inGameDom = Boolean(
-    document.getElementById('viewport') || document.getElementById('policeTimer')
-  );
+      window.__ZD_CUTSCENE_ACTIVE__ ||
+      document.querySelector('.story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay')
+    );
+    const inGameDom = Boolean(
+      document.getElementById('viewport') || document.getElementById('policeTimer')
+    );
 
-  // 컷신 음악은 story.js가 전담하므로 게임 BGM 루프는 개입하지 않음
-  if (cutsceneActive) {
-    Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
-    currentBgmKey = null;
-    return;
-  }
+    if (cutsceneActive) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+      currentBgmKey = null;
+      return;
+    }
 
-  if (window.__ZD_GIVEUP_MODAL_OPEN__ || st?.gameOver || st?.cleared) {
-  Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
-  currentBgmKey = null;
-  return;
-}
+    if (window.__ZD_GIVEUP_MODAL_OPEN__ || st?.gameOver || st?.cleared) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+      currentBgmKey = null;
+      return;
+    }
 
-  // 게임 본편 밖(로비/다른 페이지 등)에서는 BGM 정지
-  if (!inGameDom || st?.gameOver || st?.cleared) {
-    Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
-    currentBgmKey = null;
-    return;
-  }
+    if (!inGameDom || st?.gameOver || st?.cleared) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+      currentBgmKey = null;
+      return;
+    }
 
-  const desired = st?.pursuitActive ? 'timer' : 'main';
-  playBgm(desired, 500);
+    const desired = st?.pursuitActive ? 'timer' : 'main';
+    playBgm(desired, 500);
   }
 
   function startAmbienceLoop() {

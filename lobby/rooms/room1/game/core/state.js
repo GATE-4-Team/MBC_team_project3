@@ -22,6 +22,7 @@ window.ZDState = (() => {
 ];
   const MUTE_KEY = 'protocol_zeroday_muted';
   const SAVE_KEY = 'protocol_zeroday_v17_extended';
+  const MANUAL_SAVE_KEY = 'protocol_zeroday_manual_save_v1';
 
   const initialSeedId = Math.floor(Math.random() * SCENES_DATA.SEEDS.length);
 
@@ -247,7 +248,6 @@ case 'clue_kernel_diff':
       state.timeLeft = Math.max(0, state.timeLeft - WRONG_TIME_PENALTY_SEC);
     }
     renderTimer();
-    saveProgress();
     if (state.alertLevel >= MAX_ALERT_LEVEL) {
       triggerBadEnding(
         '보안 시스템 영구 락다운',
@@ -273,6 +273,8 @@ case 'clue_kernel_diff':
     $('pauseOverlay')?.classList.add('hidden');
     localStorage.removeItem(SAVE_KEY);
     FX.alarm();
+    window.stopRoom1CutBgm?.();
+window.ZDAudio?.stopBgm?.(0);
     window.ZDAudio?.setBgm?.('ending4');
     closeModal();
     say(`🚨 [BAD ENDING: ${reasonTitle}] ${reasonDesc}`, 'SYSTEM');
@@ -366,8 +368,8 @@ case 'clue_kernel_diff':
     return (h >>> 0).toString(36);
   }
 
-  function saveProgress() {
-    if (state.gameOver) return;
+  function writeSaveEnvelope() {
+    if (state.gameOver) return false;
     try {
       const { paused, muted, ...rest } = state;
       const serializable = {
@@ -376,6 +378,38 @@ case 'clue_kernel_diff':
       };
       const payload = JSON.stringify(serializable);
       localStorage.setItem(SAVE_KEY, JSON.stringify({ payload, sig: computeSaveSig(payload) }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function saveProgress() {
+    return writeSaveEnvelope();
+  }
+
+  function saveManualProgress() {
+    const ok = writeSaveEnvelope();
+    if (!ok) return false;
+    try {
+      localStorage.setItem(MANUAL_SAVE_KEY, JSON.stringify({ savedAt: Date.now() }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasManualSave() {
+    try {
+      return Boolean(localStorage.getItem(MANUAL_SAVE_KEY) && localStorage.getItem(SAVE_KEY));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function clearManualSave() {
+    try {
+      localStorage.removeItem(MANUAL_SAVE_KEY);
     } catch (e) {}
   }
 
@@ -390,7 +424,8 @@ case 'clue_kernel_diff':
       const parsedEnvelope = JSON.parse(rawText);
       if (!parsedEnvelope || typeof parsedEnvelope.payload !== 'string') return false;
 
-      if (typeof computeSaveSig === 'function' && parsedEnvelope.sig) {
+      if (typeof computeSaveSig === 'function') {
+        if (!parsedEnvelope.sig) return false;
         const expectedSig = computeSaveSig(parsedEnvelope.payload);
         if (expectedSig !== parsedEnvelope.sig) return false;
       }
@@ -489,6 +524,7 @@ case 'clue_kernel_diff':
     EVIDENCE_IDS,
     MUTE_KEY,
     SAVE_KEY,
+    MANUAL_SAVE_KEY,
     state,
     getCurSeed,
     addNote,
@@ -497,6 +533,7 @@ case 'clue_kernel_diff':
     triggerBadEnding,
     renderTimer,
     saveProgress,
+    saveManualProgress, hasManualSave, clearManualSave,
     loadProgress,
   };
 })();

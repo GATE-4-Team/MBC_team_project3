@@ -38,8 +38,17 @@
 
   // 로비에서 { type: 'auth-status', loggedIn: true } 메시지를 보내주면 갱신 (기존 호환 유지)
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.type === 'auth-status') {
+    if (e.source !== window.parent) return;
+    const type = e.data?.type;
+    if (type === 'auth-status') {
       isLoggedIn = Boolean(e.data.loggedIn);
+    } else if (type === 'room1-stop-ending-bgm') {
+      window.__ZD_ENDING_BGM_HOLD__ = false;
+      window.stopRoom1CutBgm?.();
+      try { window.ZDAudio?.stopBgm?.(0); } catch (e2) {}
+    } else if (type === 'room-save' || type === 'manual-save' || type === 'save-game' || type === 'room-manual-save') {
+      const ok = S.saveManualProgress?.();
+      window.parent.postMessage({ type: 'room-save-result', ok: Boolean(ok) }, '*');
     }
   });
 
@@ -120,7 +129,7 @@
       return;
     }
     localStorage.removeItem(SAVE_KEY);
-    location.reload();
+    S.clearManualSave?.();
   }
 
   function toggleMute() {
@@ -258,6 +267,8 @@ if (state.ventOpened && state.driverUsedEastPanel && state.driverUsedF2Panel) {
     if (name === 'b1_core' && !state.deepCoreUnlocked) { say('GATE-4-Tech 심층 코어 격리실 문이 잠겨 있다. 먼저 B1 정면 메인 콘솔에 해독된 코어 USB를 삽입해야 해.'); return; }
 
     state.scene = name;
+    window.stopRoom1IntroBgm?.();
+window.stopRoom1CutBgm?.({ keepGameOwner: true });
     $('sceneBadge').textContent = sc.badge;
     $('doorLockOverlay')?.classList.add('hidden');
 
@@ -286,6 +297,14 @@ if (state.ventOpened && state.driverUsedEastPanel && state.driverUsedF2Panel) {
       S.saveProgress();
     }
     say(line);
+    window.ZDAudio?.setGamePhase?.(state.pursuitActive ? 'timer' : 'main');
+    setTimeout(() => {
+  window.stopRoom1CutBgm?.();
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'room1-stop-intro-bgm' }, '*');
+  }
+  window.ZDAudio?.setGamePhase?.(state.pursuitActive ? 'timer' : 'main');
+}, 1500);
   }
 
   function renderTopHUD() {
@@ -1365,6 +1384,11 @@ case 'f2_east_toolbox':  return F2.openEastToolbox();
   $('resumeGameBtn')?.addEventListener('click', () => resumeGame());
   $('toggleSoundBtn')?.addEventListener('click', () => toggleMute());
   $('restartGameBtn')?.addEventListener('click', () => restartGame());
+  $('saveBtn')?.addEventListener('click', () => {
+    FX.click();
+    S.saveManualProgress?.();
+    say('💾 현재 위치와 진행 상황이 중간 저장되었습니다. 새로고침 시 이어하기를 선택할 수 있어요.');
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -1601,11 +1625,41 @@ if (usedToday >= 100) {
     },
   };
 
-  const hasSaved = S.loadProgress();
-  cleanupUsedItems();
-  updateStage();
-  updateHintBtnUI();
-  updateSoundBtnUI();
-  goScene(state.scene, hasSaved ? '이전 진행 기록을 불러왔습니다. [▶️ 이어서 하기] 를 눌러 계속 진행하세요.' : SCENES_DATA.scenes[state.scene].introLine);
-  if (hasSaved) pauseGame(true);
+
+const canAskResume = S.hasManualSave?.() && !state.cleared && !state.gameOver;
+const hasSave = canAskResume ? S.loadProgress() : false;
+cleanupUsedItems();
+updateStage();
+updateHintBtnUI();
+updateSoundBtnUI();
+const startMainScene = () => {
+  window.stopRoom1IntroBgm?.();
+  goScene(state.scene, SCENES_DATA.scenes[state.scene].introLine);
+  if (hasSave) {
+    pauseGame(true);
+  }
+};
+
+const canPlayIntroOnFreshLoad =
+  !hasSave &&
+  !state.cleared &&
+  !state.gameOver &&
+  !state.zeroAwakened &&
+  state.scene === SCENES_DATA.startScene;
+
+if (canPlayIntroOnFreshLoad && typeof window.playRoom1IntroStory === 'function') {
+  window.playRoom1IntroStory(startMainScene);
+} else if (canPlayIntroOnFreshLoad && typeof window.ZDStory?.play === 'function') {
+  let started = false;
+  const onceStart = () => {
+    if (started) return;
+    started = true;
+    startMainScene();
+  };
+  const handled = window.ZDStory.play(1, 'intro', onceStart);
+  if (!handled) onceStart();
+  setTimeout(onceStart, 15000); // 컷신이 콜백 없이 끝날 경우 안전장치
+} else {
+  startMainScene();
+}
 })();
