@@ -56,10 +56,14 @@ const enterLogin = (e) => {
   if (!e.currentTarget.querySelector('[type=submit]').disabled) e.currentTarget.requestSubmit();
 };
 
+// 다른 사이트 비밀번호를 여기에 다시 쓰면 크롬이 피싱으로 의심해 사이트 전체에 경고를 띄움 (2026-12-30)
+const OwnAccount = () => <p className="note own">이 게임에서만 쓰는 계정이에요. 다른 사이트에서 쓰는 비밀번호는 넣지 마세요.</p>;
+
 // p: 칸 id 앞글자. 로그인 화면은 늘 뒤에 남아 있어서, 창으로 띄울 땐 id 가 겹치지 않게 다른 글자를 씀
 const LoginFields = ({ p, sending }) => <>
   <Field label="아이디" id={`${p}id`} name="userid" autoComplete="username" maxLength={50} placeholder="아이디를 입력하세요" />
   <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="current-password" enterKeyHint="go" placeholder="비밀번호를 입력하세요" />
+  <OwnAccount />
   <button className="btn-main" type="submit" disabled={sending}>{sending ? '로그인 중…' : '로그인'}</button>
 </>;
 const SignupFields = ({ p, sending, autoFocus }) => <>
@@ -69,6 +73,7 @@ const SignupFields = ({ p, sending, autoFocus }) => <>
   <Field label="닉네임" id={`${p}nick`} name="nickname" autoComplete="off" maxLength={30} placeholder="게임 내 표시될 닉네임" />
   <Field label="비밀번호" id={`${p}pw`} name="password" type="password" autoComplete="new-password" placeholder="영문·숫자·특수문자 10자 이상" />
   <Field label="비밀번호 확인" id={`${p}pw2`} name="password2" type="password" autoComplete="new-password" placeholder="비밀번호 다시 입력" />
+  <OwnAccount />
   <button className="btn-main" type="submit" disabled={sending}>회원가입</button>
 </>;
 
