@@ -38,13 +38,18 @@ window.ZDInterrogation = (() => {
             ? { label: '봉인된 파일', tone: '#38bdf8' }
             : { label: '격리된 기록', tone: '#f87171' };
 
+    const titleList = Array.isArray(r1.titles) && r1.titles.length
+      ? r1.titles
+      : (r1.title ? [r1.title] : []);
+
     const earnedBadges = [
       endingBadge,
+      ...titleList.map((t) => ({ label: `★ ${t}`, tone: '#38bdf8' })),
       (state.alertLevel || 0) === 0 && paidHints === 0
-        ? { label: '사각지대 통과', tone: '#fbbf24' }
+        ? { label: '무경계 침투', tone: '#fbbf24' }
         : null,
       (r1.subCount || 0) >= 5
-        ? { label: '잔여 로그 수집가', tone: '#4ade80' }
+        ? { label: '아카이브 마스터', tone: '#4ade80' }
         : null,
       (state.policeMistakes || 0) === 0
         ? { label: '조서 무결성', tone: '#c084fc' }
@@ -80,6 +85,8 @@ window.ZDInterrogation = (() => {
   }
 
   function sendClearToLobby(endingId) {
+    if (window.__zdLobbySent) return;
+    window.__zdLobbySent = true;
     const ZD = window.ZD;
     const st = ZD?.state || {};
 
@@ -99,6 +106,7 @@ window.ZDInterrogation = (() => {
     }
 
     localStorage.removeItem(ZD.SAVE_KEY);
+    ZD.clearManualSave?.();
     if (window.parent !== window) {
       window.parent.postMessage(
         { type: 'escape-clear', roomId: 1, endingId: endingId || 'clear_defend', score: customScore },
@@ -175,7 +183,7 @@ window.ZDInterrogation = (() => {
           <p style="font-size:14px;line-height:1.7;color:#e2e8f0;min-height:76px">${s.body}</p>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
             <span class="mono muted" style="font-size:12px">SCENE ${idx + 1} / ${slides.length}</span>
-            <button class="btn-primary" id="nextCutsceneBtn">${idx < slides.length - 1 ? '다음 장면 ▶' : '최종 수사 리포트 보기 ▶'}</button>
+            <button class="btn-primary" id="nextCutsceneBtn">${idx < slides.length - 1 ? '다음 장면 ▶' : '랭크 리포트 보기 ▶'}</button>
           </div>
         </div>
       `;
@@ -196,24 +204,65 @@ window.ZDInterrogation = (() => {
   }
 
   function startEndingFlow(endingKey, lastReply, ZD) {
-    let opened = false;
-    const openReportOnce = () => {
-      if (opened) return;
-      opened = true;
-      window.stopRoom1CutBgm?.();
-      showEndingReportModal(endingKey, lastReply, ZD);
+    let epilogueStarted = false;
+    let fallbackTimer = null;
+
+    const hasActiveCutsceneDom = () => Boolean(
+      window.__ZD_CUTSCENE_ACTIVE__ ||
+      document.querySelector('.story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay, [data-cutscene="1"]')
+    );
+
+    const openEpilogueOnce = () => {
+      if (epilogueStarted) return;
+      if (document.querySelector('[data-zd-cutscene="1"], .zd-cutscene-overlay, #zdCutsceneOverlay, .story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay, [data-cutscene="1"]')) {
+        return;
+      }
+      epilogueStarted = true;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      playEpilogueCutscene(endingKey, lastReply, ZD, (k, r, z) => {
+        showEndingReportModal(k, r, z);
+      });
     };
 
     window.ZDAudio?.stopBgm?.(0);
-    window.stopRoom1CutBgm?.();
 
-    const played = typeof window.playRoom1EndingStory === 'function'
-      ? window.playRoom1EndingStory(endingKey, openReportOnce)
-      : false;
-
-    if (!played) {
-      playEpilogueCutscene(endingKey, lastReply, ZD, openReportOnce);
+    let played = false;
+    if (typeof window.playRoom1EndingStory === 'function') {
+      try {
+        played = window.playRoom1EndingStory(endingKey, openEpilogueOnce);
+      } catch (e) {
+        played = false;
+      }
     }
+
+    // 컷신 함수가 없거나 명시적으로 false를 반환한 경우에만 즉시 에필로그 진입
+    if (played === false) {
+      window.stopRoom1CutBgm?.();
+      openEpilogueOnce();
+      return;
+    }
+
+    // 컷신 DOM이 뜰 시간을 준 뒤, 아예 뜨지 않았을 때만 폴백
+    fallbackTimer = setInterval(() => {
+      if (epilogueStarted) {
+        clearInterval(fallbackTimer);
+        return;
+      }
+      if (!hasActiveCutsceneDom()) {
+        clearInterval(fallbackTimer);
+        openEpilogueOnce();
+      }
+    }, 600);
+
+    setTimeout(() => {
+      clearInterval(fallbackTimer);
+      if (!epilogueStarted && !hasActiveCutsceneDom()) {
+        openEpilogueOnce();
+      }
+    }, 12000);
   }
 
   function showEndingReportModal(endingKey, lastReply, ZD) {
@@ -255,11 +304,17 @@ window.ZDInterrogation = (() => {
       endBody.querySelector('#replayCutsceneBtn').onclick = () =>
         startEndingFlow(endingKey, lastReply, ZD);
       endBody.querySelector('#sendLobbyBtn').onclick = () => {
+        const btn = endBody.querySelector('#sendLobbyBtn');
+        if (btn) btn.disabled = true;
+
+        window.__ZD_ENDING_BGM_HOLD__ = false;
         sendClearToLobby(endingKey);
-        if (typeof window.openRankScreen === 'function') {
-          window.openRankScreen();
-        } else if (window.parent === window) {
-          window.location.href = '/rank';
+        window.stopRoom1CutBgm?.();
+        try { window.ZDAudio?.stopBgm?.(0); } catch (e) {}
+        ZD.clearManualSave?.();
+
+        if (window.parent === window) {
+          window.location.href = '/';
         }
       };
     });

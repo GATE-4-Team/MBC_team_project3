@@ -40,15 +40,20 @@ window.Room1Score = (() => {
         : 1;
 
     // 칭호 부여
-    let title = '사건 추적자';
-    if (gameState && gameState.alertLevel === 0 && paidHints === 0) title = '고스트 해커';
-    else if (subCount >= 5) title = '완벽주의 프로파일러';
-    else if (elapsedSec <= 2700 && paidHints === 0) title = '속전속결 탈출러';
+    const titles = [];
+    if (gameState && gameState.alertLevel === 0 && paidHints === 0) titles.push('무결점 유령');
+    if (subCount >= 5) titles.push('잔여 로그 수집가');
+    if (elapsedSec <= 2700 && paidHints === 0) titles.push('초고속 침투관');
+    if (endingKey === 'clear_defend' && gameState?.policeMistakes === 0) titles.push('진실의 변호인');
+    if (endingKey === 'clear_accuse' && gameState?.policeMistakes === 0) titles.push('냉철한 고발자');
+    if (titles.length === 0) titles.push('사건 추적자');
+    const title = titles[0];
 
     return {
       score,
       stars,
       title,
+      titles,
       endingKey,
       subCount,
       subBonus,
