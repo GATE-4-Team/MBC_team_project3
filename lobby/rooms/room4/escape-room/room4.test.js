@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 
 const html = read('index.html');
-const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);   // ?v=7 같은 캐시 방지 표시는 파일 이름이 아님
 let ENDINGS; new Function('defineRoom', read('../config.js'))((n, r) => { ENDINGS = r.info.endings.map((e) => e[2]); });
 
 /* ---------- 브라우저 흉내: 게임이 쓰는 만큼만 ---------- */

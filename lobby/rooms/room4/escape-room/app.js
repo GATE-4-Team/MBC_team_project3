@@ -1966,6 +1966,7 @@ bgmEl.textContent = !state.bgmEnabled
   saved.room4 = Math.max(saved.room4 || 0, 500);
   localStorage.setItem('siren432_room_scores_v1', JSON.stringify(saved));
   unlockEnd('e48', true);
+  endInLobby({ type: 'escape-clear', roomId: 4, ending: 'e48' });
   say('🚪🎉 기적의 해체! [' + w.label + '번 선] 염라대왕방 즉시 탈출!', '단 10% 확률의 해체선을 정확히 끊어 법정을 즉시 탈출했습니다! (혈석 +200 · 진엔딩 해금)', true);
   renderAll();
 }
@@ -2982,6 +2983,7 @@ const nextStage = Math.max(cleared, st.step);
 setNum(KEYS.stage, nextStage);
 setNum(KEYS.shards, getNum(KEYS.shards, 300) + 50);
 unlockEnd(st.endId, st.step === 4);
+if (st.step === 4) endInLobby({ type: 'escape-clear', roomId: 4, ending: st.endId });
         if (st.step >= 3) playDramaticClimaxBgm(12);
 
      logLine('🔑 ' + st.menu + ' 클리어! (획득 스코어 +' + earnedRoomScore + '점 · 열쇠 ' + nextStage + '/4)');
@@ -3538,7 +3540,7 @@ mScoreEl.textContent = '점수: ' + moleScore + '점 · 남은 시간: ' + moleT
       rewardGrid.appendChild(b);
     });
 
-          wrap.append(kwCard);
+          wrap.append(kwCard, slotCard);
 
     return wrap;
   }
@@ -5591,6 +5593,7 @@ renderAll();
     closeBtn.onclick = () => {
       ov.style.cssText = '';
       ov.classList.add('hidden');
+      if (endingTitleText && leaveToLobby) leaveToLobby();
     };
 
     btnRow.append(copyBtn, closeBtn);
@@ -5966,7 +5969,7 @@ renderMenuAndEvidence();
   };
      // [시네마틱 풀스크린 오프닝 컷신 - 메뉴 박스 제거 & 9.5초 2막 연출]
   function showOpeningSplash(forceShow = false) {
-    if (!forceShow && sessionStorage.getItem('siren432_intro_played') === '1') return;
+    if (!forceShow && (storyOff || sessionStorage.getItem('siren432_intro_played') === '1')) return;
     sessionStorage.setItem('siren432_intro_played', '1');
 
     const ov = document.getElementById('dream-ov');
