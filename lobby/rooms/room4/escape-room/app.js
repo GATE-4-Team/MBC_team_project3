@@ -3526,7 +3526,7 @@ mScoreEl.textContent = '점수: ' + moleScore + '점 · 남은 시간: ' + moleT
       rewardGrid.appendChild(b);
     });
 
-          wrap.append(kwCard);
+          wrap.append(kwCard, slotCard);
 
     return wrap;
   }

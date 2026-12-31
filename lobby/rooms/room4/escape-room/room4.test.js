@@ -46,8 +46,8 @@ function boot({ lobby = true, anim } = {}) {   // 새로 연 게임. lobby: 로�
   if (!lobby) win.postMessage = (m) => sent.push(m);   // 따로 열었을 때 자기 자신에게라도 보내면 걸림
   vm.createContext(win);
   vm.runInContext('Math.random = () => 0.99', win);   // 훼방이 끼어들지 않게
-  // 폭탄·슬롯 카드가 어느 화면에도 안 붙어 있어도(미니게임 모음으로 옮기는 중) 신호는 보도록 4방에 붙임
-  for (const f of scripts) vm.runInContext(read(f).replace('wrap.append(kwCard);', 'wrap.append(kwCard, slotCard, createBombWireCard());'), win, { filename: f });
+  // 폭탄 카드가 어느 화면에도 안 붙어 있어도(미니게임 모음으로 옮기는 중) 신호는 보도록 4방에 붙임
+  for (const f of scripts) vm.runInContext(read(f).replace('wrap.append(kwCard, slotCard);', 'wrap.append(kwCard, slotCard, createBombWireCard());'), win, { filename: f });
 
   const get = win.document.getElementById;
   const g = {
@@ -132,6 +132,11 @@ assert.ok(boot({ anim: 'full' }).get('dream-ov').children.length);   // 보기�
   g.press('room-menu', '4방'); g.press('room-stage', '왕명 #1'); g.press('room-stage', '왕명 #3');
   assert.deepStrictEqual(g.not('room-time'), [{ type: 'room-ending', id: 'e43' }, { type: 'room-ending', id: 'e44' }]);
   g.wait(3000); g.press('dream-ov', '닫기'); g.wait(30000); assert.deepStrictEqual(g.ends(), []);
+}
+
+{ const g = boot(); g.box.siren432_escape_stage = '3'; g.clue('젖은 구두'); g.press('room-menu', '4방');   // 고리 대출 다섯 번
+  for (let i = 0; i < 5; i++) { assert.deepStrictEqual(g.not('room-time'), []); g.press('room-stage', '고리 대출'); }
+  assert.deepStrictEqual(g.not('room-time'), [{ type: 'room-ending', id: 'e46' }]);
 }
 
 /* ---------- 힌트: 이 게임의 [힌트 보기]는 대가가 없어 유료 힌트로 세지 않음 ---------- */
