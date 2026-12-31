@@ -117,14 +117,13 @@
 #scr-game[data-room="3"].active ~ #chat .ch-tabs button { border-radius: 2px; border-color: rgba(201,164,92,.22); color: #a8956f; font: 600 13px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .1em; padding: 8px 0; }
 #scr-game[data-room="3"].active ~ #chat .ch-tabs button.on { color: #ecca83; border-color: #c9a45c; background: rgba(201,164,92,.14); }
 
-/* 휴대폰(640px 이하): 윗줄 방 이름(오른쪽 끝은 접힌 채팅), 가운데 줄 힌트·시간·저장·포기·로비, 아랫줄 테스트 클리어. 위의 고정 폭·채팅 자리를 풀어 공통 규칙(css/responsive.css)처럼 */
+/* 휴대폰(640px 이하): 윗줄 방 이름(오른쪽 끝은 접힌 채팅), 아랫줄 힌트·시간·저장·포기·로비. 위의 고정 폭·채팅 자리를 풀어 공통 규칙(css/responsive.css)처럼 */
 @media (max-width: 640px) {
   #scr-game[data-room="3"] .ghud { flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
   #scr-game[data-room="3"] .ghud .title { flex-basis: 100%; min-height: 40px; padding-right: 124px; font-size: 16px; }
   #scr-game[data-room="3"] :is(#hintBtn, #saveBtn, #giveupBtn, #homeBtn, #timer) { flex: 1 1 0; min-width: 0; width: auto; height: 38px; margin-left: 0; padding: 0 4px; font-size: 13px; letter-spacing: 0; }
   #scr-game[data-room="3"] #timer { justify-content: center; font-size: 18px; }
   #scr-game[data-room="3"] #timer::before { display: none; }
-  #scr-game[data-room="3"] #testClearBtn { order: 1; flex: 1 1 100%; width: auto; height: 30px; font-size: 12px; }
   #scr-game[data-room="3"].active ~ #chat { right: 12px; }
   #scr-game[data-room="3"].active ~ #chat.min { top: 12px; width: 112px; }
 }

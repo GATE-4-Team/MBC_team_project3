@@ -2,6 +2,73 @@
    🏚️ 2F 다락방 퍼즐 및 상호작용 모듈 (puzzles/floor2.js)
    ========================================================= */
 window.ZDFloor2 = (() => {
+  const renderPartSlots = (body, { title, subtitle, hint, slots, onInstall }) => {
+    const installedCount = slots.filter((s) => s.installed).length;
+    body.innerHTML = `
+      <div style="background:#080c14;border:1px solid #263244;border-radius:12px;padding:14px;word-break:keep-all">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px">
+          <div style="font-size:12.5px;color:#cbd5e1">${subtitle}</div>
+          <span class="mono" style="font-size:11.5px;color:#fbbf24;white-space:nowrap">${installedCount}/${slots.length}</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${slots.map((s) => {
+            const canInstall = !s.installed && s.hasItem;
+            const border = s.installed
+              ? 'rgba(74,222,128,0.45)'
+              : (canInstall ? 'rgba(56,189,248,0.65)' : '#1e293b');
+            const bg = s.installed
+              ? 'rgba(20,83,45,0.22)'
+              : (canInstall ? 'rgba(14,116,144,0.16)' : '#04070d');
+
+            return `
+              <div style="
+                display:flex;align-items:center;justify-content:space-between;gap:12px;
+                padding:10px 12px;border-radius:9px;
+                background:${bg};border:1px solid ${border};
+              ">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                  <div style="
+                    width:34px;height:26px;border-radius:5px;flex-shrink:0;
+                    display:flex;align-items:center;justify-content:center;
+                    background:${s.installed ? '#16a34a' : '#0f172a'};
+                    border:1px solid ${s.installed ? '#86efac' : '#334155'};
+                    box-shadow:inset 0 0 0 2px rgba(0,0,0,0.35);
+                    font-size:14px;
+                  ">${s.icon}</div>
+
+                  <div style="min-width:0">
+                    <div style="font-size:13px;font-weight:700;color:#f8fafc">${s.name}</div>
+                    <div style="font-size:11.5px;color:${s.installed ? '#4ade80' : (canInstall ? '#7dd3fc' : '#64748b')}">
+                      ${s.installed ? '슬롯 체결됨' : (canInstall ? '인벤토리 보유 · 꽂을 수 있음' : '부품 필요')}
+                    </div>
+                  </div>
+                </div>
+
+                ${s.installed
+                  ? `<span class="mono" style="font-size:11.5px;color:#4ade80;padding:4px 8px">완료</span>`
+                  : `<button
+                      type="button"
+                      class="${canInstall ? 'btn-primary' : 'btn-ghost'}"
+                      data-install="${s.id}"
+                      ${canInstall ? '' : 'disabled'}
+                      style="padding:7px 12px;font-size:12px;white-space:nowrap;opacity:${canInstall ? '1' : '0.45'}"
+                    >${canInstall ? '꽂기' : '잠김'}</button>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="muted" style="font-size:11.5px;margin-top:10px">${hint}</div>
+      </div>
+    `;
+
+    body.querySelectorAll('[data-install]').forEach((btn) => {
+      btn.onclick = () => onInstall(btn.dataset.install);
+    });
+  };
+
   function openAtticAntenna() {
     const ZD = window.ZD;
     const { openModal, say } = window.ZDUI;
@@ -25,7 +92,7 @@ window.ZDFloor2 = (() => {
       ZD.addNote(
         'clue_freq_board',
         `무전 수신기 복조 수치 (${s.tapeSpeed} / ${s.tapeFreq} MHz)`,
-        `도수 안경으로 해독한 화이트보드 주석: 복조 배속 = ${s.tapeSpeed} / 수신 주파수 = ${s.tapeFreq} MHz / 기본 편차 상수(Δ) = ${s.f2Delta}`
+        `도수 안경으로 해독한 화이트보드 주석: 복조 배속 = ${s.tapeSpeed} / 수신 주파수 = ${s.tapeFreq} MHz / 기본 편차 상수(Δ) = ${s.f2Delta} / 표준 샘플링: 60Hz`
       );
       ZD.removeItem('glasses');
       ZD.renderHotspots();
@@ -92,25 +159,23 @@ window.ZDFloor2 = (() => {
       const renderParts = (body) => {
         const hasCoil = state.radioPartsInstalled.includes('antenna_coil');
         const hasTube = state.radioPartsInstalled.includes('vacuum_tube');
-        body.innerHTML = `
-          <div class="card-box" style="border-color:var(--amber);text-align:center">
-            <h3 style="color:var(--amber);margin-bottom:8px">📻 라디오 수신기 부품 누락 (${state.radioPartsInstalled.length} / 2)</h3>
-            <p class="muted" style="font-size:13px;margin-bottom:12px">
-              수신기 내부의 핵심 부품 2개가 빠져 있습니다. 부품을 찾아 손에 든 상태로 장착하세요.
-            </p>
-            <div style="display:flex;gap:8px;justify-content:center">
-              ${hasCoil ? '<span class="mono" style="color:#4ade80">✅ 코일 장착됨</span>' : `<button class="btn-primary" id="insCoilBtn" ${ZD.isEquipped('antenna_coil') ? '' : 'disabled'}>➰ 안테나 코일 장착</button>`}
-              ${hasTube ? '<span class="mono" style="color:#4ade80">✅ 진공관 장착됨</span>' : `<button class="btn-primary" id="insTubeBtn" ${ZD.isEquipped('vacuum_tube') ? '' : 'disabled'}>💡 예비 진공관 장착</button>`}
-            </div>
-          </div>
-        `;
-        body.querySelector('#insCoilBtn')?.addEventListener('click', () => {
-          FX.success(); state.radioPartsInstalled.push('antenna_coil'); ZD.removeItem('antenna_coil'); ZD.renderInventory(); ZD.saveProgress();
-          if (state.radioPartsInstalled.length < 2) renderParts(body); else { closeModal(); setTimeout(() => openCassette(), 0); }
-        });
-        body.querySelector('#insTubeBtn')?.addEventListener('click', () => {
-          FX.success(); state.radioPartsInstalled.push('vacuum_tube'); ZD.removeItem('vacuum_tube'); ZD.renderInventory(); ZD.saveProgress();
-          if (state.radioPartsInstalled.length < 2) renderParts(body); else { closeModal(); setTimeout(() => openCassette(), 0); }
+        renderPartSlots(body, {
+          title: 'RADIO RECEIVER // PARTS',
+          subtitle: '수신기 내부의 핵심 부품 2개가 빠져 있습니다. 인벤토리에 부품이 있으면 바로 꽂을 수 있습니다.',
+          hint: '코일·진공관을 보유 중이면 꽂기 버튼이 활성화됩니다.',
+          slots: [
+            { id: 'antenna_coil', icon: '➰', name: '안테나 코일', installed: hasCoil, hasItem: ZD.hasItem('antenna_coil') },
+            { id: 'vacuum_tube', icon: '💡', name: '예비 진공관', installed: hasTube, hasItem: ZD.hasItem('vacuum_tube') },
+          ],
+          onInstall: (id) => {
+            FX.success();
+            state.radioPartsInstalled.push(id);
+            ZD.removeItem(id);
+            ZD.renderInventory();
+            ZD.saveProgress();
+            if (state.radioPartsInstalled.length < 2) renderParts(body);
+            else { closeModal(); setTimeout(() => openCassette(), 0); }
+          },
         });
       };
       openModal('📻 우측 라디오 수신기 — 부품 복구 필요', '', renderParts);
@@ -159,7 +224,9 @@ window.ZDFloor2 = (() => {
         </div>
       ` : '';
 
-      openModal('🚨 우측 라디오 수신기 — 비상 백업 라우터', `
+      openModal(
+        '🚨 우측 라디오 수신기 — 비상 백업 라우터',
+        `
         <div style="background:#090d16;border:2px solid #22c55e;border-radius:10px;padding:18px;text-align:center">
           <div class="mono" style="font-size:11px;color:#4ade80;margin-bottom:4px">EMERGENCY BACKUP ROUTER // OTP ISSUED</div>
           <h3 style="color:var(--ok);margin-bottom:6px">📡 비상 백업 복구 OTP 발급 완료</h3>
@@ -167,25 +234,29 @@ window.ZDFloor2 = (() => {
           <p class="muted" style="font-size:12.5px;margin:0">이 6자리 코드를 1F 워크스테이션 PC [탈출 코드기]에 입력해 원격 동결을 해제하세요.</p>
         </div>
         ${filmPanelHtml}
-      `, showFilmPanel ? (body) => {
-        body.querySelector('#restoreFilmBtn').onclick = () => {
-          const spd = body.querySelector('#filmSpdSel').value;
-          const hz = body.querySelector('#filmHzSel').value;
-          if (spd === ZD.getCurSeed().tapeSpeed && hz === '60') {
-  FX.success();
-  state.restoredEvidence.film_reel = true;
-  ZD.cleanupUsedItems();
-  ZD.renderInventory();
-  ZD.saveProgress();
-  closeModal();
-  say('✅ [원형 보안 필름 릴] 의 자기 노이즈를 제거하고 05:29:44 KST B1 코어 외부 비인가 역침입 기록을 완벽히 복원했다!');
-} else {
-            FX.error();
-            ZD.registerMistake();
-            body.querySelector('#filmRestoreMsg').innerHTML = `<div class="err-msg">❌ 동기화 실패! 2F 북쪽 수식 화이트보드의 복조 배속과 표준 프레임 샘플링을 확인하세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
-          }
-        };
-      } : undefined);
+      `,
+        showFilmPanel ? (body) => {
+          body.querySelector('#restoreFilmBtn').onclick = () => {
+            const spd = body.querySelector('#filmSpdSel').value;
+            const hz = body.querySelector('#filmHzSel').value;
+            if (spd === ZD.getCurSeed().tapeSpeed && hz === '60') {
+              FX.success();
+              state.restoredEvidence.film_reel = true;
+              ZD.cleanupUsedItems();
+              ZD.renderInventory();
+              ZD.saveProgress();
+              closeModal();
+              say('✅ [원형 보안 필름 릴] 의 자기 노이즈를 제거하고 05:29:44 KST B1 코어 외부 비인가 역침입 기록을 완벽히 복원했다!');
+            } else {
+              FX.error();
+              ZD.registerMistake();
+              body.querySelector('#filmRestoreMsg').innerHTML = `<div class="err-msg">❌ 동기화 실패! 2F 북쪽 수식 화이트보드의 복조 배속과 표준 프레임 샘플링을 확인하세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
+            }
+          };
+        } : undefined,
+        '2F 북쪽 수식 화이트보드에서 판독한 복조 배속과 표준 프레임 샘플링(60Hz)을 맞추세요.',
+        ['clue_freq_board', 'clue_emergency_otp']
+      );
 
       if (showFilmPanel) {
         say(`비상 백업 라우터에서 6자리 복구 OTP [${ZD.getCurSeed().otpText}] 을 발급받았다! 아래에서 [원형 보안 필름 릴]도 마저 복원하자.`);
@@ -354,50 +425,74 @@ function takeAntennaCoil() {
   };
 
   function openF2Archives() {
-  const ZD = window.ZD;
-  const state = ZD.state;
-  const FX = window.ZDAudio?.FX;
-  const { openModal, say } = window.ZDUI;
+    const ZD = window.ZD;
+    const state = ZD.state;
+    const FX = window.ZDAudio?.FX;
+    const { openModal, say } = window.ZDUI;
     const order = getStringLightOrder();
-    const orderText = order.map((k) => LIGHT_META[k].label).join(' → ');
+
+    // 정답 순서(order)에 맞춰 논리 조건 힌트 자동 생성
+    const c1 = LIGHT_META[order[0]].label;
+    const c2 = LIGHT_META[order[1]].label;
+    const c3 = LIGHT_META[order[2]].label;
+    const c4 = LIGHT_META[order[3]].label;
+
+    const clueText = `
+      ① [${c1}] 전구는 가장 먼저 켠다.<br>
+      ② [${c4}] 전구는 가장 마지막에 켠다.<br>
+      ③ [${c2}] 전구는 [${c3}] 전구보다 먼저 켠다.
+    `;
 
     if (state.f2ArchiveSolved) {
       openModal('🗂️ 2F 서류 보관함 (확인 완료)', `
         <div class="card-box" style="border-color:#22c55e">
           <h3 style="color:#4ade80;margin-bottom:6px">✅ 숨겨진 봉투 회수 완료</h3>
-          <p class="muted" style="font-size:13px;margin:0">
-            봉투에 적힌 2F 동쪽 전구 점검 순서: <b style="color:#fde047">${orderText}</b>
-          </p>
+          <div style="font-size:13px;line-height:1.7;color:#fde047">${clueText}</div>
         </div>
       `);
       return;
     }
 
+    const hasToolboxClue = Boolean(state.eastToolboxOpened);
+    const isUvActive = ZD.hasItem('uv_light') && state.uvOn;
+    const introDesc =
+      isUvActive && hasToolboxClue
+        ? '🟣 [UV 스캔 중] 03번 서류철 표면에 형광 지문과 숨겨진 표식이 희미하게 떠오른다!'
+        : hasToolboxClue
+          ? '서류철 5권이 겉보기엔 모두 정상적으로 꽂혀 있다. 특수 조명으로 비춰보면 숨겨진 흔적이 보일지도 모른다.'
+          : '서류철 5권이 겉보기엔 모두 정상적으로 꽂혀 있다. 어떤 문서가 숨겨져 있는지 살펴보자.';
+
+    // 겉보기에는 5개 모두 평범한 01~05 서류철로 위장
     const folders = [
-      { id: 'f01', code: '01', title: '2024 회계 감사', color: '#334155', odd: false },
-      { id: 'f02', code: '02', title: '장비 반입 대장', color: '#334155', odd: false },
-      { id: 'f99', code: '??', title: '색 바랜 감사 봉투', color: '#7f1d1d', odd: true },
-      { id: 'f04', code: '04', title: '보안 출입 기록', color: '#334155', odd: false },
-      { id: 'f05', code: '05', title: '야간 전력 일지', color: '#334155', odd: false }
+      { id: 'f01', code: '01', title: '2024 회계 감사', odd: false },
+      { id: 'f02', code: '02', title: '장비 반입 대장', odd: false },
+      { id: 'f99', code: '03', title: '2023 회계 감사', odd: true },
+      { id: 'f04', code: '04', title: '보안 출입 기록', odd: false },
+      { id: 'f05', code: '05', title: '야간 전력 일지', odd: false }
     ];
 
     openModal('🗂️ 2F 서류 보관함', `
       <div class="card-box">
-        <p class="muted" style="font-size:13px;margin-bottom:12px">
-          서류철이 번호순으로 꽂혀 있다. 중간에 흐름을 깨는 어색한 파일을 하나 골라 꺼내보자.
-        </p>
+        <p class="muted" style="font-size:13px;margin-bottom:12px">${introDesc}</p>
         <div id="archiveList" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
-          ${folders.map((f) => `
-            <button
-              class="btn-ghost"
-              data-folder="${f.id}"
-              style="height:120px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:10px 6px;background:${f.color};border:1px solid ${f.odd ? '#ef4444' : '#475569'}"
-            >
-              <span style="font-weight:800;font-size:14px;color:${f.odd ? '#fca5a5' : '#cbd5e1'}">${f.code}</span>
-              <span style="font-size:11px;line-height:1.3;text-align:center;color:#e2e8f0">${f.title}</span>
-              <span style="font-size:10px;opacity:0.7">FILE</span>
-            </button>
-          `).join('')}
+          ${folders.map((f) => {
+            const reveal = isUvActive && f.odd;
+            const bg = reveal ? 'rgba(126,34,206,0.35)' : '#334155';
+            const border = reveal ? '#c084fc' : '#475569';
+            const codeColor = reveal ? '#e9d5ff' : '#cbd5e1';
+            const shadow = reveal ? '0 0 12px rgba(192,132,252,0.45)' : 'none';
+            return `
+              <button
+                class="btn-ghost"
+                data-folder="${f.id}"
+                style="height:120px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:10px 6px;background:${bg};border:1px solid ${border};box-shadow:${shadow}"
+              >
+                <span style="font-weight:800;font-size:14px;color:${codeColor}">${reveal ? '??' : f.code}</span>
+                <span style="font-size:11px;line-height:1.3;text-align:center;color:#e2e8f0">${reveal ? 'UV 형광 흔적' : f.title}</span>
+                <span style="font-size:10px;opacity:0.7">${reveal ? 'GLOW' : 'FILE'}</span>
+              </button>
+            `;
+          }).join('')}
         </div>
         <div id="archiveMsg" style="margin-top:10px"></div>
       </div>
@@ -408,9 +503,18 @@ function takeAntennaCoil() {
       btn.addEventListener('click', () => {
         const picked = folders.find((f) => f.id === btn.dataset.folder);
         if (!picked) return;
+
+        if (!isUvActive) {
+  FX?.error?.();
+  msg.innerHTML = hasToolboxClue
+    ? `<div class="err-msg">평범한 [${picked.code}] ${picked.title} 서류철이다. 맨눈으로는 구분이 어렵다. <b>[UV 손전등]</b>을 켜고 다시 살펴보자.</div>`
+    : `<div class="err-msg">평범한 [${picked.code}] ${picked.title} 서류철이다. 아직 단서가 부족한 것 같다. 주변 다른 곳부터 확인해 보자.</div>`;
+  return;
+}
+
         if (!picked.odd) {
           FX?.error?.();
-          msg.innerHTML = `<div class="err-msg">평범한 [${picked.code}] ${picked.title} 서류철이다. 번호나 색이 다른 파일을 찾아보자.</div>`;
+          msg.innerHTML = `<div class="err-msg">[${picked.code}] ${picked.title} 서류철에는 아무런 형광 반응이 없다.</div>`;
           return;
         }
 
@@ -423,21 +527,21 @@ function takeAntennaCoil() {
         );
         ZD.addNote(
           'clue_f2_light_order',
-          '2F 동쪽 전구 점검 순서',
-          `보안 봉투 내부 메모: "동쪽 작업대 보조 전원을 켜려면 전구 줄을 [${orderText}] 순서로 점등할 것."`
+          '2F 동쪽 전구 점검 규칙',
+          `① [${c1}] 가장 먼저 / ② [${c4}] 가장 마지막 / ③ [${c2}] → [${c3}] 순으로 점등할 것.`
         );
         ZD.renderHotspots();
         ZD.saveProgress();
-        say(`서류함에서 [전구 점검 순서: ${orderText}] 메모와 타임라인 단서를 찾았다!`);
+        say('서류함에서 [전구 점검 규칙] 메모와 타임라인 단서를 찾았다!');
         openModal('🗂️ 2F 서류 보관함 — 숨겨진 봉투 발견', `
           <div class="card-box" style="border-color:#22c55e">
             <h3 style="color:#4ade80;margin-bottom:8px">✅ 숨겨진 감사 봉투 확보!</h3>
             <p style="font-size:13px;margin:0 0 8px">
-              안쪽에서 <b>사건 타임라인 기록</b>과 함께 쪽지 한 장이 떨어졌다.
+              UV 형광 자국이 남아있던 <b>03번 서류철</b> 안쪽에서 <b>사건 타임라인 기록</b>과 함께 쪽지 한 장이 떨어졌다.
             </p>
-            <div style="background:#020617;border:1px solid #334155;border-radius:6px;padding:10px;text-align:center">
-              <div class="muted" style="font-size:11px;margin-bottom:4px">2F 동쪽 전구 줄 점검 순서</div>
-              <b style="color:#fde047;font-size:15px">${orderText}</b>
+            <div style="background:#020617;border:1px solid #334155;border-radius:6px;padding:10px;text-align:left;line-height:1.7">
+              <div class="muted" style="font-size:11px;margin-bottom:4px;text-align:center">2F 동쪽 전구 줄 점검 규칙</div>
+              <div style="color:#fde047;font-size:13.5px;font-weight:700">${clueText}</div>
             </div>
           </div>
         `);
@@ -712,41 +816,25 @@ function takeAntennaCoil() {
 
   if (state.fusesInstalled.length < 2) {
     const renderMissing = (body) => {
-      const canA = !state.fusesInstalled.includes('fuse_chip_a') && ZD.isEquipped('fuse_chip_a');
-      const canB = !state.fusesInstalled.includes('fuse_chip_b') && ZD.isEquipped('fuse_chip_b');
-      body.innerHTML = `
-        <div class="card-box" style="border-color:var(--amber);text-align:center">
-          <h3 style="color:var(--amber);margin-bottom:8px">🔌 회로 브릿지 칩이 빠졌습니다 (${state.fusesInstalled.length} / 2)</h3>
-          <p class="muted" style="font-size:13px;margin-bottom:12px">
-            단선된 회로 슬롯에 브릿지 칩 2개가 빠져 있습니다. 칩을 찾아 손에 든 상태로 꽂아주세요.
-          </p>
-          <div style="display:flex;gap:8px;justify-content:center">
-            ${!state.fusesInstalled.includes('fuse_chip_a')
-              ? `<button class="btn-primary" id="insFuseA" ${canA ? '' : 'disabled'}>🟩 칩 A 장착</button>`
-              : `<span class="mono" style="color:#4ade80;font-size:12px">✅ 칩 A 장착됨</span>`}
-            ${!state.fusesInstalled.includes('fuse_chip_b')
-              ? `<button class="btn-primary" id="insFuseB" ${canB ? '' : 'disabled'}>🟨 칩 B 장착</button>`
-              : `<span class="mono" style="color:#4ade80;font-size:12px">✅ 칩 B 장착됨</span>`}
-          </div>
-        </div>
-      `;
-      body.querySelector('#insFuseA')?.addEventListener('click', () => {
-        FX.success();
-        state.fusesInstalled.push('fuse_chip_a');
-        ZD.removeItem('fuse_chip_a');
-        ZD.renderInventory();
-        ZD.saveProgress();
-        if (state.fusesInstalled.length < 2) renderMissing(body);
-        else { closeModal(); setTimeout(() => openAtticDialSafe(), 0); }
-      });
-      body.querySelector('#insFuseB')?.addEventListener('click', () => {
-        FX.success();
-        state.fusesInstalled.push('fuse_chip_b');
-        ZD.removeItem('fuse_chip_b');
-        ZD.renderInventory();
-        ZD.saveProgress();
-        if (state.fusesInstalled.length < 2) renderMissing(body);
-        else { closeModal(); setTimeout(() => openAtticDialSafe(), 0); }
+      const hasA = state.fusesInstalled.includes('fuse_chip_a');
+      const hasB = state.fusesInstalled.includes('fuse_chip_b');
+      renderPartSlots(body, {
+        title: 'CIRCUIT BRIDGE // SOCKETS',
+        subtitle: '단선된 회로 슬롯에 브릿지 칩 2개가 빠져 있습니다. 인벤토리에 칩이 있으면 바로 꽂을 수 있습니다.',
+        hint: '칩 A·B를 모두 꽂아야 7×5 회로 파이프에 전류가 통전됩니다.',
+        slots: [
+          { id: 'fuse_chip_a', icon: '🟩', name: '칩 A', installed: hasA, hasItem: ZD.hasItem('fuse_chip_a') },
+          { id: 'fuse_chip_b', icon: '🟨', name: '칩 B', installed: hasB, hasItem: ZD.hasItem('fuse_chip_b') },
+        ],
+        onInstall: (id) => {
+          FX.success();
+          state.fusesInstalled.push(id);
+          ZD.removeItem(id);
+          ZD.renderInventory();
+          ZD.saveProgress();
+          if (state.fusesInstalled.length < 2) renderMissing(body);
+          else { closeModal(); setTimeout(() => openAtticDialSafe(), 0); }
+        },
       });
     };
     openModal('🎡 선반 7×5 회로 파이프 금고 — 부품 부족', '', renderMissing);
@@ -1062,23 +1150,58 @@ function takeAntennaCoil() {
     };
 
     const render = (body, feedbackHtml = '') => {
+      const slots = [0, 1, 2, 3];
       body.innerHTML = `
-        <div class="card-box" style="background:#090d16;border-color:#334155">
-          <p class="muted" style="font-size:13px;margin:0 0 10px">서류 보관함의 배선 색 순서를 참고해 4개의 전구 스위치를 차례대로 누르세요.</p>
-          <div class="mono" style="background:#020617;border:1px solid #1e293b;border-radius:6px;padding:10px;text-align:center;font-size:13px;margin-bottom:12px">
-            현재 입력: <b style="color:#fde047">${inputSeq.map((c) => colorLabels[c]).join(' → ') || '(없음)'}</b>
+        <div style="background:#090d16;border:1px solid #334155;border-radius:12px;padding:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <span class="mono" style="font-size:11px;color:#fbbf24;letter-spacing:0.6px">CEILING STRING RELAY</span>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px">
-            ${['red', 'yellow', 'blue', 'green'].map((c) => `
-              <button type="button" data-bulb="${c}" style="${colorStyles[c]}padding:12px 6px;border:none;border-radius:6px;font-weight:800;cursor:pointer">
-                ${colorLabels[c]}
-              </button>
-            `).join('')}
+
+          <!-- 전선 + 전구 4구 -->
+          <div style="position:relative;background:#020617;border:1px solid #1e293b;border-radius:10px;padding:22px 14px 16px;margin-bottom:14px">
+            <div style="position:absolute;left:12%;right:12%;top:24px;height:2px;background:#334155;z-index:0"></div>
+            <div style="position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+              ${slots.map((i) => {
+                const key = inputSeq[i];
+                const meta = key ? LIGHT_META[key] : null;
+                return `
+                  <div title="${meta ? meta.label : '대기'}" style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                    <div style="width:12px;height:6px;border-radius:2px 2px 0 0;background:#475569;margin-bottom:-6px"></div>
+                    <div style="
+                      width:34px;height:34px;border-radius:999px;
+                      background:${meta ? meta.color : '#0f172a'};
+                      border:2px solid ${meta ? '#f8fafc' : '#334155'};
+                      box-shadow:${meta ? `0 0 18px ${meta.glow}` : 'none'};
+                      transition:all 0.14s ease;
+                    "></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
-          <div style="display:flex;gap:8px">
-            <button type="button" class="btn-ghost" id="bulbResetBtn" style="flex:1">↺ 초기화</button>
-            <button type="button" class="btn-ghost" id="bulbCloseBtn" style="flex:1">닫기</button>
+
+          <!-- 스위치 4개 -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
+            ${['red', 'yellow', 'blue', 'green'].map((c) => {
+              const meta = LIGHT_META[c];
+              const picked = inputSeq.includes(c);
+              return `
+                <button type="button" data-bulb="${c}" style="
+                  position:relative;
+                  background:${picked ? '#111827' : '#0b101b'};color:#f8fafc;
+                  border:1.5px solid ${picked ? '#f8fafc' : meta.color};border-radius:8px;
+                  padding:14px 6px;font-weight:700;cursor:pointer;
+                  display:flex;flex-direction:column;align-items:center;gap:7px;
+                  box-shadow:${picked ? `0 0 12px ${meta.glow}` : 'none'};
+                ">
+                  <span style="width:12px;height:12px;border-radius:999px;background:${meta.color};box-shadow:0 0 8px ${meta.glow}"></span>
+                  <span style="font-size:12.5px">${meta.label}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
+
+          <button type="button" class="btn-ghost" id="bulbResetBtn" style="width:100%">↺ 순서 초기화</button>
           <div id="bulbMsg" style="margin-top:8px">${feedbackHtml}</div>
         </div>
       `;
@@ -1088,10 +1211,7 @@ function takeAntennaCoil() {
         inputSeq = [];
         render(body);
       };
-      body.querySelector('#bulbCloseBtn').onclick = () => {
-        FX.click();
-        closeModal();
-      };
+      
       body.querySelectorAll('[data-bulb]').forEach((btn) => {
         btn.onclick = () => {
           FX.click();
@@ -1119,12 +1239,29 @@ function takeAntennaCoil() {
       });
     };
 
-    openModal('💡 2F 동쪽 — 천장 전구 줄', '', render, '2F 서류 보관함의 색 바랜 감사 봉투에서 확인한 색 순서대로 전구 스위치를 누르세요.', ['clue_f2_light_order']);
+    openModal('💡 2F 동쪽 — 천장 전구 줄', '', (body) => render(body), '2F 서류 보관함에서 찾은 전구 점검 규칙에 맞게 4개의 스위치를 차례대로 누르세요.', ['clue_f2_light_order']);
   }
 
   function openSouthStool() {
-    const { say } = window.ZDUI;
-    say('김재윤이 창밖을 감시할 때 올려두던 작은 나무 스툴이다. 다리 밑에 최근에 긁힌 자국이 선명하다.');
+    const ZD = window.ZD;
+    const { openModal, say } = window.ZDUI;
+    if (!ZD.state.notes.some((n) => n.key === 'clue_stool_watch')) {
+      ZD.addNote(
+        'clue_stool_watch',
+        '2F 나무 스툴 (외부 감시 흔적)',
+        '재윤이 창밖을 감시하던 스툴 밑에 검은색 승합차 번호 일부와 "감시자 교대 05:10"이라는 메모가 붙어 있었다.'
+      );
+      ZD.saveProgress();
+    }
+    openModal('🪑 2F 남쪽 — 나무 스툴', `
+      <div class="card-box">
+        <p style="margin:0;font-size:13px;line-height:1.65">
+          김재윤이 창밖을 감시할 때 올려두던 작은 나무 스툴이다. 다리 밑을 만져보니 얇은 테이프로 붙여둔 메모가 만져진다.<br><br>
+          <b style="color:#fbbf24">"골목 검은 승합차 감시자 교대 시각: 05:10. 내가 자리를 비우는 틈을 노릴 것이다."</b>
+        </p>
+      </div>
+    `);
+    say('스툴 밑에서 외부 감시자 교대 시각(05:10)이 적힌 재윤의 메모를 발견했다!');
   }
 
   function openBedUnderFrame() {
@@ -1150,14 +1287,17 @@ function takeAntennaCoil() {
       ZD.renderInventory();
       ZD.saveProgress();
     }
-    openModal('📓 침대 아래 틈새 — 찢어진 일기장 조각', `
+    openModal('📓 침대 아래 틈새 — 일기장 조각 & 커널 패치 노트', `
       <div style="background:#fefce8;color:#1e293b;padding:16px 18px;border-radius:6px;border-left:6px solid #78350f;font-size:13.5px;line-height:1.7">
         <div class="mono" style="font-size:11px;color:#92400e;margin-bottom:6px">DIARY FRAGMENT // K.J.Y</div>
         <i>"누군가 내 코어 서버에 손을 대려 한다. 만약 락다운이 걸리면,<br>
         AI ZERO는 5대 핵심 증거를 모두 복원한 사람에게만 출입문을 열어줄 것이다."</i>
       </div>
+      <div style="margin-top:10px;padding:10px 12px;background:#0f172a;border:1px solid #38bdf8;border-radius:6px;font-size:12.5px;color:#e0f2fe">
+        📜 <b>추가 획득:</b> 일기장 조각 뒤에서 <b>[커널 패치 노트 (v1.0)]</b>를 함께 회수했습니다! (1F 북쪽 PC 단서 복원기에서 검증 가능)
+      </div>
     `);
-    say('불을 끈 어둠 속에서 침대 아래 틈새에 끼어 있던 김재윤의 일기장 조각을 발견했다!');
+    say('불을 끈 어둠 속에서 일기장 조각과 [📜 커널 패치 노트 (v1.0)] 를 함께 발견했다!');
   }
 
   function openEastToolbox() {
@@ -1170,7 +1310,7 @@ function takeAntennaCoil() {
       ZD.addNote(
         'clue_east_toolbox',
         '2F 붉은 공구함 작업 쪽지 (서류함 힌트)',
-        '보안 감사 봉투(번호가 빠진 빨간 파일)는 2F 서류 보관함에 숨겨두었다. 동쪽 전구 점검 순서가 안에 들어 있음.'
+        '보안 감사 봉투는 2F 서류 보관함 사이에 위장해 숨겨두었다. UV 조명으로 비추면 형광 표식이 드러날 것이다.'
       );
       ZD.saveProgress();
       say('붉은 공구함 안에서 2F 서류 보관함을 가리키는 작업 쪽지를 발견했다!');
@@ -1178,7 +1318,7 @@ function takeAntennaCoil() {
         <div class="card-box">
           <p style="font-size:13px;line-height:1.65;margin:0">
             기름 냄새가 밴 붉은 철제 공구함이다. 안쪽에서 구겨진 작업 쪽지를 발견했다.<br><br>
-            <i>“전구 점검 순서 메모가 든 <b>보안 감사 봉투(번호가 빠진 빨간 파일)</b>는 2F 서류 보관함에 따로 숨겨두었다.”</i>
+            <i>“전구 점검 순서 메모가 든 <b>보안 감사 봉투</b>는 2F 서류 보관함에 위장해 숨겨두었다. 찾기 힘들면 <b>UV 손전등</b>을 비춰보라.”</i>
           </p>
         </div>
       `);

@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="play.css">
 </head>
 <body>
+<script>if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.body.classList.add('phone');</script>
+<!-- 휴대폰에서는 웹에서 하기·PC 실행기를 숨기고 앱 설치만 보임 (12/24) -->
 <main class="wrap">
   <header class="top">
     <p class="kicker">2번 방 · 3D 어드벤처 방탈출 (언리얼 엔진)</p>
@@ -14,12 +16,29 @@
     <p class="lead">생일 아침, 아무도 내 생일을 기억하지 못한다.<br>공원 벤치에서 찾은 낡은 보드게임 상자를 열고 주사위를 굴린 순간 — 세상이 멈췄다.</p>
   </header>
 
+  <section class="live" id="live" hidden>
+    <div id="screen"></div>
+    <p class="livebtns"><button class="btn" id="web" type="button">▶ 웹에서 바로 하기</button> <button class="btn ghost" id="wait" type="button" hidden>줄 서기</button> <button class="btn ghost" id="full" type="button" hidden>전체 화면</button></p>
+    <p class="note" id="livemsg"></p>
+  </section>
+
   <section class="film">
     <video src="media/ch1_trailer.mp4" controls preload="metadata" poster="../docs/storybook/img/board_view_1430.jpg"></video>
     <p class="cap">1장 · 잊혀진 생일 — 전체 영상 (약 1분)</p>
   </section>
 
-  <section class="get">
+  <section class="get onphone" id="app">
+    <div class="btns"><a class="btn" id="apk" aria-disabled="true">앱 설치 준비 중</a></div>
+    <p class="note" id="apkmsg">안드로이드 휴대폰용 앱을 준비하고 있어요. 조금만 기다려 주세요.</p>
+    <ol class="how" id="apkhow" hidden>
+      <li><b>앱 설치하기</b> 를 눌러 파일을 받고, 다 받으면 알림에서 눌러 열어요.</li>
+      <li>"출처를 알 수 없는 앱" 창이 뜨면 <b>설정 → 이 출처 허용</b> 을 켜고 뒤로 돌아와 <b>설치</b> 를 눌러요.</li>
+      <li>갤럭시에서 설치가 막히면 <b>설정 → 보안 및 개인정보 보호 → 보안 위험 자동 차단</b> 을 잠깐 끄고 설치한 뒤 다시 켜 주세요.</li>
+      <li>설치한 뒤에는 휴대폰 화면의 <b>조오노</b> 를 누르면 돼요. 새 버전이 있으면 바뀐 것만 받아요.</li>
+    </ol>
+  </section>
+
+  <section class="get onpc">
     <div class="btns">
       <a class="btn" href="jhohno://play" id="play">▶ 바로 시작</a>
       <a class="btn ghost" href="https://github.com/JhonOh/jhohno-release/releases/latest/download/JhohnoLauncher.exe">실행기 받기 (처음 한 번)</a>
@@ -54,7 +73,12 @@
     </div>
   </section>
 
-  <section class="keys">
+  <section class="keys onphone">
+    <h2>조작</h2>
+    <p><b>왼쪽 동그라미</b> 걷기 · <b>화면 밀기</b> 둘러보기 · <b>물건 누르기</b> 살펴보기/말 걸기 · <b>점프</b> 단추 · <b>메뉴</b> 단추</p>
+  </section>
+
+  <section class="keys onpc">
     <h2>조작</h2>
     <p><b>WASD</b> 걷기 · <b>마우스</b> 둘러보기 · <b>Space</b> 점프 · <b>E</b> 살펴보기/말 걸기 · <b>Esc</b> 메뉴 (다시 하기 · 글귀 수첩) · <b>F1~F4</b> 화질</p>
   </section>
@@ -62,6 +86,58 @@
   <footer><a href="../docs/storybook/index.html" target="_blank">스토리북 (장면 그림과 이야기 전체) 보기 →</a></footer>
 </main>
 <script>
+// 휴대폰: 안드로이드 앱 받기. 앱 주소는 릴리스 저장소의 app.json (아직 없으면 '준비 중')
+if (document.body.classList.contains('phone')) (async () => {
+  const $ = (id) => document.getElementById(id);
+  if (!/Android/i.test(navigator.userAgent)) { $('apk').hidden = true; $('apkmsg').textContent = '지금은 안드로이드 휴대폰(갤럭시 등)과 컴퓨터에서만 할 수 있어요. 컴퓨터로 이 방에 들어오면 설치하거나 웹에서 바로 할 수 있어요.'; return; }
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/JhonOh/jhohno-release/main/app.json', { cache: 'no-store' }); if (!r.ok) return;
+    const a = await r.json(); if (!a.apk?.url?.startsWith('https://github.com/JhonOh/jhohno-release/')) return;
+    $('apk').href = a.apk.url; $('apk').removeAttribute('aria-disabled'); $('apk').textContent = '앱 설치하기'; $('apkhow').hidden = false;
+    $('apkmsg').textContent = `안드로이드 전용 · 앱 ${Math.round(a.apk.size / 1048576)}MB, 게임 내용은 앱을 처음 켤 때 받아요 (약 ${(a.total / 1073741824).toFixed(1)}GB, 와이파이를 권해요)`;
+  } catch {}
+})();
+// 웹에서 바로 하기 (픽셀 스트리밍): 게임 PC 가 켜져 있을 때만 맨 위에 나옴. 꺼져 있으면 아래 1장 영상과 [실행기 받기]만 보임
+// 한 번에 한 명 → 하는 사람이 있으면 줄을 서고, 몇 명이 기다리는지·내 순서가 보임
+(() => {
+  const $ = (id) => document.getElementById(id), title = document.title; let frame = null, timer = 0, was = false, note = '', need = false;
+  const ask = async (path, body) => { const r = await fetch('/api/game/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); return r.json(); };
+  const ding = () => { try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .8); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .8); } catch {} };
+  const calm = (on) => { try { parent.document.body.classList.toggle('calm', on); } catch {} document.body.classList.toggle('playing', on); };   // 하는 동안 로비 배경 효과를 끔 (받는 컴퓨터가 버거워 화면을 버렸음)
+  addEventListener('pagehide', () => calm(false));
+  const show = (s) => {
+    const on = ['loading', 'ready', 'busy', 'hold', 'turn'].includes(s.state), n = s.waiting || 0, line = n ? ` 기다리는 사람 ${n}명.` : ' 기다리는 사람은 없어요.';
+    $('live').hidden = !on; if (!on) { document.title = title; return; }
+    const my = s.can && s.place === 1;
+    need = !s.login; $('web').disabled = s.login && !s.can; $('web').textContent = need ? '🔒 로그인하고 웹에서 하기' : my ? '▶ 내 차례! 들어가기' : s.can && s.mine ? '▶ 돌아가서 이어 하기' : '▶ 웹에서 바로 하기';
+    $('wait').hidden = !s.login || s.can || s.mine; $('wait').textContent = s.place ? '줄에서 나가기' : '줄 서기'; $('wait').dataset.in = s.place ? 1 : '';
+    $('livemsg').textContent = (note ? note + ' ' : '') + (
+      my ? `${s.left}초 안에 눌러 주세요. 지나면 다음 사람 차례가 돼요.`
+      : s.can && s.mine ? '나간 지 1분 안이면 하던 곳으로 바로 돌아가요.'
+      : s.can ? '내려받지 않고 여기서 바로 해요. 진행 상황은 내 계정에 저장돼서 다음에 이어 할 수 있어요.'
+      : s.place ? `내 순서는 ${s.place}번째예요 (기다리는 사람 ${n}명). 이 페이지를 열어 두면 차례가 됐을 때 소리로 알려 줘요.`
+      : (s.state === 'loading' ? '게임을 준비하고 있어요 (1~2분).' : s.state === 'ready' ? '지금 바로 할 수 있어요.' : '지금 다른 사람이 하고 있어요. 한 번에 한 명만 할 수 있어요.') + (s.state === 'ready' ? '' : line) + (s.login ? '' : ' 웹에서 바로 하기는 로그인한 사람만 할 수 있어요. 위 단추를 누르면 로비 로그인 화면으로 가요.'));
+    if (my && !was) ding();
+    was = my; document.title = my ? '🔔 내 차례! — 조오노' : title;
+  };
+  const look = async () => { clearTimeout(timer); if (frame) return; let s = { state: 'off' }; try { s = await ask('stream'); } catch {} if (!frame) { show(s); timer = setTimeout(look, 5000); } };
+  $('web').onclick = async () => {
+    if (need) { top.location.href = '/'; return; }   // 로그인 전: 로비 로그인 화면으로
+    note = ''; $('web').disabled = true; let j = {}; try { j = await ask('play', {}); } catch {}
+    if (!j.url) { look(); return; }
+    clearTimeout(timer); document.title = title;
+    frame = document.createElement('iframe'); frame.src = j.url; frame.allow = 'autoplay; fullscreen; microphone'; frame.title = '조오노';
+    calm(true); $('screen').replaceChildren(frame); $('web').hidden = $('wait').hidden = true; $('full').hidden = false; $('livemsg').textContent = '화면을 눌러 시작해요. M = 게임 메뉴, Esc = 마우스 꺼내기. 5분 동안 아무것도 안 누르면 다음 사람에게 넘어가요.'; frame.scrollIntoView({ behavior: 'smooth', block: 'center' }); frame.focus();
+  };
+  addEventListener('message', (e) => {   // 게임 화면이 끝났다고 알려 줌
+    if (!frame || e.source !== frame.contentWindow || !e.data?.jhEnd) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    note = e.data.jhEnd === 'idle' ? '5분 동안 움직임이 없어서 나왔어요.' : '게임이 끝났어요.'; frame = null; calm(false); $('screen').replaceChildren(); $('web').hidden = false; $('web').disabled = true; $('full').hidden = true; look();
+  });
+  $('wait').onclick = async () => { note = ''; try { show(await ask('queue', { leave: !!$('wait').dataset.in })); } catch {} };
+  $('full').onclick = () => { $('screen').requestFullscreen?.(); $('full').blur(); frame?.focus(); };   // 단추에 남아 있으면 스페이스가 점프 대신 이 단추를 누름
+  if (!document.body.classList.contains('phone')) look();   // 휴대폰은 앱으로만
+})();
 // 바로 시작: 설치돼 있으면 브라우저가 게임을 켬. 2.5초 안에 창이 그대로면(게임이 안 켜짐) 설치 안내를 보여 줌
 document.getElementById('play').addEventListener('click', () => { let left = false; const off = () => { left = true; }; window.addEventListener('blur', off, { once: true }); setTimeout(() => { if (!left) document.getElementById('noapp').hidden = false; }, 2500); });
 </script>

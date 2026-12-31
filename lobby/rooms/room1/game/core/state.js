@@ -22,6 +22,7 @@ window.ZDState = (() => {
 ];
   const MUTE_KEY = 'protocol_zeroday_muted';
   const SAVE_KEY = 'protocol_zeroday_v17_extended';
+  const MANUAL_SAVE_KEY = 'protocol_zeroday_manual_save_v1';
 
   const initialSeedId = Math.floor(Math.random() * SCENES_DATA.SEEDS.length);
 
@@ -42,6 +43,8 @@ window.ZDState = (() => {
     b1ActivePhases: [false, false, false],
 
     zeroAwakened: false,
+    zeroAskCount: 0,
+    zeroDailyQuota: { date: '', count: 0 },
     elapsedSec: 0,
     pursuitActive: false,
     timeLeft: PURSUIT_DURATION_SEC,
@@ -165,16 +168,22 @@ eastToolboxOpened: false,
     switch (key) {
       case 'clue_receipt_time':
       case 'clue_login_rule':
-        return state.tabletUnlocked;
       case 'clue_clock_offset':
-        return state.tabletUnlocked;
+        return Boolean(state.tabletUnlocked);
       case 'clue_mug_timezone':
-        return state.tabletUnlocked && Boolean(state.restoredEvidence?.crumpled_alibi);
-      case 'clue_ocr_contrast':
-        return Boolean(state.restoredEvidence?.crumpled_alibi);
-      case 'clue_audit_time':
-      case 'clue_core_hash_algo':
-        return Boolean(state.restoredEvidence?.zero_discard_order) && Boolean(state.restoredEvidence?.kernel_patch_note);
+  return Boolean(state.tabletUnlocked && state.restoredEvidence?.crumpled_alibi);
+case 'clue_ocr_contrast':
+  return Boolean(state.restoredEvidence?.crumpled_alibi);
+case 'clue_audit_time':
+  return Boolean(state.restoredEvidence?.zero_discard_order || state.restoredEvidence?.kernel_patch_note);
+case 'clue_core_hash_algo':
+  return Boolean(state.restoredEvidence?.zero_discard_order && state.restoredEvidence?.kernel_patch_note);
+case 'clue_emergency_otp':
+  return Boolean(state.pcLockdownBypassed || state.snifferDone);
+case 'clue_node_ping':
+case 'clue_node_region':
+case 'clue_node_sig':
+  return Boolean(state.financeTraced || state.vaultBioOpened);
       case 'clue_uv_attic':
         return state.atticUnlocked;
       case 'clue_uv_bookshelf':
@@ -191,16 +200,10 @@ eastToolboxOpened: false,
       case 'clue_poster_note':
       case 'clue_badge_screw':
         return state.ventOpened;
-      case 'clue_node_ping':
-      case 'clue_node_region':
-      case 'clue_node_sig':
-        return state.financeTraced;
       case 'clue_vault_pin':
         return state.vaultBioOpened;
       case 'clue_b1_blueprint':
         return state.leverUp;
-      case 'clue_emergency_otp':
-        return state.pcLockdownBypassed || state.snifferDone;
       case 'clue_patch_breaker':
         return state.powerRestored;
       case 'clue_final_passcode':
@@ -232,7 +235,7 @@ case 'clue_south_diary':
 case 'clue_f2_calendar':
   return !!state.f2ArchiveSolved;
 case 'clue_kernel_diff':
-  return !!state.tapeRestored || !!state.interrogationDone;
+  return !!state.tapeRestored || !!state.cleared;
       default:
         return false;
     }
@@ -245,7 +248,6 @@ case 'clue_kernel_diff':
       state.timeLeft = Math.max(0, state.timeLeft - WRONG_TIME_PENALTY_SEC);
     }
     renderTimer();
-    saveProgress();
     if (state.alertLevel >= MAX_ALERT_LEVEL) {
       triggerBadEnding(
         '보안 시스템 영구 락다운',
@@ -271,6 +273,9 @@ case 'clue_kernel_diff':
     $('pauseOverlay')?.classList.add('hidden');
     localStorage.removeItem(SAVE_KEY);
     FX.alarm();
+    window.stopRoom1CutBgm?.();
+window.ZDAudio?.stopBgm?.(0);
+    window.ZDAudio?.setBgm?.('ending4');
     closeModal();
     say(`🚨 [BAD ENDING: ${reasonTitle}] ${reasonDesc}`, 'SYSTEM');
     openModal(`🚨 BAD ENDING — ${reasonTitle}`, `
@@ -343,7 +348,9 @@ case 'clue_kernel_diff':
           }
         }
       } finally {
-        timeToLobby();
+        if (!state.gameOver && !state.cleared) {
+          timeToLobby();
+        }
       }
     }, 1000);
   }
@@ -361,8 +368,8 @@ case 'clue_kernel_diff':
     return (h >>> 0).toString(36);
   }
 
-  function saveProgress() {
-    if (state.gameOver) return;
+  function writeSaveEnvelope() {
+    if (state.gameOver) return false;
     try {
       const { paused, muted, ...rest } = state;
       const serializable = {
@@ -371,6 +378,38 @@ case 'clue_kernel_diff':
       };
       const payload = JSON.stringify(serializable);
       localStorage.setItem(SAVE_KEY, JSON.stringify({ payload, sig: computeSaveSig(payload) }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function saveProgress() {
+    return writeSaveEnvelope();
+  }
+
+  function saveManualProgress() {
+    const ok = writeSaveEnvelope();
+    if (!ok) return false;
+    try {
+      localStorage.setItem(MANUAL_SAVE_KEY, JSON.stringify({ savedAt: Date.now() }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasManualSave() {
+    try {
+      return Boolean(localStorage.getItem(MANUAL_SAVE_KEY) && localStorage.getItem(SAVE_KEY));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function clearManualSave() {
+    try {
+      localStorage.removeItem(MANUAL_SAVE_KEY);
     } catch (e) {}
   }
 
@@ -385,7 +424,8 @@ case 'clue_kernel_diff':
       const parsedEnvelope = JSON.parse(rawText);
       if (!parsedEnvelope || typeof parsedEnvelope.payload !== 'string') return false;
 
-      if (typeof computeSaveSig === 'function' && parsedEnvelope.sig) {
+      if (typeof computeSaveSig === 'function') {
+        if (!parsedEnvelope.sig) return false;
         const expectedSig = computeSaveSig(parsedEnvelope.payload);
         if (expectedSig !== parsedEnvelope.sig) return false;
       }
@@ -394,6 +434,18 @@ case 'clue_kernel_diff':
       if (!saved || typeof saved !== 'object') return false;
 
       Object.assign(state, saved);
+      state.zeroAskCount = Number.isFinite(Number(saved.zeroAskCount))
+        ? Math.max(0, Math.floor(Number(saved.zeroAskCount)))
+        : 0;
+      state.zeroDailyQuota =
+        saved.zeroDailyQuota && typeof saved.zeroDailyQuota === 'object'
+          ? {
+              date: typeof saved.zeroDailyQuota.date === 'string' ? saved.zeroDailyQuota.date : '',
+              count: Number.isFinite(Number(saved.zeroDailyQuota.count))
+                ? Math.max(0, Math.floor(Number(saved.zeroDailyQuota.count)))
+                : 0,
+            }
+          : { date: '', count: 0 };
       if (!Array.isArray(state.memoPartsFound)) state.memoPartsFound = [];
       if (!Array.isArray(state.radioPartsInstalled)) state.radioPartsInstalled = [];
       if (!Array.isArray(state.coreChipsInstalled)) state.coreChipsInstalled = [];
@@ -472,6 +524,7 @@ case 'clue_kernel_diff':
     EVIDENCE_IDS,
     MUTE_KEY,
     SAVE_KEY,
+    MANUAL_SAVE_KEY,
     state,
     getCurSeed,
     addNote,
@@ -480,6 +533,7 @@ case 'clue_kernel_diff':
     triggerBadEnding,
     renderTimer,
     saveProgress,
+    saveManualProgress, hasManualSave, clearManualSave,
     loadProgress,
   };
 })();

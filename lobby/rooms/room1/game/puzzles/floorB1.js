@@ -21,35 +21,66 @@ window.ZDFloorB1 = (() => {
     let fromIdx = null;
 
     const render = (body) => {
+      const fromName = fromIdx !== null ? names[fromIdx] : null;
+
       body.innerHTML = `
-        <div class="card-box">
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 14px;align-items:end">
+        <div style="background:linear-gradient(180deg,#0c1322 0%,#060911 100%);border:1px solid #1e293b;border-radius:14px;padding:18px">
+          <!-- 4탱크 그리드 -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;align-items:end">
             ${state.jugs.map((vol, i) => {
-              const pct = Math.round((vol / caps[i]) * 100);
+              const cap = caps[i];
+              const pct = Math.round((vol / cap) * 100);
               const sel = fromIdx === i;
               const isTarget = vol === 10;
-              const beakerH = 70 + caps[i] * 5;
-              const liquidBg = isTarget
-                ? 'linear-gradient(180deg, rgba(74,222,128,0.75) 0%, rgba(22,163,74,0.92) 100%)'
-                : 'linear-gradient(180deg, rgba(56,189,248,0.75) 0%, rgba(2,132,199,0.92) 100%)';
+              const isFull = vol === cap;
+              const tankH = 86 + cap * 4.8;
+              const frameColor = sel ? '#fbbf24' : (isTarget ? '#22c55e' : '#2b3a52');
+              const liquidGrad = isTarget
+                ? 'linear-gradient(180deg,#4ade80 0%,#16a34a 60%,#14532d 100%)'
+                : 'linear-gradient(180deg,#38bdf8 0%,#0369a1 65%,#082f49 100%)';
 
-              return `<button type="button" class="btn-ghost" data-jug="${i}" style="padding:10px 8px;border-color:${sel ? '#fbbf24' : (isTarget ? '#22c55e' : '#334155')};background:${sel ? 'rgba(251,191,36,0.12)' : '#090d16'};display:flex;flex-direction:column;align-items:center;gap:8px;transform:${sel ? 'translateY(-4px)' : 'none'};transition:all .15s">
-                <div style="font-size:11.5px;font-weight:700;color:${sel ? '#fbbf24' : '#e2e8f0'}">${names[i]}</div>
-                <div style="position:relative;width:54px;height:${beakerH}px;border:2px solid ${sel ? '#fbbf24' : (isTarget ? '#22c55e' : '#475569')};border-top:none;border-radius:0 0 10px 10px;background:rgba(2,6,23,0.85);overflow:hidden;box-shadow:inset 0 0 12px rgba(0,0,0,0.8)">
-                  <div style="position:absolute;bottom:0;left:0;right:0;height:${pct}%;background:${liquidBg};transition:height .25s ease;border-top:${vol > 0 ? '2px solid rgba(255,255,255,0.65)' : 'none'}"></div>
-                  <div style="position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 13px,rgba(148,163,184,0.28) 13px 14px);pointer-events:none"></div>
-                  <div class="mono" style="position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#ffffff;text-shadow:0 1px 4px rgba(0,0,0,0.9)">
-                    ${vol}L
+              return `
+                <button type="button" data-jug="${i}" style="
+                  position:relative;
+                  padding:12px 8px 10px;
+                  border-radius:12px;
+                  border:1px solid ${frameColor};
+                  background:${sel ? 'rgba(251,191,36,0.08)' : 'rgba(11,17,32,0.92)'};
+                  box-shadow:${sel ? '0 0 0 1px rgba(251,191,36,0.45)' : 'none'};
+                  display:flex;flex-direction:column;align-items:center;gap:6px;
+                  cursor:pointer;transform:${sel ? 'translateY(-4px)' : 'none'};transition:all .15s ease;
+                ">
+                  <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:2px">
+                    <span style="font-size:11px;font-weight:700;color:${sel ? '#fde68a' : '#e2e8f0'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${names[i]}</span>
+                    ${isTarget
+                      ? '<span class="mono" style="font-size:9px;padding:1px 5px;border-radius:4px;border:1px solid #22c55e;color:#4ade80;font-weight:800">10L</span>'
+                      : (isFull ? '<span class="mono" style="font-size:9px;padding:1px 5px;border-radius:4px;border:1px solid #334155;color:#7dd3fc">MAX</span>' : '')}
                   </div>
-                </div>
-                <div class="mono" style="font-size:11.5px;color:${isTarget ? 'var(--ok)' : '#94a3b8'}">${vol} / ${caps[i]}L</div>
-              </button>`;
+
+                  <!-- 플랜지 일체형 캡 -->
+                  <div style="width:66px;height:6px;border-radius:3px 3px 0 0;background:#334155;border:1px solid ${frameColor};border-bottom:none"></div>
+
+                  <!-- 탱크 본체 -->
+                  <div style="position:relative;width:62px;height:${tankH}px;border-radius:2px 2px 12px 12px;border:1.5px solid ${frameColor};background:#050913;overflow:hidden">
+                    <div style="position:absolute;left:0;right:0;bottom:0;height:${pct}%;background:${liquidGrad};transition:height .22s ease">
+                      <div style="position:absolute;top:0;left:0;right:0;height:2px;background:rgba(224,242,254,0.85)"></div>
+                    </div>
+                    <div style="position:absolute;top:0;bottom:0;left:8px;width:6px;background:rgba(255,255,255,0.08);pointer-events:none"></div>
+                    <div style="position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 15px,rgba(148,163,184,0.16) 15px 16px);pointer-events:none"></div>
+                    <div class="mono" style="position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:800;color:${vol > 0 ? '#ffffff' : '#94a3b8'};text-shadow:0 1px 4px rgba(0,0,0,0.9)">
+                      ${vol}L
+                    </div>
+                  </div>
+
+                  <div class="mono" style="font-size:11px;color:${isTarget ? '#4ade80' : '#64748b'};margin-top:2px">${vol} / ${cap}L</div>
+                </button>
+              `;
             }).join('')}
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn-ghost" id="jugResetBtn">↺ 초기화</button>
-            <button type="button" class="btn-ghost" id="jugDumpBtn" ${fromIdx === null ? 'disabled' : ''}>🚰 선택 탱크 비우기</button>
-            <button type="button" class="btn-primary" id="valveApplyBtn" style="flex:1">유압 밸브 잠금</button>
+
+          <div style="display:flex;gap:8px;align-items:center">
+            <button type="button" class="btn-ghost" id="jugResetBtn" style="height:40px;padding:0 14px">↺ 초기화</button>
+            <button type="button" class="btn-primary" id="valveApplyBtn" style="flex:1;height:40px;font-weight:700">유압 밸브 잠금</button>
           </div>
           <div id="valveMsg" style="margin-top:8px"></div>
         </div>
@@ -70,14 +101,6 @@ window.ZDFloorB1 = (() => {
           ZD.saveProgress();
           render(body);
         };
-      });
-      body.querySelector('#jugDumpBtn')?.addEventListener('click', () => {
-        if (fromIdx === null) return;
-        FX.click();
-        state.jugs[fromIdx] = 0;
-        fromIdx = null;
-        ZD.saveProgress();
-        render(body);
       });
       body.querySelector('#jugResetBtn').onclick = () => {
         FX.click();
@@ -103,7 +126,7 @@ window.ZDFloorB1 = (() => {
         }
       };
     };
-    openModal('🌡️ B1 후면 제어실 — 냉각수 유압 밸브 (4탱크 계량)', '', render, '보낼 탱크와 받을 탱크를 순서대로 클릭해 물을 옮기거나 선택 탱크를 비우면서, 2F 다락방 B1 설계도 메모에 적힌 목표 유량(10L)을 어느 한 탱크에 정확히 맞추세요.', ['clue_b1_blueprint']);
+    openModal('🌡️ B1 후면 제어실 — 냉각수 유압 밸브 (4탱크 계량)', '', render, '보낼 탱크와 받을 탱크를 순서대로 클릭해 물을 옮기면서, 2F 다락방 B1 설계도 메모에 적힌 목표 유량(10L)을 어느 한 탱크에 정확히 맞추세요.', ['clue_b1_blueprint']);
   }
 
   function openB1Wiring() {
@@ -119,12 +142,13 @@ window.ZDFloorB1 = (() => {
     }
     const canSolve = state.corkboardInspected;
     const phases = [
-      { id: 'A', label: 'PHASE-A 보조 셀', volt: 3 },
-      { id: 'B', label: 'PHASE-B 보조 셀', volt: 4 },
-      { id: 'C', label: 'PHASE-C 보조 셀', volt: 2 },
+      { id: 'A', label: 'PHASE-A', volt: 7 },
+      { id: 'B', label: 'PHASE-B', volt: -4 },
+      { id: 'C', label: 'PHASE-C', volt: -3 },
+      { id: 'D', label: 'PHASE-D', volt: 2 },
     ];
-    if (!Array.isArray(state.b1ActivePhases) || state.b1ActivePhases.length !== 3) {
-      state.b1ActivePhases = [false, false, false];
+    if (!Array.isArray(state.b1ActivePhases) || state.b1ActivePhases.length !== 4) {
+      state.b1ActivePhases = [false, false, false, false];
     }
 
     const render = (body) => {
@@ -132,36 +156,67 @@ window.ZDFloorB1 = (() => {
       const hasCable = ZD.hasItem('jumper_cable');
       const totalVolt = phases.reduce((sum, p, i) => sum + (state.b1ActivePhases[i] ? p.volt : 0), 0);
       const isMatch = totalVolt === 5;
+      // -6V ~ +15V 범위를 0~100% 게이지로 변환 (목표 눈금/정답 색 스포일러 제거)
+      const pct = Math.max(0, Math.min(100, Math.round(((totalVolt + 6) / 21) * 100)));
 
       body.innerHTML = `
-        <div class="card-box">
-          <div style="background:#020617;border:1px solid #334155;border-radius:8px;padding:12px;margin-bottom:12px">
-            <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:6px">3-PHASE POWER REGULATOR // TARGET OUTPUT: +5V (HIGH)</div>
-            <p style="font-size:12.5px;color:#cbd5e1;margin:0">
-              세 개의 보조 전원 셀을 켜고(ON) 꺼서(OFF) 2F 설계도 규격대로 총 출력 전압이 <b>+5V (HIGH)</b> 가 되도록 맞춘 뒤 점퍼 케이블을 연결하세요.
-            </p>
+        <div style="background:#090d16;border:1px solid #334155;border-radius:12px;padding:18px">
+          <div style="margin-bottom:16px">
+            <div class="mono" style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+              <span style="font-size:11px;color:#64748b">OUTPUT VOLTAGE</span>
+              <span style="font-size:18px;font-weight:800;color:#38bdf8">
+                ${totalVolt >= 0 ? `+${totalVolt}` : totalVolt}V
+              </span>
+            </div>
+            <div style="position:relative;height:14px;background:#020617;border:1px solid #1e293b;border-radius:999px;overflow:hidden">
+              <div style="
+                height:100%;width:${pct}%;
+                background:linear-gradient(90deg,#0284c7,#38bdf8);
+                transition:width 0.16s ease;
+              "></div>
+            </div>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;font-size:12px">
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px">
             ${phases.map((p, idx) => {
               const on = state.b1ActivePhases[idx];
+              const vText = p.volt > 0 ? `+${p.volt}V` : `${p.volt}V`;
+              const accent = p.volt > 0 ? '#38bdf8' : '#f59e0b';
               return `
                 <button type="button" data-phase="${idx}" style="
-                  padding:12px 8px;border-radius:8px;text-align:center;cursor:pointer;
-                  border:1.5px solid ${on ? '#38bdf8' : '#334155'};
-                  background:${on ? 'rgba(56,189,248,0.16)' : '#090d16'};
-                  color:#f8fafc;
+                  background:${on ? 'linear-gradient(180deg,#0f1f33 0%,#07111e 100%)' : 'linear-gradient(180deg,#111827 0%,#070b14 100%)'};
+                  border:1.5px solid ${on ? accent : '#334155'};
+                  border-radius:10px;padding:12px 6px;
+                  display:flex;flex-direction:column;align-items:center;gap:8px;
+                  cursor:pointer;
+                  box-shadow:${on ? `0 0 12px ${accent}33` : 'none'};
+                  transition:all 0.14s ease;
                 ">
-                  <div style="font-size:11px;color:#94a3b8">${p.label}</div>
-                  <div class="mono" style="font-weight:800;font-size:17px;color:${on ? '#38bdf8' : '#cbd5e1'};margin:4px 0">+${p.volt}V</div>
-                  <div class="mono" style="font-size:11px;font-weight:700;color:${on ? '#4ade80' : '#64748b'}">${on ? '● ON' : '○ OFF'}</div>
+                  <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
+                    <span class="mono" style="font-size:10px;font-weight:700;color:#cbd5e1">${p.label}</span>
+                    <span style="width:7px;height:7px;border-radius:50%;background:${on ? accent : '#334155'};box-shadow:${on ? `0 0 8px ${accent}` : 'none'}"></span>
+                  </div>
+
+                  <div class="mono" style="font-size:18px;font-weight:800;color:${on ? '#f8fafc' : '#94a3b8'}">${vText}</div>
+
+                  <div style="position:relative;width:28px;height:44px;border-radius:6px;background:#020617;border:1px solid #1e293b;padding:4px;box-sizing:border-box">
+                    <div style="
+                      width:100%;height:17px;border-radius:4px;
+                      background:${on ? accent : 'linear-gradient(180deg,#475569,#1e293b)'};
+                      transform:translateY(${on ? '0px' : '17px'});
+                      transition:transform 0.14s ease;
+                    "></div>
+                  </div>
+
+                  <span class="mono" style="font-size:10.5px;font-weight:800;color:${on ? accent : '#64748b'}">${on ? 'ON' : 'OFF'}</span>
                 </button>
               `;
             }).join('')}
           </div>
-          <div class="mono" style="text-align:center;font-size:13.5px;margin-bottom:10px;color:${isMatch ? 'var(--ok)' : 'var(--amber)'}">
-            현재 총 출력 전압: <b>+${totalVolt}V</b> / 목표: <b>+5V (HIGH)</b>
-          </div>
-          <button class="btn-primary" id="wireBtn" style="width:100%">🔌 점퍼 케이블 연결 및 전력 인가</button>
+
+          <button class="btn-primary" id="wireBtn" style="width:100%;height:42px;font-weight:700">
+            🔌 점퍼 케이블 연결 및 전력 인가
+          </button>
           <div id="wireMsg" style="margin-top:8px"></div>
         </div>
       `;
@@ -194,11 +249,11 @@ window.ZDFloorB1 = (() => {
           ZD.renderInventory();
           ZD.saveProgress();
           closeModal();
-          say('PHASE-A(+3V)와 PHASE-C(+2V)를 조합해 총 +5V(HIGH) 전력을 복구했다! 패널 안쪽에서 [📋 물리적 패치 로그 시트] 도 회수했어!');
+          say('PHASE-A(+7V), PHASE-B(-4V), PHASE-D(+2V) 조합으로 총 +5V 전력을 복구했다! 패널 안쪽에서 [📋 물리적 패치 로그 시트] 도 회수했어!');
         } else {
           FX.error();
           ZD.registerMistake();
-          msg.innerHTML = `<div class="err-msg">❌ 총 출력 전압이 +5V(HIGH)와 일치하지 않아 기동에 실패했습니다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
+          msg.innerHTML = `<div class="err-msg">❌ 총 출력 전압이 +5V와 일치하지 않아 기동에 실패했습니다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
         }
       };
     };
@@ -208,7 +263,8 @@ window.ZDFloorB1 = (() => {
   function openB1Lever() {
     const ZD = window.ZD;
     const state = ZD.state;
-    const { say } = window.ZDUI;
+    const FX = window.ZDAudio.FX;
+    const { openModal, closeModal, say } = window.ZDUI;
 
     if (!state.coolantSet || !state.wiringFixed) {
       say('안전 인터록이 걸려 수동 레버가 움직이지 않는다. 먼저 좌측 냉각수 유압 밸브(10L)와 우측 3상 배선 패널을 모두 완료하자.');
@@ -218,11 +274,24 @@ window.ZDFloorB1 = (() => {
       say('우측 수동 오버라이드 제어 패널이 UP 위치에 고정되어 B1 메인 서버 콘솔 전력이 활성화되어 있다.');
       return;
     }
-    window.ZDAudio.FX.success();
-    state.leverUp = true;
-    ZD.renderHotspots();
-    ZD.saveProgress();
-    say('철컥— 수동 오버라이드 레버를 UP 위치로 올렸다! 정면 메인 서버 콘솔의 홀로그램이 활성화되었다.');
+    openModal('🕹️ B1 후면 제어실 — 수동 오버라이드 레버', `
+      <div class="card-box" style="text-align:center">
+        <div class="mono" style="font-size:11px;color:#4ade80;margin-bottom:6px">INTERLOCK CLEARED // COOLANT 10L · POWER +5V</div>
+        <p style="font-size:13px;color:#e2e8f0;margin-bottom:14px">
+          냉각수 유압(10L)과 3상 전력(+5V)이 모두 안정 범위에 들어왔습니다.<br>수동 오버라이드 레버를 <b>UP</b> 위치로 올려 메인 서버 콘솔을 기동하세요.
+        </p>
+        <button class="btn-primary" id="pullLeverBtn" style="width:100%">⬆️ 레버 당겨서 UP 고정</button>
+      </div>
+    `, (body) => {
+      body.querySelector('#pullLeverBtn').onclick = () => {
+        FX.success();
+        state.leverUp = true;
+        ZD.renderHotspots();
+        ZD.saveProgress();
+        closeModal();
+        say('철컥— 수동 오버라이드 레버를 UP 위치로 올렸다! 정면 메인 서버 콘솔의 홀로그램이 활성화되었다.');
+      };
+    });
   }
 
   function openB1Terminal() {
@@ -249,56 +318,73 @@ window.ZDFloorB1 = (() => {
       const render = (body) => {
         body.innerHTML = `
           <div style="background:#090d16;border:1.5px solid #38bdf8;border-radius:8px;padding:16px">
-            <div style="margin-bottom:10px">
-              <span class="mono" style="font-size:11.5px;color:#38bdf8">MAIN SERVER CONSOLE // CORE ACCESS GRANTED</span>
-            </div>
             ${hasPatch ? (patchDone ? `
               <div style="background:rgba(34,197,94,0.1);border:1px solid #22c55e;border-radius:6px;padding:10px;font-size:12.5px;color:#4ade80">
                 ✅ <b>[물리적 패치 로그 시트]</b> 파장 간섭 제거 및 원문 복구 완료 (05:29:44 물리 콘솔 입력 0건 및 외부 비인가 역침입 확인됨)
               </div>
             ` : `
-              <div style="border-top:1px solid #1e293b;padding-top:12px;margin-top:8px">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                  <h3 style="font-size:14.5px;margin:0">📋 물리적 패치 로그 시트 — 파장 간섭 베일 복원</h3>
-                  <span id="veilClarityBadge" class="mono" style="font-size:11.5px;color:#fbbf24;font-weight:800">신호 선명도: 0%</span>
+              <div>
+                <style>
+                  .veil-range{
+                    -webkit-appearance:none;appearance:none;width:100%;height:6px;
+                    border-radius:999px;background:#1e293b;outline:none;cursor:pointer;
+                  }
+                  .veil-range::-webkit-slider-thumb{
+                    -webkit-appearance:none;appearance:none;width:16px;height:16px;
+                    border-radius:50%;border:2px solid #090d16;box-shadow:0 0 0 1px rgba(255,255,255,0.3);
+                  }
+                  #rngIr::-webkit-slider-thumb{background:#f87171;}
+                  #rngEmi::-webkit-slider-thumb{background:#38bdf8;}
+                  #rngMag::-webkit-slider-thumb{background:#c084fc;}
+                </style>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span class="mono" style="font-size:10.5px;padding:2px 7px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc">DE-MASK</span>
+                    <h3 style="font-size:14px;margin:0;color:#f1f5f9">물리적 패치 로그 시트 복원</h3>
+                  </div>
+                  <span id="veilClarityBadge" class="mono" style="font-size:11.5px;color:#fbbf24;font-weight:800">선명도 0%</span>
                 </div>
 
-                <div style="position:relative;background:#f8fafc;color:#0f172a;border-radius:8px;padding:14px 16px;margin-bottom:12px;overflow:hidden;border:1.5px solid #334155">
-                  <div id="patchDocText" class="mono" style="font-size:12px;line-height:1.7;font-weight:700;transition:filter .15s">
-                    <div style="color:#0369a1;border-bottom:1px dashed #94a3b8;padding-bottom:4px;margin-bottom:6px">[PHYSICAL PATCH LOG // B1-CORE-04]</div>
-                    <div>• 05:29:44 KST 로컬 물리 콘솔 키 입력: <span style="color:#dc2626">0건 (외부 비인가 역침입 감지)</span></div>
-                    <div>• 1F 남쪽 차단기함 복구 배열: <span style="color:#15803d">${swPreviewStr}</span></div>
+                <div style="position:relative;background:#070d19;color:#e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:12px;overflow:hidden;border:1px solid #26354d">
+                  <div id="patchDocText" class="mono" style="font-size:12px;line-height:1.75;transition:filter .16s ease,opacity .16s ease">
+                    <div style="display:flex;justify-content:space-between;color:#7dd3fc;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:5px;margin-bottom:7px;font-size:11px">
+                      <span>PHYSICAL PATCH LOG // B1-CORE-04</span>
+                      <span style="color:#64748b">CRC-PENDING</span>
+                    </div>
+                    <div>• 05:29:44 KST 로컬 물리 콘솔 키 입력: <span style="color:#fca5a5;font-weight:700">0건 (외부 비인가 역침입 감지)</span></div>
+                    <div>• 1F 남쪽 차단기함 복구 배열: <span style="color:#4ade80;font-weight:700">${swPreviewStr}</span></div>
                   </div>
-                  <div id="veilLayerIr" style="position:absolute;inset:0;background:rgba(239,68,68,0.55);mix-blend-mode:multiply;pointer-events:none"></div>
-                  <div id="veilLayerEmi" style="position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(56,189,248,0.6) 0 6px,rgba(15,23,42,0.75) 6px 12px);pointer-events:none"></div>
-                  <div id="veilLayerMag" style="position:absolute;inset:0;backdrop-filter:blur(6px);background:rgba(168,85,247,0.45);pointer-events:none"></div>
+                  <div id="veilLayerIr" style="position:absolute;inset:0;background:rgba(239,68,68,0.28);mix-blend-mode:multiply;pointer-events:none"></div>
+                  <div id="veilLayerEmi" style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(56,189,248,0.24) 0 2px,rgba(2,6,23,0.55) 2px 5px);pointer-events:none"></div>
+                  <div id="veilLayerMag" style="position:absolute;inset:0;backdrop-filter:blur(7px);background:rgba(9,13,22,0.55);pointer-events:none"></div>
                 </div>
 
-                <div style="display:flex;flex-direction:column;gap:8px;background:#020617;border:1px solid #1e293b;border-radius:8px;padding:12px;margin-bottom:10px">
+                <div style="display:grid;gap:10px;background:#050913;border:1px solid #1e293b;border-radius:10px;padding:12px 14px;margin-bottom:12px">
                   <div>
-                    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px">
-                      <span style="color:#f87171;font-weight:700">🔴 적외선 열화 필터 (IR)</span>
-                      <span id="valIr" class="mono" style="color:#e2e8f0">${cur.ir}</span>
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:5px">
+                      <span style="color:#fca5a5;font-weight:700">IR · 적외선 열화 필터</span>
+                      <span id="valIr" class="mono" style="color:#f8fafc;font-weight:700">${cur.ir}</span>
                     </div>
-                    <input type="range" id="rngIr" min="0" max="100" step="5" value="${cur.ir}" style="width:100%" />
+                    <input type="range" class="veil-range" id="rngIr" min="0" max="100" step="5" value="${cur.ir}" />
                   </div>
                   <div>
-                    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px">
-                      <span style="color:#38bdf8;font-weight:700">🔵 전자파 노이즈 위상 (EMI)</span>
-                      <span id="valEmi" class="mono" style="color:#e2e8f0">${cur.emi}</span>
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:5px">
+                      <span style="color:#7dd3fc;font-weight:700">EMI · 전자파 노이즈 위상</span>
+                      <span id="valEmi" class="mono" style="color:#f8fafc;font-weight:700">${cur.emi}</span>
                     </div>
-                    <input type="range" id="rngEmi" min="0" max="100" step="5" value="${cur.emi}" style="width:100%" />
+                    <input type="range" class="veil-range" id="rngEmi" min="0" max="100" step="5" value="${cur.emi}" />
                   </div>
                   <div>
-                    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px">
-                      <span style="color:#c084fc;font-weight:700">🟣 자기장 왜곡 보정 (MAG)</span>
-                      <span id="valMag" class="mono" style="color:#e2e8f0">${cur.mag}</span>
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:5px">
+                      <span style="color:#d8b4fe;font-weight:700">MAG · 자기장 왜곡 보정</span>
+                      <span id="valMag" class="mono" style="color:#f8fafc;font-weight:700">${cur.mag}</span>
                     </div>
-                    <input type="range" id="rngMag" min="0" max="100" step="5" value="${cur.mag}" style="width:100%" />
+                    <input type="range" class="veil-range" id="rngMag" min="0" max="100" step="5" value="${cur.mag}" />
                   </div>
                 </div>
 
-                <button class="btn-primary" id="patchDiagBtn" style="width:100%">🧪 간섭 제거 확정 및 로그 데이터 저장</button>
+                <button class="btn-primary" id="patchDiagBtn" style="width:100%;height:42px;font-weight:700">간섭 제거 확정 및 로그 데이터 저장</button>
                 <div id="patchDiagMsg" style="margin-top:8px"></div>
               </div>
             `) : `<p class="muted" style="font-size:12px;margin:0">후면 제어실에서 [물리적 패치 로그 시트]를 회수하면 이곳에서 파장 복원을 수행할 수 있습니다.</p>`}
@@ -321,17 +407,29 @@ window.ZDFloorB1 = (() => {
             const dEmi = Math.min(1, Math.abs(cur.emi - TARGET.emi) / 40);
             const dMag = Math.min(1, Math.abs(cur.mag - TARGET.mag) / 40);
 
-            body.querySelector('#veilLayerIr').style.opacity = (dIr * 0.95).toFixed(2);
-            body.querySelector('#veilLayerEmi').style.opacity = (dEmi * 0.95).toFixed(2);
+            body.querySelector('#veilLayerIr').style.opacity = (dIr * 0.9).toFixed(2);
+            body.querySelector('#veilLayerEmi').style.opacity = (dEmi * 0.9).toFixed(2);
             const magEl = body.querySelector('#veilLayerMag');
-            magEl.style.opacity = (dMag * 0.95).toFixed(2);
-            magEl.style.backdropFilter = `blur(${(dMag * 7).toFixed(1)}px)`;
+            magEl.style.opacity = (dMag * 0.85).toFixed(2);
+            magEl.style.backdropFilter = `blur(${(dMag * 4.5).toFixed(1)}px)`;
 
             const totalErr = Math.abs(cur.ir - TARGET.ir) + Math.abs(cur.emi - TARGET.emi) + Math.abs(cur.mag - TARGET.mag);
             const clarity = Math.max(0, Math.round(100 - (totalErr / 150) * 100));
             const badge = body.querySelector('#veilClarityBadge');
-            badge.textContent = clarity === 100 ? '✨ 신호 선명도: 100% (완벽 복원)' : `신호 선명도: ${clarity}%`;
+            badge.textContent = clarity === 100 ? '선명도 100%' : `선명도 ${clarity}%`;
             badge.style.color = clarity === 100 ? '#4ade80' : '#fbbf24';
+
+            const docText = body.querySelector('#patchDocText');
+            if (docText) {
+              if (clarity === 100) {
+                docText.style.filter = 'none';
+                docText.style.opacity = '1';
+              } else {
+                const blurPx = 3.5 + ((100 - clarity) / 100) * 5.5;
+                docText.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+                docText.style.opacity = (0.35 + (clarity / 100) * 0.45).toFixed(2);
+              }
+            }
 
             state.patchVeilValues = { ...cur };
             ZD.saveProgress();
@@ -355,7 +453,7 @@ window.ZDFloorB1 = (() => {
               ZD.addNote('clue_patch_breaker', '1F 투명 차단기함 스위치 배열', `물리적 패치 로그 시트: 1F 남쪽 투명 차단기함 4채널 배열 = [ ${swStr} ]`);
               ZD.renderInventory();
               ZD.saveProgress();
-              render(body);
+              closeModal();
               say('✅ [물리적 패치 로그 시트] 의 3중 간섭 베일을 완전히 걷어내 원본 로그와 1F 차단기 배열을 복구했다!');
             } else {
               FX.error();
@@ -402,12 +500,12 @@ window.ZDFloorB1 = (() => {
           <div class="card-box" style="border-color:var(--cyan);text-align:center">
             <h3 style="color:var(--cyan);margin-bottom:8px">🧬 심층 코어 연산 칩 누락 (${state.coreChipsInstalled.length} / 3)</h3>
             <p class="muted" style="font-size:13px;margin-bottom:12px">
-              심층 코어 연산 칩 3개(RED · GREEN · BLUE)를 찾아 손에 든 상태로 슬롯에 장착하세요.
+              심층 코어 연산 칩 3개(RED · GREEN · BLUE)를 확보하면 인벤토리에서 바로 슬롯에 장착할 수 있습니다.
             </p>
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
               ${chipDefs.map((c) => state.coreChipsInstalled.includes(c.id)
                 ? `<span class="mono" style="color:#4ade80;font-size:12px">✅ ${c.label} 장착됨</span>`
-                : `<button class="btn-primary" data-chip="${c.id}" ${ZD.isEquipped(c.id) ? '' : 'disabled'}>${c.label} 장착</button>`
+                : `<button class="btn-primary" data-chip="${c.id}" ${ZD.hasItem(c.id) ? '' : 'disabled'}>${c.label} 장착</button>`
               ).join('')}
             </div>
           </div>
@@ -733,25 +831,47 @@ function takeCoreChip(id) {
       return;
     }
 
-    let leds = [false, true, false];
+    const INIT_LEDS = [false, true, false, true, false];
+    const MAX_MOVES = 6;
+    let leds = [...INIT_LEDS];
+    let movesLeft = MAX_MOVES;
+    let statusMsg = '';
+
+    // i번 버튼을 누르면 i와 (i+2)%5, (i+3)%5 (비대칭 위상 연동)을 전환
+    const toggleAt = (idx) => {
+      const targets = [idx, (idx + 2) % 5, (idx + 3) % 5];
+      targets.forEach((t) => { leds[t] = !leds[t]; });
+    };
 
     const render = (body) => {
       body.innerHTML = `
         <div class="card-box" style="background:#090d16;border-color:#334155">
-          <p class="muted" style="font-size:13px;margin:0 0 12px">
-            서버 랙 상태등이 불안정합니다. 버튼을 누르면 해당 LED와 인접한 LED가 함께 전환됩니다. 3개를 모두 <b>초록(정상)</b>으로 맞추면 보안 경계도가 1 감소합니다.
-          </p>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span class="mono" style="font-size:11.5px;color:#94a3b8">PHASE-LINK // 5-NODE</span>
+            <span class="mono" style="font-size:12px;font-weight:800;color:${movesLeft <= 2 ? '#f87171' : '#38bdf8'}">남은 조작: ${movesLeft}/${MAX_MOVES}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px">
             ${leds.map((on, i) => `
-              <button type="button" data-led="${i}" style="padding:14px 8px;border-radius:8px;border:1.5px solid ${on ? '#22c55e' : '#ef4444'};font-weight:800;color:#fff;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(239,68,68,0.22)'};cursor:pointer">
-                LED ${i + 1}<br><span class="mono" style="font-size:12px;color:${on ? '#4ade80' : '#fca5a5'}">${on ? '● 정상' : '○ 오류'}</span>
+              <button type="button" data-led="${i}" style="padding:12px 4px;border-radius:8px;border:1.5px solid ${on ? '#22c55e' : '#ef4444'};font-weight:800;color:#fff;background:${on ? 'rgba(34,197,94,0.22)' : 'rgba(239,68,68,0.22)'};cursor:pointer">
+                LED ${i + 1}<br><span class="mono" style="font-size:11px;color:${on ? '#4ade80' : '#fca5a5'}">${on ? '● 정상' : '○ 오류'}</span>
               </button>
             `).join('')}
           </div>
-          <button type="button" class="btn-ghost" id="ledCloseBtn" style="width:100%">닫기</button>
+          ${statusMsg ? `<div class="err-msg" style="margin-bottom:10px">${statusMsg}</div>` : ''}
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-ghost" id="ledResetBtn" style="flex:1">↺ 초기화</button>
+            <button type="button" class="btn-ghost" id="ledCloseBtn" style="flex:1">닫기</button>
+          </div>
         </div>
       `;
 
+      body.querySelector('#ledResetBtn').onclick = () => {
+        FX.click();
+        leds = [...INIT_LEDS];
+        movesLeft = MAX_MOVES;
+        statusMsg = '';
+        render(body);
+      };
       body.querySelector('#ledCloseBtn').onclick = () => {
         FX.click();
         closeModal();
@@ -760,9 +880,8 @@ function takeCoreChip(id) {
         btn.onclick = () => {
           FX.click();
           const idx = Number(btn.dataset.led);
-          leds[idx] = !leds[idx];
-          if (idx > 0) leds[idx - 1] = !leds[idx - 1];
-          if (idx < leds.length - 1) leds[idx + 1] = !leds[idx + 1];
+          toggleAt(idx);
+          movesLeft -= 1;
 
           if (leds.every(Boolean)) {
             FX.success();
@@ -772,9 +891,18 @@ function takeCoreChip(id) {
             ZD.saveProgress();
             closeModal();
             say('모든 LED가 초록불로 안정되었다! 보안 경계도가 1 감소했다!');
-          } else {
-            render(body);
+            return;
           }
+
+          if (movesLeft <= 0) {
+            FX.error();
+            leds = [...INIT_LEDS];
+            movesLeft = MAX_MOVES;
+            statusMsg = '❌ 조작 횟수를 초과해 위상이 초기화되었습니다.';
+          } else {
+            statusMsg = '';
+          }
+          render(body);
         };
       });
     };

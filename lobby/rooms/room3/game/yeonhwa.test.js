@@ -287,6 +287,13 @@ assert.ok(!Y.reply(H, '힌트').hint);   // 마지막 힌트를 다시 받으면
   const T3 = { stage: 'truth', sarangOk: true, items: { note: 1, honseo: 1, diary: 1, piece: 1 } };
   assert.match(say1(T3, '물건 맞춰봤어').x, /맞춰 놓는 칸/); assert.match(say1(T3, '줄 어디서 구해?').x, /책에 맞춰/);
   ['박 서방 불러줘', '장정 불러'].forEach((m) => assert.ok(say1(Object.assign({}, T3, { lidSeen: true }), m).s.lid, m));
+  // 부탁이 아닌 말로는 뚜껑이 열리지도, 다른 곳으로 가지도 않음
+  ['너가 장정인데', '네가 장정이잖아', '너가 장정인데 뚜껑 열어 봐', '난 장정인데', '너는 장정 아니야?', '내가 장정이야', '박 서방이 장정이네', '돌쇠도 장정이잖아', '장정이 어디 있어?', '장정이 필요하대', '문 열어 줘'].forEach((m) => {
+    const { s } = say1(Object.assign({}, T3, { lidSeen: true, at: 'well' }), m); assert.ok(!s.lid, m); assert.strictEqual(s.at, 'well', m); });
+  ['대문 열어 줘', '장정한테 가 줘'].forEach((m) => { const { s } = say1(Object.assign({}, T3, { lidSeen: true, at: 'well' }), m); assert.ok(!s.lid, m); assert.strictEqual(s.at, 'gate', m); });
+  assert.match(say1(Object.assign({}, T3, { lidSeen: true }), '넌 장정이잖아').x, /장정일 리가/); assert.match(say1(Object.assign({}, T3, { lidSeen: true }), '제가 장정입니다').x, /그 손은 여기까지/);
+  ['네가 장정 데려와', '장정 구해 줘', '박 서방한테 부탁해', '문지기한테 열어 달라고 해'].forEach((m) => assert.ok(say1(Object.assign({}, T3, { lidSeen: true }), m).s.lid, m));
+  assert.ok(say1(Object.assign({}, T3, { items: { ...T3.items, rope: 1 } }), '장정 불러').s.lid);   // 우물을 안 봤어도 줄이 있으면 (그림에서 짚을 때와 같음)
   assert.ok(!say1(T3, '박 서방 불러줘').s.lid); assert.match(say1({ stage: 'open' }, '장정이 누구야?').x, /박 서방/);
   // 부르는 말·같이 가자·칸·그곳에 누가 있는지
   ['아씨', '저기요', '들려요?', '내 말 들리니'].forEach((m) => assert.match(say1({}, m).x, /들리오/, m));
@@ -403,3 +410,29 @@ console.log('yeonhwa OK');
   assert.match(txt(Y.reply(st({ stage: 'truth', t2: true }), '왜 이런 일이 생긴 거야?')), /무언가를 보았소/);
 }
 console.log('해요체 검수 OK');
+/* ---------- 힌트: 막힌 곳마다 세 단계, 네 번째부터는 같은 말이라 횟수에 안 셈 ---------- */
+{ const all = { dolsoe: true, eommeom: true, park: true }, read = { items: { note: 1 }, lit: true };
+  const last = {};
+  for (const [key, o] of Object.entries({
+    'locked-note': {}, 'locked-lit': { items: { note: 1 } }, 'locked-lock': read,
+    'open-ask': { stage: 'open' }, 'open-d': { stage: 'open', asked: all }, 'open-liar': { stage: 'open', asked: all, dSolved: true },
+    'truth-sarang': { stage: 'truth' }, 'truth-search': { stage: 'truth', sarangOk: true }, 'truth-match': { stage: 'truth', sarangOk: true, items: { honseo: 1 } },
+    'truth-lid': { stage: 'truth', sarangOk: true, items: { honseo: 1, rope: 1 } }, 'truth-well': { stage: 'truth', sarangOk: true, items: { honseo: 1, rope: 1 }, lid: true },
+    'page-suni': { stage: 'page' }, page: { stage: 'page', t1: true, t2: true }, page2: { stage: 'page2', ...read },
+  })) {
+    const H = Object.assign(Y.newState(), structuredClone(o)); assert.strictEqual(Y.phase(H), key);
+    const got = [1, 2, 3, 4].map(() => Y.reply(H, '힌트'));
+    assert.deepStrictEqual(got.map((r) => !!r.hint), [true, true, true, false], key);
+    assert.strictEqual(new Set(got.slice(0, 3).map(txt)).size, 3, `${key} 단계마다 다른 말`);
+    assert.strictEqual(txt(got[3]), txt(got[2]), key); assert.strictEqual(H.hints, 4, key);
+    assert.strictEqual(Y.phase(H), key, `${key} 힌트만으론 진행되지 않음`);
+    last[key] = txt(got[2]);
+  }
+  // 마지막 힌트가 실제 정답과 맞음
+  const [hae, ja] = last['open-d'].split(' / ');
+  assert.match(hae, /해시.*보따리.*어멈의 발걸음/); assert.match(ja, /자시.*자물쇠.*기왓장/);
+  assert.deepStrictEqual(Y.D_CARDS.filter((c) => c.at === 'hae').map((c) => c.k), ['bottari', 'eommeom']);
+  assert.ok(last['open-liar'].includes(Y.SUSPECTS[Y.LIAR].replace('찬모 ', '')));
+  assert.ok(Y.checkName(last.page) && Y.checkLover(last.page2));
+}
+console.log('힌트 단계 OK');

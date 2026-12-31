@@ -11,6 +11,11 @@ window.ZDFloor1 = (() => {
     const { openModal, say } = window.ZDUI;
 
     if (!state.zeroAwakened) {
+      if (!ZD.checkLoggedIn()) {
+        ZD.showLoginRequiredModal();
+        say('로그인 후 진행 가능합니다. 로비에서 로그인한 뒤 다시 시도해 주세요.');
+        return;
+      }
       FX.success();
       state.zeroAwakened = true;
       const northSc = ZD.SCENES_DATA.scenes.f1_north;
@@ -81,7 +86,7 @@ window.ZDFloor1 = (() => {
                   🌐 노드 추적기<br><span class="mono" style="font-size:10px;color:${state.financeTraced ? '#4ade80' : '#94a3b8'}">${state.financeTraced ? '[추적 완료]' : '[대기 중]'}</span>
                 </button>
                 <button id="pcTabRestore" style="text-align:left;padding:9px;border-radius:7px;border:1px solid ${pcTab === 'restore' ? '#38bdf8' : '#1e293b'};background:${pcTab === 'restore' ? 'rgba(56,189,248,0.16)' : '#0f172a'};color:#f1f5f9;font-size:12px;font-weight:700;cursor:pointer">
-                  🧪 단서 복원기<br><span class="mono" style="font-size:10px;color:${restorePendingCount === 0 && (alibiDone || kernelDone) ? '#4ade80' : '#fbbf24'}">${restorePendingCount > 0 ? `[미복원 ${restorePendingCount}건]` : '[복원 완료]'}</span>
+                  🧪 단서 복원기<br><span class="mono" style="font-size:10px;color:${restorePendingCount === 0 && (alibiDone || kernelDone) ? '#4ade80' : (restorePendingCount > 0 ? '#fbbf24' : '#94a3b8')}">${restorePendingCount > 0 ? `[미복원 ${restorePendingCount}건]` : ((alibiDone || kernelDone) ? '[복원 완료]' : '[대기 중]')}</span>
                 </button>
                 <button id="pcTabSniffer" style="text-align:left;padding:9px;border-radius:7px;border:1px solid ${pcTab === 'sniffer' ? '#38bdf8' : '#1e293b'};background:${pcTab === 'sniffer' ? 'rgba(56,189,248,0.16)' : '#0f172a'};color:#f1f5f9;font-size:12px;font-weight:700;cursor:pointer">
                   📡 탈출 코드기<br><span class="mono" style="font-size:10px;color:${state.snifferDone ? '#4ade80' : '#94a3b8'}">${state.snifferDone ? '[발급 완료]' : '[코어 로그 필요]'}</span>
@@ -296,7 +301,7 @@ window.ZDFloor1 = (() => {
                   <div style="border:1px solid #38bdf8;border-radius:8px;padding:12px">
                     <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:4px">KERNEL_DIFF // PATCH NOTE VERIFIER</div>
                     <h3 style="margin-bottom:6px">📜 커널 패치 노트 (v1.0) 버전·해시 대조</h3>
-                    <p class="muted" style="font-size:12px;margin-bottom:8px">B1 심층 코어 규격(SHA-256)과 05:29:44 역침입 시각을 대조해 구버전 노트의 위·변조 여부를 확정하세요.</p>
+                    <p class="muted" style="font-size:12px;margin-bottom:8px">B1 심층 코어 우측 랙의 <b>표준 해시 규격</b>과 1F 동쪽 감사 통지서의 <b>역침입 시각</b>을 대조해 구버전 노트의 위·변조 여부를 확정하세요.</p>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
                       <select class="inp mono" id="kernelAlgoSel">
                         <option value="MD5">MD5</option>
@@ -415,11 +420,31 @@ window.ZDFloor1 = (() => {
         };
         body.querySelector('#tabPinBtn').onclick = submit;
         body.querySelector('#tabPinInp').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
-      }, '기준 결제 시각에 단말기 타임존 오차와 로컬 시스템 시계 오차를 모두 보정한 4자리 시각(HHMM)을 계산해 입력하세요.', ['clue_receipt_time', 'clue_mug_timezone', 'clue_login_rule']);
+      }, '기준 결제 시각에 단말기 타임존 오차와 로컬 시스템 시계 오차를 모두 보정한 4자리 시각(HHMM)을 계산해 입력하세요.', ['clue_receipt_time', 'clue_mug_timezone', 'clue_login_rule', 'clue_clock_offset']);
       return;
     }
 
-    openModal('🖥️ 1F 워크스테이션 PC — 시스템 터미널', '', renderUnlockedPC, '네트워크 노드 추적기: 수집한 3가지 라우팅·리전·서명 조건을 모두 만족하는 노드를 고르세요. / 탈출 코드기: 비상 OTP 인증 후 무결성 검증 채널 3단계를 통과하세요.', ['clue_node_ping', 'clue_node_region', 'clue_node_sig', 'clue_emergency_otp', 'clue_mug_timezone', 'clue_ocr_contrast']);
+    const activePcClues = [];
+    if (!state.financeTraced) {
+      activePcClues.push('clue_node_ping', 'clue_node_region', 'clue_node_sig');
+    }
+    if (!state.restoredEvidence?.crumpled_alibi) {
+      activePcClues.push('clue_mug_timezone', 'clue_ocr_contrast');
+    }
+    if (!state.restoredEvidence?.kernel_patch_note && ZD.hasEverObtained('kernel_patch_note')) {
+      activePcClues.push('clue_core_hash_algo', 'clue_audit_time');
+    }
+    if (state.deepCoreReassembled && !state.pcLockdownBypassed) {
+      activePcClues.push('clue_emergency_otp');
+    }
+
+    openModal(
+      '🖥️ 1F 워크스테이션 PC — 시스템 터미널',
+      '',
+      renderUnlockedPC,
+      '네트워크 노드 추적기: 수집한 3가지 라우팅·리전·서명 조건을 모두 만족하는 노드를 고르세요. / 탈출 코드기: 비상 OTP 인증 후 무결성 검증 채널 3단계를 통과하세요.',
+      activePcClues
+    );
   }
 
   function openTrashPuzzle() {
@@ -436,7 +461,7 @@ window.ZDFloor1 = (() => {
       ZD.renderInventory();
       ZD.saveProgress();
       justFound = true;
-      say('철망 쓰레기통에서 [파쇄 메모 조각 #1, #4] 를 찾았다! 나머지 2조각도 1F 동쪽·서쪽에서 찾아오자.');
+      say('철망 쓰레기통 안에 뭉쳐져 있던 [파쇄 메모 조각 #1, #4] 를 찾았다! 나머지 2조각도 1F 동쪽·서쪽에서 찾아오자.');
     }
     const missing = requiredParts.filter((id) => !ZD.hasEverObtained(id));
     if (missing.length > 0) {
@@ -698,14 +723,20 @@ window.ZDFloor1 = (() => {
       const svgPts = points.map(([x, y]) => `${(x / COLS) * 700},${(y / ROWS) * 500}`).join(' ');
 
       body.innerHTML = `
-        <div class="card-box" style="background:#060a14;border-color:#1e293b;padding:16px">
-          <div style="position:relative;max-width:460px;margin:4px auto 12px;background:#020617;padding:10px;border-radius:10px;border:1.5px solid #1e293b">
-            <svg viewBox="0 0 700 500" style="position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);pointer-events:none;z-index:2">
-              <polyline points="${svgPts}" fill="none" stroke="${solved ? 'rgba(34,197,94,0.35)' : 'rgba(56,189,248,0.32)'}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-              <polyline points="${svgPts}" fill="none" stroke="${solved ? '#4ade80' : '#38bdf8'}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-              <polyline points="${svgPts}" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        <div class="card-box" style="background:#080c14;border:1px solid #1e293b;padding:18px;border-radius:14px">
+          <div style="
+            position:relative;max-width:460px;margin:0 auto 14px;padding:10px;border-radius:10px;
+            background:#04070d;
+            border:1px solid #1e293b;
+          ">
+            <div style="position:absolute;inset:10px;background-image:radial-gradient(rgba(148,163,184,0.16) 1px, transparent 1px);background-size:22px 22px;pointer-events:none;z-index:0"></div>
+
+            <svg viewBox="0 0 700 500" preserveAspectRatio="none" style="position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);pointer-events:none;z-index:1">
+              <polyline points="${svgPts}" fill="none" stroke="${solved ? 'rgba(52,211,153,0.22)' : 'rgba(56,189,248,0.20)'}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+              <polyline points="${svgPts}" fill="none" stroke="${solved ? '#34d399' : '#38bdf8'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;position:relative;z-index:3">
+
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:0;position:relative;z-index:2">
               ${grid.flat().map((cell) => {
                 const key = `${cell.r},${cell.c}`;
                 const isLit = visited.has(key);
@@ -716,25 +747,43 @@ window.ZDFloor1 = (() => {
                 let inner = '';
                 if (cell.type === 'mirror') {
                   const deg = cell.dir === '/' ? -45 : 45;
-                  inner = `<div style="width:34px;height:6px;border-radius:3px;background:linear-gradient(90deg,#f59e0b,#fef08a,#d97706);transform:rotate(${deg}deg)"></div>`;
+                  inner = `
+                    <div style="width:30px;height:4px;border-radius:999px;background:${isLit ? '#e2e8f0' : '#475569'};box-shadow:${isLit ? '0 0 8px rgba(56,189,248,0.75)' : 'none'};transform:rotate(${deg}deg);transition:transform 0.12s ease, background 0.12s ease"></div>
+                  `;
                 } else if (cell.type === 'node') {
-                  inner = `<div style="width:24px;height:24px;transform:rotate(45deg);border-radius:4px;border:2px solid ${isHit ? '#4ade80' : '#38bdf8'};background:${isHit ? 'radial-gradient(circle,#bbf7d0,#22c55e)' : 'rgba(15,23,42,0.9)'}"></div>`;
+                  inner = `
+                    <div style="width:18px;height:18px;transform:rotate(45deg);border-radius:3px;border:2px solid ${isHit ? '#34d399' : '#475569'};background:${isHit ? '#34d399' : '#080c14'};box-shadow:${isHit ? '0 0 12px rgba(52,211,153,0.65)' : 'none'};transition:all 0.14s ease"></div>
+                  `;
                 } else if (isStart) {
-                  inner = `<span style="font-size:15px;color:#38bdf8">▶</span>`;
+                  inner = `
+                    <div style="width:18px;height:18px;border-radius:50%;border:2px solid #7dd3fc;background:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,0.9);display:flex;align-items:center;justify-content:center">
+                      <div style="width:6px;height:6px;border-radius:50%;background:#ffffff"></div>
+                    </div>
+                  `;
                 } else if (isEnd) {
-                  inner = `<div style="width:24px;height:24px;border-radius:50%;border:2.5px solid ${reachedGoal ? '#4ade80' : '#ef4444'};background:${reachedGoal ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.18)'}"></div>`;
+                  inner = `
+                    <div style="width:22px;height:22px;border-radius:50%;border:2px solid ${reachedGoal ? '#34d399' : '#94a3b8'};background:${reachedGoal ? 'rgba(52,211,153,0.22)' : 'rgba(15,23,42,0.9)'};box-shadow:${reachedGoal ? '0 0 14px rgba(52,211,153,0.85)' : 'none'};display:flex;align-items:center;justify-content:center;transition:all 0.15s ease">
+                      <div style="width:10px;height:10px;border-radius:50%;border:1.5px solid ${reachedGoal ? '#a7f3d0' : '#475569'};background:${reachedGoal ? '#34d399' : 'transparent'}"></div>
+                    </div>
+                  `;
                 }
 
-                return `<button data-rc="${key}" style="height:46px;border-radius:6px;border:1px solid ${isLit ? 'rgba(56,189,248,0.45)' : '#1e293b'};background:${cell.type === 'mirror' ? 'rgba(30,41,59,0.55)' : 'rgba(15,23,42,0.35)'};display:flex;align-items:center;justify-content:center;cursor:${cell.type === 'mirror' ? 'pointer' : 'default'}">
-                  ${inner}
-                </button>`;
+                return `
+                  <button data-rc="${key}" style="
+                    height:52px;width:100%;border:none;background:transparent;padding:0;
+                    display:flex;align-items:center;justify-content:center;
+                    cursor:${cell.type === 'mirror' ? 'pointer' : 'default'};
+                  ">
+                    ${inner}
+                  </button>
+                `;
               }).join('')}
             </div>
           </div>
-          <div class="mono" style="text-align:center;font-size:13px;color:${solved ? 'var(--ok)' : 'var(--amber)'}">
-            코어 충전: ${hitNodes.size} / ${totalNodes} &nbsp;|&nbsp; 수신기 도달: ${reachedGoal ? '성공!' : '대기 중'}
-          </div>
-          <button class="btn-primary" id="laserUnlockBtn" style="width:100%;margin-top:10px">🔑 광학 잠금 해제 및 보안 키 추출</button>
+
+          <button class="btn-primary" id="laserUnlockBtn" style="width:100%;height:42px;font-weight:700">
+            🔑 광학 잠금 해제 및 보안 키 추출
+          </button>
           <div id="biosMsg" style="margin-top:8px"></div>
         </div>
       `;
@@ -804,7 +853,10 @@ window.ZDFloor1 = (() => {
         window.ZDAudio.FX.success();
         ZD.state.uvBoardScanned = true;
         ZD.addNote('clue_uv_attic', `2F 다락방 천장 해치 비밀번호 (${s.atticPinText})`, `1F 북쪽 보드 UV 형광 잉크: 2F 다락방 천장 해치 4자리 자물쇠 번호 = [ ${s.atticPinText} ]`);
-        ZD.addNote('clue_uv_bookshelf', '1F 서쪽 슬라이딩 책장 배열 순서', '1F 북쪽 보드 UV 형광 잉크: 잠금 해제 순서는 [양자 암호학 개론 → 커널 아키텍처 → 네트워크 프로토콜 → 제로-데이 방어론 → 광통신 신호처리] 순이다.');
+        ZD.addNote('clue_uv_bookshelf',
+  '1F 서쪽 슬라이딩 책장 배열 조건',
+  '1F 북쪽 보드 UV 형광 잉크: ① [기초 이론]은 가장 왼쪽, [물리 신호]는 가장 오른쪽 ② [통신망]은 시스템 코어보다 뒤, 방어 기법보다 앞에 둘 것.'
+);
         ZD.renderHotspots();
         ZD.renderUV?.();
         ZD.saveProgress();
@@ -831,7 +883,7 @@ window.ZDFloor1 = (() => {
           📌 POST-IT NOTE // WORKSTATION LOGIN RULE
         </div>
         <div>• 비밀번호 기준 시각: <strong style="background:#fef08a;color:#0369a1;padding:2px 6px;border-radius:4px;">GHT 법인카드 결제 영수증</strong> 시각 (KST 타임존 보정 포함)</div>
-        <div style="margin-top:4px;">• 이 방의 로컬 시스템 시계 오차: <strong style="background:#fed7aa;color:#c2410c;padding:2px 6px;border-radius:4px;">${s.clockOffsetText}</strong></div>
+        <div style="margin-top:4px;">• 벽면 시계를 확인해 오차를 보정할 것</div>
       </div>
     `;
 
@@ -840,7 +892,7 @@ window.ZDFloor1 = (() => {
       ZD.addNote(
         'clue_login_rule',
         '워크스테이션 로그인 규칙 메모',
-        `GHT 법인카드 결제 영수증 시각에 단말기 타임존 보정 및 시계 오차(${s.clockOffsetText}) 적용`
+        `GHT 법인카드 결제 영수증 시각에 단말기 타임존 보정 및 시계 오차 적용`
       );
       ZD.saveProgress();
       say('책 사이에 끼워진 포스트잇에서 워크스테이션 로그인 규칙을 발견해 단서 노트에 기록했다.');
@@ -1034,7 +1086,7 @@ window.ZDFloor1 = (() => {
       ZD.addNote(
         'clue_audit_time',
         '보안감사팀 통지서 — 의심 접속 시각 (05:29)',
-        '중앙 보안감사팀 긴급 통지서: B1 코어 망에 외부 비인가 역침입이 감지된 시각 = 05:29:44 KST (진단 키 계산용 수치: 529)'
+        '중앙 보안감사팀 긴급 통지서: B1 코어 망에 외부 비인가 역침입이 감지된 시각 = 05:29:44 KST'
       );
       ZD.renderHotspots();
       ZD.saveProgress();
@@ -1099,6 +1151,25 @@ window.ZDFloor1 = (() => {
 
     if (!Array.isArray(state.booksInstalled)) state.booksInstalled = [1];
 
+    const ANSWER_TITLES = ['양자 암호학 개론', '커널 아키텍처', '네트워크 프로토콜', '제로-데이 방어론', '광통신 신호처리'];
+
+    // 최초 1회, 책이 정답 순서로 되어 있으면 자동으로 섞어둠
+    if (!state.booksShuffled && Array.isArray(state.booksOrder) && state.booksOrder.length === 5) {
+      const isAlreadySolved = state.booksOrder.every((b, i) => b.title === ANSWER_TITLES[i]);
+      if (isAlreadySolved) {
+        const arr = [...state.booksOrder];
+        do {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+        } while (arr.every((b, i) => b.title === ANSWER_TITLES[i]));
+        state.booksOrder = arr;
+      }
+      state.booksShuffled = true;
+      ZD.saveProgress();
+    }
+
     const render = (body) => {
       const hasAllBooks = state.booksInstalled.length >= 5;
       const missingDefs = [
@@ -1110,43 +1181,73 @@ window.ZDFloor1 = (() => {
 
       const visibleBooks = state.booksOrder.filter((b) => state.booksInstalled.includes(b.idx));
       if (!hasAllBooks) {
+        const slotDefs = [
+          { num: 1, title: '기준 도서', short: '기준', itemId: null, btnId: null },
+          { num: 2, title: '네트워크 프로토콜', short: '네트워크', itemId: 'book_part_2', btnId: 'insBook2Btn' },
+          { num: 3, title: '제로-데이 방어론', short: '제로-데이', itemId: 'book_part_3', btnId: 'insBook3Btn' },
+          { num: 4, title: '커널 아키텍처', short: '커널', itemId: 'book_part_alpha', btnId: 'insBook4Btn' },
+          { num: 5, title: '광통신 신호처리', short: '광통신', itemId: 'book_part_beta', btnId: 'insBook5Btn' },
+        ];
+
+        const availableSlot = slotDefs.find((d) => d.itemId && !state.booksInstalled.includes(d.num) && ZD.hasItem(d.itemId));
+        const missingSlots = slotDefs.filter((d) => d.itemId && !state.booksInstalled.includes(d.num));
+
         body.innerHTML = `
-          <div class="card-box" style="border-color:var(--amber);text-align:center">
-            <h3 style="color:var(--amber);margin-bottom:8px">📚 책장에 빈칸이 있습니다 (${state.booksInstalled.length} / 5)</h3>
-            <div style="display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap">
-              ${visibleBooks.map((bk) => `<span class="mono" style="padding:4px 8px;border:1px solid #475569;border-radius:4px;font-size:11.5px">${bk.title}</span>`).join('')}
+          <div class="card-box" style="text-align:center;word-break:keep-all">
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:340px;margin:0 auto 12px;align-items:end">
+              ${slotDefs.map((slot) => {
+                const done = state.booksInstalled.includes(slot.num);
+                const ready = !done && ZD.hasItem(slot.itemId);
+                return `
+                  <div title="${slot.title}" style="
+                    height:112px;border-radius:4px;padding:8px 4px;
+                    display:flex;align-items:center;justify-content:center;
+                    writing-mode:vertical-rl;font-size:12px;font-weight:700;
+                    background:${done ? '#1e293b' : 'transparent'};
+                    border:${done ? '1px solid #475569' : (ready ? '1.5px solid #38bdf8' : '1.5px dashed #334155')};
+                    color:${done ? '#f8fafc' : (ready ? '#7dd3fc' : '#64748b')};
+                  ">${done ? slot.short : '빈칸'}</div>
+                `;
+              }).join('')}
             </div>
-            <p class="muted" style="font-size:13px;margin-bottom:12px">
-              집 안 곳곳에 흩어진 양장본 서적 4권을 모두 찾아 <b>손에 든(장착한) 상태</b>로 빈칸에 꽂아야 슬라이딩 레일이 작동합니다.
-            </p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-content:center">
-              ${missingDefs.map((d) => {
-                if (state.booksInstalled.includes(d.num)) {
-                  return `<span class="mono" style="color:#4ade80;font-size:12px;display:flex;align-items:center;justify-content:center">✅ 장착됨 (${d.label.slice(2, -3)})</span>`;
-                }
-                const canIns = ZD.isEquipped(d.itemId);
-                return `<button class="btn-primary" id="${d.btnId}" ${canIns ? '' : 'disabled'}>${d.label}</button>`;
+
+            <div class="mono" style="font-size:12px;color:#cbd5e1;margin-bottom:10px">
+              ${state.booksInstalled.length} / 5 꽂힘${availableSlot ? ` · <b>${availableSlot.title}</b> 보유 중` : ' · 인벤토리에서 양장본 확보 필요'}
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+              ${missingSlots.map((slot) => {
+                const canIns = ZD.hasItem(slot.itemId);
+                return `
+                  <button
+                    type="button"
+                    id="${slot.btnId}"
+                    class="${canIns ? 'btn-primary' : 'btn-ghost'}"
+                    ${canIns ? '' : 'disabled'}
+                    style="padding:8px 14px;font-size:12.5px;opacity:${canIns ? '1' : '0.55'}"
+                  >${canIns ? `${slot.short} 꽂기` : `${slot.short} 없음`}</button>
+                `;
               }).join('')}
             </div>
           </div>
         `;
-        missingDefs.forEach((d) => {
-          body.querySelector(`#${d.btnId}`)?.addEventListener('click', () => {
+
+        missingSlots.forEach((slot) => {
+          body.querySelector(`#${slot.btnId}`)?.addEventListener('click', () => {
             FX.success();
-            state.booksInstalled.push(d.num);
-            ZD.removeItem(d.itemId);
+            state.booksInstalled.push(slot.num);
+            ZD.removeItem(slot.itemId);
             ZD.renderInventory();
             ZD.saveProgress();
-            say(`[${d.label.slice(0, -3)}] 를 책장 빈칸에 꽂았다!`);
+            say(`[${slot.title}] 를 책장 빈칸에 꽂았다!`);
             render(body);
           });
         });
         return;
       }
 
-      const bookCropX = { 1: '6.8%', 2: '28.4%', 3: '50.0%', 4: '71.6%', 5: '93.2%' };
+      const bookCropX = { 1: '2.5%', 2: '26.25%', 3: '50%', 4: '73.75%', 5: '97.5%' };
       const hasBiosKey = ZD.hasEverObtained('bios_dongle');
-      const ANSWER_TITLES = ['양자 암호학 개론', '커널 아키텍처', '네트워크 프로토콜', '제로-데이 방어론', '광통신 신호처리'];
       const isAligned = state.booksOrder.every((b, i) => b.title === ANSWER_TITLES[i]);
 
       body.innerHTML = `
@@ -1155,9 +1256,7 @@ window.ZDFloor1 = (() => {
             <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:460px;margin:0 auto;align-items:end">
               ${state.booksOrder.map((bk, idx) => {
                 const isSel = selBookIdx === idx;
-                return `<button draggable="true" data-bidx="${idx}" title="${bk.title}" style="position:relative;height:295px;width:100%;padding:0;background-image:url('images/books_puzzle.jpg');background-size:568% 133%;background-position:${bookCropX[bk.idx] || '50%'} 51%;background-repeat:no-repeat;border:${isSel ? '2.5px solid #38bdf8' : '1.5px solid #5c3a21'};border-radius:4px;transform:${isSel ? 'translateY(-12px)' : 'none'};cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden">
-                  <span style="width:100%;background:rgba(2,6,23,0.85);color:#f8fafc;font-size:10.5px;font-weight:700;padding:4px 2px">${bk.title}</span>
-                </button>`;
+                return `<button draggable="true" data-bidx="${idx}" title="${bk.title}" style="position:relative;height:310px;width:100%;padding:0;background-image:url('images/books_puzzle.jpg');background-size:520% 118%;background-position:${bookCropX[bk.idx] || '50%'} 54%;background-repeat:no-repeat;border:${isSel ? '2.5px solid #38bdf8' : '1.5px solid #5c3a21'};border-radius:4px;transform:${isSel ? 'translateY(-12px)' : 'none'};cursor:pointer;overflow:hidden"></button>`;
               }).join('')}
             </div>
           </div>
@@ -1371,79 +1470,123 @@ window.ZDFloor1 = (() => {
 
     const renderStep2 = (body) => {
       if (state.powerRestored) {
-        body.innerHTML = '<div class="doc-sheet"><p style="color:#16a34a;font-weight:700;">✅ 릴레이 연동 및 주 출입 보안문 전원(SW-1~4) 공급이 정상 작동 중입니다.</p></div>';
+        body.innerHTML = `
+          <div style="background:#090d16;border:1px solid #22c55e;border-radius:12px;padding:18px;text-align:center">
+            <div class="mono" style="font-size:12px;color:#4ade80;font-weight:700">● POWER ONLINE</div>
+            <p style="color:#e2e8f0;margin:8px 0 0;font-size:13.5px">릴레이 연동 및 주 출입 보안문 전원(SW-1~4) 공급이 정상 작동 중입니다.</p>
+          </div>
+        `;
         return;
       }
 
       if (!Array.isArray(state.breakers) || state.breakers.length !== 4) {
         state.breakers = [false, false, false, false];
       }
-      const step2Body = document.createElement('div');
-      step2Body.innerHTML = '<div style="font-size:13px;color:#38bdf8;margin-bottom:4px;"><strong>[2단계: 주 출입 보안문 전력 라우팅]</strong> 릴레이 연동 완료. B1에서 복원한 <b>[물리적 패치 로그 시트]</b>의 배열에 따라 스위치를 설정하세요.</div>';
 
-      const grid = document.createElement('div');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0;';
+      const drawStep2 = () => {
+        body.innerHTML = `
+          <div style="background:#090d16;border:1px solid #334155;border-radius:12px;padding:16px">
+            <div class="mono" style="font-size:11px;color:#38bdf8;margin-bottom:6px">
+              [STAGE 2] MAIN POWER ROUTING
+            </div>
+            <p style="font-size:12.5px;color:#cbd5e1;line-height:1.55;margin:0 0 14px">
+              릴레이 연동 완료. B1에서 복원한 <b>[물리적 패치 로그 시트]</b>의 배열에 따라 차단기 스위치를 설정하세요.
+            </p>
 
-      const msg = document.createElement('div');
-      msg.id = 'breakerMsg';
-      msg.style.marginTop = '8px';
+            <!-- 물리 토글 차단기 스위치 4개 -->
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+              ${state.breakers.map((on, idx) => `
+                <button data-sw="${idx}" style="
+                  background:${on ? 'linear-gradient(180deg,#062118 0%,#03120d 100%)' : 'linear-gradient(180deg,#111827 0%,#070b14 100%)'};
+                  border:1.5px solid ${on ? '#10b981' : '#334155'};
+                  border-radius:10px;
+                  padding:12px 8px;
+                  display:flex;flex-direction:column;align-items:center;gap:10px;
+                  cursor:pointer;
+                  box-shadow:${on ? '0 0 14px rgba(16,185,129,0.22)' : 'none'};
+                  transition:all 0.14s ease;
+                ">
+                  <!-- 상단 LED 상태등 -->
+                  <div style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:0 2px">
+                    <span class="mono" style="font-size:11px;font-weight:700;color:#e2e8f0">SW-${idx + 1}</span>
+                    <span style="
+                      width:8px;height:8px;border-radius:50%;
+                      background:${on ? '#34d399' : '#334155'};
+                      box-shadow:${on ? '0 0 8px #34d399' : 'none'};
+                    "></span>
+                  </div>
 
-      state.breakers.forEach((on, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'btn-secondary';
-        btn.style.cssText = `padding:16px 8px;font-weight:700;${on ? 'border-color:#22c55e;' : ''}`;
-        btn.innerHTML = `SW-${idx + 1}<br><span style="color:${on ? '#22c55e' : '#94a3b8'};">${on ? 'ON' : 'OFF'}</span>`;
-        btn.onclick = () => {
-          FX.click();
-          state.breakers[idx] = !state.breakers[idx];
-          const isOn = state.breakers[idx];
-          btn.innerHTML = `SW-${idx + 1}<br><span style="color:${isOn ? '#22c55e' : '#94a3b8'};">${isOn ? 'ON' : 'OFF'}</span>`;
-          btn.style.borderColor = isOn ? '#22c55e' : '';
-          ZD.saveProgress();
+                  <!-- 토글 레버 홈 -->
+                  <div style="
+                    position:relative;width:30px;height:52px;border-radius:6px;
+                    background:#020617;border:1px solid #1e293b;
+                    padding:4px;box-sizing:border-box;
+                  ">
+                    <div style="
+                      width:100%;height:20px;border-radius:4px;
+                      background:${on ? 'linear-gradient(180deg,#34d399,#059669)' : 'linear-gradient(180deg,#475569,#1e293b)'};
+                      transform:translateY(${on ? '0px' : '22px'});
+                      transition:transform 0.14s ease, background 0.14s ease;
+                      box-shadow:0 2px 4px rgba(0,0,0,0.5);
+                    "></div>
+                  </div>
+
+                  <!-- 하단 상태 텍스트 -->
+                  <span class="mono" style="
+                    font-size:11.5px;font-weight:800;letter-spacing:0.6px;
+                    color:${on ? '#34d399' : '#64748b'};
+                  ">${on ? 'ON' : 'OFF'}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <button class="btn-primary" id="breakerSubmitBtn" style="width:100%;height:42px;font-weight:700">
+              ⚡ 차단기 전원 인가
+            </button>
+            <div id="breakerMsg" style="margin-top:8px"></div>
+          </div>
+        `;
+
+        body.querySelectorAll('[data-sw]').forEach((btn) => {
+          btn.onclick = () => {
+            FX.click();
+            const idx = Number(btn.dataset.sw);
+            state.breakers[idx] = !state.breakers[idx];
+            ZD.saveProgress();
+            drawStep2();
+          };
+        });
+
+        body.querySelector('#breakerSubmitBtn').onclick = () => {
+          const msg = body.querySelector('#breakerMsg');
+          if (!state.restoredEvidence?.patch_sheet) {
+            FX.error();
+            msg.innerHTML = `<div class="err-msg">🔒 스위치 배열 규격을 확인하려면 B1 서버실에서 확보한 <b>[물리적 패치 로그 시트]</b>를 B1 정면 메인 콘솔에서 먼저 복원해야 합니다.</div>`;
+            say('B1 서버실에서 확보한 [물리적 패치 로그 시트]를 B1 정면 메인 콘솔에서 먼저 복원해야 해.');
+            return;
+          }
+          const target = s.breakerPattern;
+          const ok = state.breakers.every((v, i) => v === target[i]);
+          if (ok) {
+            FX.success();
+            state.powerRestored = true;
+            ZD.renderHotspots();
+            ZD.saveProgress();
+            closeModal();
+            say('투명 차단기함의 주 전력이 복구되었다! 이제 중앙 보안문 키패드에 최종 오버라이드 코드를 입력할 수 있다.');
+          } else {
+            FX.error();
+            ZD.registerMistake();
+            state.breakers = [false, false, false, false];
+            ZD.saveProgress();
+            drawStep2();
+            body.querySelector('#breakerMsg').innerHTML = `<div class="err-msg">❌ 스위치 배열이 <b>[물리적 패치 로그 시트]</b>의 기록과 맞지 않아 차단기가 다시 떨어졌다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
+            say('스위치 배열이 [물리적 패치 로그 시트]의 기록과 맞지 않아 차단기가 다시 떨어졌다.');
+          }
         };
-        grid.appendChild(btn);
-      });
-
-      const submit = document.createElement('button');
-      submit.className = 'btn-primary';
-      submit.style.width = '100%';
-      submit.textContent = '차단기 전원 인가';
-      submit.onclick = () => {
-        if (!state.restoredEvidence?.patch_sheet) {
-          FX.error();
-          const err = '🔒 스위치 배열 규격을 확인하려면 B1 서버실에서 확보한 <b>[물리적 패치 로그 시트]</b>를 B1 정면 메인 콘솔에서 먼저 복원해야 합니다.';
-          msg.innerHTML = `<div class="err-msg">${err}</div>`;
-          say('B1 서버실에서 확보한 [물리적 패치 로그 시트]를 B1 정면 메인 콘솔에서 먼저 복원해야 해.');
-          return;
-        }
-        const target = s.breakerPattern;
-        const ok = state.breakers.every((v, i) => v === target[i]);
-        if (ok) {
-          FX.success();
-          state.powerRestored = true;
-          ZD.renderHotspots();
-          ZD.saveProgress();
-          closeModal();
-          say('투명 차단기함의 주 전력이 복구되었다! 이제 중앙 보안문 키패드에 최종 오버라이드 코드를 입력할 수 있다.');
-        } else {
-          FX.error();
-          ZD.registerMistake();
-          state.breakers = [false, false, false, false];
-          ZD.saveProgress();
-          grid.querySelectorAll('button').forEach((btn, idx) => {
-            btn.innerHTML = `SW-${idx + 1}<br><span style="color:#94a3b8;">OFF</span>`;
-            btn.style.borderColor = '';
-          });
-          msg.innerHTML = `<div class="err-msg">❌ 스위치 배열이 <b>[물리적 패치 로그 시트]</b>의 기록과 맞지 않아 차단기가 다시 떨어졌다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
-          say('스위치 배열이 [물리적 패치 로그 시트]의 기록과 맞지 않아 차단기가 다시 떨어졌다.');
-        }
       };
 
-      step2Body.appendChild(grid);
-      step2Body.appendChild(submit);
-      step2Body.appendChild(msg);
-      body.innerHTML = '';
-      body.appendChild(step2Body);
+      drawStep2();
     };
 
     if (!state.f1SubBreakerSolved) {
@@ -1451,47 +1594,103 @@ window.ZDFloor1 = (() => {
         '⚡ 1F 남쪽 — 보안문 우측 투명 차단기함 (1/2단계)',
         '',
         (body) => {
-          const step1Body = document.createElement('div');
-          step1Body.innerHTML = `
-            <div class="doc-sheet" style="line-height:1.65;">
-              <p style="margin-bottom:6px;"><strong style="color:#dc2626;">[1단계: 1F 금고실 배전함 원격 릴레이 잠금 해제]</strong></p>
-              <p>주 차단기 스위치 패널에 접근하려면 먼저 금고실 배전함의 자기 잠금을 해제해야 합니다. <strong>2F 다락방 서쪽 코르크 보드(UV 스캔)</strong>의 심볼 순서와 <strong>1F 남쪽 벽면 배선 설계도</strong>의 채널 도표(<code>CH-1 ~ CH-5</code>)를 대조해 해당 채널 번호(1~5) 4개를 하이픈(<code>-</code>)으로 연결해 인가하십시오.</p>
-            </div>
-            <div style="display:flex;gap:8px;margin-top:12px;">
-              <input type="text" id="relay-code-input" class="inp mono" placeholder="예: 1-2-3-4" style="flex:1;text-align:center;" />
-              <button id="relay-submit-btn" class="btn-primary">릴레이 연동</button>
-            </div>
-            <div id="relay-msg" style="margin-top:8px;"></div>
-          `;
+          let seq = [];
+          const channels = [
+            { id: '1', label: 'CH-1' },
+            { id: '2', label: 'CH-2' },
+            { id: '3', label: 'CH-3' },
+            { id: '4', label: 'CH-4' },
+            { id: '5', label: 'CH-5' },
+          ];
 
-          const inp = step1Body.querySelector('#relay-code-input');
-          const btn = step1Body.querySelector('#relay-submit-btn');
-          const msg = step1Body.querySelector('#relay-msg');
-          btn.onclick = () => {
-            if (!state.blueprintInspected || !state.uvChalkScanned) {
-              FX.error();
-              msg.innerHTML = `<div class="err-msg">🔒 원격 릴레이 채널 매핑과 심볼 순서를 확인하려면 <b>1F 남쪽 좌측 벽면 배선 설계도</b>와 <b>2F 다락방 서쪽 코르크 보드(UV 스캔)</b>를 먼저 조사하세요.</div>`;
-              return;
-            }
-            const val = inp.value.trim().replace(/\s+/g, '');
-            const expected = s.f1SubCircuitText;
-            if (val === expected) {
-              FX.success();
-              state.f1SubBreakerSolved = true;
-              ZD.saveProgress();
-              say('원격 릴레이 연동 성공! 차단기 내부의 주 전원 스위치 패널(SW-1~4)이 개방되었다.');
-              renderStep2(body);
-            } else {
-              FX.error();
-              ZD.registerMistake();
-              msg.innerHTML = `<div class="err-msg">❌ 릴레이 채널 번호가 일치하지 않습니다. 좌측 벽면 배선 설계도와 다락방 UV 심볼 순서를 다시 대조하세요. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
-            }
+          const renderRelay = () => {
+            body.innerHTML = `
+              <div style="background:#090d16;border:1px solid #334155;border-radius:12px;padding:16px">
+                <!-- 4자리 릴레이 LED 슬롯 -->
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px">
+                  ${[0, 1, 2, 3].map((i) => {
+                    const val = seq[i];
+                    return `
+                      <div class="mono" style="
+                        height:46px;border-radius:8px;
+                        background:${val ? 'rgba(56,189,248,0.14)' : '#020617'};
+                        border:1.5px solid ${val ? '#38bdf8' : '#1e293b'};
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:16px;font-weight:800;color:${val ? '#e0f2fe' : '#475569'};
+                      ">
+                        ${val ? `CH-${val}` : '--'}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- 채널 스위치 버튼 5개 -->
+                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px">
+                  ${channels.map((ch) => {
+                    const used = seq.includes(ch.id);
+                    return `
+                      <button data-ch="${ch.id}" ${used ? 'disabled' : ''} style="
+                        height:44px;border-radius:8px;font-weight:700;font-size:12.5px;
+                        border:1px solid ${used ? '#1e293b' : '#475569'};
+                        background:${used ? '#0f172a' : 'linear-gradient(180deg,#1e293b 0%,#0f172a 100%)'};
+                        color:${used ? '#475569' : '#f1f5f9'};
+                        cursor:${used ? 'default' : 'pointer'};
+                      ">${ch.label}</button>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div style="display:flex;gap:8px">
+                  <button class="btn-ghost" id="relayResetBtn" style="flex:1">초기화</button>
+                  <button class="btn-primary" id="relaySubmitBtn" style="flex:2" ${seq.length < 4 ? 'disabled' : ''}>릴레이 연동</button>
+                </div>
+                <div id="relayMsg" style="margin-top:8px"></div>
+              </div>
+            `;
+
+            body.querySelectorAll('[data-ch]').forEach((btn) => {
+              btn.onclick = () => {
+                if (seq.length >= 4) return;
+                FX.click();
+                seq.push(btn.dataset.ch);
+                renderRelay();
+              };
+            });
+
+            body.querySelector('#relayResetBtn').onclick = () => {
+              FX.click();
+              seq = [];
+              renderRelay();
+            };
+
+            body.querySelector('#relaySubmitBtn').onclick = () => {
+              const msg = body.querySelector('#relayMsg');
+              if (!state.blueprintInspected || !state.uvChalkScanned) {
+                FX.error();
+                msg.innerHTML = `<div class="err-msg">🔒 먼저 <b>1F 남쪽 배선 설계도</b>와 <b>2F 다락방 서쪽 코르크 보드(UV 스캔)</b>를 모두 조사하세요.</div>`;
+                return;
+              }
+              const val = seq.join('-');
+              const expected = s.f1SubCircuitText;
+              if (val === expected) {
+                FX.success();
+                state.f1SubBreakerSolved = true;
+                ZD.saveProgress();
+                say('원격 릴레이 연동 성공! 차단기 내부의 주 전원 스위치 패널(SW-1~4)이 개방되었다.');
+                renderStep2(body);
+              } else {
+                FX.error();
+                ZD.registerMistake();
+                seq = [];
+                renderRelay();
+                body.querySelector('#relayMsg').innerHTML = `<div class="err-msg">❌ 릴레이 채널 순서가 일치하지 않아 초기화되었습니다. (경계 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</div>`;
+              }
+            };
           };
 
-          body.innerHTML = '';
-          body.appendChild(step1Body);
+          renderRelay();
         },
-        '2F 다락방 서쪽 코르크 보드(UV 스캔)의 심볼 순서에 맞춰 1F 남쪽 배선 설계도의 CH-1~5 채널 번호 4개를 하이픈(-)으로 입력하세요.',
+        '2F 다락방 서쪽 코르크 보드(UV 스캔)의 심볼 순서와 1F 남쪽 배선 설계도의 CH-1~5 채널을 대조해 순서대로 인가하세요.',
         ['clue_blueprint_channels', 'clue_uv_circuit']
       );
       return;
@@ -1944,129 +2143,234 @@ window.ZDFloor1 = (() => {
   }
 
   function openSouthMat() {
-  const { state, saveState } = window.ZD;
-  const { openModal, closeModal, say } = window.ZDUI;
-  const FX = window.ZDAudio;
+    const { state, saveProgress } = window.ZD;
+    const { openModal, say } = window.ZDUI;
 
-  state.southMatInspected = true;
-  if (!state.flags) state.flags = {};
-  state.flags.matSolved = true;
-  if (typeof saveState === 'function') saveState();
+    state.southMatInspected = true;
+    if (!state.flags) state.flags = {};
+    state.flags.matSolved = true;
+    if (window.ZD && typeof window.ZD.saveProgress === 'function') window.ZD.saveProgress();
 
-  openModal('현관 매트', `
-    <div class="card-box">
-      <p>현관 매트 아래를 들춰보니 먼지 쌓인 바닥만 보인다. 특별한 단서는 없다.</p>
-      <button class="btn-ghost" id="closeMatBtn" style="margin-top:10px;width:100%">닫기</button>
-    </div>
-  `, (body) => {
-    body.querySelector('#closeMatBtn').onclick = () => closeModal();
-  });
-}
+    if (state.pursuitActive) {
+      if (state.alertLevel > 0 && !state.flags.matAlertReduced) {
+        state.alertLevel -= 1;
+        state.flags.matAlertReduced = true;
+        window.ZD.renderTimer?.();
+      }
+      openModal('현관 매트 (비상 메모 발견)', `
+        <div class="card-box" style="border-color:var(--amber)">
+          <p style="margin:0;line-height:1.65">
+            매트 아래 깊숙한 곳에서 락다운 시에만 떨어지도록 테이프로 붙여둔 작은 쪽지를 찾았다!<br>
+            <b style="color:#fde047">"만약 ZERO가 파기 모드로 전환됐다면, 2F 라디오 수신기에서 OTP를 먼저 뽑아라. 경계도를 낮추는 비상 디버깅 코드가 함께 기록돼 있다."</b>
+          </p>
+        </div>
+      `);
+      say('추격전 도중 현관 매트 아래에서 재윤의 비상 메모를 발견했다! (경계 레벨 -1)');
+      return;
+    }
 
-function checkMatPattern(selected) {
-  const { closeModal, openModal, say } = window.ZDUI;
-  const { FX } = window.ZDAudio;
-  const answer = [0, 4, 8]; // 필요 시 원래 정답 인덱스로 맞추세요
-  const ok = selected.size === answer.length && answer.every((v) => selected.has(v));
-
-  if (ok) {
-    FX.success();
-    window.ZD.state.flags.matSolved = true;
-    closeModal();
-    openModal('현관 매트', `<p>덜컥! 매트 모서리가 들리며 아래에서 낡은 메모가 나타났다.</p>`);
-    say('매트 아래에서 단서를 찾았다!');
-  } else {
-    FX.error();
-    say('아무 반응이 없다. 패턴이 틀린 것 같다.');
+    openModal('현관 매트', `
+      <div class="card-box">
+        <p style="margin:0">현관 매트 아래를 들춰보니 먼지 쌓인 바닥만 보인다. 특별한 단서는 없다.</p>
+      </div>
+    `);
   }
-}
 
   function openNorthWallClock() {
-  const { state, getCurSeed, hasItem, saveState } = window.ZD;
-  const { openModal, closeModal, say } = window.ZDUI;
-  const FX = window.ZDAudio;
-  const seed = getCurSeed();
+    const ZD = window.ZD;
+    const { state, getCurSeed, hasItem } = ZD;
+    const { openModal, say } = window.ZDUI;
+    const seed = getCurSeed();
 
-  state.northClockChecked = true;
-  if (typeof saveState === 'function') saveState();
+    state.northClockChecked = true;
 
-  const uvNote = (hasItem('uv_light') && state.uvOn)
-    ? `<div class="note-box uv-glow" style="margin-top:10px;">[UV 형광 메모] 실제 서버 기준 시각 대비: <b>${seed.clockOffsetText}</b></div>`
-    : `<div class="muted" style="margin-top:10px;">시계 아래쪽에 흐릿한 얼룩이 있다. UV 손전등으로 비춰볼 수 있을 것 같다.</div>`;
+    const isUvActive = hasItem('uv_light') && state.uvOn;
+    if (isUvActive && !state.notes.some((n) => n.key === 'clue_clock_offset')) {
+      ZD.addNote(
+        'clue_clock_offset',
+        '북쪽 벽시계 오차',
+        `실제 서버 기준 시각 대비: ${seed.clockOffsetText}`
+      );
+      ZD.renderHotspots();
+    }
 
-  const html = `
-    <p>벽시계가 멎어 있지는 않지만, 미세하게 오차가 있어 보인다.</p>
-    <div class="clue-card">
-      <div><b>현재 시계 오차 기록:</b> ${seed.clockOffsetText}</div>
-    </div>
-    ${uvNote}
-  `;
+    if (typeof ZD.saveProgress === 'function') ZD.saveProgress();
 
-  openModal('북쪽 벽시계', html + `<button class="btn-ghost" id="closeClockBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
-    body.querySelector('#closeClockBtn')?.addEventListener('click', () => {
-      if (FX?.playClick) FX.playClick();
-      say('벽시계의 오차를 확인했다.');
-      closeModal();
-    });
-  });
-}
+    // 시침·분침·초침 각도 (2번째 사진 느낌의 클래식 각도: 10시 9분 35초 기준)
+    const sec = 33;
+    const min = 8;
+    const hr = 10;
+    const secDeg = sec * 6;
+    const minDeg = min * 6 + sec * 0.1;
+    const hrDeg = hr * 30 + min * 0.5;
+
+    // 60개 눈금 SVG 생성
+    const ticks = Array.from({ length: 60 }, (_, i) => {
+      const isHour = i % 5 === 0;
+      const angle = i * 6;
+      return `<line x1="100" y1="${isHour ? 11 : 12}" x2="100" y2="${isHour ? 18 : 15}" stroke="#1f2937" stroke-width="${isHour ? 2.4 : 1}" stroke-linecap="round" transform="rotate(${angle} 100 100)" />`;
+    }).join('');
+
+    // 1~12 숫자 SVG 생성
+    const nums = Array.from({ length: 12 }, (_, idx) => {
+      const n = idx === 0 ? 12 : idx;
+      const rad = ((idx * 30 - 90) * Math.PI) / 180;
+      const x = 100 + Math.cos(rad) * 69;
+      const y = 100 + Math.sin(rad) * 69;
+      return `<text x="${x.toFixed(1)}" y="${(y + 5.5).toFixed(1)}" text-anchor="middle" font-family="'IBM Plex Mono', Arial, sans-serif" font-size="16" font-weight="700" fill="#1f2937">${n}</text>`;
+    }).join('');
+
+    openModal('🕒 북쪽 벽시계', `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0">
+        <!-- 벽시계 본체 (아이보리 다이얼 + 검은 금속 베젤) -->
+        <div style="
+          position:relative;width:210px;height:210px;border-radius:50%;
+          box-shadow:0 16px 34px rgba(0,0,0,0.75), 0 4px 10px rgba(0,0,0,0.6);
+        ">
+          <svg viewBox="0 0 200 200" width="210" height="210" style="display:block">
+            <defs>
+              <radialGradient id="clockBezel" cx="32%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#4b5563" />
+                <stop offset="45%" stop-color="#1f2937" />
+                <stop offset="100%" stop-color="#030712" />
+              </radialGradient>
+              <radialGradient id="clockFace" cx="38%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#f5f1e6" />
+                <stop offset="68%" stop-color="#e7e0cf" />
+                <stop offset="100%" stop-color="#d1c7b2" />
+              </radialGradient>
+              <linearGradient id="clockGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.28)" />
+                <stop offset="45%" stop-color="rgba(255,255,255,0.03)" />
+                <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+              </linearGradient>
+              <filter id="handShadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="1.5" dy="2" stdDeviation="1.4" flood-color="#000" flood-opacity="0.35" />
+              </filter>
+            </defs>
+
+            <!-- 외곽 금속 베젤 -->
+            <circle cx="100" cy="100" r="99" fill="url(#clockBezel)" stroke="#030712" stroke-width="1.5" />
+            <!-- 내부 그림자 링 -->
+            <circle cx="100" cy="100" r="91" fill="#111827" />
+            <!-- 아이보리 시계판 -->
+            <circle cx="100" cy="100" r="89" fill="url(#clockFace)" />
+            <circle cx="100" cy="100" r="89" fill="none" stroke="rgba(0,0,0,0.22)" stroke-width="3" />
+
+            <!-- 눈금 & 숫자 -->
+            ${ticks}
+            ${nums}
+
+            <!-- 바늘들 -->
+            <g filter="url(#handShadow)">
+              <!-- 시침 -->
+              <line x1="100" y1="112" x2="100" y2="54" stroke="#18181b" stroke-width="5.2" stroke-linecap="round" transform="rotate(${hrDeg} 100 100)" />
+              <!-- 분침 -->
+              <line x1="100" y1="116" x2="100" y2="30" stroke="#18181b" stroke-width="3.6" stroke-linecap="round" transform="rotate(${minDeg} 100 100)" />
+              <!-- 초침 -->
+              <line x1="100" y1="120" x2="100" y2="24" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round" transform="rotate(${secDeg} 100 100)" />
+              <!-- 중심 핀 -->
+              <circle cx="100" cy="100" r="5" fill="#18181b" />
+              <circle cx="100" cy="100" r="2" fill="#9ca3af" />
+            </g>
+
+            <!-- 유리 반사광 -->
+            <circle cx="100" cy="100" r="89" fill="url(#clockGlass)" pointer-events="none" />
+          </svg>
+        </div>
+
+        <!-- 하단 상태 / UV 메모 -->
+        <div style="width:100%;text-align:center">
+          ${isUvActive ? `
+            <div style="
+              padding:10px 14px;border-radius:8px;
+              background:rgba(168,85,247,0.14);border:1px solid rgba(192,132,252,0.55);
+              color:#f3e8ff;font-size:13px;font-weight:700;
+              text-shadow:0 0 8px rgba(192,132,252,0.6);
+            ">
+              🟣 [UV 형광 메모] 실제 서버 기준 시각 대비: <span class="mono" style="color:#d8b4fe">${seed.clockOffsetText}</span>
+            </div>
+          ` : `
+            <div class="muted" style="font-size:12.5px">
+              시계 아래쪽에 흐릿한 얼룩이 있다. UV 손전등을 켜면 숨겨진 오차 메모가 보일 것 같다.
+            </div>
+          `}
+        </div>
+      </div>
+    `);
+    say(isUvActive ? 'UV 조명 아래로 벽시계 안쪽의 형광 오차 메모가 드러났다!' : '벽시계 아래쪽에 흐릿한 얼룩이 있다… UV 손전등을 켜고 다시 보자.');
+  }
 
   function openEastWindow() {
-    const { openModal, closeModal, say } = window.ZDUI;
-    const FX = window.ZDAudio;
-    const html = `
+    const { state } = window.ZD;
+    const { openModal, say } = window.ZDUI;
+    if (state.pursuitActive) {
+      openModal('동쪽 창문 (긴급 상황)', `
+        <p style="color:#fca5a5"><b>창밖 골목에 붉은 경광등이 깜빡이고 있다!</b></p>
+        <p class="muted" style="font-size:12.5px;margin-top:8px;">아까 대기하던 승합차 주변으로 경찰 순찰차까지 도착한 것 같다. 증거를 모두 복원하고 서둘러 나가야 한다!</p>
+      `);
+      say('밖이 소란스럽다… 경찰과 외부 세력 모두 코앞까지 온 것 같아!');
+      return;
+    }
+    openModal('동쪽 창문', `
       <p>동쪽 창문 밖으로 비가 들이친다. 유리에는 바깥에서 강제로 연 흔적이 없다.</p>
       <p class="muted" style="font-size:12.5px;margin-top:8px;">저 멀리 골목 어귀에 <b>경광등이 꺼진 승합차 한 대</b>가 비상등만 켠 채 대기하고 있는 것이 보인다… 불길하다.</p>
-    `;
-    openModal('동쪽 창문', html + `<button class="btn-ghost" id="closeEastWinBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
-      body.querySelector('#closeEastWinBtn')?.addEventListener('click', () => {
-        if (FX?.playClick) FX.playClick();
-        say('밖에서 누군가 지켜보는 기분이다. 서둘러 단서를 모아 나가자.');
-        closeModal();
-      });
-    });
+    `);
+    say('밖에서 누군가 지켜보는 기분이다. 서둘러 단서를 모아 나가자.');
+  }
+
+  function openVaultDummy(type) {
+  const isTape = type === 'tape';
+  const label = isTape ? '백업 테이프' : '구버전 장부';
+    const ZD = window.ZD;
+    const { state } = ZD;
+    const { openModal, say } = window.ZDUI;
+    if (!state.flags) state.flags = {};
+    if (!state.flags.dummyTokenUsed) {
+      state.flags.dummyTokenUsed = true;
+      if (state.alertLevel > 0) {
+        state.alertLevel -= 1;
+        ZD.renderTimer?.();
+      }
+      ZD.saveProgress();
+      openModal('백업 박스 — 비상 디버깅 토큰 발견', `
+        <div class="card-box" style="border-color:var(--ok)">
+          <p style="margin:0;line-height:1.65">내부 배선은 차단되어 있지만, 구석에 꽂혀 있던 <b>비상 디버깅 토큰</b>을 작동시켜 시스템 경계 레벨을 1 낮췄습니다! (현재 LV.${state.alertLevel}/${ZD.MAX_ALERT_LEVEL})</p>
+        </div>
+      `);
+      say('비어 있는 줄 알았던 백업 박스에서 비상 디버깅 토큰을 찾아 경계 레벨을 1 낮췄다!');
+      return;
+    }
+    openModal('백업 박스', `
+      <p style="margin:0">이미 비상 디버깅 토큰을 사용해 비어 있는 백업 박스다.</p>
+    `);
+    say('비어 있는 백업 박스다.');
   }
 
   function openWestPipeValve() {
-    const ZD = window.ZD;
-    const state = ZD.state;
-    const FX = window.ZDAudio.FX;
-    const { say } = window.ZDUI;
+  const ZD = window.ZD;
+  const state = ZD.state;
+  const FX = window.ZDAudio.FX;
+  const { say } = window.ZDUI;
 
-    if (state.westPipeChecked) {
-      say('벽면 냉각수 배관 밸브는 이미 압력 점검을 마쳤다. B1 서버실과 안정적으로 연결되어 있다.');
-      return;
-    }
-    if (!ZD.isEquipped('spanner')) {
-      FX.error();
-      say(ZD.hasItem('spanner')
-        ? '인벤토리에서 [🔧 철제 스패너] 를 클릭해 손에 든 상태로 밸브 너트를 돌려보자.'
-        : '벽을 타고 B1으로 내려가는 배관 너트가 헐거워져 있다. [🔧 철제 스패너] 가 필요해.');
-      return;
-    }
-    FX.success();
-    state.westPipeChecked = true;
-    ZD.cleanupUsedItems();
-    ZD.renderInventory();
-    ZD.saveProgress();
-    say('철컥— [🔧 철제 스패너] 로 1F 서쪽 벽면 배관 너트를 조여 B1으로 향하는 냉각수 압력을 안정화했다!');
+  if (state.westPipeChecked) {
+    say('벽면 배관은 이미 점검을 마쳤다.');
+    return;
   }
-
-  function openVaultDummy() {
-  const { openModal, closeModal, say } = window.ZDUI;
-  const FX = window.ZDAudio;
-
-  const html = `
-    <p>1층 벽면의 백업 박스다. 외부에는 별다른 자물쇠가 없지만, 내부 배선은 이미 차단되어 있다.</p>
-  `;
-
-  openModal('백업 박스', html + `<button class="btn-ghost" id="closeDummyBtn" style="margin-top:10px;width:100%">닫기</button>`, (body) => {
-    body.querySelector('#closeDummyBtn')?.addEventListener('click', () => {
-      if (FX?.playClick) FX.playClick();
-      say('비어 있는 백업 박스다.');
-      closeModal();
-    });
-  });
+  if (!ZD.isEquipped('spanner')) {
+    FX.error();
+    say(ZD.hasItem('spanner')
+      ? '인벤토리에서 [🔧 철제 스패너] 를 손에 든 상태로 배관을 점검하자.'
+      : '배관 밸브가 빡빡하게 잠겨 있다. [🔧 철제 스패너] 가 필요해.');
+    return;
+  }
+  FX.success();
+  state.westPipeChecked = true;
+  ZD.cleanupUsedItems();
+  ZD.renderHotspots();
+  ZD.renderInventory();
+  ZD.saveProgress();
+  say('스패너로 벽면 배관 밸브의 유압 상태를 점검했다.');
 }
 
   return {
@@ -2108,8 +2412,8 @@ function checkMatPattern(selected) {
     openSouthMat,
     openNorthWallClock,
     openEastWindow,
-    openWestPipeValve,
     openVaultDummyBox: openVaultDummy,
-    openVaultHatch
+    openVaultHatch,
+    openWestPipeValve
   };
 })();

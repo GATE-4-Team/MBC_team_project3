@@ -1,7 +1,7 @@
 /* 4. 결과 화면 */
 import { useEffect, useRef, useState } from 'react';
 import { enterRoom, toLobby } from '../flow.js';
-import { board, starsOf } from '../records.js';
+import { board, starsAt, starsOf } from '../records.js';
 import { useStore } from '../store.js';
 import Rank from './Rank.jsx';
 
@@ -19,7 +19,7 @@ export default function Result() {
 
 function Hero({ res }) {
   const { user } = useStore(), r = ROOMS[res.room], paid = res.hints - res.free;   // 무료 힌트(1번 방 5회)는 감점도 없고 '노힌트'도 안 깸
-  const stars = starsOf(r, res.time, paid, TIME_LIMIT), [lit, setLit] = useState(0), [rank, setRank] = useState('-');
+  const stars = res.parts ? starsAt(r, res.score) : starsOf(r, res.time, paid, TIME_LIMIT), [lit, setLit] = useState(0), [rank, setRank] = useState('-');
   useEffect(() => {
     const ts = Array.from({ length: stars }, (_, i) => setTimeout(() => { setLit(i + 1); SFX.found(); }, 500 + i * 350));
     ts.push(setTimeout(() => setRank(`#${board(user, 'week').find((x) => x.me).rank}`), 1400));
@@ -36,6 +36,7 @@ function Hero({ res }) {
       <div className="kpi"><CountUp to={res.score} ms={1400} show={(v) => Math.round(v).toLocaleString()} /><span>획득 점수</span></div>
       <div className="kpi"><b id="kRank">{rank}</b><span>주간 순위</span></div>
     </div>
+    {res.parts && <dl className="parts" id="rParts">{res.parts.map(([name, n]) => <div key={name}><dt>{name}</dt><dd>{n > 0 ? `+${n}` : n || 0}</dd></div>)}</dl>}
     {res.newBest && <div className="newrec" id="rNew">개인 최고 기록 갱신!</div>}
     <div className="ractions">
       <button className="btn-sub" id="retryBtn" onClick={() => enterRoom(res.room)}>다시 도전</button>

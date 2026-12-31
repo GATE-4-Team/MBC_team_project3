@@ -6,10 +6,18 @@ html, body { margin: 0; height: 100%; background: #070504; color: var(--ink);
   font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outline-offset: 2px; }
+.obj:focus-visible, .spot:focus-visible, .place:focus { outline: none; }   /* 숨은 물건 자리가 드러나지 않게: Tab 으로도 못 감 (tabindex="-1") */
 .hidden { display: none !important; }
 .mute { color: var(--mute); font-size: 13px; }
 
-.app { display: flex; height: 100%; gap: 12px; padding: 12px; }
+.app { display: flex; height: 100%; gap: 12px; padding: 12px; transition: opacity 1.2s; }
+/* 게스트가 첫 퍼즐을 푼 뒤: 게임 화면은 10%만 보이고 그 위에 로그인 안내 (main.js guestWall) */
+.app.dim { opacity: .1; }
+.wall { position: fixed; inset: 0; z-index: 10; padding: 24px; display: grid; place-items: center; text-align: center; word-break: keep-all;
+  font: 600 clamp(17px, 2.4vw, 26px)/1.7 "Noto Serif KR", "Batang", serif; letter-spacing: .04em; color: var(--gold-2); animation: in 1.2s; }
+.wall[hidden] { display: none; }
+.wall p { margin: 0 0 18px; }
+.wall .act { min-width: 132px; margin: 0 6px 8px; padding: 13px 20px; font-size: 16px; }
 
 /* ---------- 별당 ---------- */
 .room { position: relative; flex: 1.5; min-width: 0; display: flex; border-radius: 14px; overflow: hidden; background: #0d0906; container-type: size; }
@@ -59,8 +67,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 @keyframes r3rain { to { transform: translateY(50%); } }
 /* 결말에 문가에 잠깐 비치는 아씨 */
 .door .ghost { position: absolute; bottom: 0; left: 50%; height: 94%; transform: translateX(-50%); opacity: 0; pointer-events: none;
-  filter: grayscale(.5) brightness(.75) blur(.6px); transition: opacity 1.8s; }
-.door .ghost.on { opacity: .6; }
+  filter: grayscale(.5) brightness(.75) blur(.6px); }
+.door .ghost.on { opacity: .6; transition: opacity 1.8s; }   /* 서서히 나타나기는 여기에만: .ghost 에 두면 방을 열 때마다 나타났다 사라짐 */
 .door .bar { position: relative; z-index: 1; width: 17%; aspect-ratio: 111 / 144; display: grid; place-items: center; filter: drop-shadow(0 0 6px #000); }
 .door .bar[hidden] { display: none; }
 .door .bar .ico { font-size: 24px; font-size: clamp(18px, 2.6cqw, 30px); }
@@ -69,7 +77,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .mirror .art { transform: scaleX(-1); }   /* 경대 그림 좌우 반전 */
 .desk { left: 36%; top: 71%; width: 28%; height: 27%; z-index: 3; }
 .lamp { left: 75.2%; top: 67.5%; width: 4.2%; height: 12.5%; border-radius: 40%; transition: background .3s; }   /* 그림 없이 배경 속 등롱 자리만 누르는 곳 */
-.lamp:hover, .lamp:focus-visible { background: radial-gradient(closest-side, rgba(255,190,110,.4), transparent); }
+.lamp:hover { background: radial-gradient(closest-side, rgba(255,190,110,.4), transparent); }
 .room:not(.art) .mirror { border-radius: 8px; background: linear-gradient(#5c3b22, #3a2414); box-shadow: inset 0 0 0 5px #7a5332; }
 .room:not(.art) .desk { border-radius: 6px; background: linear-gradient(#6b4628, #4a2f18); }
 /* 알림 점(#bookDot, #clueDot)은 main.js 가 .on 만 켜고 끄는 상태 표시 — 화면엔 안 그리고, 서책 외곽선·단서 단추 테두리가 대신 반짝임 */
@@ -95,7 +103,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--rc); outlin
 .pic img.lidOpen.go, .msg img.lidOpen.go { opacity: 1; }
 .spot.used { cursor: default; }
 .spot.used:hover { background: none; box-shadow: none; }   /* 이미 다 살펴본 자리 */
-.spot:hover, .spot:focus-visible { background: radial-gradient(closest-side, rgba(255,214,150,.28), transparent); box-shadow: 0 0 0 1px rgba(255,214,150,.35); }
+.spot:hover { background: radial-gradient(closest-side, rgba(255,214,150,.28), transparent); box-shadow: 0 0 0 1px rgba(255,214,150,.35); }
 .place .back, .peek { position: absolute; top: 10px; right: 12px; z-index: 4; padding: 7px 14px; border-radius: 2px; font: 600 13px/1 "Noto Serif KR", "Batang", serif; letter-spacing: .08em;
   background: linear-gradient(180deg, rgba(26,18,12,.9), rgba(13,9,6,.9)); border: 1px solid var(--gold-dim); color: var(--gold-2); box-shadow: 0 4px 12px rgba(0,0,0,.5); }
 .place .back:hover, .peek:hover { border-color: var(--gold); background: linear-gradient(180deg, rgba(60,42,22,.92), rgba(26,18,12,.92)); }

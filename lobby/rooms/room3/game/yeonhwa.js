@@ -120,7 +120,7 @@ const FALLBACK = (S) => reached(S, 'page') ? [
 ];
 
 function newState() {
-  return { stage: 'locked', at: 'byeol', asked: {}, told: {}, hintLv: {}, hints: 0, miss: 0, items: {},
+  return { stage: 'locked', at: 'byeol', asked: {}, told: {}, hintLv: {}, hints: 0, miss: 0, wrong: 0, items: {},
     lit: false, dSolved: false, fear: 0, fearAt: null, shrineOk: false, sarangOk: false, defended: false, lid: false, lidSeen: false, t1: false, t2: false, haze: 0, hazeN: 0, hazeWhy: null, ending: null };
 }
 
@@ -493,12 +493,18 @@ function reply(S, raw, o = {}) {
   if (/혼례|혼인|권씨/.test(t) && !findPlace(t)) return talk('혼례는 이레 뒤요. 한양 권씨 댁으로… 가고 싶지 않았소.');
   if (/갇혔|갇힌|갇혀/.test(t)) return { lines: [S.stage === 'locked' ? '갇힌 건 당신이오. 나는 문밖 마루에 있소. …그런데 이상하지, 나도 이 집 담을 넘어 본 기억이 없구려.' : '문은 열렸는데… 이상하지, 나는 이 집 담을 넘어 본 기억이 없구려.'] };
 
+  // "너가 장정인데"·"내가 장정이야": 박 서방을 부르는 말이 아님 (장정이 대문간을 뜻하는 말이라 먼저 봄)
+  { const m = t.match(/(너|네|니|넌|당신|아씨|애기씨|내|나|난|제|저|전|우리)(가|는|도|이|은)? ?((바로|정말|진짜) ?)?장정( ?(인|이(?![랑한 ])|입|같|처럼|역할|할|해)|이? ?아니|[?!.~…]*$)/);
+    if (m) return { lines: [/[내나난제저전우]/.test(m[1]) ? '당신이 장정이든 아니든, 그 손은 여기까지 닿지 않소. 힘쓸 일은 이 집 사람에게 청해야 하오.' : '내가 장정일 리가 있겠소. 이 가는 팔로는 장독 뚜껑 하나 들기도 벅차오.'] }; }
+
   const out = []; let gave;
   const target = findPlace(t) || (reached(S, 'truth') && /뚜껑|두레박|줄(을|로)? ?(이어|내려)/.test(t) && S.at !== 'gate' ? 'well' : undefined);   // "뚜껑 열어"는 우물가로
   const wantAsk = !/정리|요약/.test(t) && /물어|증언|다음 ?사람|다음은|(했|잤|봤|갔|들었|있었)대|뭐래|뭐라(고)? ?(했|하던|그래|말)|얘기|말 ?들어|여쭤/.test(t) || (!!WITNESS[target] && /만나|불러|말해|봤|본 ?거/.test(t));   // "돌쇠 만나고 싶어"   // "쪽지 뭐라고 써 있어?"는 묻기가 아님
   const wantSearch = /찾아|뒤져|조각|찢긴|마지막 ?장|건져|가져|줄(을|로)? ?(이어|내려)|두레박/.test(t);
   const wantLook = /보여|보이|봐|살펴|둘러|뭐가|뭐 ?있|어때|읽어/.test(t);   // '어떤'은 뺌: "아버지는 어떤 분?"이 둘러보기로 새지 않게
-  const wantLid = /뚜껑|들어 ?올|밀어|열어|장정/.test(t) || (S.stage === 'truth' && S.lidSeen && !S.lid && target === 'gate' && /불러|도와|부탁|청/.test(t));   // 우물을 본 뒤 "박 서방 불러 줘"는 뚜껑 부탁
+  const wantHelp = /불러|도와|부탁|청|데려|구해|장정.*찾아/.test(t);
+  const wantLid = /뚜껑|들어 ?올/.test(t) || (/밀어|열어/.test(t) && !/문(을|도)? ?(좀 ?)?(열|밀)/.test(t))   // "대문 열어 줘"는 뚜껑 부탁이 아님
+    || (S.stage === 'truth' && (S.lidSeen || S.items.rope) && !S.lid && target === 'gate' && wantHelp);   // 우물을 봤거나 줄을 구한 뒤 "박 서방 불러 줘"·"장정 불러"는 뚜껑 부탁
   // 사람·장소 이름이 들어 있어도 마음·사연을 묻는 말이면 가지 않고 대답 ("돌쇠 좋아했어?", "우물에서 무슨 일 있었어?")
   const goes = /가 ?(줘|자|봐|보|서|요|라|시오|주시오|겠)|가[?!.~…]*$|다녀|이동|옮겨|와 ?줘|돌아와|들러|들어가/.test(t);
   const p = PEOPLE.find(([re]) => re.test(t));
@@ -510,6 +516,7 @@ function reply(S, raw, o = {}) {
   // 사람에 대해 묻는 말("돌쇠랑 무슨 관계야?", "어멈 어때?")도 그 사람한테 가지 않고 대답 → main.js 가 LLM 대답으로 바꿈. 증언을 듣는 말(했어·봤어·말)은 그대로 찾아감
   if (p && !wantAsk && !wantSearch && !wantLid && !goes && !/(했|봤|들었|잤|갔|있었)(어|니|냐|나|소|대)|말/.test(t)
     && /\?|관계|사이|어때|어떤|알아|아는|생각|친해|친하|믿|가까|정체|성격|궁금|몇|무슨|뭐야|뭐니|누구/.test(t)) return talk(p[1]);
+  if (/장정/.test(t) && !wantAsk && !wantSearch && !wantLid && !wantHelp && !goes) return talk(p[1]);   // "박 서방이 장정이네"·"장정이 어디 있어?": 부탁이 아니면 가지 않고 대답만
   if (!target && !wantAsk && !wantSearch && !wantLid && !/모르겠|막혔|힌트/.test(t) && /다른 ?곳|다른 ?데|가 ?봐|가 ?줘|가 ?주시오|다녀|이동|옮겨|어디로|어디 ?갈|갈 ?수 ?있|갈 ?곳/.test(t))
     return { lines: [`어디로 가리까? ${placeList(S)}`], pick: true };   // pick: main.js 가 이 말 뒤에 갈 곳 단추(placeList 순서)를 띄움
 

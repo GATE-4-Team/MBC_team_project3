@@ -36,15 +36,13 @@ html, body {
   width: 100%;
   height: 100%;
   max-width: 1600px;
-  max-height: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 #viewport {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1 1 0%;   
   width: 100%;
   overflow: hidden;
 }
@@ -251,40 +249,62 @@ html, body {
   display: none;
 }
 
+.hotspot.guide-pulse {
+  border: none;
+  background: transparent;
+}
+
+.hotspot.guide-pulse::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 12px #38bdf8, 0 0 24px rgba(56, 189, 248, 0.8);
+  transform: translate(-50%, -50%);
+  animation: dotPulse 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes dotPulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 1;
+  }
+}
+
 .hotspot.portal {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 23, 42, 0.74);
-  border: 1.5px solid #38bdf8;
+  background: rgba(6, 12, 24, 0.72);
+  border: 1.5px solid rgba(56, 189, 248, 0.85);
   border-radius: 10px;
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
-  transition: background 0.15s ease, transform 0.15s ease;
-  z-index: 5;
+  transition: all 0.15s ease;
 }
+
 .hotspot.portal:hover {
-  background: rgba(56, 189, 248, 0.24);
-  transform: scale(1.02);
+  background: rgba(56, 189, 248, 0.28);
+  border-color: #7dd3fc;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.75);
 }
+
 .hotspot.portal .hs-label {
   display: inline-block;
   color: #e0f2fe;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: -0.2px;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-}
-
-.hotspot.guide-pulse {
-  border: 2px solid #38bdf8;
-  border-radius: 12px;
-  background: rgba(56, 189, 248, 0.14);
-  animation: chargerPulse 1.5s infinite ease-in-out;
-  z-index: 6;
-}
-@keyframes chargerPulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(56, 189, 248, 0.45); }
-  50% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.95), inset 0 0 12px rgba(56, 189, 248, 0.35); }
+  padding: 4px 10px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
 }
 
 /* 좌우 이동 & 나가기 버튼 */
@@ -830,13 +850,14 @@ html, body {
 /* AI ZERO 우측 하단 구석 플로팅 채팅 위젯 */
 .zero-widget {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  right: 14px;
+  bottom: 12px;
   z-index: 35;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
+  gap: 8px;
+  max-height: calc(100% - 20px);
 }
 
 .zero-floating-btn {
@@ -877,28 +898,37 @@ html, body {
 }
 
 .zero-chat-panel {
-  width: 480px;                        
-  max-width: calc(100vw - 32px);
-  height: 520px;                       
-  max-height: calc(100vh - 180px);     
-  background: rgba(8, 14, 28, 0.95);
+  width: min(440px, calc(100vw - 36px));
+  height: min(480px, calc(100% - 54px));
+  min-height: 240px;
+  background: rgba(8, 14, 28, 0.96);
   backdrop-filter: blur(10px);
-  border: 1.5px solid rgba(56, 189, 248, 0.55);
-  border-radius: 14px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 .zero-chat-head {
-  padding: 9px 12px;
-  background: #0f192d;
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 8px 12px;
+  background: #0d172a;
   border-bottom: 1px solid #1e293b;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  gap: 8px;
 }
+
+.zero-chat-head > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
 .zero-dot {
   width: 8px;
   height: 8px;
@@ -916,53 +946,100 @@ html, body {
   justify-content: space-between;
 }
 .zero-chat-msgs {
-  flex: 1;
-  padding: 10px;
-  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overflow-y: auto;
   user-select: text;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
 }
 .zero-msg {
-  max-width: 86%;
-  padding: 8px 11px;
+  background: rgba(11, 19, 36, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.28);
   border-radius: 10px;
+  padding: 10px 12px;
   font-size: 12.5px;
-  line-height: 1.45;
-  white-space: pre-line;
+  line-height: 1.55;
+  color: #e2e8f0;
 }
 .zero-msg.zero {
   align-self: flex-start;
-  background: #0f172a;
-  border: 1px solid #334155;
-  color: #f1f5f9;
+  border-bottom-left-radius: 4px;
 }
 .zero-msg.user {
   align-self: flex-end;
-  background: #1d4ed8;
-  border: 1px solid #3b82f6;
-  color: #fff;
+  background: rgba(30, 64, 175, 0.28);
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  color: #eff6ff;
+  border-bottom-right-radius: 4px;
 }
+.zero-msg.zero.zero-msg--warn {
+  background: linear-gradient(180deg, rgba(69, 39, 10, 0.52), rgba(24, 16, 8, 0.88));
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-top: 2px solid #f59e0b;
+  color: #fde68a;
+}
+.zero-msg.zero.zero-msg--critical {
+  background: linear-gradient(180deg, rgba(92, 16, 24, 0.68), rgba(26, 7, 12, 0.94));
+  border: 1px solid rgba(239, 68, 68, 0.72);
+  border-top: 2px solid #ef4444;
+  box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.12), 0 6px 18px rgba(127, 29, 29, 0.35);
+  color: #fee2e2;
+}
+
+.zero-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: #ef4444;
+  color: #090d16;
+}
+.zero-msg-head {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+  opacity: 0.92;
+}
+.zero-msg--warn .zero-msg-head { color: #fbbf24; }
+.zero-msg--critical .zero-msg-head { color: #fca5a5; }
 .zero-quick-chips {
   padding: 8px 10px;
   display: flex;
-  flex-wrap: wrap;                   
+  flex-wrap: wrap;
   gap: 6px;
   border-top: 1px solid #1e293b;
   background: #070d19;
 }
 .zero-chip {
-  padding: 4px 8px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: #0f172a;
   border: 1px solid #334155;
-  color: #38bdf8;
+  color: #7dd3fc;
   font-size: 11px;
   white-space: nowrap;
   cursor: pointer;
 }
-.zero-chip:hover { border-color: #38bdf8; }
+.zero-chip:hover:not(:disabled) {
+  border-color: var(--cyan);
+  background: rgba(56, 189, 248, 0.14);
+}
+.zero-chip:disabled,
+.zero-chat-form button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .zero-chat-form {
   display: flex;
   gap: 6px;
@@ -972,7 +1049,7 @@ html, body {
 }
 .zero-chat-form input {
   flex: 1;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border-radius: 7px;
   background: #020617;
   border: 1px solid #334155;
@@ -980,26 +1057,32 @@ html, body {
   font-size: 12.5px;
   user-select: text;
 }
-.zero-chat-form input:focus { outline: none; border-color: #38bdf8; }
+.zero-chat-form input:focus {
+  outline: none;
+  border-color: var(--cyan);
+}
 .zero-close {
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid #334155;
-  color: #94a3b8;
-  border-radius: 6px;
+  flex: 0 0 auto;
   width: 26px;
   height: 26px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  font-size: 13px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .zero-close:hover {
-  background: rgba(239, 68, 68, 0.18);
+  background: rgba(239, 68, 68, 0.2);
   border-color: #ef4444;
   color: #fca5a5;
 }
+
+
 #viewport.lamp-off::after {
   content: '';
   position: absolute;
@@ -1037,13 +1120,6 @@ body.countdown-danger::after {
   z-index: 3;
 }
 
-/* 2) 일반 핫스팟 마우스 올릴 때 미세한 조준 피드백 */
-.hotspot:not(.portal):hover {
-  background: rgba(56, 189, 248, 0.08);
-  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.35);
-  border-radius: 8px;
-}
-
 /* 3) 보안 경계 레벨 상승 시 붉은 플래시 */
 .alert-flash {
   animation: alertFlashAnim 0.45s ease;
@@ -1071,4 +1147,498 @@ body.countdown-danger::after {
 @keyframes purgePulse {
   from { box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.25); }
   to   { box-shadow: inset 0 0 110px rgba(239, 68, 68, 0.65); }
+}
+
+
+/* ===== 모바일 / 낮은 창 전용: 상단 HUD · 하단 도구 ON/OFF 토글 (PC 영향 없음) ===== */
+.mobile-toggle-btn {
+  display: none;
+}
+
+@media (max-width: 768px),(max-height: 550px) {
+  #viewport {
+    touch-action: none;
+  }
+
+  /* 배경 사진: 잘림 없이 비율 유지 */
+  .scene-bg {
+    background-size: contain !important;
+    background-position: center center !important;
+    background-color: #02040a !important;
+  }
+
+  /* 1) 상단 HUD: 화면 맨 위에 딱 붙어서 ON/OFF */
+  body:not(.show-top-hud) #topHud {
+    display: none !important;
+  }
+  body.show-top-hud #topHud {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 95 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;           /* 한 줄 강제 해제 → PC처럼 자연스럽게 */
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 6px 8px !important;
+    padding-right: 84px !important;
+    border: none !important;
+    border-bottom: 1px solid #38bdf8 !important;
+    border-radius: 0 !important;
+    background: rgba(6, 11, 22, 0.96) !important;
+  }
+  #topHud .hud-group {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  #topHud .hud-pill,
+  #topHud button {
+    font-size: 11px !important;
+    padding: 4px 7px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 2) 하단 독: 맨 아래에 딱 붙고, 대사창(#dialogueBox)은 항상 표시 */
+  #bottomDock {
+    position: relative !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    z-index: 95 !important;
+    padding: 4px 6px !important;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom)) !important;
+    gap: 4px !important;
+    border-top: 1px solid #38bdf8 !important;
+    background: rgba(6, 11, 22, 0.96) !important;
+  }
+  #dialogueBox {
+    padding: 4px 6px !important;
+    min-height: 26px !important;
+    gap: 6px !important;
+  }
+  .speaker-tag {
+    font-size: 10px !important;
+    padding: 2px 5px !important;
+  }
+  #dialogueLine {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* 도구(#inventoryBar)만 ON/OFF */
+  body:not(.show-bottom-dock) #inventoryBar {
+    display: none !important;
+  }
+  body.show-bottom-dock #inventoryBar {
+    position: fixed !important;
+    bottom: 36px !important; /* 대사창 높이에 맞춰 바로 위에 표시 */
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 96 !important;
+    min-height: 36px !important;
+    padding: 4px 6px !important;
+    padding-right: 0 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 4px !important;
+    background: rgba(6, 11, 22, 0.96) !important;
+    border-top: 1px solid #38bdf8 !important;
+  }
+  #inventoryBar::-webkit-scrollbar {
+    display: none !important;
+  }
+  .inv-grid {
+    height: 34px !important;
+  }
+  .inv-slot {
+    max-width: 34px !important;
+    max-height: 34px !important;
+  }
+  .inv-page-btn {
+    width: 24px !important;
+    height: 34px !important;
+  }
+
+  /* 3) ON/OFF 토글 버튼: 메뉴 바의 안쪽(화면 중심 방향)에 위치 */
+  .mobile-toggle-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    z-index: 99;
+    height: 24px;
+    padding: 0 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
+  /* 상단 버튼: 평소엔 top:0, 열리면 #topHud 바로 아래쪽(안쪽)에 붙음 */
+  #btnToggleTopHud {
+    top: 4px;
+    left: 6px;
+    right: auto;
+    transform: none;
+    border-radius: 6px;
+  }
+  body.show-top-hud #btnToggleTopHud {
+    top: var(--top-hud-h, 74px);
+  left: 6px;
+  z-index: 100;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  background: #0284c7;
+  color: #04101d;
+  }
+
+  /* 하단 도구 버튼: 평소엔 대사창 바로 위, 열리면 대사창+도구창 바로 위(안쪽)에 붙음 */
+  #btnToggleBottomDock {
+    bottom: 38px; /* 대사창 높이에 맞춘 기본 위치 */
+    right: 6px;
+    left: auto;
+    transform: none;
+    border-radius: 6px;
+  }
+  body.show-bottom-dock #btnToggleBottomDock {
+    bottom: 78px; /* 대사창 + 도구창 바로 위로 이동 */
+    right: 6px;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    background: #0284c7;
+    color: #04101d;
+  }
+  /* 4) 일시정지 / 이전 진행 기록 팝업: 스크롤바 없이 한 컷에 쏙 담기 */
+  .pause-backdrop {
+    padding: 6px !important;
+  }
+  .pause-box {
+    width: min(380px, 94vw) !important;
+    max-height: calc(100vh - 12px) !important;
+    overflow: hidden !important;       /* 스크롤바 완전 제거 */
+    padding: 10px 14px !important;
+    border-radius: 12px !important;
+  }
+  .pause-badge {
+    margin-bottom: 4px !important;
+    padding: 2px 8px !important;
+    font-size: 9.5px !important;
+  }
+  .pause-title {
+    font-size: 15px !important;
+    margin-bottom: 5px !important;
+  }
+  .pause-summary {
+    padding: 6px 8px !important;
+    margin-bottom: 8px !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+  /* 버튼 3개를 2줄로 배치: [이어서 하기(전체)] / [효과음 | 처음부터 다시 시작] */
+  .pause-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+  .pause-actions .pause-btn-lg:first-child {
+    grid-column: 1 / -1 !important;    /* '이어서 하기'만 위쪽에 꽉 차게 */
+  }
+  .pause-btn-lg,
+  .pause-btn-danger {
+    padding: 7px 6px !important;
+    font-size: 11.5px !important;
+  }
+  .pause-foot {
+    display: none !important;          /* 낮은 화면에선 하단 안내문 숨김 */
+  }
+  /* 5) 일반 모달(로그인 필요, 단서, 힌트 등): 여백 축소 + 스크롤바 숨김 */
+  .modal-backdrop {
+    padding: 8px !important;
+  }
+  .modal-box {
+    max-height: calc(100vh - 16px) !important;
+    border-radius: 12px !important;
+  }
+  .modal-head {
+    padding: 8px 12px !important;
+  }
+  .modal-title {
+    font-size: 13px !important;
+  }
+  .modal-body {
+    padding: 10px 12px !important;
+    overflow-y: auto !important;
+    scrollbar-width: none !important;        /* 파이어폭스 스크롤바 숨김 */
+    -ms-overflow-style: none !important;     /* 구형 엣지 스크롤바 숨김 */
+  }
+  .modal-body::-webkit-scrollbar {
+    display: none !important;                /* 크롬/사파리 스크롤바 숨김 */
+  }
+  .modal-body .card-box {
+    padding: 10px 12px !important;
+    margin-bottom: 0 !important;
+  }
+  .modal-body .card-box h3 {
+    font-size: 13.5px !important;
+    margin-bottom: 6px !important;
+  }
+  .modal-body .card-box p {
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    margin-bottom: 10px !important;
+  }
+}
+
+/* ===== 모바일 전용: AI ZERO 버튼 축소(도구 버튼 위) & 채팅창 전체 화면 ===== */
+@media (max-width: 768px), (max-height: 550px) {
+  /* AI ZERO 버튼: 도구 ▲ 버튼(right: 6px, bottom: 38px) 왼쪽에 같은 줄로 배치 */
+
+  #zeroWidget {
+    position: fixed !important;
+    right: 76px !important;   /* 도구 ▲ 버튼 폭만큼 띄워서 같은 줄에 나란히 */
+    bottom: 38px !important;  /* 도구 ▲ 버튼과 동일한 높이 */
+    z-index: 120 !important;
+  }
+
+  /* 도구창이 열렸을 때도 두 버튼이 같이 위로 올라가도록 맞춤 */
+  body.show-bottom-dock #zeroWidget {
+    bottom: 78px !important;
+  }
+
+  #zeroFloatingBtn {
+    height: 24px !important;
+    padding: 0 8px !important;
+    font-size: 9.5px !important;
+    gap: 4px !important;
+    border-radius: 6px !important;
+    line-height: 1 !important;
+  }
+
+  /* 대화창 전체 화면 유지 */
+  #zeroChatPanel {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    z-index: 999 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #zeroChatPanel.hidden {
+    display: none !important;
+  }
+
+  #zeroChatMessages {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+}
+
+.lobby-topbar-toggle {
+  display: none;
+}
+
+@media (max-width: 768px), (max-height: 550px) {
+  #zeroChatPanel .zero-chat-head {
+    padding-right: 65px;
+  }
+  body:not(.show-lobby-topbar) .top-bar,
+  body:not(.show-lobby-topbar) #topBar {
+    display: none !important;
+  }
+
+  .lobby-topbar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 4px;
+    right: 6px;
+    z-index: 90; /* #topHud(95), #zeroChatPanel(999)보다 아래 */
+    height: 24px;
+    padding: 0 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #38bdf8;
+    border-radius: 6px;
+    color: #e0f2fe;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
+  body.show-lobby-topbar .lobby-topbar-toggle {
+    top: 52px;
+    background: #0284c7;
+    color: #04101d;
+  }
+
+  /* AI ZERO 패널이 열렸거나(클래스/속성 무관) z-index가 999인 화면이 떠 있을 때 토글 숨김 */
+  body.zero-chat-open .lobby-topbar-toggle,
+  body.zero-chat-open #btnToggleTopHud,
+  body.zero-chat-open #topHud,
+  body.zero-screen-open .lobby-topbar-toggle {
+    display: none !important;
+  }
+}
+
+/* 모바일 조합 모달 겹침/잘림 해결 */
+@media (max-width: 768px), (max-height: 550px) {
+  body.modal-open #bottomDock,
+  body.modal-open #inventoryBar,
+  body.modal-open #zeroWidget,
+  body.modal-open .mobile-toggle-btn {
+    z-index: 10 !important;
+    pointer-events: none;
+  }
+
+  .modal-backdrop {
+    z-index: 200 !important;
+    padding: 8px !important;
+    align-items: center !important;
+  }
+
+  .modal-box {
+    width: 96vw !important;
+    max-height: calc(100dvh - 16px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .modal-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .combine-wrap {
+    gap: 10px !important;
+  }
+
+  .combine-main {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .combine-preview {
+    padding: 10px 12px !important;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left !important;
+  }
+
+  .combine-preview img,
+  .combine-preview .big-emoji {
+    width: 52px !important;
+    height: 52px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+  }
+
+  .combine-workbench {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .combine-tray {
+    max-height: 132px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .combine-tray .inv-slot {
+    width: 48px !important;
+    height: 48px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
+    flex: 0 0 48px;
+  }
+}
+
+@media (max-width: 768px), (max-height: 550px) {
+  .uv-mark {
+    left: 12px !important;
+    right: 12px !important;
+    max-width: calc(100vw - 24px) !important;
+    box-sizing: border-box;
+  }
+}
+
+.story-overlay,
+.cutscene-overlay,
+#storyOverlay,
+#cutsceneOverlay,
+[data-cutscene="1"] {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: #02040a;
+  z-index: 20001;
+}
+
+.story-overlay > *,
+.cutscene-overlay > *,
+#storyOverlay > *,
+#cutsceneOverlay > *,
+[data-cutscene="1"] > * {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* 대화창/자막 박스를 화면 하단 고정 */
+.story-dialogue,
+.cutscene-dialogue,
+.story-caption,
+.film-caption {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 24px !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(92vw, 1080px) !important;
+  max-width: calc(100vw - 32px) !important;
+  margin: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
+.story-overlay [class*="dialogue"],
+.story-overlay [class*="caption"],
+.story-overlay [class*="subtitle"],
+.story-overlay [class*="text-box"],
+.cutscene-overlay [class*="dialogue"],
+.cutscene-overlay [class*="caption"],
+.cutscene-overlay [class*="subtitle"],
+.cutscene-overlay [class*="text-box"],
+#storyOverlay [class*="dialogue"],
+#cutsceneOverlay [class*="dialogue"] {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 24px !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(92vw, 1080px) !important;
+  max-height: 32vh !important;
+  overflow-y: auto !important;
+  z-index: 20005 !important;
 }
