@@ -50,6 +50,9 @@ const playFallbackAudio = (key, urls, gen, idx = 0) => {
   audio.loop = true;
   audio.volume = 0.35;
   audio.dataset.zdCutBgm = '1';
+  audio.style.display = 'none';
+  document.body.appendChild(audio);
+
   _cutBgm = audio;
   _cutBgmKey = key;
   _activeCutAudios.add(audio);
@@ -102,6 +105,10 @@ const playCutBgm = (name, autoStopMs = 0) => {
 };
 
 const _unlockCutBgm = () => {
+  if (window.__ZD_ENDING_BGM_HOLD__ === false && String(_cutBgmKey || '').startsWith('ending')) {
+    _pendingCutKey = null;
+    return;
+  }
   if (window.__ZD_ACTIVE_BGM_OWNER__ !== 'story' && !window.__ZD_CUTSCENE_ACTIVE__) {
     _pendingCutKey = null;
     return;
@@ -248,21 +255,27 @@ const bigSub = (speaker, htmlText, accent = '#38bdf8') =>
   });
 
 const centerCard = (html) =>
-  D(0, -60, 0, 860, 280, 'pointer-events:none;box-sizing:border-box', {
+  D(0, 0, 0, 1280, 720, 'pointer-events:none;box-sizing:border-box', {
     html: `
       <div style="
-        width:100%;
-        height:100%;
+        position:fixed;
+        left:50%;
+        top:42%;
+        transform:translate(-50%, -50%);
+        width:min(88vw, 820px);
+        max-height:52vh;
+        overflow-y:auto;
         background:rgba(2,6,23,0.9);
         backdrop-filter:blur(10px);
         border:1px solid rgba(56,189,248,0.45);
         border-radius:12px;
         box-shadow:0 18px 44px rgba(0,0,0,0.85);
-        padding:26px 34px;
+        padding:20px 28px;
         box-sizing:border-box;
         display:flex;
         flex-direction:column;
         justify-content:center;
+        z-index:20004;
       ">
         ${html}
       </div>
@@ -278,7 +291,7 @@ defineRoom(1, { story: {
         fullImg('cut_intro_request', 'f1_north'),
         bigSub(
           '김재윤 (친구)',
-          '“오늘 저녁에 새로 꾸민 내 개인 보안 작업실에서 보자. 조금 늦을 수도 있으니까, 먼저 도착하면 비밀번호 누르고 들어가서 기다리고 있어!”',
+          '“오늘 내 새로운 작업실에서 보자. 혹시 내가 늦으면, 지문 등록해놨으니까 들어가서 기다려!”',
           '#38bdf8'
         ),
       ],
@@ -292,7 +305,7 @@ defineRoom(1, { story: {
         fullImg('cut_intro_alarm', 'f1_north'),
         bigSub(
           '나 (방문자)',
-          '(약속 시간이 한참 지났는데도 재윤이가 오지 않는다. 설상가상으로 내 휴대폰 배터리마저 완전히 나가 꺼져버렸다…)<br><span style="color:#fbbf24;font-size:20px">“재윤이 녀석, 왜 이렇게 안 오지… 일단 충전기부터 찾아야겠어.”</span>',
+          '(약속 시간이 한참 지났는데 재윤이는 연락이 없다. 설상가상으로 내 휴대폰 배터리도 간당간당하다.)<br><span style="color:#fbbf24;font-size:20px">“재윤이 왜 이렇게 안 오지… 충전기 좀 써야겠는데?”</span>',
           '#fbbf24'
         ),
       ],
@@ -306,7 +319,7 @@ defineRoom(1, { story: {
         fullImg('cut_intro_trapped', 'f1_south'),
         bigSub(
           '작업실 자동 보안 시스템',
-          '거주자 김재윤 부재 시간 초과 — 비상 격리 프로토콜 [ZERO-DAY] 자동 가동. 주 출입 보안문과 외부 통신망이 즉시 봉쇄됩니다.<br><span style="color:#cbd5e1;font-size:19.5px">(철컥— 육중한 강철 빗장이 내려앉으며 현관 보안문이 굳게 잠겨버렸다!)</span>',
+          '관리자 김재윤 부재 시간 초과 — 비상 격리 프로토콜 [ZERO-DAY] 자동 가동. 주 출입 보안문과 외부 통신망이 즉시 봉쇄됩니다.<br><span style="color:#cbd5e1;font-size:19.5px">(철컥 소리와 함께 현관 보안문이 잠겼다!)</span>',
           '#f87171'
         ),
       ],
@@ -320,7 +333,7 @@ defineRoom(1, { story: {
         fullImg('cut_intro_trapped', 'f1_south', 'brightness(0.82) contrast(1.08)'),
         bigSub(
           '나 (방문자)',
-          '뭐, 뭐야?! 재윤이가 집에서 기다리라고 해서 왔을 뿐인데 갑자기 왜 문이 잠기는 거지?!<br><span style="color:#cbd5e1;font-size:19.5px">(도어락도, 외부 전화도 전부 먹통이 되었다. 완전히 이 작업실 안에 갇혀버렸어…!)</span>',
+          '뭐, 뭐야?! 안에서도 못 열어? 갑자기 왜 문이 잠기는 거지?!<br><span style="color:#cbd5e1;font-size:19.5px">(마침 휴대폰도 꺼져버렸다. 완전히 이 작업실 안에 갇혀버렸어…!)</span>',
           '#fbbf24'
         ),
       ],
@@ -334,7 +347,7 @@ defineRoom(1, { story: {
         fullImg('f1_south', 'cut_intro_trapped', 'brightness(0.9)'),
         bigSub(
           '나 (방문자)',
-          '우선 1층 북쪽 책상에서 휴대폰 충전기부터 찾아야 해. 그리고 이 작업실 보안 시스템을 풀어야 밖으로 나갈 수 있어.<br>재윤이에게 대체 무슨 일이 생긴 건지 단서들을 모으면서 탈출할 방법을 찾아보자!',
+          '우선 휴대폰 충전기부터 찾아야 해. 그리고 보안 시스템을 풀어야 작업실 밖으로 나갈 수 있는 것 같아.<br> 보안 시스템을 풀 방법을 찾으며 재윤이에게 연락할 방법을 찾아보자!',
           '#38bdf8'
         ),
       ],
@@ -368,10 +381,10 @@ defineRoom(1, { story: {
         fullImg('cut_ending_a', 'cut_clear_dawn', 'brightness(0.75)'),
         centerCard(`
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
-            <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[ENDING A · WHITE HACKER CLEARED]</div>
+            <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[HAPPY! ENDING · WHITE HACKER CLEARED]</div>
             <div style="font-size:25px;font-weight:800;color:#4ade80;margin:8px 0">비밀 수사 협조자 김재윤의 무죄 입증</div>
             <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 5 / 5 EXHIBITS</div>
-            <div style="font-size:18.5px">“끝까지 친구를 믿고 제시한 알리바이와 역침입 백업 필름, 커널 패치 노트를 통해<br>김재윤이 해킹 조직을 역추적하던 화이트 해커였음이 밝혀졌다.”</div>
+            <div style="font-size:18.5px">“끝까지 친구를 믿고 제시한 알리바이와 증거들을 통해<br>김재윤이 해킹 조직을 역추적하던 화이트 해커였음이 밝혀졌다.”</div>
           </div>
         `),
         bigSub(
@@ -389,7 +402,7 @@ defineRoom(1, { story: {
         fullImg('cut_ending_a', 'cut_clear_dawn', 'brightness(1.0)'),
         bigSub(
           '나 (방문자)',
-          '(차가운 새벽 공기가 밀려 들어왔다. 경찰서 5차 심문에서 모든 진실을 소명한 뒤, 나와 재윤이는 함께 무사히 풀려났다.)',
+          '(차가운 새벽 공기가 밀려 들어왔다. 경찰서에서 모든 진실을 소명한 뒤, 나와 재윤이는 함께 무사히 풀려났다.)',
           '#4ade80'
         ),
       ],
@@ -423,10 +436,10 @@ defineRoom(1, { story: {
         fullImg('cut_ending_b', 'cut_clear_dawn', 'brightness(0.7)'),
         centerCard(`
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
-            <div style="color:#fbbf24;font-size:16px;letter-spacing:.1em">[ENDING B · CULPRIT APPREHENDED]</div>
+            <div style="color:#fbbf24;font-size:16px;letter-spacing:.1em">[HAPPY? ENDING · CULPRIT APPREHENDED]</div>
             <div style="font-size:25px;font-weight:800;color:#fbbf24;margin:8px 0">기간망 해킹 주범 김재윤 검거 완료</div>
             <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 5 / 5 EXHIBITS</div>
-            <div style="font-size:18.5px">“작업실 지하 비밀 서버실과 서명된 코어 접근 지시서, 커널 패치 노트를 제출하여<br>치밀하게 범행을 설계한 진범을 검거하고 참고인으로 석방되었다.”</div>
+            <div style="font-size:18.5px">“작업실에서 발견한 증거들을 제출하여<br>치밀하게 범행을 설계한 진범을 검거하고 참고인으로 석방되었다.”</div>
           </div>
         `),
         bigSub(
@@ -478,15 +491,15 @@ defineRoom(1, { story: {
         fullImg('cut_ending_c', 'cut_clear_dawn', 'brightness(0.7)'),
         centerCard(`
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
-            <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[ENDING C · CLASSIFIED CASE]</div>
+            <div style="color:#38bdf8;font-size:16px;letter-spacing:.1em">[NORMAL ENDING · CLASSIFIED CASE]</div>
             <div style="font-size:25px;font-weight:800;color:#38bdf8;margin:8px 0">회색지대의 진실 · 기밀 수사 전환</div>
             <div style="font-size:15px;color:#94a3b8;margin-bottom:10px">KEY EVIDENCE VERIFIED · 5 / 5 EXHIBITS</div>
-            <div style="font-size:18.5px">“5대 핵심 물증을 모두 입증해 무혐의로 석방되었으나,<br>엇갈린 진술 속에 김재윤의 진짜 정체는 기밀 파일로 봉인되었다.”</div>
+            <div style="font-size:18.5px">“핵심 물증을 모두 입증해 무혐의로 석방되었으나,<br>엇갈린 진술 속에 김재윤의 진짜 정체는 기밀 파일로 봉인되었다.”</div>
           </div>
         `),
         bigSub(
           '사이버수사대 형사',
-          '“제출하신 물증은 모두 진본으로 확인됐습니다. 본 사건은 국가 안보 기밀 수사로 전환됩니다. 협조 감사합니다.”',
+          '“제출하신 물증은 모두 진본으로 확인됐습니다. 본 사건은 국가 안보 기밀 수사로 전환되어 자세한 사항은 말씀드릴 수 없습니다. 협조 감사합니다.”',
           '#38bdf8'
         ),
       ],
@@ -506,7 +519,7 @@ defineRoom(1, { story: {
         fullImg('cut_intro_trapped', 'f1_south', 'brightness(0.65) saturate(1.3)'),
         bigSub(
           'AI ZERO · 비상 격리 프로토콜',
-          '보안 임계치 초과 및 락다운 해제 실패. 전 구역 물리 차단막을 영구 봉쇄하고 외부 수사기관에 공범 신병을 인계합니다.<br><span style="color:#fca5a5;font-size:19.5px">(끼이익— 강철 격벽이 완전히 내려앉으며 모든 탈출 경로가 차단되었다…)</span>',
+          '보안 임계치 초과 및 락다운 해제 실패. 전 구역 물리 차단막을 영구 봉쇄하고 외부 수사기관에 공범 신병을 인계합니다.<br><span style="color:#fca5a5;font-size:19.5px">(마침 들이닥친 경찰에 의해 현행범으로 잡혀버렸다...)</span>',
           '#ef4444'
         ),
       ],
@@ -527,12 +540,12 @@ defineRoom(1, { story: {
           <div style="font-family:monospace;color:#e2e8f0;line-height:1.6;text-align:left">
             <div style="color:#ef4444;font-size:16px;letter-spacing:.1em">[BAD ENDING · PROTOCOL LOCKDOWN]</div>
             <div style="font-size:25px;font-weight:800;color:#fca5a5;margin:8px 0">탈출 실패 및 사건 연루 구속</div>
-            <div style="font-size:18.5px;color:#cbd5e1">“제한 시간 초과·보안 경계 임계치 도달로 격리되었거나,<br>수사 심문에서 결정적 물증을 입증하지 못해 사건의 공범으로 구속되었다.”</div>
+            <div style="font-size:18.5px;color:#cbd5e1">“탈출에 실패하여 사건의 공범으로 구속되었다.”</div>
           </div>
         `),
         bigSub(
           '나 (방문자)',
-          '(차가운 수갑이 손목에 채워졌다. 재윤이 남긴 진실은 어둠 속으로 영원히 묻혀버렸다…)',
+          '(차가운 수갑이 손목에 채워졌다. 재윤이가 남긴 진실은 어둠 속으로 영원히 묻혀버렸다…)',
           '#ef4444'
         ),
       ],

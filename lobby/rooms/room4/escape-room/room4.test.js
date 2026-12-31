@@ -62,8 +62,9 @@ function boot({ lobby = true, anim } = {}) {   // 새로 연 게임. lobby: 로�
       }
     },
     press(where, text) { const b = all(get(where)).find((e) => e.onclick && e.textContent.includes(text)); assert.ok(b, `단추 없음: ${text}`); b.onclick(); },
+    clue(name) { g.press('room-stage', name); all(get('dream-ov')).find((e) => e.onclick).onclick(); },   // 단서 창을 닫아야 방이 다시 그려짐
     solve(clues, code) {   // 단서 셋 → 문 → 다이얼 → 해제
-      clues.forEach((c) => g.press('room-stage', c)); g.press('room-stage', '열기 (자물쇠)');
+      clues.forEach(g.clue); g.press('room-stage', '열기 (자물쇠)');
       [...code].forEach((d, i) => { for (let k = 0; k < Number(d); k++) all(get('room-stage')).filter((e) => e.textContent === '▲')[i].onclick(); });
       g.press('room-stage', '자물쇠 해제 시도'); g.wait(1500);   // 문 여는 연출
     },
@@ -95,7 +96,7 @@ assert.ok(ENDINGS.includes(CLEAR.ending) && ENDINGS.includes(FAIL.reason));   //
 { const g = boot(); g.escape();
   assert.deepStrictEqual(g.not('room-time').map((m) => m.id), ['e1', 'e2', 'e3']);
   g.wait(2000); assert.deepStrictEqual(g.ends(), []);   // 결말을 읽는 중
-  g.press('dream-ov', '원고지를 덮는다'); assert.deepStrictEqual(g.ends(), [CLEAR]);
+  g.press('dream-ov', '닫기'); assert.deepStrictEqual(g.ends(), [CLEAR]);
   g.wait(60000); assert.deepStrictEqual(g.ends(), [CLEAR]);
 }
 { const g = boot(); g.escape(); g.wait(20000); assert.deepStrictEqual(g.ends(), [CLEAR]); }   // 창을 안 닫아도 알림
@@ -103,17 +104,17 @@ assert.ok(ENDINGS.includes(CLEAR.ending) && ENDINGS.includes(FAIL.reason));   //
 /* ---------- 로비 설정 '스토리 안보기': 오프닝도 끝 결말 창도 없이 로비로 ---------- */
 assert.ok(boot({ anim: 'full' }).get('dream-ov').children.length);   // 보기면 오프닝이 나옴
 { const g = boot({ anim: 'short' }), ov = g.get('dream-ov'); assert.strictEqual(ov.children.length, 0);
-  g.escape(); g.wait(1000); assert.deepStrictEqual([g.ends(), ov.children.length], [[CLEAR], 0]);
+  g.escape(); g.wait(1000); assert.deepStrictEqual([g.ends(), ov.classList.contains('hidden')], [[CLEAR], true]);
 }
 { const g = boot({ anim: 'short' }); g.runOut(); g.wait(2000); assert.deepStrictEqual([g.ends(), g.get('dream-ov').children.length], [[FAIL], 0]); }
 
 /* ---------- 폭탄 전선 10가닥: '즉시 탈출' 한 가닥만 탈출로 알림 ---------- */
 { const out = [];
   for (let i = 0; i < 10; i++) {
-    const g = boot(); g.box.siren432_escape_stage = '3'; g.press('room-stage', '젖은 구두'); g.press('room-menu', '4방');
+    const g = boot(); g.box.siren432_escape_stage = '3'; g.clue('젖은 구두'); g.press('room-menu', '4방');
     const bomb = all(g.get('room-stage')).find((e) => e.onpointerdown); bomb.getBoundingClientRect = () => ({ left: 0, top: 0, width: 720, height: 250 });
     bomb.onpointerdown({ clientX: 115 + i * 54, clientY: 120 }); g.wait(3000);
-    if (g.box.siren432_escape_stage === '4') { g.press('dream-ov', '원고지를 덮는다'); out.push(...g.ends()); } else { g.wait(30000); assert.deepStrictEqual(g.ends(), []); }
+    if (g.box.siren432_escape_stage === '4') { g.press('dream-ov', '닫기'); out.push(...g.ends()); } else { g.wait(30000); assert.deepStrictEqual(g.ends(), []); }
   }
   assert.deepStrictEqual(out, [CLEAR]);
 }
@@ -121,16 +122,16 @@ assert.ok(boot({ anim: 'full' }).get('dream-ov').children.length);   // 보기�
 /* ---------- 실패: '바로 결말'로 바꾼 판의 시간 초과 ---------- */
 { const g = boot(); g.runOut();
   assert.strictEqual(g.times().at(-1), 0); assert.deepStrictEqual(g.not('room-time'), [{ type: 'room-ending', id: 'e44' }]);
-  g.wait(3000); g.press('dream-ov', '원고지를 덮는다'); assert.deepStrictEqual(g.ends(), [FAIL]);
+  g.wait(3000); g.press('dream-ov', '닫기'); assert.deepStrictEqual(g.ends(), [FAIL]);
   g.escape(); g.wait(30000); assert.deepStrictEqual(g.ends(), [FAIL]);   // 끝난 뒤의 탈출은 보내지 않음
 }
 { const g = boot(); g.wait(1500000); assert.ok(g.times().includes(0)); assert.deepStrictEqual(g.ends(), []); }   // 기본(역행)은 00:00 이어도 안 끝남
 
 /* ---------- 게임이 이어지는 결말: 본 것만 알리고 판은 안 끝냄 ---------- */
-{ const g = boot(); g.box.siren432_escape_stage = '3'; g.press('room-stage', '젖은 구두');   // 다시 그려져 4방 탭이 열림
+{ const g = boot(); g.box.siren432_escape_stage = '3'; g.clue('젖은 구두');   // 다시 그려져 4방 탭이 열림
   g.press('room-menu', '4방'); g.press('room-stage', '왕명 #1'); g.press('room-stage', '왕명 #3');
   assert.deepStrictEqual(g.not('room-time'), [{ type: 'room-ending', id: 'e43' }, { type: 'room-ending', id: 'e44' }]);
-  g.wait(3000); g.press('dream-ov', '원고지를 덮는다'); g.wait(30000); assert.deepStrictEqual(g.ends(), []);
+  g.wait(3000); g.press('dream-ov', '닫기'); g.wait(30000); assert.deepStrictEqual(g.ends(), []);
 }
 
 /* ---------- 힌트: 이 게임의 [힌트 보기]는 대가가 없어 유료 힌트로 세지 않음 ---------- */
@@ -138,7 +139,7 @@ assert.ok(boot({ anim: 'full' }).get('dream-ov').children.length);   // 보기�
 
 /* ---------- 게임만 따로 열면: 신호 없이 예전처럼 ---------- */
 { const g = boot({ lobby: false }); g.escape(); g.wait(3000);
-  assert.ok(!g.get('dream-ov').classList.contains('hidden')); g.press('dream-ov', '원고지를 덮는다'); assert.ok(g.get('dream-ov').classList.contains('hidden'));
+  assert.ok(!g.get('dream-ov').classList.contains('hidden')); g.press('dream-ov', '닫기'); assert.ok(g.get('dream-ov').classList.contains('hidden'));
   assert.strictEqual(g.box.siren432_escape_stage, '4'); assert.deepStrictEqual(JSON.parse(g.box.siren432_archive_40), ['e1', 'e2', 'e3', 'e48']);
   g.wait(30000); assert.deepStrictEqual(g.sent, []);
 }

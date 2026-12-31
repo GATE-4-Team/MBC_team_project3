@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /chat
+Disallow: /ai/
+
+Sitemap: https://gate4-escape.duckdns.org/sitemap.xml

@@ -905,32 +905,72 @@ text-align: center;
 box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
 transform: translateZ(40px);
 }
-/* ==========================================================================
-   [UI/UX 전면 개편] 1인칭 탐색 창 & 인물 초상화 겹침 완전 제거 레이아웃
-   ========================================================================== */
-
-/* 1. 인물 초상화 영역: 탐색 화면을 가리지 않고 상단에 깔끔하게 3열 정돈 */
-.scene-active .cast-strip,
-.cast-strip {
+/* [1인칭 탐색 화면 최적화] 가로 초상화 제거 후 넓고 시원한 탐색 뷰 유지 */
+.fpv-room {
   position: relative !important;
-  z-index: 1 !important;
-  display: grid !important;
-  grid-template-columns: repeat(3, 1fr) !important;
-  gap: 10px !important;
-  margin-bottom: 12px !important;
+  height: 410px !important;
+  min-height: 410px !important;
+  border-radius: 14px !important;
+  border: 2px solid #991b1b !important;
+  overflow: hidden !important;
 }
-.cast-card {
-  max-width: 100% !important;
-  background: rgba(12, 3, 6, 0.92) !important;
-  border: 1px solid #7f1d1d !important;
-  border-radius: 10px !important;
-  padding: 6px !important;
+.fpv-hud {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12 !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 10px 14px !important;
+  background: linear-gradient(to bottom, rgba(5, 1, 2, 0.92), rgba(5, 1, 2, 0.4)) !important;
+  pointer-events: none !important;
 }
-.cast-card img {
-  height: 150px !important;
-  object-fit: cover !important;
-  object-position: center top !important;
+.fpv-door-hotspot {
+  position: absolute !important;
+  top: 52% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 10 !important;
+  min-width: 185px !important;
+  padding: 12px 18px !important;
+  white-space: nowrap !important;
+  text-align: center !important;
 }
+.clue-spot {
+  z-index: 11 !important;
+  min-width: 116px !important;
+  padding: 8px 13px !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  border: 2px solid #fde047 !important;
+  background: rgba(15, 4, 8, 0.95) !important;
+  color: #fef08a !important;
+}
+.fpv-hint {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12 !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  background: rgba(8, 2, 4, 0.92) !important;
+  text-align: center !important;
+}
+.dial-box, .dial-digit, .dial-btn, .dial-wheel {
+  transform: none !important;
+  animation: none !important;
+}
+
+  /* 초상화 컨테이너는 그리드 칸을 그대로 쓰도록 풀기 */
+  #room-stage.scene-active .cast-strip {
+    display: contents !important;
+  }
+
+ 
 
 /* 2. 1인칭 방 탐색 캔버스: 세로 높이를 400px로 확장해 가려짐 완벽 해소 */
 .fpv-room {
@@ -1031,4 +1071,135 @@ transform: translateZ(40px);
 .dial-box, .dial-digit, .dial-btn, .dial-wheel {
   transform: none !important;
   animation: none !important;
+}
+/* ==========================================================================
+   [모바일 스마트폰 완벽 최적화] 터치 영역 · 스크롤 · 가로 탭 · 반응형 배치
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* 1. 상단 HUD 바: 모바일에서 2줄로 깔끔하게 정리 */
+  .top-hud {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  .hud-stats {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    justify-content: flex-start !important;
+  }
+  .hud-stats .pill,
+  .hud-stats button {
+    font-size: 11px !important;
+    padding: 5px 8px !important;
+    min-height: 30px !important;
+  }
+
+  /* 2. 방 이동 메뉴: 모바일에서 좌우 스와이프 가로 스크롤 지원 */
+  .room-menu {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  .room-menu .room-tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    padding: 7px 11px !important;
+  }
+
+  /* 3. 1인칭 방 탐색 화면 & 단서 버튼: 모바일 터치 최적화 */
+  .fpv-room {
+    height: 330px !important;
+    min-height: 330px !important;
+    touch-action: none !important;
+  }
+  .fpv-door,
+  .fpv-door-hotspot {
+    min-width: 155px !important;
+    padding: 10px 14px !important;
+    font-size: 12.5px !important;
+  }
+  .fpv-hotspot,
+  .clue-spot {
+    min-width: 96px !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* 4. 좌·우 스탠딩 인물 카드: 모바일에서는 중앙 버튼을 가리지 않도록 컴팩트하게 표시 */
+  #contextual-side-cast {
+    width: 112px !important;
+    bottom: 138px !important;
+    padding: 6px !important;
+  }
+  #contextual-side-cast img {
+    height: 135px !important;
+  }
+
+  /* 5. 아케이드 & 그리드 카드 1열 자동 정렬 */
+  .grid-3,
+  .grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  /* 6. 색깔 감별기 9칸 보석 타일: 모바일 화면 폭에 딱 맞게 축소 */
+  #room-stage .card div[style*="repeat(3, 96px)"] {
+    grid-template-columns: repeat(3, 76px) !important;
+    gap: 8px !important;
+    padding: 10px !important;
+  }
+  #room-stage .card div[style*="repeat(3, 96px)"] button,
+  #room-stage .card div[style*="repeat(3, 96px)"] div {
+    width: 76px !important;
+    height: 76px !important;
+    min-width: 76px !important;
+  }
+}
+/* [4번방 최종 대질석 및 모든 방 문 버튼 클릭 가로막힘 완벽 해결] */
+.fpv-dust,
+.fpv-flashlight,
+.fpv-ghost-flash {
+  pointer-events: none !important;
+}
+
+.fpv-door {
+  position: absolute !important;
+  top: 52% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 25 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  min-width: 190px !important;
+  padding: 12px 18px !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  border-radius: 12px !important;
+  background: rgba(18, 4, 8, 0.94) !important;
+  border: 2px solid #f43f5e !important;
+  color: #fef2f2 !important;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.9) !important;
+}
+
+.fpv-door.ready {
+  border-color: #fde047 !important;
+  color: #fde047 !important;
+  box-shadow: 0 0 28px rgba(253, 224, 71, 0.7) !important;
+}
+/* [1·2·3번방 몰입감 극대화] 중앙 네모난 문 버튼 틀 제거 (공포 배경 & 단서만 노출) */
+#room-stage:not([data-step="4"]) .fpv-door {
+  display: none !important;
+}
+/* [1·2·3번방 시야 방해 박스 완전 제거] 하단 안내 문구 틀(.fpv-note) 및 상단 바 숨김 */
+#room-stage:not([data-step="4"]) .fpv-note,
+#room-stage:not([data-step="4"]) .fpv-hud {
+  display: none !important;
 }

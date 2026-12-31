@@ -15,38 +15,100 @@ window.Room1Score = (() => {
     const timePenalty = Math.floor(overSec / 60) * TIME_PENALTY_PER_MIN;
     const hintPenalty = Math.max(0, paidHints) * HINT_PENALTY;
 
-    // 서브 조사 완료 보너스 (개당 +20점, 최대 +100점)
     let subBonus = 0;
     let subCount = 0;
+    let totalSubs = 16;
+
+    const alertLevel = gameState ? Number(gameState.alertLevel ?? 0) : 99;
+    const policeMistakes = gameState ? Number(gameState.policeMistakes ?? 0) : 99;
+    const stanceHistory = Array.isArray(gameState?.stanceHistory) ? gameState.stanceHistory : [];
+    const allDefend = stanceHistory.length === 5 && stanceHistory.every((s) => s === 'defend');
+    const allAccuse = stanceHistory.length === 5 && stanceHistory.every((s) => s === 'accuse');
+
     if (gameState) {
+      const notes = Array.isArray(gameState.notes) ? gameState.notes : [];
+      const hasNote = (k) => notes.some((n) => n.key === k);
+      const flags = gameState.flags || {};
+
       const subFlags = [
-        gameState.southDiaryRead,
-        gameState.underBedDiaryRead,
-        gameState.westPlantInspected,
-        gameState.northClockChecked,
-        gameState.f2LightsSolved,
-        gameState.southMatInspected,
+        // 1F (7개)
+        gameState.westPlantInspected,       // 1F 서쪽 바닥 화분
+        gameState.southMatInspected,        // 1F 남쪽 현관 매트
+        flags.dummyTokenUsed,               // 1F 금고실 백업 박스
+        gameState.westPipeChecked,          // 1F 서쪽 벽면 배관 밸브
+        flags.eastWindowChecked,            // 1F 동쪽 창문
+        gameState.f1VaultHintRead,          // 1F 남쪽 서버 백업 바인더
+        hasNote('clue_shoe_manual'),        // 1F 남쪽 신발장 위 메모
+
+        // 2F (4개)
+        gameState.southDiaryRead,           // 2F 남쪽 펼쳐진 일기장
+        gameState.eastToolboxOpened,        // 2F 동쪽 붉은 공구함
+        hasNote('clue_stool_watch'),        // 2F 남쪽 나무 스툴
+        hasNote('clue_f2_calendar'),        // 2F 북쪽 벽걸이 달력
+
+        // B1 (5개)
+        flags.serverLedSolved,              // B1 서버 랙 LED 퍼즐
+        gameState.spannerUsedB1Pipe,        // B1 케이블 랙 냉각수 파이프
+        flags.monCctvRead,                  // B1 심층 코어 모니터 (CCTV)
+        flags.monZeroRead,                  // B1 심층 코어 모니터 (ZERO)
+        flags.monDispatchRead,              // B1 심층 코어 모니터 (출동 현황)
       ];
+
+      totalSubs = subFlags.length;
       subCount = subFlags.filter(Boolean).length;
-      subBonus = Math.min(100, subCount * 20);
-      if (gameState.alertLevel === 0) subBonus += 50; // 무실수(LV.0) 보너스
+      subBonus = Math.min(100, Math.round((subCount / totalSubs) * 100)); // 16개 기준 최대 +100점
+      if (alertLevel === 0) subBonus += 50;
     }
 
-    const score = Math.max(MIN_SCORE, Math.min(MAX_SCORE, MAX_SCORE - timePenalty - hintPenalty + subBonus));
-    const stars = (elapsedSec <= LIMIT_SEC && paidHints === 0)
-      ? 3
-      : (elapsedSec <= LIMIT_SEC || paidHints === 0)
-        ? 2
-        : 1;
+    // 감점이 하나라도 있으면 보너스를 받아도 950점이 최대 (진짜 무감점 플레이만 1000점 가능)
+    const hasPenalty = timePenalty > 0 || hintPenalty > 0;
+    const scoreCap = hasPenalty ? 950 : MAX_SCORE;
+    const rawScore = MAX_SCORE - timePenalty - hintPenalty + subBonus;
+    const score = Math.max(MIN_SCORE, Math.min(scoreCap, rawScore));
 
-    // 칭호 부여
+    const withinTime = elapsedSec <= LIMIT_SEC;
+    const noPaidHints = paidHints === 0;
+    const allSubsFound = subCount === totalSubs;
+
+    const stars =
+      score >= 850 ? 3 :
+      score >= 500 ? 2 :
+      score >= 300 ? 1 :
+      0;
+
+    // 칭호 부여 (난이도 상향 + 신규 칭호 2종 추가)
     const titles = [];
-    if (gameState && gameState.alertLevel === 0 && paidHints === 0) titles.push('무결점 유령');
-    if (subCount >= 5) titles.push('잔여 로그 수집가');
-    if (elapsedSec <= 2700 && paidHints === 0) titles.push('초고속 침투관');
-    if (endingKey === 'clear_defend' && gameState?.policeMistakes === 0) titles.push('진실의 변호인');
-    if (endingKey === 'clear_accuse' && gameState?.policeMistakes === 0) titles.push('냉철한 고발자');
-    if (titles.length === 0) titles.push('사건 추적자');
+    if (
+      score === MAX_SCORE &&
+      elapsedSec <= 1800 &&
+      noPaidHints &&
+      alertLevel === 0 &&
+      policeMistakes === 0 &&
+      allSubsFound
+    ) {
+      titles.push('제로-데이 마스터');
+    }
+    if (allSubsFound && alertLevel === 0 && policeMistakes === 0) {
+      titles.push('완벽한 기록자');
+    }
+    if (alertLevel === 0 && noPaidHints && policeMistakes === 0) {
+      titles.push('무결점 유령');
+    }
+    if (allSubsFound) {
+      titles.push('잔여 로그 수집가');
+    }
+    if (elapsedSec <= 1800 && noPaidHints && alertLevel <= 1) {
+      titles.push('초고속 침투관');
+    }
+    if (allDefend && policeMistakes === 0 && noPaidHints && alertLevel <= 1) {
+      titles.push('진실의 변호인');
+    }
+    if (allAccuse && policeMistakes === 0 && noPaidHints && alertLevel <= 1) {
+      titles.push('냉철한 고발자');
+    }
+    if (titles.length === 0) {
+      titles.push('사건 추적자');
+    }
     const title = titles[0];
 
     return {
@@ -56,11 +118,12 @@ window.Room1Score = (() => {
       titles,
       endingKey,
       subCount,
+      totalSubs,
       subBonus,
       elapsedSec,
       paidHints,
-      withinTime: elapsedSec <= LIMIT_SEC,
-      noPaidHints: paidHints === 0,
+      withinTime,
+      noPaidHints,
     };
   }
 

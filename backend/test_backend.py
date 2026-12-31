@@ -193,7 +193,7 @@ def test_outside():
     assert [ai('w') for _ in range(21)] == [True] * 20 + [False] and ai('v')
     for path in ('/docs', '/openapi.json', '/rooms/room2/docs/school_rules.md', '/rooms/room2/tools/make_dice.py', '/a/.env', '/a/B.ZIP'):
         assert outside.refuse('GET', path, 'x').status_code == 404, path
-    for path in ('/', '/rooms/room2/docs/storybook/index.html', '/rooms/room2/play/play.css', '/api/auth/me'):
+    for path in ('/', '/robots.txt', '/sitemap.xml', '/rooms/room2/docs/storybook/index.html', '/rooms/room2/play/play.css', '/api/auth/me'):
         assert outside.refuse('GET', path, 'x') is None, path
     assert [outside.refuse('POST', '/api/auth/login', 'y') is None for _ in range(11)] == [True] * 10 + [False]
     assert outside.refuse('POST', '/api/auth/login', 'z') is None   # 다른 사람은 그대로
