@@ -1,0 +1,114 @@
+# PR 을 올리면 시험만, main 에 합치면 시험 → 이미지 만들기 → 배포 확인까지
+# 배포 서버는 새 이미지를 2분마다 스스로 찾아 받아 감 (GitHub 에 서버 비밀번호를 두지 않으려고)
+name: CI/CD
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+permissions:
+  contents: read
+concurrency:   # 연달아 합치면 마지막 것만. 먼저 것이 늦게 끝나 새 이미지를 덮어쓰지 않게
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  IMAGE: ghcr.io/gate-4-team/mbc_team_project3
+  SITE: https://gate4-escape.duckdns.org
+jobs:
+  unit:   # 켜진 서버가 필요 없는 시험
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24   # Dockerfile 과 같게
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: 4번 방 (로비 연결이 빠지지 않았는지)
+      run: node lobby/rooms/room4/escape-room/room4.test.js
+    - name: 3번 방
+      if: ${{ !cancelled() }}   # 앞이 실패해도 나머지 결과를 함께 보게
+      run: node lobby/rooms/room3/epilogue.test.js && node lobby/rooms/room3/game/yeonhwa.test.js
+    - name: 로비 화면
+      if: ${{ !cancelled() }}
+      run: npm --prefix frontend ci && npm --prefix frontend test && npm --prefix frontend run build
+    - name: 서버
+      if: ${{ !cancelled() }}
+      run: pip install -r backend/requirements.txt && python -m backend.test_backend
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+    - name: Install dependencies
+      run: npm ci
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps
+    # tests/room1.spec.js 는 실제 서버(localhost:3000)가 떠 있다고 가정한다.
+    # 서버를 띄우지 않으면 전부 ERR_CONNECTION_REFUSED 로 실패한다.
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Install backend dependencies
+      run: pip install -r backend/requirements.txt
+    - name: Start server
+      run: |
+        nohup python -m backend.main > server.log 2>&1 &
+        for i in $(seq 1 60); do
+          if curl -sf -o /dev/null http://localhost:3000/rooms/room1/game/index.html; then
+            echo "server up after ${i}s"
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "server did not start in 60s"
+        cat server.log
+        exit 1
+    - name: Run Playwright tests
+      run: npx playwright test
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: playwright-report
+        path: playwright-report/
+        retention-days: 30
+  image:
+    needs: [unit, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - uses: actions/checkout@v4
+    - name: 이미지 만들어 올리기
+      run: |
+        echo "$GITHUB_SHA" > lobby/version.txt   # 배포된 코드가 어느 것인지 주소/version.txt 로 확인
+        echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        docker build --cache-from "$IMAGE:latest" --build-arg BUILDKIT_INLINE_CACHE=1 \
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+          -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA" .
+        docker push "$IMAGE:$GITHUB_SHA"
+        docker push "$IMAGE:latest"
+  deployed:   # 서버가 새 이미지를 받아 바뀌었는지
+    needs: image
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+    - name: 배포 주소가 새 코드로 바뀔 때까지 기다리기 (최대 10분)
+      run: |
+        for i in $(seq 1 40); do
+          if [ "$(curl -sf -m 10 "$SITE/version.txt")" = "$GITHUB_SHA" ]; then
+            echo "배포됨: $SITE"
+            exit 0
+          fi
+          sleep 15
+        done
+        echo "::error::10분이 지나도 배포 주소가 새 코드로 바뀌지 않았어요. 서버에서 journalctl -t escape 를 확인해 주세요."
+        exit 1
