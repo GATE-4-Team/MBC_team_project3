@@ -1156,15 +1156,21 @@ body.countdown-danger::after {
 }
 
 @media (max-width: 768px),(max-height: 550px) {
-  #viewport {
-    touch-action: none;
+  #gameApp {
+    height: 100dvh !important; /* 모바일 주소창 높이 포함 정확한 화면 높이 */
   }
 
-  /* 배경 사진: 잘림 없이 비율 유지 */
+  #viewport {
+    touch-action: none;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+  }
+
   .scene-bg {
-    background-size: contain !important;
-    background-position: center center !important;
-    background-color: #02040a !important;
+    background-size: 100% 100% !important;
   }
 
   /* 1) 상단 HUD: 화면 맨 위에 딱 붙어서 ON/OFF */
@@ -1259,6 +1265,20 @@ body.countdown-danger::after {
     max-width: 34px !important;
     max-height: 34px !important;
   }
+.inv-slot img {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .slot-badge {
+    font-size: 6.5px !important;
+    padding: 1px 2px !important;
+    bottom: 1px !important;
+    right: 1px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.3px !important;
+  }
+
   .inv-page-btn {
     width: 24px !important;
     height: 34px !important;
@@ -1508,13 +1528,13 @@ body.countdown-danger::after {
 
   .modal-backdrop {
     z-index: 200 !important;
-    padding: 8px !important;
+    padding: 36px 8px 8px 8px !important;
     align-items: center !important;
   }
 
   .modal-box {
     width: 96vw !important;
-    max-height: calc(100dvh - 16px) !important;
+    max-height: calc(100dvh - 44px) !important;
     display: flex !important;
     flex-direction: column !important;
   }

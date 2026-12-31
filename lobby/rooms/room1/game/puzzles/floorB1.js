@@ -775,7 +775,13 @@ function takeCoreChip(id) {
 
   function openSecretMonitor(type) {
     const ZD = window.ZD;
+    const { state } = ZD;
     const { openModal, say } = window.ZDUI;
+    if (!state.flags) state.flags = {};
+    if (type === 'cctv') state.flags.monCctvRead = true;
+    else if (type === 'zero') state.flags.monZeroRead = true;
+    else state.flags.monDispatchRead = true;
+    ZD.saveProgress();
     window.ZDAudio?.FX?.click?.();
 
     if (type === 'cctv') {

@@ -363,21 +363,21 @@ taxiTime: '05:25:12',
         fallback: 'fallback-f2-south',
         introLine: '2층 다락방 남쪽이다. 좌측 바닥의 1층 하강 해치와 중앙 창문, 우측 작업 책상이 보인다.',
         hotspots: [
-          { id: 'f2_down_hatch',  icon: '🪜', label: '1F 하강 사다리 해치', x: 1,  y: 59, w: 37, h: 39, portal: true },
-          { id: 'f2_south_coil',  icon: '➰', label: '우측 작업 책상 (안테나 코일)', x: 77, y: 63, w: 18, h: 15, action: () => window.ZDFloor2.takeAntennaCoil() },
-          { id: 'south_stool',    label: '🪑 나무 스툴', x: 72, y: 74, w: 9,  h: 13, action: () => window.ZDFloor2.openSouthStool() },
-          { id: 'f2_window_bolt', icon: '🔧', label: '창틀 좌측 녹슨 육각 걸쇠', x: 43, y: 36, w: 5,  h: 12 },
-          { id: 'f2_window',      icon: '🪟', label: '중앙 창문 틈새 쪽지', x: 47, y: 24, w: 25, h: 30 },
+          { id: 'f2_down_hatch',  icon: '🪜', label: '1F 하강 사다리 해치', x: 1,  y: 58, w: 36, h: 38, portal: true },
+          { id: 'f2_south_coil',  icon: '➰', label: '우측 작업 책상 (안테나 코일)', x: 77, y: 66, w: 11, h: 11, action: () => window.ZDFloor2.takeAntennaCoil() },
+          { id: 'south_stool',    label: '🪑 나무 스툴', x: 72, y: 74, w: 8,  h: 13, action: () => window.ZDFloor2.openSouthStool() },
+          { id: 'f2_window_bolt', icon: '🔧', label: '창틀 좌측 녹슨 육각 걸쇠', x: 48, y: 32, w: 3,  h: 14 },
+          { id: 'f2_window',      icon: '🪟', label: '중앙 창문 틈새 쪽지', x: 59, y: 26, w: 4, h: 26 },
           {
   id: 'south_lamp',
   label: '책상 스탠드',
-  x: 82, y: 42, w: 7, h: 14,
+  x: 80, y: 51, w: 7, h: 15,
   action: () => window.ZDFloor2.openBedsideLamp()
 },
 {
   id: 'south_diary',
   label: '펼쳐진 일기장',
-  x: 89, y: 67, w: 8, h: 9,
+  x: 88, y: 65, w: 9, h: 10,
   action: () => window.ZDFloor2.openSouthDiary()
 }
         ]
@@ -390,16 +390,16 @@ taxiTime: '05:25:12',
         fallback: 'fallback-f2-west',
         introLine: '아늑한 매트리스 침대와 좌측 낮은 책장, 우측 나무 박스 위 라디오가 놓여 있다.',
         hotspots: [
-          { id: 'f2_chalkboard',   icon: '📋', label: '좌측 벽면 코르크 메모 보드', x: 1,  y: 28, w: 8,  h: 24 },
-          { id: 'f2_pcb_shelf',    icon: '🔌', label: '좌측 선반 위 점퍼 케이블', x: 3,  y: 54, w: 24, h: 24 },
-          { id: 'f2_mattress',     icon: '🛏️', label: '매트리스 베개 밑', x: 22, y: 57, w: 16, h: 15 },
-          { id: 'f2_circuit_safe', icon: '🎡', label: '우측 컬러 박스 회로 잠금함', x: 71, y: 42, w: 14, h: 28 },
-          { id: 'f2_cassette',     icon: '📻', label: '우측 나무 상자 위 라디오 수신기', x: 86, y: 46, w: 10, h: 16 },
+          { id: 'f2_chalkboard',   icon: '📋', label: '좌측 벽면 코르크 메모 보드', x: 1,  y: 27, w: 8,  h: 24 },
+          { id: 'f2_pcb_shelf',    icon: '🔌', label: '좌측 선반 위 점퍼 케이블', x: 3,  y: 47, w: 20, h: 25 },
+          { id: 'f2_mattress',     icon: '🛏️', label: '매트리스 베개 밑', x: 24, y: 59, w: 14, h: 13 },
+          { id: 'f2_circuit_safe', icon: '🎡', label: '우측 컬러 박스 회로 잠금함', x: 71, y: 44, w: 14, h: 25 },
+          { id: 'f2_cassette',     icon: '📻', label: '우측 나무 상자 위 라디오 수신기', x: 86, y: 47, w: 9, h: 13 },
           {
   id: 'f2_bed_under',
   icon: '📓',
   label: '침대 아래 틈새',
-  x: 24, y: 73, w: 20, h: 10,
+  x: 24, y: 74, w: 22, h: 9,
   action: () => window.ZDFloor2.openBedUnderFrame()
 },
         ]
@@ -415,7 +415,7 @@ taxiTime: '05:25:12',
           {
   id: 'north_wb_news_left',
   label: '신문 스크랩 (GHT 보도)',
-  x: 16, y: 27, w: 10, h: 20,
+  x: 15, y: 26, w: 10, h: 21,
   action: () => window.ZDFloor2.openNorthBoardItem('news_left')
 },
 {
@@ -427,30 +427,30 @@ taxiTime: '05:25:12',
 {
   id: 'north_wb_photo_mid',
   label: '중앙 현장 사진 & 메모',
-  x: 45, y: 30, w: 11, h: 19,
+  x: 45, y: 30, w: 11, h: 21,
   action: () => window.ZDFloor2.openNorthBoardItem('photo_mid')
 },
 {
   id: 'north_wb_marker',
   label: '붉은 마커 수식 메모',
-  x: 62, y: 50, w: 9, h: 17,
+  x: 61, y: 49, w: 8, h: 17,
   action: () => window.ZDFloor2.openNorthBoardItem('marker_formula')
 },
 {
   id: 'north_wb_calendar',
   label: '벽걸이 달력',
-  x: 68, y: 41, w: 7, h: 16,
+  x: 69, y: 41, w: 7, h: 15,
   action: () => window.ZDFloor2.openNorthBoardItem('calendar')
 },
 {
   id: 'north_wb_rolls',
   label: '바닥 도면 통',
-  x: 86, y: 63, w: 8, h: 18,
+  x: 86, y: 63, w: 6, h: 18,
   action: () => window.ZDFloor2.openNorthBoardItem('rolls')
 },
-          { id: 'f2_north_book_box',   icon: '📙', label: '좌측 하단 종이 상자 (서적)', x: 1,  y: 62, w: 11, h: 22 },
-          { id: 'f2_north_chip_green', icon: '🟩', label: '좌측 하단 상자 옆 연산 모듈 [GREEN]', x: 12, y: 73, w: 12, h: 11, action: () => window.ZDFloor2.takeCoreChip('core_chip_green') },
-          { id: 'f2_archives',         icon: '📦', label: '우측 종이 아카이브 박스', x: 91, y: 68, w: 9,  h: 20 }
+          { id: 'f2_north_book_box',   icon: '📙', label: '좌측 하단 종이 상자 (서적)', x: 1,  y: 62, w: 10, h: 22 },
+          { id: 'f2_north_chip_green', icon: '🟩', label: '좌측 하단 상자 옆 연산 모듈 [GREEN]', x: 11, y: 73, w: 13, h: 11, action: () => window.ZDFloor2.takeCoreChip('core_chip_green') },
+          { id: 'f2_archives',         icon: '📦', label: '우측 종이 아카이브 박스', x: 93, y: 68, w: 7,  h: 19 }
         ]
       },
       f2_east: {
@@ -462,12 +462,12 @@ taxiTime: '05:25:12',
         introLine: '벽면 공구 페그보드와 메모, 빨간 철제 공구함이 놓인 작업 테이블, 그리고 좌측 트렁크 상자가 보인다.',
         hotspots: [
           { id: 'f2_cabinet',       icon: '🧰', label: '좌측 트렁크 & 잠긴 철제 보관함', x: 1,  y: 57, w: 14, h: 28 },
-          { id: 'east_lights',      label: '💡 전구 줄', x: 30, y: 12, w: 40, h: 10, action: () => window.ZDFloor2.openEastStringLights() },
-          { id: 'f2_corkboard',     icon: '📐', label: '중앙 벽면 공구 보드 & B1 설계도 메모', x: 42, y: 38, w: 15, h: 15 },
-          { id: 'f2_optical_sync',  icon: '🎛️', label: '우측 벽면 1F 광학 동기화 모듈', x: 64, y: 43, w: 6,  h: 15 },
-          {id: 'f2_east_toolbox', label: '붉은 공구함', x: 70, y: 47, w: 12, h: 18, action: () => window.ZDFloor2.openEastToolbox() },
-          { id: 'f2_east_tube',     icon: '💡', label: '작업대 위 예비 진공관', x: 82, y: 63, w: 6,  h: 8, action: () => window.ZDFloor2.takeVacuumTube() },
-          { id: 'f2_spanner_table', icon: '🔧', label: '우측 빨간 공구함 & 작업 테이블', x: 61, y: 64, w: 33, h: 12 },
+          { id: 'east_lights',      label: '💡 전구 줄', x: 25, y: 9, w: 50, h: 10, action: () => window.ZDFloor2.openEastStringLights() },
+          { id: 'f2_corkboard',     icon: '📐', label: '중앙 벽면 공구 보드 & B1 설계도 메모', x: 43, y: 41, w: 18, h: 17 },
+          { id: 'f2_optical_sync',  icon: '🎛️', label: '우측 벽면 1F 광학 동기화 모듈', x: 64, y: 44, w: 5,  h: 13 },
+          {id: 'f2_east_toolbox', label: '붉은 공구함', x: 70, y: 47, w: 12, h: 17, action: () => window.ZDFloor2.openEastToolbox() },
+          { id: 'f2_east_tube',     icon: '💡', label: '작업대 위 예비 진공관', x: 82, y: 61, w: 6,  h: 7, action: () => window.ZDFloor2.takeVacuumTube() },
+          { id: 'f2_spanner_table', icon: '🔧', label: '우측 빨간 공구함 & 작업 테이블', x: 61, y: 65, w: 20, h: 10 },
           { id: 'f2_east_panel',    icon: '🪛', label: '작업대 하단 제어 패널', x: 63, y: 76, w: 30, h: 13 },
         ]
       },
