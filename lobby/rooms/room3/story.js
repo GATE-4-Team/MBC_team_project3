@@ -62,7 +62,7 @@ function r3RainSound(on) {
   s.connect(f).connect(g).connect(bus); s.start();
   r3RainStop = () => s.stop(a.currentTime + 0.2);
 }
-// 게임 화면에 3번 방이 떠 있는 동안 켬 (이어 하기·'간단히' 설정처럼 입장 영상이 없을 때도), 화면을 떠나면(로비 버튼·결과 화면) 끔
+// 게임 화면에 3번 방이 떠 있는 동안 켬 (이어 하기·'스토리 안보기' 설정처럼 입장 영상이 없을 때도), 화면을 떠나면(로비 버튼·결과 화면) 끔
 new MutationObserver(() => {
   const g = $('scr-game');
   r3RainSound(g.classList.contains('active') && g.dataset.room === '3' && G && !G.done);
@@ -265,12 +265,15 @@ const r3FailSubs = () => [['헌책방 주인', '이번에도 끝을 맺지 못�
 
 // 게임(iframe)이 클리어 직전에 어느 결말인지 알려 줌 → 탈출 영상이 그 결말로 나옴
 let r3Ending = 'normal';
-// 게임에서 힌트를 받을 때마다 로비 상단 힌트 횟수 +1 (로비 flow.js 의 window.G 를 그대로 씀 → 점수·기록에도 반영)
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !e.data) return;
   if (e.data.type === 'r3-ending') r3Ending = e.data.ending;
   if (e.data.type === 'r3-stage' && R3_FAIL_AT[e.data.stage]) r3Stage = e.data.stage;   // 'done'(결말)은 실패 결말이 없어 그대로 둠
-  if (e.data.type === 'r3-hint' && G && !G.done) { G.hints++; $('hintCnt').textContent = G.hints; }
+  // 게스트가 로그인 안내에 막힌 동안 시계를 멈춤 (가입하는 사이 시간이 다 되지 않게): G.end 가 있으면 로비 시계가 그때에 멈춤 (flow.js clock)
+  if (e.data.type === 'r3-wall' && G && !G.done) {
+    if (e.data.on) G.end ??= performance.now();
+    else if (G.end) { G.t0 += performance.now() - G.end; G.end = null; }
+  }
 });
 // 로비 상단 "힌트" 버튼: iframe 게임엔 공통 처리가 없어서, 3번 방일 땐 애기씨에게 힌트를 묻게 함 (공통 onclick 은 그대로 둠)
 document.addEventListener('click', (e) => {
@@ -279,15 +282,15 @@ document.addEventListener('click', (e) => {
 });
 // 실패(포기·시간 초과): 공통 미궁 없이, 배드 엔딩 마지막 장면(어둠 속 세책본)을 그대로 둔 채 버튼만 올림
 async function r3FailEnd() {
-  r3RainSound(false);   // '간단히' 설정이라 실패 영상 없이 바로 왔을 때도 비를 끊음
+  r3RainSound(false);   // '스토리 안보기' 설정이라 실패 영상 없이 바로 왔을 때도 비를 끊음
   film.el?.querySelector('.r3-rain')?.remove();   // 첫 장면에서 건너뛰면 둘째 장면의 r3RainOff 가 안 불려 글자비가 끝 화면 뒤에서 계속 내림 → 여기서 치움
-  if (!film.el?.isConnected) {   // '간단히' 설정이라 영상이 없었으면 마지막 장면만 띄움
+  const plain = !film.el?.isConnected;   // '스토리 안보기' 설정이라 영상이 없었으면 장면 없이 까만 화면에 물음과 버튼만
+  if (plain) {
     L().insertAdjacentHTML('beforeend', FILM_HTML); film.el = L().lastElementChild; film.el.querySelector('.skip').remove();
-    setupScene(R3_FAIL[R3_FAIL.length - 1]); await raf2(); film.el.classList.add('on');
-    const cur = film.el.querySelector('.curtain'); cur.style.transition = 'opacity .8s'; cur.style.opacity = 0;
+    await raf2(); film.el.classList.add('on');
   }
-  film.el.insertAdjacentHTML('beforeend', `<div class="maze-end" style="place-items:end center;padding-bottom:17vh">
-    <div class="ractions"><button class="btn-sub" data-c="select">방 선택</button><button class="btn-main" data-c="retry">다시 도전</button></div></div>`);
+  film.el.insertAdjacentHTML('beforeend', `<div class="maze-end" style="${plain ? '' : 'place-items:end center;padding-bottom:17vh'}">
+    <div>${plain ? '<p>다시 도전하시겠습니까?</p>' : ''}<div class="ractions"><button class="btn-sub" data-c="select">방 선택</button><button class="btn-main" data-c="retry">다시 도전</button></div></div></div>`);
   const end = film.el.lastElementChild;
   await raf2(); end.classList.add('go');
   return new Promise((res) => end.querySelectorAll('button').forEach((b) => (b.onclick = () => res(b.dataset.c))));

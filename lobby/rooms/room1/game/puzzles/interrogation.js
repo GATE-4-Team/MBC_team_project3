@@ -2,7 +2,7 @@
    🚓 경찰서 멀티 엔딩 심문 & S~C 랭크 리포트 모듈 (puzzles/interrogation.js)
    ========================================================= */
 window.ZDInterrogation = (() => {
-  function buildEndingReportHtml(ZD) {
+  function buildEndingReportHtml(ZD, endingKey = null) {
     const state = ZD.state;
     const pursuitSpent = state.pursuitActive
       ? Math.max(0, ZD.PURSUIT_DURATION_SEC - (state.timeLeft || 0))
@@ -11,13 +11,11 @@ window.ZDInterrogation = (() => {
     const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
     const secs = String(totalSec % 60).padStart(2, '0');
     const usedHints = state.hintsUsed ?? Math.max(0, 5 - (state.hintsLeft ?? 5));
-    const paidHints = usedHints >= 5 ? (usedHints - 4) : 0;
+    const paidHints = usedHints >= 5 ? (usedHints - 5) : 0;
 
-
-    // Room1Score(1000점 만점, 1시간 30분 기준) 연동
     const r1 = window.Room1Score
-      ? window.Room1Score.calculate(totalSec, paidHints)
-      : { score: Math.max(100, Math.min(1000, 1000 - Math.floor(Math.max(0, totalSec - 5400) / 60) * 10 - paidHints * 100)) };
+      ? window.Room1Score.calculate(totalSec, paidHints, state, endingKey)
+      : { score: Math.max(100, Math.min(1000, 1000 - Math.floor(Math.max(0, totalSec - 5400) / 60) * 10 - paidHints * 100)), title: '사건 추적자', subBonus: 0 };
     const score = r1.score;
 
     let rank = 'F', rankColor = '#ef4444', comment = '우여곡절 끝에 탈출했지만 많은 흔적과 시간이 지체되었습니다. 다음엔 더 신속하게 움직여 보세요.';
@@ -27,10 +25,51 @@ window.ZDInterrogation = (() => {
     else if (score >= 500) { rank = 'C'; rankColor = '#94a3b8'; comment = '끝까지 포기하지 않고 오피스텔 탈출과 진술 소명에 성공했습니다.'; }
     else if (score >= 300) { rank = 'D'; rankColor = '#fb923c'; comment = '아슬아슬하게 단서를 맞추며 사건을 마무리했습니다.'; }
 
+    const activeEndingKey = endingKey || (
+      state.endingStance === 'defend' ? 'clear_defend' :
+      state.endingStance === 'accuse' ? 'clear_accuse' : 'clear_neutral'
+    );
+    const endingBadge =
+      activeEndingKey === 'clear_defend'
+        ? { label: '역추적의 공범', tone: '#4ade80' }
+        : activeEndingKey === 'clear_accuse'
+          ? { label: '디지털 단두대', tone: '#fbbf24' }
+          : activeEndingKey === 'clear_neutral'
+            ? { label: '봉인된 파일', tone: '#38bdf8' }
+            : { label: '격리된 기록', tone: '#f87171' };
+
+    const titleList = Array.isArray(r1.titles) && r1.titles.length
+      ? r1.titles
+      : (r1.title ? [r1.title] : []);
+
+    const earnedBadges = [
+      endingBadge,
+      ...titleList.map((t) => ({ label: `★ ${t}`, tone: '#38bdf8' })),
+      (state.alertLevel || 0) === 0 && paidHints === 0
+        ? { label: '무경계 침투', tone: '#fbbf24' }
+        : null,
+      (r1.subCount || 0) >= 5
+        ? { label: '아카이브 마스터', tone: '#4ade80' }
+        : null,
+      (state.policeMistakes || 0) === 0
+        ? { label: '조서 무결성', tone: '#c084fc' }
+        : null,
+    ].filter(Boolean);
+
+    const badgesHtml = `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #1e293b">
+        ${earnedBadges.map((b) => `
+          <span style="
+            padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;
+            background:rgba(15,23,42,0.95);border:1px solid ${b.tone};color:${b.tone};
+          ">✦ ${b.label}</span>
+        `).join('')}
+      </div>
+    `;
+
     return `
       <div style="background:#020617;border:1px solid #334155;border-radius:8px;padding:12px;margin-top:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:8px">
-          <span class="mono" style="font-size:11.5px;color:#94a3b8">INVESTIGATION REPORT // SCORE ${score} / 1000 PT</span>
+        <div style="display:flex;justify-content:flex-end;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:8px">
           <span class="mono" style="font-size:20px;font-weight:900;color:${rankColor}">RANK ${rank}</span>
         </div>
         <div class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#e2e8f0">
@@ -40,32 +79,34 @@ window.ZDInterrogation = (() => {
           <div>⚖️ 심문 실수: <b>${state.policeMistakes} / 3회</b></div>
         </div>
         <div style="margin-top:8px;font-size:12px;color:${rankColor}">💬 ${comment}</div>
+        ${badgesHtml}
       </div>
     `;
   }
 
   function sendClearToLobby(endingId) {
+    if (window.__zdLobbySent) return;
+    window.__zdLobbySent = true;
     const ZD = window.ZD;
     const st = ZD?.state || {};
 
-    // buildEndingReportHtml()와 똑같은 공식으로 실제 경과 시간 계산
     const pursuitSpent = st.pursuitActive
       ? Math.max(0, (ZD.PURSUIT_DURATION_SEC || 0) - (st.timeLeft || 0))
       : 0;
     const totalSec = (st.elapsedSec || 0) + pursuitSpent;
 
-    // 5회 초과(유료/추가) 힌트 계산 (기본 힌트 5회만 쓰면 0)
     const usedHints = st.hintsUsed ?? Math.max(0, 5 - (st.hintsLeft ?? 5));
-    const paidHints = usedHints >= 5 ? (usedHints - 4) : 0;
+    const paidHints = usedHints >= 5 ? (usedHints - 5) : 0;
 
     let customScore = null;
     if (window.Room1Score) {
-      const r1 = window.Room1Score.calculate(totalSec, paidHints);
+      const r1 = window.Room1Score.calculate(totalSec, paidHints, st, endingId);
       window.Room1Score.save(r1);
       customScore = r1.score;
     }
 
     localStorage.removeItem(ZD.SAVE_KEY);
+    ZD.clearManualSave?.();
     if (window.parent !== window) {
       window.parent.postMessage(
         { type: 'escape-clear', roomId: 1, endingId: endingId || 'clear_defend', score: customScore },
@@ -74,7 +115,7 @@ window.ZDInterrogation = (() => {
     }
   }
 
-  function playEpilogueCutscene(endingKey, lastReply, ZD) {
+  function playEpilogueCutscene(endingKey, lastReply, ZD, onComplete) {
     const FX = window.ZDAudio.FX;
     const { openModal } = window.ZDUI;
     const isDefend = endingKey === 'clear_defend';
@@ -121,8 +162,8 @@ window.ZDInterrogation = (() => {
                 badge: 'EPILOGUE C-01 // 엇갈린 정황',
                 title: '물증은 확보되었으나 남은 의문',
                 body: ZD.state.policeMistakes > 0
-  ? `핵심 증거는 확보되었으나 심문 중 ${ZD.state.policeMistakes}차례의 정합성 혼선과 엇갈린 진술이 겹쳐, 수사팀은 재윤을 이중 스파이 또는 제3의 조력자로 판단했다.`
-  : '당신이 제출한 5가지 핵심 증거는 모두 진본으로 확인되었지만, 옹호와 의심이 교차한 진술로 인해 수사팀은 재윤을 이중 스파이 또는 제3의 조력자로 판단했다.',
+                  ? `핵심 증거는 확보되었으나 심문 중 ${ZD.state.policeMistakes}차례의 정합성 혼선과 엇갈린 진술이 겹쳐, 수사팀은 재윤을 이중 스파이 또는 제3의 조력자로 판단했다.`
+                  : '당신이 제출한 5가지 핵심 증거는 모두 진본으로 확인되었지만, 옹호와 의심이 교차한 진술로 인해 수사팀은 재윤을 이중 스파이 또는 제3의 조력자로 판단했다.',
               },
               {
                 badge: 'EPILOGUE C-02 // 비공개 수사 전환',
@@ -142,7 +183,7 @@ window.ZDInterrogation = (() => {
           <p style="font-size:14px;line-height:1.7;color:#e2e8f0;min-height:76px">${s.body}</p>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
             <span class="mono muted" style="font-size:12px">SCENE ${idx + 1} / ${slides.length}</span>
-            <button class="btn-primary" id="nextCutsceneBtn">${idx < slides.length - 1 ? '다음 장면 ▶' : '최종 수사 리포트 보기 ▶'}</button>
+            <button class="btn-primary" id="nextCutsceneBtn">${idx < slides.length - 1 ? '다음 장면 ▶' : '랭크 리포트 보기 ▶'}</button>
           </div>
         </div>
       `;
@@ -151,6 +192,8 @@ window.ZDInterrogation = (() => {
         if (idx < slides.length - 1) {
           idx++;
           renderSlide(body);
+        } else if (typeof onComplete === 'function') {
+          onComplete(endingKey, lastReply, ZD);
         } else {
           showEndingReportModal(endingKey, lastReply, ZD);
         }
@@ -160,11 +203,73 @@ window.ZDInterrogation = (() => {
     openModal('🎬 EPILOGUE // 사건의 진실', '', renderSlide);
   }
 
+  function startEndingFlow(endingKey, lastReply, ZD) {
+    let epilogueStarted = false;
+    let fallbackTimer = null;
+
+    const hasActiveCutsceneDom = () => Boolean(
+      window.__ZD_CUTSCENE_ACTIVE__ ||
+      document.querySelector('.story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay, [data-cutscene="1"]')
+    );
+
+    const openEpilogueOnce = () => {
+      if (epilogueStarted) return;
+      if (document.querySelector('[data-zd-cutscene="1"], .zd-cutscene-overlay, #zdCutsceneOverlay, .story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay, [data-cutscene="1"]')) {
+        return;
+      }
+      epilogueStarted = true;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      playEpilogueCutscene(endingKey, lastReply, ZD, (k, r, z) => {
+        showEndingReportModal(k, r, z);
+      });
+    };
+
+    window.ZDAudio?.stopBgm?.(0);
+
+    let played = false;
+    if (typeof window.playRoom1EndingStory === 'function') {
+      try {
+        played = window.playRoom1EndingStory(endingKey, openEpilogueOnce);
+      } catch (e) {
+        played = false;
+      }
+    }
+
+    // 컷신 함수가 없거나 명시적으로 false를 반환한 경우에만 즉시 에필로그 진입
+    if (played === false) {
+      window.stopRoom1CutBgm?.();
+      openEpilogueOnce();
+      return;
+    }
+
+    // 컷신 DOM이 뜰 시간을 준 뒤, 아예 뜨지 않았을 때만 폴백
+    fallbackTimer = setInterval(() => {
+      if (epilogueStarted) {
+        clearInterval(fallbackTimer);
+        return;
+      }
+      if (!hasActiveCutsceneDom()) {
+        clearInterval(fallbackTimer);
+        openEpilogueOnce();
+      }
+    }, 600);
+
+    setTimeout(() => {
+      clearInterval(fallbackTimer);
+      if (!epilogueStarted && !hasActiveCutsceneDom()) {
+        openEpilogueOnce();
+      }
+    }, 12000);
+  }
+
   function showEndingReportModal(endingKey, lastReply, ZD) {
     const { openModal } = window.ZDUI;
     const isDefend = endingKey === 'clear_defend';
     const isAccuse = endingKey === 'clear_accuse';
-    const reportHtml = buildEndingReportHtml(ZD);
+    const reportHtml = buildEndingReportHtml(ZD, endingKey);
 
     let modalTitle = '⚖️ ENDING C — 회색지대의 진실 & 기밀 수사 전환';
     let borderCol = 'var(--cyan)';
@@ -191,13 +296,27 @@ window.ZDInterrogation = (() => {
         <p style="margin-top:8px">${summaryText}</p>
         ${reportHtml}
         <div style="display:flex;gap:8px;margin-top:12px">
-          <button class="btn-ghost" id="replayCutsceneBtn" style="flex:1">🎬 컷신 다시 보기</button>
-          <button class="btn-primary" id="trueEndLobbyBtn" style="flex:2">로비 결과 및 랭킹 보기 ▶</button>
+          <button class="btn-ghost" id="replayCutsceneBtn" style="flex:1">🎬 다시 보기</button>
+          <button class="btn-primary" id="sendLobbyBtn" style="flex:2">로비 전송 및 종료 ▶</button>
         </div>
       </div>
     `, (endBody) => {
-      endBody.querySelector('#replayCutsceneBtn').onclick = () => playEpilogueCutscene(endingKey, lastReply, ZD);
-      endBody.querySelector('#trueEndLobbyBtn').onclick = () => sendClearToLobby(endingKey);
+      endBody.querySelector('#replayCutsceneBtn').onclick = () =>
+        startEndingFlow(endingKey, lastReply, ZD);
+      endBody.querySelector('#sendLobbyBtn').onclick = () => {
+        const btn = endBody.querySelector('#sendLobbyBtn');
+        if (btn) btn.disabled = true;
+
+        window.__ZD_ENDING_BGM_HOLD__ = false;
+        sendClearToLobby(endingKey);
+        window.stopRoom1CutBgm?.();
+        try { window.ZDAudio?.stopBgm?.(0); } catch (e) {}
+        ZD.clearManualSave?.();
+
+        if (window.parent === window) {
+          window.location.href = '/';
+        }
+      };
     });
   }
 
@@ -269,8 +388,6 @@ window.ZDInterrogation = (() => {
 
     const availableItems = ZD.EVIDENCE_IDS.filter((id) => ZD.hasEverObtained(id));
     let chosenOptIdx = null, chosenItemId = null;
-    if (!Array.isArray(state.stanceHistory)) state.stanceHistory = [];
-    if (!Array.isArray(state.submittedEvidences)) state.submittedEvidences = [];
 
     const render = (body) => {
       const r = rounds[state.policeRound];
@@ -296,8 +413,8 @@ window.ZDInterrogation = (() => {
             <span class="mono" style="font-size:12px;color:${state.policeMistakes >= 2 ? 'var(--danger)' : 'var(--amber)'}">오답 실수: ${state.policeMistakes} / 3회</span>
           </div>
           <p style="background:#020617;border-left:3px solid #ef4444;padding:9px 12px;border-radius:6px;font-size:13.5px;line-height:1.55;margin:8px 0">
-  <b>${r.detective}:</b> ${r.q}
-</p>
+            <b>${r.detective}:</b> ${r.q}
+          </p>
           <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
             ${r.options.map((opt, idx) => `
               <button class="btn-ghost" data-opt="${idx}" style="width:100%;text-align:left;padding:10px 12px;font-size:12.5px;line-height:1.5;white-space:normal;height:auto;border-color:${chosenOptIdx === idx ? '#38bdf8' : '#334155'};background:${chosenOptIdx === idx ? 'rgba(56,189,248,0.16)' : '#0f172a'}">
@@ -372,28 +489,28 @@ window.ZDInterrogation = (() => {
         ZD.saveProgress();
 
         if (state.policeRound >= rounds.length) {
-  state.cleared = true;
-  closeModal();
+          state.cleared = true;
+          closeModal();
 
-  const dCount = state.stanceHistory.filter((x) => x === 'defend').length;
-  const aCount = state.stanceHistory.filter((x) => x === 'accuse').length;
+          const dCount = state.stanceHistory.filter((x) => x === 'defend').length;
+          const aCount = state.stanceHistory.filter((x) => x === 'accuse').length;
 
-  let endingKey = 'clear_neutral';
-  let finalReply = optObj.reply;
+          let endingKey = 'clear_neutral';
+          let finalReply = optObj.reply;
 
-   if (Math.abs(dCount - aCount) <= 1) {
-  endingKey = 'clear_neutral';
-    state.endingStance = 'neutral';
-    finalReply = '형사: "제출된 물증은 모두 진본이지만, 앞선 진술과 마지막 판단이 엇갈리는군요. 김재윤 씨가 공조자인지 이중 스파이인지는 본청 기밀 수사팀에서 직접 조사하겠습니다. 협조 감사합니다."';
-  } else if (dCount > aCount) {
-  endingKey = 'clear_defend';
-    state.endingStance = 'defend';
-    finalReply = `형사: "${optObj.reply} 최종 방어 진술과 물증이 모두 정합성을 갖췄습니다."`;
-  } else {
-  endingKey = 'clear_accuse';
-    state.endingStance = 'accuse';
-    finalReply = `형사: "${optObj.reply} 제출된 물증과 진술이 범행 구조를 가리킵니다."`;
-  }
+          if (Math.abs(dCount - aCount) <= 1) {
+            endingKey = 'clear_neutral';
+            state.endingStance = 'neutral';
+            finalReply = '형사: "제출된 물증은 모두 진본이지만, 앞선 진술과 마지막 판단이 엇갈리는군요. 김재윤 씨가 공조자인지 이중 스파이인지는 본청 기밀 수사팀에서 직접 조사하겠습니다. 협조 감사합니다."';
+          } else if (dCount > aCount) {
+            endingKey = 'clear_defend';
+            state.endingStance = 'defend';
+            finalReply = `형사: "${optObj.reply} 최종 방어 진술과 물증이 모두 정합성을 갖췄습니다."`;
+          } else {
+            endingKey = 'clear_accuse';
+            state.endingStance = 'accuse';
+            finalReply = `형사: "${optObj.reply} 제출된 물증과 진술이 범행 구조를 가리킵니다."`;
+          }
 
           say(endingKey === 'clear_defend'
             ? '재윤이가 사실 거대 해킹 조직을 쫓던 화이트 해커 공조원이었다니… 끝까지 믿어주길 잘했어!'
@@ -401,7 +518,7 @@ window.ZDInterrogation = (() => {
                 ? '설마 가장 친한 친구가 대형 해킹 사건의 진범이었을 줄이야… 씁쓸하지만 옳은 선택을 했어.'
                 : '확보한 물증을 모두 제출했지만 재윤의 진짜 의도는 아직 안개 속에 남아 있다…'));
 
-          playEpilogueCutscene(endingKey, finalReply, ZD);
+          startEndingFlow(endingKey, finalReply, ZD);
         } else {
           render(body);
           body.querySelector('#policeFeedback').innerHTML = `<div style="color:var(--ok);font-size:12.5px">✅ ${optObj.reply}</div>`;
@@ -409,8 +526,8 @@ window.ZDInterrogation = (() => {
       };
     };
 
-    openModal('🚓 서울지방경찰청 사이버수사대 — 심문실', '', render, '각 질문에 맞는 진술과 이를 뒷받침하는 핵심 단서 1개를 선택해 제출하세요. 최종 엔딩은 5단계 동안 선택한 진술 성향(3회 이상 우세)에 따라 결정됩니다.');
+    openModal('🚓 서울지방경찰청 사이버수사대 — 심문실', '', render, '각 질문에 맞는 진술과 이를 뒷받침하는 핵심 단서 1개를 선택해 제출하세요. 최종 엔딩은 5단계 동안 선택한 진술 성향에 따라 결정됩니다.');
   }
 
-  return { openPoliceInterrogation };
+  return { openPoliceInterrogation, playEpilogueCutscene, showEndingReportModal };
 })();

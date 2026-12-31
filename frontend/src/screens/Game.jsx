@@ -1,24 +1,44 @@
 /* 3. 게임 화면: 머리줄 + 팀원 게임(iframe) */
 import { useEffect, useReducer, useState } from 'react';
 import { Screen } from '../App.jsx';
-import { clearRoom, clock, failRoom, gameFrame, goHome, saveToAccount, tick } from '../flow.js';
+import { clock, failRoom, gameFrame, goHome, joinInRoom, saveToAccount, tick } from '../flow.js';
 import { closeModal, openModal, useStore } from '../store.js';
+import { Join } from './Auth.jsx';
 
 export default function Game() {
   const { run } = useStore(), [, redraw] = useReducer((n) => n + 1, 0);
-  // 판(run = window.G)은 흐름 코드와 3번 방 story.js 가 직접 고치므로 0.25초마다 다시 그려 시계·힌트 수를 맞춤
+  const [hudOpen, setHudOpen] = useState(false);
   useEffect(() => {
     if (!run) return;
-    const t = setInterval(() => { tick(); redraw(); }, 250);
+    const t = setInterval(() => { tick(); redraw(); watchSound(gameFrame()); }, 250);
     return () => clearInterval(t);
+  }, [run]);
+  // 게임 안 게스트 안내의 단추 (3번 방): [로비로], [로그인/회원가입]
+  useEffect(() => {
+    if (!run) return;
+    const on = (e) => {
+      if (run.done || e.source !== gameFrame()) return;
+      if (e.data?.type === 'room-home') goHome();
+      if (e.data?.type === 'room-join') openModal('로그인 / 회원가입', <Join onDone={joinInRoom} />);
+    };
+    addEventListener('message', on); return () => removeEventListener('message', on);
   }, [run]);
   if (!run) return <Screen id="scr-game" />;
 
   const r = ROOMS[run.i], c = clock(run);
-  return <Screen id="scr-game" data-room={run.i + 1} style={{ '--room-bg': r.bg, '--rc': r.color }}>{/* data-room: 방마다 머리줄·채팅을 꾸밀 수 있게 (rooms/room3/enter.css 등) */}
+  const isRoom1 = run.i === 0;
+  return <Screen id="scr-game" data-room={run.i + 1} className={isRoom1 ? (hudOpen ? 'ghud-open' : 'ghud-closed') : ''} style={{ '--room-bg': r.bg, '--rc': r.color }}>
+    {isRoom1 && (
+      <button
+        type="button"
+        className="ghud-toggle-btn"
+        onClick={() => setHudOpen((v) => !v)}
+      >
+        {hudOpen ? '메뉴 ▲' : '메뉴 ▼'}
+      </button>
+    )}
     <div className="ghud">
       <div className="title" id="gTitle">{r.title}</div>
-      <button className="gbtn" id="testClearBtn" title="임시: 누르면 바로 탈출 성공 처리 (Game.jsx)" onClick={() => clearRoom()}>테스트 클리어</button>{/* 임시 테스트용: 나중에 지울 것 */}
       {/* 게임이 제 힌트 창을 엶 (1·4번 방). 3번 방은 story.js 가 이 단추의 클릭을 따로 들음 */}
       <button className="gbtn" id="hintBtn" onClick={() => !run.done && gameFrame()?.postMessage({ type: 'room-ask-hint' }, '*')}>힌트 <span id="hintCnt">{run.hints}</span></button>
       <div className={`timer${c.warn ? ' warn' : ''}${c.up ? ' up' : ''}${c.wait ? ' wait' : ''}`} id="timer">{c.text}</div>
@@ -49,3 +69,4 @@ const GiveUp = () => <>
     <button className="btn-sub" onClick={() => { closeModal(); failRoom('giveup'); }}>포기하기</button>
   </div>
 </>;
+

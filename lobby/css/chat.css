@@ -14,7 +14,8 @@
 #chat .dot.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
 #chat .badge { min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #ef4444; color: #fff; font-size: 12px; font-weight: 800; text-align: center; }
 #chat .ch-tog { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: none; font-size: 11px; color: var(--gold-2); }
-#chat .ch-body { height: 300px; overflow-y: auto; padding: 4px 14px 10px; border-top: 1px solid rgba(212,175,98,.15); font-size: 14px;
+#chat .ch-body { height: min(300px, calc(100dvh - 175px));   /* 175: 머리·탭·글 쓰는 칸과 위 여백. 가로로 든 휴대폰에서 글 쓰는 칸이 화면 밖으로 나가지 않게 */
+  overflow-y: auto; padding: 4px 14px 10px; border-top: 1px solid rgba(212,175,98,.15); font-size: 14px;
   scrollbar-color: #333 transparent; }   /* 스크롤 뒤판은 비우고 막대·화살표는 #333 */
 #chat.min .ch-body, #chat.min .ch-form, #chat.min .ch-online, #chat.min .ch-tabs { display: none; }
 /* [전체]/[방] 탭 (방 안에서만 보임, Chat.jsx): 보는 탭이 아닌 채널의 줄은 숨김 */
@@ -38,3 +39,31 @@
 #chat .ch-form input { flex: 1; height: 42px; font-size: 14px; padding: 0 12px; border-radius: 10px; }
 #chat .ch-form button { padding: 0 14px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #ecca83, #b08a3c); color: #261a06; font-weight: 800; }
 #chat .ch-off { padding: 10px; margin: 8px 0; border-radius: 8px; font-size: 12.5px; color: #fca5a5; background: rgba(239,68,68,.1); }
+
+/* ===== 1번 방 모바일 전용: 채팅(#chat) 버튼 연동 ===== */
+@media (max-height: 550px) {   /* game.css 의 접는 메뉴(.ghud-toggle-btn)와 같은 기준이어야 함: 다르면 펼칠 단추 없이 채팅만 숨음 */
+  /* 1) 메뉴 접힘: 채팅 버튼 숨김 */
+  body:has(#scr-game[data-room="1"].ghud-closed) #chat {
+    display: none !important;
+  }
+
+  /* 2) 메뉴 펼침: 채팅 버튼을 1번 줄 오른쪽 끝에 배치 (네모 스타일) */
+  body:has(#scr-game[data-room="1"].ghud-open) #chat {
+    display: flex !important;
+    position: fixed !important;
+    top: 8px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    z-index: 9500 !important;
+  }
+
+  body:has(#scr-game[data-room="1"].ghud-open) #chat.min {
+    border-radius: 6px !important;
+  }
+
+  body:has(#scr-game[data-room="1"].ghud-open) #chat.min .ch-head {
+    padding: 4px 8px 4px 12px !important;
+    height: 28px !important;
+    box-sizing: border-box !important;
+  }
+}

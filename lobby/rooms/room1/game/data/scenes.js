@@ -44,6 +44,7 @@ window.ROOM1_SCENES = (() => {
         { val: 0, locked: false },  { val: 18, locked: true },  { val: 25, locked: true },  { val: 0, locked: false },  { val: 9, locked: true },
       ],
       magicHint: '1행: 24, 15 / 2행: 14 / 3행: 6, 22 / 4행: 없음 / 5행: 11, 2',
+      intrusionTime: '05:29:44',
       hashes: {
         tablet: hashCode('0533'),
         attic: hashCode('7419'),
@@ -52,6 +53,7 @@ window.ROOM1_SCENES = (() => {
         vault: hashCode('4829'),
         otp: hashCode('892410'),
         passcode: hashCode('ZERO-EXIT-0419'),
+taxiTime: '05:25:12',
       }
     },
     {
@@ -86,6 +88,7 @@ window.ROOM1_SCENES = (() => {
         { val: 11, locked: true },  { val: 0, locked: false },  { val: 25, locked: true },  { val: 2, locked: true },   { val: 0, locked: false },
       ],
       magicHint: '1행: 17 / 2행: 5 / 3행: 없음 / 4행: 10, 21 / 5행: 18, 9',
+      intrusionTime: '05:29:44',
       hashes: {
         tablet: hashCode('0535'),
         attic: hashCode('3862'),
@@ -94,6 +97,7 @@ window.ROOM1_SCENES = (() => {
         vault: hashCode('7391'),
         otp: hashCode('547192'),
         passcode: hashCode('ZERO-EXIT-0827'),
+taxiTime: '05:25:12',
       }
     },
     {
@@ -128,6 +132,7 @@ window.ROOM1_SCENES = (() => {
         { val: 0, locked: false },  { val: 18, locked: true },  { val: 25, locked: true },  { val: 0, locked: false },  { val: 9, locked: true },
       ],
       magicHint: '1행: 1 / 2행: 16 / 3행: 6, 20 / 4행: 3 / 5행: 11, 2',
+      intrusionTime: '05:29:44',
       hashes: {
         tablet: hashCode('0542'),
         attic: hashCode('9154'),
@@ -136,6 +141,7 @@ window.ROOM1_SCENES = (() => {
         vault: hashCode('6185'),
         otp: hashCode('318604'),
         passcode: hashCode('ZERO-EXIT-0913'),
+taxiTime: '05:25:12',
       }
     }
   ];
@@ -227,7 +233,7 @@ window.ROOM1_SCENES = (() => {
       },
       {
         title: '2단계: 타임스탬프 체인 동기화',
-        cluePrompt: '1F 개인금고실 [원형 보안 필름 릴] 에 기록된 외부 원격 접속 시각(KST)과 일치하는 체인을 선택하세요.',
+        cluePrompt: '1F 개인금고실에서 회수해 2F 다락방 라디오로 복원한 [원형 보안 필름 릴] 에 기록된 외부 원격 접속 시각(KST)과 일치하는 체인을 선택하세요.',
         options: [
           { id: 'p2_ok',   label: '🛡️ [KST-05:29:44-CHAIN] — 한국 표준시(KST) 기준 코어 접속 타임스탬프 고정', safe: true },
           { id: 'p2_bad1', label: '⚠️ [LOCAL-TZ-DRIFT] — 오차가 보정되지 않은 단말기 로컬 시각 동기화', safe: false },
@@ -262,13 +268,13 @@ window.ROOM1_SCENES = (() => {
         hotspots: [
           { id: 'f1_attic_hatch',     icon: '🔒', label: '천장 2F 다락방 해치', x: 15, y: 1,  w: 18, h: 12 },
           { id: 'f1_exit_door',       icon: '🚪', label: '주 출입 보안문', x: 41, y: 12, w: 21, h: 66 },
-          { id: 'f1_south_blueprint', icon: '📄', label: '좌측 벽면 배선 설계도 & 메모', x: 16, y: 18, w: 22, h: 32 },
-          { id: 'f1_south_binder',    icon: '🗂️', label: '우측 책장 상단 서버 백업 바인더', x: 86, y: 16, w: 12, h: 24 },
+          { id: 'f1_south_blueprint', icon: '📄', label: '좌측 벽면 배선 설계도 & 메모', x: 17, y: 18, w: 22, h: 34 },
+          { id: 'f1_south_binder',    icon: '🗂️', label: '우측 책장 상단 서버 백업 바인더', x: 87, y: 13, w: 12, h: 28 },
           { id: 'f1_south_shoe_note', icon: '📋', label: '우측 신발장 위 탈출 절차 메모', x: 64, y: 63, w: 9,  h: 10 },
-          { id: 'south_mat',          label: '🚪 현관 발매트', x: 45, y: 88, w: 14, h: 9, action: () => window.ZDFloor1.openSouthMat() },
-          { id: 'f1_south_shelf',     icon: '🪜', label: '우측 대형 책장 하단 틈새 (사다리)', x: 86, y: 68, w: 11, h: 20 },
+          { id: 'south_mat',          label: '🚪 현관 발매트', x: 44, y: 89, w: 13, h: 7, action: () => window.ZDFloor1.openSouthMat() },
+          { id: 'f1_south_shelf',     icon: '🪜', label: '우측 대형 책장 하단 틈새 (사다리)', x: 87, y: 74, w: 12, h: 28 },
           { id: 'f1_south_book_3',    icon: '📕', label: '신발장 하단 틈새 양장본 서적', x: 61, y: 74, w: 8,  h: 10 },
-          { id: 'f1_breaker',         icon: '⚡', label: '우측 벽면 배전 차단기함', x: 70, y: 24, w: 12, h: 22 },
+          { id: 'f1_breaker',         icon: '⚡', label: '우측 벽면 배전 차단기함', x: 70, y: 24, w: 12, h: 23 },
         ]
       },
       f1_north: {
@@ -282,14 +288,14 @@ window.ROOM1_SCENES = (() => {
         hotspots: [
           { id: 'f1_board',            icon: '🗓️', label: '붉은 실 코르크 보드', x: 15, y: 10, w: 32, h: 36 },
           { id: 'f1_desk_safe',        icon: '🔒', label: '책상 우측 하단 파형 자물쇠 칸', x: 85, y: 70, w: 11, h: 24 },
-          { id: 'f1_north_books',      icon: '📚', label: '선반 위 서적과 바인더', x: 19, y: 54, w: 9,  h: 14 },
-          { id: 'f1_north_shelf_book', icon: '📘', label: '선반 우측 양장본 서적', x: 27, y: 52, w: 7,  h: 15 },
+          { id: 'f1_north_books',      icon: '📚', label: '선반 위 서적과 바인더', x: 19, y: 59, w: 7,  h: 13 },
+          { id: 'f1_north_shelf_book', icon: '📘', label: '선반 우측 양장본 서적', x: 26, y: 59, w: 7,  h: 14 },
           { id: 'f1_trash',            icon: '🗑️', label: '철망 쓰레기통', x: 35, y: 72, w: 10, h: 22 },
-          { id: 'f1_charger',          icon: '🔌', label: '모니터 좌측 휴대폰 충전 패드', x: 51, y: 54, w: 4,  h: 10 },
+          { id: 'f1_charger',          icon: '🔌', label: '모니터 좌측 휴대폰 충전 패드', x: 51, y: 55, w: 4,  h: 8 },
           { id: 'f1_note_book',        icon: '📖', label: '책상 위 OCR 실험 노트', x: 55, y: 60, w: 6,  h: 6 },
-          { id: 'f1_tablet',           icon: '🖥️', label: '듀얼 모니터 PC', x: 53, y: 34, w: 27, h: 20 },
+          { id: 'f1_tablet',           icon: '🖥️', label: '듀얼 모니터 PC', x: 53, y: 34, w: 28, h: 21 },
           { id: 'f1_rgb_pc',           icon: '🖲️', label: '우측 RGB 수랭 본체', x: 84, y: 41, w: 12, h: 22 },
-          { id: 'f1_drawer',           icon: '🗄️', label: '책상 좌측 상단 서랍', x: 48, y: 68, w: 16, h: 9 },
+          { id: 'f1_drawer',           icon: '🗄️', label: '책상 좌측 상단 서랍', x: 47, y: 69, w: 17, h: 29 },
           { id: 'north_clock',         label: '🕰️ 벽면 시계', x: 61, y: 9, w: 10, h: 19, action: () => window.ZDFloor1.openNorthWallClock() },
         ]
       },
@@ -320,11 +326,11 @@ window.ROOM1_SCENES = (() => {
         fallback: 'fallback-f1-west',
         introLine: '벽면 설계도 액자와 거대한 슬라이딩 책장이 서쪽 벽을 가득 채우고 있다.',
         hotspots: [
-          { id: 'f1_bookshelf',  icon: '📚', label: '중앙 책장 고서적 칸 (장치)', x: 28, y: 16, w: 21, h: 52 },
-          { id: 'f1_crevice',    icon: '🪛', label: '좌·중앙 책장 사이 틈새', x: 24, y: 50, w: 6,  h: 22 },
+          { id: 'f1_bookshelf',  icon: '📚', label: '중앙 책장 고서적 칸 (장치)', x: 44, y: 16, w: 22, h: 52 },
+          { id: 'f1_crevice',    icon: '🪛', label: '좌·중앙 책장 사이 틈새', x: 26, y: 53, w: 4,  h: 18 },
           { id: 'west_plant',    label: '🪴 바닥 화분', x: 70, y: 56, w: 10, h: 28, action: () => window.ZDFloor1.openWestPlant() },
           { id: 'west_pipe',     label: '🔧 벽면 배관', x: 1,  y: 4,  w: 6,  h: 64, action: () => window.ZDFloor1.openWestPipeValve() },
-          { id: 'f1_west_memo3', icon: '📄', label: '책장 상단 틈새 메모 조각', x: 24, y: 14, w: 7,  h: 9, action: () => window.ZDFloor1.takeMemoPart('memo_part_3') },
+          { id: 'f1_west_memo3', icon: '📄', label: '책장 상단 틈새 메모 조각', x: 26, y: 16, w: 4,  h: 8, action: () => window.ZDFloor1.takeMemoPart('memo_part_3') },
           { id: 'f1_poster',     icon: '🎬', label: '우측 벽면 설계도 액자', x: 81, y: 26, w: 12, h: 28 }
         ]
       },
@@ -357,7 +363,7 @@ window.ROOM1_SCENES = (() => {
         fallback: 'fallback-f2-south',
         introLine: '2층 다락방 남쪽이다. 좌측 바닥의 1층 하강 해치와 중앙 창문, 우측 작업 책상이 보인다.',
         hotspots: [
-          { id: 'f2_down_hatch',  icon: '🪜', label: '1F 하강 사다리 해치', x: 1,  y: 59, w: 36, h: 38, portal: true },
+          { id: 'f2_down_hatch',  icon: '🪜', label: '1F 하강 사다리 해치', x: 1,  y: 59, w: 37, h: 39, portal: true },
           { id: 'f2_south_coil',  icon: '➰', label: '우측 작업 책상 (안테나 코일)', x: 77, y: 63, w: 18, h: 15, action: () => window.ZDFloor2.takeAntennaCoil() },
           { id: 'south_stool',    label: '🪑 나무 스툴', x: 72, y: 74, w: 9,  h: 13, action: () => window.ZDFloor2.openSouthStool() },
           { id: 'f2_window_bolt', icon: '🔧', label: '창틀 좌측 녹슨 육각 걸쇠', x: 43, y: 36, w: 5,  h: 12 },
@@ -365,13 +371,13 @@ window.ROOM1_SCENES = (() => {
           {
   id: 'south_lamp',
   label: '책상 스탠드',
-  x: 80, y: 40, w: 9, h: 17,
+  x: 82, y: 42, w: 7, h: 14,
   action: () => window.ZDFloor2.openBedsideLamp()
 },
 {
   id: 'south_diary',
   label: '펼쳐진 일기장',
-  x: 78, y: 55, w: 9, h: 8,
+  x: 89, y: 67, w: 8, h: 9,
   action: () => window.ZDFloor2.openSouthDiary()
 }
         ]
@@ -459,10 +465,10 @@ window.ROOM1_SCENES = (() => {
           { id: 'east_lights',      label: '💡 전구 줄', x: 30, y: 12, w: 40, h: 10, action: () => window.ZDFloor2.openEastStringLights() },
           { id: 'f2_corkboard',     icon: '📐', label: '중앙 벽면 공구 보드 & B1 설계도 메모', x: 42, y: 38, w: 15, h: 15 },
           { id: 'f2_optical_sync',  icon: '🎛️', label: '우측 벽면 1F 광학 동기화 모듈', x: 64, y: 43, w: 6,  h: 15 },
-          {id: 'f2_east_toolbox', label: '붉은 공구함', x: 54, y: 50, w: 10, h: 16, action: () => window.ZDFloor2.openEastToolbox() },
-          { id: 'f2_east_tube',     icon: '💡', label: '작업대 위 예비 진공관', x: 65, y: 54, w: 9,  h: 14, action: () => window.ZDFloor2.takeVacuumTube() },
-          { id: 'f2_spanner_table', icon: '🔧', label: '우측 빨간 공구함 & 작업 테이블', x: 69, y: 46, w: 14, h: 22 },
-          { id: 'f2_east_panel',    icon: '🪛', label: '작업대 하단 제어 패널', x: 66, y: 71, w: 28, h: 15 },
+          {id: 'f2_east_toolbox', label: '붉은 공구함', x: 70, y: 47, w: 12, h: 18, action: () => window.ZDFloor2.openEastToolbox() },
+          { id: 'f2_east_tube',     icon: '💡', label: '작업대 위 예비 진공관', x: 82, y: 63, w: 6,  h: 8, action: () => window.ZDFloor2.takeVacuumTube() },
+          { id: 'f2_spanner_table', icon: '🔧', label: '우측 빨간 공구함 & 작업 테이블', x: 61, y: 64, w: 33, h: 12 },
+          { id: 'f2_east_panel',    icon: '🪛', label: '작업대 하단 제어 패널', x: 63, y: 76, w: 30, h: 13 },
         ]
       },
       b1_back: {
@@ -487,11 +493,11 @@ window.ROOM1_SCENES = (() => {
         fallback: 'fallback-b1-front',
         introLine: '중앙 메인 서버 콘솔과 양옆으로 늘어선 대형 서버 랙이 보인다. 일반 오피스텔 지하에 이런 시설이 있을 리가 없는데…',
         hotspots: [
-          { id: 'b1_rack_led',        label: '🟢 좌측 서버 랙 LED', x: 4,  y: 18, w: 15, h: 66, action: () => window.ZDFloorB1.openB1ServerRackLed() },
-          { id: 'b1_cables',          icon: '🪢', label: '좌측 안쪽 서버 랙 & 배선', x: 20, y: 26, w: 16, h: 52 },
-          { id: 'b1_terminal',        icon: '💿', label: '중앙 메인 서버 콘솔', x: 38, y: 40, w: 24, h: 46 },
-          { id: 'b1_cables_right',    icon: '🪢', label: '우측 안쪽 서버 랙 & 냉각 배선', x: 64, y: 26, w: 16, h: 52 },
-          { id: 'b1_rack_chip_blue',  icon: '🟦', label: '우측 초록 LED 서버 랙 슬롯 [BLUE]', x: 81, y: 46, w: 15, h: 30, action: () => window.ZDFloorB1.takeCoreChip('core_chip_blue') },
+          { id: 'b1_rack_led',        label: '🟢 좌측 서버 랙 LED', x: 3,  y: 24, w: 16, h: 62, action: () => window.ZDFloorB1.openB1ServerRackLed() },
+          { id: 'b1_cables',          icon: '🪢', label: '좌측 안쪽 서버 랙 & 배선', x: 20, y: 31, w: 15, h: 49 },
+          { id: 'b1_terminal',        icon: '💿', label: '중앙 메인 서버 콘솔', x: 38, y: 40, w: 24, h: 47 },
+          { id: 'b1_cables_right',    icon: '🪢', label: '우측 안쪽 서버 랙 & 냉각 배선', x: 65, y: 31, w: 15, h: 49 },
+          { id: 'b1_rack_chip_blue',  icon: '🟦', label: '우측 초록 LED 서버 랙 슬롯 [BLUE]', x: 81, y: 24, w: 16, h: 62, action: () => window.ZDFloorB1.takeCoreChip('core_chip_blue') },
         ]
       },
       b1_core: {
@@ -505,12 +511,12 @@ window.ROOM1_SCENES = (() => {
         backLabel: '↩ B1 정면 콘솔로 나가기',
         introLine: 'GATE-4-Tech 심층 코어 격리실이다. 중앙 6모니터 코어 콘솔에서 5×5 주파수 매트릭스가 인증을 요구하고 있다.',
         hotspots: [
-          { id: 'core_rack_left',  icon: '🖥️', label: '좌측 보조 백업 서버 랙', x: 2,  y: 8,  w: 27, h: 80 },
-          { id: 'core_rack_right', icon: '📡', label: '우측 광통신 중계 서버 랙', x: 71, y: 8,  w: 27, h: 80 },
-          { id: 'b1_mon_cctv', label: '현관 CCTV 모니터', x: 18, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('cctv') },
-{ id: 'b1_mon_zero', label: 'ZERO 락다운 로그', x: 32, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('zero') },
-{ id: 'b1_mon_dispatch', label: '외부 출동 현황', x: 46, y: 34, w: 12, h: 10, action: () => window.ZDFloorB1.openSecretMonitor('dispatch') },
-          { id: 'core_holo_panel', icon: '🧬', label: '중앙 6모니터 코어 콘솔 (5×5)', x: 32, y: 41, w: 36, h: 15 },
+          { id: 'core_rack_left',  icon: '🖥️', label: '좌측 보조 백업 서버 랙', x: 1,  y: 12, w: 20, h: 76 },
+          { id: 'core_rack_right', icon: '📡', label: '우측 광통신 중계 서버 랙', x: 79, y: 12, w: 20, h: 76 },
+          { id: 'b1_mon_cctv',     label: '현관 CCTV 모니터', x: 33, y: 26, w: 11, h: 13, action: () => window.ZDFloorB1.openSecretMonitor('cctv') },
+          { id: 'b1_mon_zero',     label: 'ZERO 락다운 로그', x: 45, y: 26, w: 11, h: 13, action: () => window.ZDFloorB1.openSecretMonitor('zero') },
+          { id: 'b1_mon_dispatch', label: '외부 출동 현황', x: 57, y: 26, w: 11, h: 13, action: () => window.ZDFloorB1.openSecretMonitor('dispatch') },
+          { id: 'core_holo_panel', icon: '🧬', label: '중앙 6모니터 코어 콘솔 (5×5)', x: 33, y: 41, w: 35, h: 16 },
         ]
       }
     }

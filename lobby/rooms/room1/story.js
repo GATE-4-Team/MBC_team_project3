@@ -1,17 +1,199 @@
 let _cutBgm = null;
-const playCutBgm = (name) => {
-  try {
-    if (_cutBgm) {
-      _cutBgm.pause();
-      _cutBgm.currentTime = 0;
-    }
-    const a = new Audio(`/rooms/room1/game/audio/bgm_${name}.mp3`);
-    a.loop = true;
-    a.volume = 0.35;
-    a.play().catch(() => {});
-    _cutBgm = a;
-  } catch (e) {}
+let _cutBgmKey = null;
+let _pendingCutKey = null;
+let _cutGen = 0;
+const _activeCutAudios = new Set();
+
+const CUT_BGM_CANDIDATES = (key) => [
+  `/rooms/room1/game/audio/bgm_${key}.mp3`,
+  `rooms/room1/game/audio/bgm_${key}.mp3`,
+  `./rooms/room1/game/audio/bgm_${key}.mp3`,
+  `../rooms/room1/game/audio/bgm_${key}.mp3`,
+  `game/audio/bgm_${key}.mp3`,
+  `audio/bgm_${key}.mp3`,
+];
+
+const stopAllCutAudios = () => {
+  _activeCutAudios.forEach((a) => {
+    try {
+      a.pause();
+      a.currentTime = 0;
+      a.src = '';
+      a.remove();
+    } catch (e) {}
+  });
+  _activeCutAudios.clear();
 };
+
+const stopCutBgm = (opts = {}) => {
+  _cutGen += 1;
+  _pendingCutKey = null;
+  _cutBgmKey = null;
+  _cutBgm = null;
+  stopAllCutAudios();
+  document.querySelectorAll('audio[data-zd-cut-bgm="1"]').forEach((el) => {
+    try { el.pause(); el.src = ''; el.remove(); } catch (e) {}
+  });
+  if (!opts.keepGameOwner) {
+    window.__ZD_CUTSCENE_ACTIVE__ = false;
+    if (window.__ZD_ACTIVE_BGM_OWNER__ === 'story') {
+      window.__ZD_ACTIVE_BGM_OWNER__ = null;
+    }
+  }
+};
+
+const playFallbackAudio = (key, urls, gen, idx = 0) => {
+  if (gen !== _cutGen || idx >= urls.length) return;
+  stopAllCutAudios();
+
+  const audio = new Audio(urls[idx]);
+  audio.loop = true;
+  audio.volume = 0.35;
+  audio.dataset.zdCutBgm = '1';
+  _cutBgm = audio;
+  _cutBgmKey = key;
+  _activeCutAudios.add(audio);
+
+  audio.addEventListener(
+    'error',
+    () => {
+      _activeCutAudios.delete(audio);
+      if (gen === _cutGen && _cutBgm === audio) {
+        playFallbackAudio(key, urls, gen, idx + 1);
+      }
+    },
+    { once: true }
+  );
+
+  audio.play()
+    .then(() => {
+      if (gen !== _cutGen) {
+        try { audio.pause(); audio.src = ''; audio.remove(); } catch (e) {}
+      }
+    })
+    .catch(() => {
+      if (gen === _cutGen) _pendingCutKey = key;
+    });
+};
+
+let _cutBgmAutoStopTimer = null;
+
+const playCutBgm = (name, autoStopMs = 0) => {
+  if (!name) return;
+  if (_cutBgmAutoStopTimer) {
+    clearTimeout(_cutBgmAutoStopTimer);
+    _cutBgmAutoStopTimer = null;
+  }
+  window.__ZD_CUTSCENE_ACTIVE__ = true;
+  window.__ZD_ACTIVE_BGM_OWNER__ = 'story';
+  try { window.ZDAudio?.stopBgm?.(0); } catch (e) {}
+  stopCutBgm({ keepGameOwner: true });
+  window.__ZD_CUTSCENE_ACTIVE__ = true;
+  window.__ZD_ACTIVE_BGM_OWNER__ = 'story';
+  const gen = _cutGen;
+  _cutBgmKey = name;
+  playFallbackAudio(name, CUT_BGM_CANDIDATES(name), gen);
+
+  if (autoStopMs > 0) {
+    _cutBgmAutoStopTimer = setTimeout(() => {
+      if (_cutBgmKey === name) stopCutBgm();
+    }, autoStopMs);
+  }
+};
+
+const _unlockCutBgm = () => {
+  if (window.__ZD_ACTIVE_BGM_OWNER__ !== 'story' && !window.__ZD_CUTSCENE_ACTIVE__) {
+    _pendingCutKey = null;
+    return;
+  }
+  try { window.ZDAudio?.stopBgm?.(0); } catch (e) {}
+  const key = _pendingCutKey || _cutBgmKey;
+  if (!key) return;
+  if (_cutBgm && _cutBgm.paused && _activeCutAudios.has(_cutBgm)) {
+    _cutBgm.play().then(() => { _pendingCutKey = null; }).catch(() => {});
+  } else if (!_cutBgm || _cutBgm.paused) {
+    playFallbackAudio(key, CUT_BGM_CANDIDATES(key), _cutGen);
+  }
+};
+window.addEventListener('pointerdown', _unlockCutBgm, { passive: true });
+window.addEventListener('keydown', _unlockCutBgm, { passive: true });
+
+window.stopRoom1CutBgm = stopCutBgm;
+window.stopRoom1IntroBgm = () => {
+  if (_cutBgmKey === 'intro' || _pendingCutKey === 'intro') {
+    stopCutBgm();
+  }
+};
+
+// 1) 페이지 이탈/숨김 시 즉시 정지
+const stopAllRoom1Audio = () => {
+  stopCutBgm();
+  try { window.ZDAudio?.setGamePhase?.('off'); } catch (e) {}
+};
+window.addEventListener('pagehide', stopAllRoom1Audio);
+window.addEventListener('beforeunload', stopAllRoom1Audio);
+window.addEventListener('popstate', stopAllRoom1Audio);
+window.addEventListener('hashchange', stopAllRoom1Audio);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopAllRoom1Audio();
+});
+
+// 2) '건너뛰기'나 'skip' 클릭 시 즉시 정지
+document.addEventListener('click', (e) => {
+  const btn = e.target?.closest?.('button, a, [role="button"]');
+  const text = (btn?.textContent || e.target?.textContent || '').trim().toLowerCase();
+  if (text.includes('건너뛰기') || text.includes('skip')) {
+    stopCutBgm();
+  }
+}, true);
+
+// 3) 게임 본편으로 완전히 넘어갔을 때만 정지 (엔딩 컷신 중에는 유지)
+let _wasInCutscene = false;
+
+const _cutBgmWatcher = setInterval(() => {
+  const st = window.ZD?.state || window.ZDState?.state;
+  const cutsceneActive = Boolean(
+    document.querySelector(
+      '.story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay, [data-cutscene="1"]'
+    )
+  );
+  const inGameDom = Boolean(
+    document.getElementById('viewport') ||
+    document.getElementById('policeTimer') ||
+    document.querySelector('.game-hud, .room-hud, #gameRoot, #gameContainer') ||
+    (st && !st.cleared && !st.gameOver && (st.scene || st.elapsedSec > 0))
+  );
+
+  if (cutsceneActive) {
+    _wasInCutscene = true;
+    return;
+  }
+
+  if (inGameDom && !st?.cleared && !window.__ZD_ENDING_BGM_HOLD__ && !window.__ZD_GIVEUP_MODAL_OPEN__) {
+  const desiredPhase = st?.pursuitActive ? 'timer' : 'main';
+  const wasStory =
+    _wasInCutscene ||
+    window.__ZD_CUTSCENE_ACTIVE__ ||
+    window.__ZD_ACTIVE_BGM_OWNER__ === 'story';
+
+  _wasInCutscene = false;
+  window.__ZD_CUTSCENE_ACTIVE__ = false;
+  window.__ZD_ACTIVE_BGM_OWNER__ = 'game';
+
+  if (wasStory) {
+    stopCutBgm({ keepGameOwner: true });
+    try {
+      window.ZDAudio?.setGamePhase?.(desiredPhase);
+    } catch (e) {}
+  }
+  return;
+}
+
+  if (_wasInCutscene && !window.__ZD_ENDING_BGM_HOLD__) {
+    _wasInCutscene = false;
+    stopCutBgm();
+  }
+}, 250);
 
 /* 1번 방 스토리 영상 — 프로토콜: 제로-데이 */
 
@@ -35,27 +217,32 @@ const fullImg = (name, fallback, filter = 'none') => {
 };
 
 const bigSub = (speaker, htmlText, accent = '#38bdf8') =>
-  // x: 0 (정중앙), z: 0, width: 1080으로 배경과 같은 평면에 대칭 배치
-  D(0, 215, 0, 1080, 150, 'pointer-events:none;box-sizing:border-box', {
+  D(0, 230, 0, 1040, 188, 'pointer-events:none;box-sizing:border-box', {
     html: `
       <div style="
-        width:100%;
-        height:100%;
-        background:rgba(2,6,23,0.88);
+        position:fixed;
+        left:50%;
+        bottom:24px;
+        transform:translateX(-50%);
+        width:min(92vw,1040px);
+        min-height:112px;
+        background:rgba(2,6,23,0.92);
         backdrop-filter:blur(8px);
         border:1px solid rgba(148,163,184,0.35);
         border-left:5px solid ${accent};
         border-radius:10px;
         box-shadow:0 12px 32px rgba(0,0,0,0.75);
-        padding:18px 28px;
+        padding:12px 22px;
         box-sizing:border-box;
         text-align:left;
         display:flex;
         flex-direction:column;
         justify-content:center;
+        overflow:visible;
+        z-index:20005;
       ">
-        ${speaker ? `<div style="font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:700;color:${accent};letter-spacing:0.06em;margin-bottom:6px">${speaker}</div>` : ''}
-        <div style="font-size:18px;font-weight:400;line-height:1.55;color:#f1f5f9;word-break:keep-all">${htmlText}</div>
+        ${speaker ? `<div style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:${accent};letter-spacing:0.06em;margin-bottom:4px;white-space:nowrap">${speaker}</div>` : ''}
+        <div style="font-size:15.5px;font-weight:400;line-height:1.45;color:#f1f5f9;word-break:keep-all;overflow-wrap:anywhere">${htmlText}</div>
       </div>
     `
   });
@@ -96,7 +283,7 @@ defineRoom(1, { story: {
         ),
       ],
       cam: [{ z: 0 }, { z: 0 }],
-      cues: [[100, () => playCutBgm('intro')]],
+      cues: [[100, () => playCutBgm('intro', 37500)]],
       subs: [],
     },
     {
@@ -208,7 +395,6 @@ defineRoom(1, { story: {
       ],
       cam: [{ z: 0 }, { z: 0 }],
       subs: [],
-      cues: [[100, () => { window.ZDAudio?.setBgm?.('ending1'); }]],
     },
   ],
 
@@ -307,7 +493,6 @@ defineRoom(1, { story: {
       cam: [{ z: 0 }, { z: 0 }],
       subs: [],
       cues: [
-  [100, () => { window.ZDAudio?.setBgm?.('ending3'); }],
   [300, C.sfx('whisper')]
 ],
     },
@@ -355,4 +540,87 @@ defineRoom(1, { story: {
       subs: [],
     },
   ],
-}});
+},
+// 게임 포기
+failEnd(why) {
+  window.__ZD_GIVEUP_MODAL_OPEN__ = true;
+  window.__ZD_CUTSCENE_ACTIVE__ = true;
+  window.__ZD_ACTIVE_BGM_OWNER__ = 'story';
+  stopCutBgm({ keepGameOwner: true });
+  try { window.ZDAudio?.stopBgm?.(0); } catch (e) {}
+
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.72);';
+    el.innerHTML = `
+      <div style="background:#0f172a;border:1px solid #38bdf8;border-radius:14px;padding:24px 28px;text-align:center;color:#f8fafc;max-width:320px;width:90%;box-shadow:0 12px 32px rgba(0,0,0,0.6);">
+        <h3 style="margin:0 0 20px;font-size:18px;">다시 도전하시겠습니까?</h3>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button data-c="select" style="flex:1;padding:10px 0;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-weight:700;cursor:pointer;">방 선택</button>
+          <button data-c="retry" style="flex:1;padding:10px 0;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;">다시 하기</button>
+        </div>
+      </div>`;
+    document.body.appendChild(el);
+   el.querySelectorAll('button').forEach((b) => {
+        b.onclick = () => {
+          const choice = b.dataset.c;
+          window.__ZD_GIVEUP_MODAL_OPEN__ = false;
+          stopCutBgm();
+          try { window.ZDAudio?.stopBgm?.(0); } catch (e) {}
+          if (choice === 'select') {
+            try { window.ZDAudio?.setGamePhase?.('off'); } catch (e) {}
+          }
+          el.remove();
+          resolve(choice);
+        };
+      });
+  });
+}
+});
+
+window.playRoom1EndingStory = (endingKey, onDone) => {
+  const bgmKey =
+    endingKey === 'clear_defend' ? 'ending1' :
+    endingKey === 'clear_accuse' ? 'ending2' : 'ending3';
+
+  let finished = false;
+  const finishOnce = () => {
+    if (finished) return;
+    finished = true;
+    if (typeof onDone === 'function') onDone();
+  };
+
+  playCutBgm(bgmKey);
+  window.__ZD_ENDING_BGM_HOLD__ = true;
+
+  const runner =
+    window.ZDStory?.play ||
+    window.playStory ||
+    window.playCutscene;
+
+  if (typeof runner === 'function') {
+    try {
+      const ret = runner(1, endingKey, finishOnce);
+      if (ret === false) {
+        finished = false;
+        stopCutBgm();
+        return false;
+      }
+      return true;
+    } catch (e) {
+      finished = false;
+      stopCutBgm();
+      return false;
+    }
+  }
+
+  stopCutBgm();
+  return false;
+};
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'room1-stop-ending-bgm' || e.data?.type === 'to-lobby') {
+    window.__ZD_ENDING_BGM_HOLD__ = false;
+    stopCutBgm();
+  }
+});

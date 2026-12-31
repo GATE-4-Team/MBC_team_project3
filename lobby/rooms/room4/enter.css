@@ -26,7 +26,6 @@
 #scr-game[data-room="4"] .gbtn { width: 112px; padding: 0 10px; border-radius: 3px; border: 1px solid #3f3f46; background: linear-gradient(180deg, #2a2a2e, #18181b); color: #d4d4d8;
   font: 600 14px/1 "Noto Serif KR", serif; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); transition: border-color .2s, color .2s, box-shadow .2s; }
 #scr-game[data-room="4"] .gbtn:hover { border-color: #991b1b; color: #fef2f2; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 12px rgba(153,27,27,.35); }
-#scr-game[data-room="4"] #testClearBtn { width: 150px; }
 #scr-game[data-room="4"] #hintCnt { color: #fca5a5; font-weight: 700; }
 #scr-game[data-room="4"] #saveBtn:disabled { opacity: .7; cursor: default; }
 #scr-game[data-room="4"] #giveupBtn { border-color: #991b1b; background: radial-gradient(circle at 40% 35%, #991b1b, #7f1d1d 60%, #450a0a); color: #fef2f2;
@@ -58,14 +57,13 @@
 @media (max-width: 760px) { #scr-game[data-room="4"] .ghud .title::before { display: none; } }
 @media (max-width: 1360px) { #scr-game[data-room="4"] .ghud .title { font-size: 18px; letter-spacing: .02em; } }
 
-/* 휴대폰(640px 이하): 윗줄 방 이름(오른쪽 끝은 접힌 채팅), 가운데 줄 힌트·시간·저장·포기·로비, 아랫줄 테스트 클리어. 위의 고정 폭·채팅 자리를 풀어 공통 규칙(css/responsive.css)처럼 */
+/* 휴대폰(640px 이하): 윗줄 방 이름(오른쪽 끝은 접힌 채팅), 아랫줄 힌트·시간·저장·포기·로비. 위의 고정 폭·채팅 자리를 풀어 공통 규칙(css/responsive.css)처럼 */
 @media (max-width: 640px) {
   #scr-game[data-room="4"] .ghud { flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
   #scr-game[data-room="4"] .ghud .title { flex-basis: 100%; min-height: 40px; padding-right: 124px; font-size: 16px; }
   #scr-game[data-room="4"] :is(#hintBtn, #saveBtn, #giveupBtn, #homeBtn, #timer) { flex: 1 1 0; min-width: 0; width: auto; height: 38px; margin-left: 0; padding: 0 4px; font-size: 13px; letter-spacing: 0; }
   #scr-game[data-room="4"] #timer { justify-content: center; font-size: 18px; }
   #scr-game[data-room="4"] #timer::before { display: none; }
-  #scr-game[data-room="4"] #testClearBtn { order: 1; flex: 1 1 100%; width: auto; height: 30px; font-size: 12px; }
   #scr-game[data-room="4"].active ~ #chat { right: 12px; }
   #scr-game[data-room="4"].active ~ #chat.min { top: 12px; width: 112px; }
 }

@@ -24,6 +24,10 @@
 .kpi { padding: 16px 8px; border-radius: 14px; border: 1px solid var(--line); }
 .kpi b { display: block; font-size: 26px; color: var(--gold-2); font-variant-numeric: tabular-nums; }
 .kpi span { font-size: 13px; color: var(--mute); }
+/* 점수 내역 (방이 제 점수 방식을 쓸 때) */
+.parts { align-self: stretch; margin: 12px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 13px; color: var(--mute); }
+.parts div { display: flex; gap: 5px; }
+.parts dd { margin: 0; color: var(--gold-2); font-weight: 700; font-variant-numeric: tabular-nums; }
 .newrec { margin-top: 14px; color: #fde68a; font-weight: 800; animation: pulse 1.2s infinite; }
 .rank-tabs { display: flex; gap: 6px; padding: 5px; background: rgba(255,255,255,.04); border-radius: 12px; margin-bottom: 16px; }
 .rank-tabs button { flex: 1; padding: 11px 0; border: 0; border-radius: 9px; background: none; color: var(--mute); font-weight: 700; }

@@ -6,14 +6,20 @@ window.ZDAudio = (() => {
   let actx = null;
   let ambInterval = null;
 
+ const BASE_AUDIO_DIR = window.location.pathname.includes('/rooms/room1/game/')
+  ? 'audio/'
+  : window.location.pathname.includes('/rooms/room1/')
+    ? 'game/audio/'
+    : '/rooms/room1/game/audio/';
+
   const BGM_PATHS = {
-    main: 'audio/bgm_main.mp3',
-    intro: 'audio/bgm_intro.mp3',     // 추가: 컷신 처음
-    timer: 'audio/bgm_timer.mp3',     // 타이머 흐른 후
-    ending1: 'audio/bgm_ending1.mp3', // 엔딩 A
-    ending2: 'audio/bgm_ending2.mp3', // 엔딩 B
-    ending3: 'audio/bgm_ending3.mp3', // 추가: 엔딩 C
-    ending4: 'audio/bgm_ending4.mp3', // 추가: 배드 엔딩
+    main: `${BASE_AUDIO_DIR}bgm_main.mp3`,
+    intro: `${BASE_AUDIO_DIR}bgm_intro.mp3`,
+    timer: `${BASE_AUDIO_DIR}bgm_timer.mp3`,
+    ending1: `${BASE_AUDIO_DIR}bgm_ending1.mp3`,
+    ending2: `${BASE_AUDIO_DIR}bgm_ending2.mp3`,
+    ending3: `${BASE_AUDIO_DIR}bgm_ending3.mp3`,
+    ending4: `${BASE_AUDIO_DIR}bgm_ending4.mp3`,
   };
 
   const BGM_VOLUMES = {
@@ -28,7 +34,39 @@ window.ZDAudio = (() => {
 
   const bgmTracks = {};
   let currentBgmKey = null;
-  let manualBgmKey = null; // 엔딩 등 강제 지정용
+  let manualBgmKey = null;
+  let isStoppedManually = false;
+
+  function stopExternalCutBgm() {
+    document.querySelectorAll('audio').forEach((el) => {
+      try {
+        const src = String(el.currentSrc || el.src || '');
+        if (
+          el.dataset?.zdCutBgm === '1' ||
+          el.dataset?.zdEndingBgm === '1' ||
+          src.includes('bgm_intro') ||
+          src.includes('bgm_ending') ||
+          src.includes('ending')
+        ) {
+          el.pause();
+          el.currentTime = 0;
+          if (el.dataset?.zdCutBgm === '1' || el.dataset?.zdEndingBgm === '1') {
+            el.remove();
+          }
+        }
+      } catch (e) {}
+    });
+
+    // 엔딩 BGM을 별도 전역 객체로 들고 있는 경우 대비
+    [window.__ZD_ENDING_AUDIO__, window.room1EndingBgm, window.stopRoom1CutBgm].forEach((ref) => {
+      try {
+        if (ref && typeof ref.pause === 'function') {
+          ref.pause();
+          ref.currentTime = 0;
+        }
+      } catch (e) {}
+    });
+  }
 
   function getTrack(key) {
     if (!BGM_PATHS[key]) return null;
@@ -42,15 +80,44 @@ window.ZDAudio = (() => {
     return bgmTracks[key];
   }
 
-  function fadeVolume(audio, targetVol, durationMs = 1200, pauseAfter = false) {
+  function clearFadeTimer(audio) {
+    if (audio && audio._fadeTimer) {
+      clearInterval(audio._fadeTimer);
+      audio._fadeTimer = null;
+    }
+  }
+
+  function hardStopTrack(audio, resetTime = false) {
     if (!audio) return;
-    if (audio._fadeTimer) clearInterval(audio._fadeTimer);
+    clearFadeTimer(audio);
+    audio.volume = 0;
+    audio.pause();
+    if (resetTime) {
+      try {
+        audio.currentTime = 0;
+      } catch (e) {}
+    }
+  }
+
+  function fadeVolume(audio, targetVol, durationMs = 1200, pauseAfter = false, resetTimeAfter = false) {
+    if (!audio) return;
+    clearFadeTimer(audio);
+
+    if (durationMs <= 0) {
+      audio.volume = Math.max(0, Math.min(1, targetVol));
+      if (pauseAfter && targetVol === 0) {
+        hardStopTrack(audio, resetTimeAfter);
+      }
+      return;
+    }
 
     const startVol = audio.volume;
     const diff = targetVol - startVol;
     if (Math.abs(diff) < 0.005) {
       audio.volume = targetVol;
-      if (pauseAfter && targetVol === 0) audio.pause();
+      if (pauseAfter && targetVol === 0) {
+        hardStopTrack(audio, resetTimeAfter);
+      }
       return;
     }
 
@@ -63,61 +130,162 @@ window.ZDAudio = (() => {
       const ratio = count / steps;
       audio.volume = Math.max(0, Math.min(1, startVol + diff * ratio));
       if (count >= steps) {
-        clearInterval(audio._fadeTimer);
-        audio._fadeTimer = null;
+        clearFadeTimer(audio);
         audio.volume = targetVol;
-        if (pauseAfter && targetVol === 0) audio.pause();
+        if (pauseAfter && targetVol === 0) {
+          hardStopTrack(audio, resetTimeAfter);
+        }
       }
     }, stepMs);
   }
 
-  function playBgm(key, fadeMs = 1400) {
+  function stopAllExcept(keepKey) {
+    Object.entries(bgmTracks).forEach(([k, track]) => {
+      if (k !== keepKey) {
+        hardStopTrack(track, true);
+      }
+    });
+  }
+
+  let _bgmSeq = 0;
+
+  function stopAllDomAudioExcept(keepAudio) {
+    document.querySelectorAll('audio').forEach((el) => {
+      if (el === keepAudio) return;
+      try {
+        el.pause();
+        el.currentTime = 0;
+        if (el.dataset?.zdCutBgm === '1') el.remove();
+      } catch (e) {}
+    });
+  }
+
+  function playBgm(key, fadeMs = 800) {
+    if (isStoryCutsceneLocked() && !(key && String(key).startsWith('ending'))) {
+      return;
+    }
     const ZD = window.ZD;
-    const muted = ZD && ZD.state && ZD.state.muted;
-    const paused = ZD && ZD.state && ZD.state.paused;
+    const muted = Boolean(ZD && ZD.state && ZD.state.muted);
+    const paused = Boolean(ZD && ZD.state && ZD.state.paused);
 
     if (!key || !BGM_PATHS[key]) return;
 
-    if (currentBgmKey === key) {
-      const cur = getTrack(key);
-      if (cur && !muted && !paused && cur.paused) {
-        cur.play().catch(() => {});
-        fadeVolume(cur, BGM_VOLUMES[key] ?? 0.3, 600);
+    const next = getTrack(key);
+    if (!next) return;
+
+    const alreadyPlayingSame =
+      currentBgmKey === key &&
+      !next.paused &&
+      !next.ended &&
+      next.currentTime > 0 &&
+      !muted &&
+      !paused;
+
+    if (alreadyPlayingSame) {
+      stopAllDomAudioExcept(next);
+      const targetVol = BGM_VOLUMES[key] ?? 0.3;
+      if (Math.abs(next.volume - targetVol) > 0.02) {
+        fadeVolume(next, targetVol, Math.min(fadeMs, 200));
       }
       return;
     }
 
-    // 기존 트랙 페이드아웃
-    if (currentBgmKey) {
-      const prev = getTrack(currentBgmKey);
-      if (prev) fadeVolume(prev, 0, fadeMs, true);
-    }
-
-    currentBgmKey = key;
-    const next = getTrack(key);
-    if (!next) return;
+    const seq = ++_bgmSeq;
+    stopAllExcept(key);
+    stopAllDomAudioExcept(next);
 
     if (muted || paused) {
-      next.volume = 0;
+      hardStopTrack(next, false);
+      currentBgmKey = key;
       return;
     }
 
-    if (next.paused) {
-      next.volume = 0;
-      next.play().catch(() => {});
-    }
+    currentBgmKey = key;
+    clearFadeTimer(next);
+    next.volume = 0;
+    next.play()
+      .then(() => {
+        if (seq !== _bgmSeq) {
+          hardStopTrack(next, true);
+        }
+      })
+      .catch((err) => {
+        console.warn('[ZDAudio] BGM play failed:', key, next.src, err);
+      });
     fadeVolume(next, BGM_VOLUMES[key] ?? 0.3, fadeMs);
   }
 
   function setBgm(key) {
+    if ((key && String(key).startsWith('ending')) || key === 'intro') return;
+    isStoppedManually = false;
     manualBgmKey = key;
-    playBgm(key, 1200);
+    currentBgmKey = null;
+    playBgm(key, 300);
   }
 
-  function stopBgm(fadeMs = 600) {
+  function clearManualBgm() {
+    const prev = manualBgmKey;
+    manualBgmKey = null;
+    isStoppedManually = false;
+    if (prev && bgmTracks[prev]) {
+      hardStopTrack(bgmTracks[prev], true);
+    }
+    if (currentBgmKey === prev) {
+      currentBgmKey = null;
+    }
+    syncBgmByState();
+  }
+
+  function stopBgm(fadeMs = 0) {
+    window.__ZD_ENDING_BGM_HOLD__ = false;
+    _bgmSeq += 1;
+    isStoppedManually = true;
+    manualBgmKey = null;
+    currentBgmKey = null;
+    stopExternalCutBgm();
+    stopAllDomAudioExcept(null);
     Object.values(bgmTracks).forEach((a) => {
-      fadeVolume(a, 0, fadeMs, true);
+      if (fadeMs <= 0) {
+        hardStopTrack(a, true);
+      } else {
+        fadeVolume(a, 0, fadeMs, true, true);
+      }
     });
+  }
+
+  function resumeBgm() {
+    isStoppedManually = false;
+    manualBgmKey = null;
+    currentBgmKey = null;
+    syncBgmByState();
+  }
+
+  function setGamePhase(phase) {
+    if (phase === 'cutscene') {
+      window.__ZD_ACTIVE_BGM_OWNER__ = 'story';
+      window.__ZD_CUTSCENE_ACTIVE__ = true;
+      stopBgm(0);
+      return;
+    }
+    if (phase === 'off') {
+      window.__ZD_ACTIVE_BGM_OWNER__ = null;
+      window.__ZD_CUTSCENE_ACTIVE__ = false;
+      stopBgm(0);
+      return;
+    }
+    const targetKey = phase === 'timer' ? 'timer' : 'main';
+    window.__ZD_ACTIVE_BGM_OWNER__ = 'game';
+    window.__ZD_CUTSCENE_ACTIVE__ = false;
+    stopExternalCutBgm();
+    isStoppedManually = false;
+    manualBgmKey = null;
+
+    const existing = bgmTracks[targetKey];
+    if (currentBgmKey === targetKey && existing && !existing.paused) {
+      stopAllDomAudioExcept(existing);
+      return;
+    }
+    playBgm(targetKey, 200);
   }
 
   function ensureContext() {
@@ -148,29 +316,59 @@ window.ZDAudio = (() => {
     } catch (e) {}
   }
 
-  /* 게임 상태에 따라 자동으로 BGM 선택·전환 */
-  function syncBgmByState() {
-    const ZD = window.ZD;
-    if (!ZD || !ZD.state) return;
-    const st = ZD.state;
+  function isStoryCutsceneLocked() {
+    return (
+      window.__ZD_ACTIVE_BGM_OWNER__ === 'story' ||
+      Boolean(window.__ZD_CUTSCENE_ACTIVE__) ||
+      Boolean(window.__ZD_GIVEUP_MODAL_OPEN__)
+    );
+  }
 
-    if (st.muted || st.paused) {
-      if (currentBgmKey) {
-        const cur = getTrack(currentBgmKey);
-        if (cur && !cur.paused) fadeVolume(cur, 0, 350, true);
-      }
+  function syncBgmByState() {
+    if (window.__ZD_ENDING_BGM_HOLD__) return;
+    if (isStoryCutsceneLocked()) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+      currentBgmKey = null;
+      return;
+    }
+    if (isStoppedManually) return;
+
+    const ZD = window.ZD;
+    const st = (ZD && ZD.state) || window.ZDState?.state;
+
+    if (st && (st.muted || st.paused)) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, false));
       return;
     }
 
-    let desired = manualBgmKey;
-    if (!desired) {
-      if (st.cleared) desired = 'ending1';
-      else if (st.gameOver) desired = 'ending4';
-      else if (st.pursuitActive) desired = 'timer';
-      else desired = 'main';
+    const cutsceneActive = Boolean(
+      window.__ZD_CUTSCENE_ACTIVE__ ||
+      document.querySelector('.story-overlay, .cutscene-overlay, #storyOverlay, #cutsceneOverlay')
+    );
+    const inGameDom = Boolean(
+      document.getElementById('viewport') || document.getElementById('policeTimer')
+    );
+
+    if (cutsceneActive) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+      currentBgmKey = null;
+      return;
     }
 
-    playBgm(desired, 1400);
+    if (window.__ZD_GIVEUP_MODAL_OPEN__ || st?.gameOver || st?.cleared) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+      currentBgmKey = null;
+      return;
+    }
+
+    if (!inGameDom || st?.gameOver || st?.cleared) {
+      Object.values(bgmTracks).forEach((track) => hardStopTrack(track, true));
+      currentBgmKey = null;
+      return;
+    }
+
+    const desired = st?.pursuitActive ? 'timer' : 'main';
+    playBgm(desired, 500);
   }
 
   function startAmbienceLoop() {
@@ -179,11 +377,12 @@ window.ZDAudio = (() => {
     ambInterval = setInterval(syncBgmByState, 500);
   }
 
-  /* 첫 사용자 입력 시 오디오 컨텍스트 및 BGM 자동 활성화 */
   const bootAudio = () => {
     try {
       ensureContext();
-      startAmbienceLoop();
+      if (!isStoppedManually) {
+        startAmbienceLoop();
+      }
     } catch (e) {}
     window.removeEventListener('pointerdown', bootAudio);
     window.removeEventListener('keydown', bootAudio);
@@ -207,10 +406,10 @@ window.ZDAudio = (() => {
       setTimeout(() => playTone(164.81, 'sine', 0.28, 0.12), 110);
     },
     success: () => {
-  playTone(440, 'triangle', 0.09, 0.16);
-  setTimeout(() => playTone(554.37, 'triangle', 0.09, 0.16), 80);
-  setTimeout(() => playTone(659.25, 'sine', 0.22, 0.18), 160);
-},
+      playTone(440, 'triangle', 0.09, 0.16);
+      setTimeout(() => playTone(554.37, 'triangle', 0.09, 0.16), 80);
+      setTimeout(() => playTone(659.25, 'sine', 0.22, 0.18), 160);
+    },
     error: () => {
       playTone(175, 'triangle', 0.22, 0.12);
       setTimeout(() => playTone(145, 'triangle', 0.25, 0.12), 120);
@@ -224,5 +423,22 @@ window.ZDAudio = (() => {
     },
   };
 
-  return { playTone, FX, setBgm, stopBgm, stopDrone: stopBgm };
+  const isPlaying = () =>
+    Boolean(
+      currentBgmKey &&
+      bgmTracks[currentBgmKey] &&
+      !bgmTracks[currentBgmKey].paused
+    );
+
+  return {
+    playTone,
+    FX,
+    setBgm,
+    clearManualBgm,
+    stopBgm,
+    stopDrone: stopBgm,
+    setGamePhase,
+    resumeBgm,
+    isPlaying,
+  };
 })();

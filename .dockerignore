@@ -1,0 +1,10 @@
+# 필요한 폴더만 넣고 나머지(.env, .git 등)는 빼기
+*
+!backend
+!frontend
+!lobby
+**/.env*
+**/.venv
+**/__pycache__
+**/node_modules
+frontend/dist

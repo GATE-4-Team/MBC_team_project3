@@ -5,21 +5,22 @@
   화면:  frontend 에서 npm install, npm run build 로 묶은 것 (README)
   API 설명서:  http://localhost:3000/docs
 
-  ※ 로그인 세션과 채팅을 메모리에 두므로 서버는 한 개만 띄움 (workers 1)
+  ※ 채팅과 접속 중인 로그인을 메모리에 두므로 서버는 한 개만 띄움 (workers 1)
 """
 import argparse
 import mimetypes
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import auth, chat, jhohno_ai, saves, yeonhwa_ai, zero_ai
+from . import admin, auth, chat, game, guide_ai, jhohno_ai, jhohno_argo, saves, scores, yeonhwa_ai, zero_ai
 from .config import LOBBY, PORT, REACT
 from .db import check_connection
+from .outside import Outside
 
 # 윈도는 파일 형식을 레지스트리에서 읽어 .js 가 text/plain 이 되는 컴퓨터가 있음 → 직접 정함
 for ext, kind in {'.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
@@ -42,8 +43,9 @@ class Lobby(StaticFiles):
 
 
 app = FastAPI(title='ESCAPE 방탈출 서버', lifespan=lifespan)
-for module in (auth, saves, chat, zero_ai, jhohno_ai, yeonhwa_ai):
-    app.include_router(module.router)
+app.add_middleware(Outside)
+for module in (auth, saves, game, scores, admin, chat, guide_ai, zero_ai, jhohno_ai, jhohno_argo, yeonhwa_ai):
+    app.include_router(module.router, dependencies=[Depends(auth.restore)])   # 서버를 다시 켜도 로그인이 이어지게
 
 
 @app.api_route('/', methods=['GET', 'HEAD'], include_in_schema=False)
