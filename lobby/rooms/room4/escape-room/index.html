@@ -4,29 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>432Hz · 731호 방탈출 통합판</title>
-  <link rel="stylesheet" href="style.css" />
-    <style>
-    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-    html, body { overscroll-behavior-y: contain; touch-action: manipulation; }
-    button { touch-action: manipulation; user-select: none; }
-    @media (max-width: 720px) {
-      .top-hud { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; }
-      .hud-stats { flex-wrap: wrap; gap: 4px; }
-      .hud-stats .pill, .hud-stats button { font-size: 11px; padding: 4px 7px; }
-      .grid-3 { grid-template-columns: 1fr !important; }
-      .grid-2 { grid-template-columns: 1fr !important; }
-      .fpv-room { height: 280px !important; }
-    }
-  </style>
-
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩸</text></svg>" />
-
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <header class="top-hud">
     <div class="hud-title">
       <span class="pill accent">432Hz · 731호 방탈출 통합판</span>
-      <span id="hud-timer" class="pill" style="cursor:pointer;">⏳ 08:30</span>
+      <span id="hud-timer" class="pill accent">⏳ 08:30</span>
     </div>
     <div class="hud-stats">
       <span id="hud-hp" class="pill">HP 100/100</span>
@@ -35,7 +19,7 @@
       <span id="hud-dose" class="pill">묘약 0/5 (1일밤)</span>
       <span id="hud-keys" class="pill">열쇠 0/4</span>
       <span id="hud-equip" class="pill">장착: 붉은 교정 볼펜</span>
-      <button id="btn-reset-run" type="button" class="btn-danger">처음부터</button>
+      <button type="button" id="btn-reset-run" class="btn-danger">처음부터</button>
     </div>
   </header>
 
@@ -43,21 +27,21 @@
   <main id="room-stage" class="room-stage"></main>
 
   <footer class="dialogue-dock">
-    <div class="vn-box">
-      <strong id="vn-speaker" class="vn-speaker">731호 당직실</strong>
-      <div id="vn-text">1945년 경성병원 731호 스피커에서 432Hz 잡음이 울린다. 방 안의 단서 3개를 조사하세요.</div>
+    <div class="card vn-box">
+      <strong id="vn-speaker" style="color:#fde047;">731호 당직실</strong>
+      <p id="vn-text">1945년 경성병원 731호 스피커에서 432Hz 잡음이 울린다. 방 안의 단서 3개를 조사하세요.</p>
     </div>
     <form id="chat-form" class="chat-row">
-      <input id="live-chat-input" type="text" placeholder="말 걸기 또는 병맛 드립 입력..." autocomplete="off" />
+      <input id="live-chat-input" type="text" autocomplete="off" placeholder="최효선 · 강세희 · 서진우에게 건넬 말이나 병맛 드립을 입력하세요..." />
       <button type="submit" class="btn-primary">전송</button>
     </form>
     <ul id="event-log" class="event-log"></ul>
   </footer>
 
-    <div id="transition-ov" class="overlay hidden"></div>
+  <div id="transition-ov" class="overlay hidden"></div>
   <div id="dream-ov" class="overlay hidden"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
 

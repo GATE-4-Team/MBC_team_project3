@@ -1456,7 +1456,15 @@ jwPill.className = 'pill';
       stats.insertBefore(customMusicBtn, resetBtn);
       stats.insertBefore(jwPill, resetBtn);
       stats.insertBefore(prankPill, resetBtn);
-      }
+         const rankBtn = document.createElement('button');
+   rankBtn.id = 'btn-open-ranking';
+   rankBtn.type = 'button';
+   rankBtn.className = 'btn-ghost';
+   rankBtn.style.cssText = 'border-color:#fde047;color:#fde047;';
+   rankBtn.textContent = '🏆 랭킹';
+   rankBtn.onclick = () => showFinalRankingOverlay('');
+   stats.insertBefore(rankBtn, resetBtn);
+   }
 const sabEl = document.getElementById('btn-sab-toggle');
 if (sabEl) sabEl.textContent = SABOTAGE_MODES[state.sabotageIdx].label;
 const bgmEl = document.getElementById('btn-bgm-toggle');
@@ -1951,15 +1959,17 @@ bgmEl.textContent = !state.bgmEnabled
         unlockEnd('e44', false);
         say('🌋 대폭발!! [' + w.label + '번 선] 염라대왕 법정 붕괴!', '법정 전체를 날려버리는 주 기폭선을 잘랐습니다! 지옥불 나락 결말(#44)이 도감에 기록되었습니다! (HP 10 · 오염 100%)', false);
         syncTopHud();
-      }
-        else if (w.fate === 'escape') {
-        setNum(KEYS.stage, 4);
-        setNum(KEYS.shards, getNum(KEYS.shards, 300) + 200);
-        unlockEnd('e48', true);
-        endInLobby({ type: 'escape-clear', roomId: 4, ending: 'e48' });
-        say('🚪🎉 기적의 해체! [' + w.label + '번 선] 염라대왕방 즉시 탈출!', '단 10% 확률의 해체선을 정확히 끊어 법정을 즉시 탈출했습니다! (혈석 +200 · 진엔딩 해금)', true);
-        renderAll();
-      } else {
+     } else if (w.fate === 'escape') {
+  setNum(KEYS.stage, 4);
+  setNum(KEYS.shards, getNum(KEYS.shards, 300) + 200);
+  const saved = JSON.parse(localStorage.getItem('siren432_room_scores_v1') || '{}');
+  saved.room4 = Math.max(saved.room4 || 0, 500);
+  localStorage.setItem('siren432_room_scores_v1', JSON.stringify(saved));
+  unlockEnd('e48', true);
+  say('🚪🎉 기적의 해체! [' + w.label + '번 선] 염라대왕방 즉시 탈출!', '단 10% 확률의 해체선을 정확히 끊어 법정을 즉시 탈출했습니다! (혈석 +200 · 진엔딩 해금)', true);
+  renderAll();
+}
+else {
         const dose = setNum(KEYS.dose, getNum(KEYS.dose, 0) + 2);
         const nights = setNum(KEYS.nights, Math.max(2, getNum(KEYS.nights, 1) + 1));
         unlockEnd('e42', false);
@@ -2966,14 +2976,16 @@ unlockBtn.textContent = '자물쇠 해제 시도';
 unlockBtn.onclick = () => {
 const entered = digits.join('');
 if (entered === st.code) {
+       const earnedRoomScore = saveRoomClearScore(st);
+
 const nextStage = Math.max(cleared, st.step);
 setNum(KEYS.stage, nextStage);
 setNum(KEYS.shards, getNum(KEYS.shards, 300) + 50);
 unlockEnd(st.endId, st.step === 4);
-if (st.step === 4) endInLobby({ type: 'escape-clear', roomId: 4, ending: st.endId });
         if (st.step >= 3) playDramaticClimaxBgm(12);
 
-logLine('🔑 ' + st.menu + ' 클리어 (열쇠 ' + nextStage + '/4)');
+     logLine('🔑 ' + st.menu + ' 클리어! (획득 스코어 +' + earnedRoomScore + '점 · 열쇠 ' + nextStage + '/4)');
+
 const nextRoom = STAGES[st.step];
 show3DDoorTransition(
 st.menu,
@@ -3526,7 +3538,7 @@ mScoreEl.textContent = '점수: ' + moleScore + '점 · 남은 시간: ' + moleT
       rewardGrid.appendChild(b);
     });
 
-          wrap.append(kwCard, slotCard);
+          wrap.append(kwCard);
 
     return wrap;
   }
@@ -3631,64 +3643,68 @@ wpTitle.textContent = '⚔️ 무기 선택 (현재 장착: ' + eqW.name + ' · 
 const wpGrid = document.createElement('div');
 wpGrid.className = 'grid-3';
 WEAPONS.forEach((w) => {
-const has = ownedWp.includes(w.id);
-const isEq = w.id === eqW.id;
-const b = document.createElement('button');
-b.type = 'button';
-b.className = 'btn-ghost' + (isEq ? ' btn-selected' : '');
-b.style.cssText = 'text-align:left;padding:8px 10px;display:flex;flex-direction:column;gap:2px;' + (isEq ? 'border:2px solid #fde047;background:#3b1219;' : '');
-b.innerHTML =
-'' + (isEq ? '✓ ' : (has ? '' : '🔒 ')) + w.name + '' +
-'공격력 ' + w.atk + (has ? ' · ' + w.note : ' · 해금 혈석 ' + w.cost) + '';
-b.onclick = () => {
-if (!has) {
-const sh = getNum(KEYS.shards, 300);
-if (sh < w.cost) {
-say('혈석 부족', w.name + ' 해금에는 혈석 ' + w.cost + '개가 필요합니다. 상단 [💎 혈석 +500 보충]을 눌러보세요.', false);
-return;
-}
-setNum(KEYS.shards, sh - w.cost);
-ownedWp.push(w.id);
-writeJson(KEYS.ownedWp, ownedWp);
-}
-localStorage.setItem(KEYS.equipWp, w.id);
-say('⚔️ 무기 장착 완료', '[' + w.name + '] 장착! (공격력 ' + w.atk + ' · ' + w.note + ')', false);
-renderAll();
-};
-wpGrid.appendChild(b);
+  const has = ownedWp.includes(w.id);
+  const isEq = w.id === eqW.id;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn-ghost' + (isEq ? ' btn-selected' : '');
+  b.style.cssText = 'text-align:left;padding:8px 10px;display:flex;flex-direction:column;gap:2px;' + (isEq ? 'border:2px solid #fde047;background:#3b1219;' : '');
+  b.innerHTML =
+    '<strong style="color:#fde047;">' + (isEq ? '✓ ' : (has ? '' : '🔒 ')) + w.name + '</strong>' +
+    '<span style="font-size:11px;color:#fca5a5;">공격력 ' + w.atk + (has ? ' · ' + w.note : ' · 해금 혈석 ' + w.cost) + '</span>';
+  b.onclick = () => {
+    if (!has) {
+      const sh = getNum(KEYS.shards, 300);
+      if (sh < w.cost) {
+        say('혈석 부족', w.name + ' 해금에는 혈석 ' + w.cost + '개가 필요합니다. 상단 [💎 혈석 +500 보충]을 눌러보세요.', false);
+        return;
+      }
+      setNum(KEYS.shards, sh - w.cost);
+      ownedWp.push(w.id);
+      writeJson(KEYS.ownedWp, ownedWp);
+    }
+    localStorage.setItem(KEYS.equipWp, w.id);
+    say('⚔️ 무기 장착 완료', '[' + w.name + '] 장착! (공격력 ' + w.atk + ' · ' + w.note + ')', false);
+    renderAll();
+  };
+  wpGrid.appendChild(b);
 });
+
 const itTitle = document.createElement('strong');
 itTitle.style.color = '#38bdf8';
 itTitle.textContent = '🧪 전투 아이템 선택 (현재 장착: ' + eqI.name + ' · ' + eqI.desc + ')';
+
 const itGrid = document.createElement('div');
 itGrid.className = 'grid-3';
 BATTLE_ITEMS.forEach((it) => {
-const has = ownedIt.includes(it.id);
-const isEq = it.id === eqI.id;
-const b = document.createElement('button');
-b.type = 'button';
-b.className = 'btn-ghost' + (isEq ? ' btn-selected' : '');
-b.style.cssText = 'text-align:left;padding:8px 10px;display:flex;flex-direction:column;gap:2px;' + (isEq ? 'border:2px solid #38bdf8;background:#0f2942;' : '');
-b.innerHTML =
-'' + (isEq ? '✓ ' : (has ? '🧪 ' : '🔒 ')) + it.name + '' +
-'' + (has ? it.desc : '해금 혈석 ' + it.cost + ' · ' + it.desc) + '';
-b.onclick = () => {
-if (!has) {
-const sh = getNum(KEYS.shards, 300);
-if (sh < it.cost) {
-say('혈석 부족', it.name + ' 해금에는 혈석 ' + it.cost + '개가 필요합니다.', false);
-return;
-}
-setNum(KEYS.shards, sh - it.cost);
-ownedIt.push(it.id);
-writeJson(KEYS.ownedItem, ownedIt);
-}
-localStorage.setItem(KEYS.equipItem, it.id);
-say('🧪 전투 아이템 장착', '[' + it.name + '] 장착 완료 — ' + it.desc, false);
-renderAll();
-};
-itGrid.appendChild(b);
+  const has = ownedIt.includes(it.id);
+  const isEq = it.id === eqI.id;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn-ghost' + (isEq ? ' btn-selected' : '');
+  b.style.cssText = 'text-align:left;padding:8px 10px;display:flex;flex-direction:column;gap:2px;' + (isEq ? 'border:2px solid #38bdf8;background:#0f2942;' : '');
+  b.innerHTML =
+    '<strong style="color:#7dd3fc;">' + (isEq ? '✓ ' : (has ? '🧪 ' : '🔒 ')) + it.name + '</strong>' +
+    '<span style="font-size:11px;color:#bae6fd;">' + (has ? it.desc : '해금 혈석 ' + it.cost + ' · ' + it.desc) + '</span>';
+  b.onclick = () => {
+    if (!has) {
+      const sh = getNum(KEYS.shards, 300);
+      if (sh < it.cost) {
+        say('혈석 부족', it.name + ' 해금에는 혈석 ' + it.cost + '개가 필요합니다.', false);
+        return;
+      }
+      setNum(KEYS.shards, sh - it.cost);
+      ownedIt.push(it.id);
+      writeJson(KEYS.ownedItem, ownedIt);
+    }
+    localStorage.setItem(KEYS.equipItem, it.id);
+    say('🧪 전투 아이템 장착', '[' + it.name + '] 장착 완료 — ' + it.desc, false);
+    renderAll();
+  };
+  itGrid.appendChild(b);
 });
+
+
 loadout.append(wpTitle, wpGrid, itTitle, itGrid);
 const canvas = document.createElement('canvas');
 canvas.width = 760;
@@ -5406,10 +5422,12 @@ const resObj = replyBgradeAi(text);
 say(resObj.sp, resObj.tx, resObj.bgm);
 });
 document.getElementById('btn-reset-run').addEventListener('click', () => {
-stopArena();
+    stopArena();
     setNum(KEYS.stage, 0);
     setNum(KEYS.jinwooTempt, 0);
     setNum('siren432_brew_pct', 0);
+    localStorage.removeItem('siren432_room_scores_v1');
+
 
 state.hp = 100;
 state.contam = 0;
@@ -5445,37 +5463,147 @@ renderAll();
 });
   let customClimaxAudioUrl = null;
   let customClimaxPlayer = null;
-  function showDreamOverlay(isTrueEnd) {
+   // [4방 개별 점수 저장 및 최종 스코어·4방 랭킹 보드 시스템]
+  function saveRoomClearScore(st) {
+    const fails = (state.dialFails && state.dialFails[st.id]) || 0;
+    const rawScore = 300 + (state.hp * 2) - (state.contam * 2) - (fails * 25) + Math.floor(state.timerSec / 10);
+    const finalRoomPts = Math.max(50, Math.round(rawScore));
+    const saved = JSON.parse(localStorage.getItem('siren432_room_scores_v1') || '{}');
+    saved[st.id] = Math.max(saved[st.id] || 0, finalRoomPts);
+    localStorage.setItem('siren432_room_scores_v1', JSON.stringify(saved));
+    return finalRoomPts;
+  }
+
+  function showFinalRankingOverlay(endingTitleText) {
     const ov = document.getElementById('dream-ov');
     if (!ov) return;
+
+    const saved = JSON.parse(localStorage.getItem('siren432_room_scores_v1') || '{}');
+    const roomList = new Array(
+      { id: 'room1', name: '1방 · 731호 문턱', score: saved.room1 || 0 },
+      { id: 'room2', name: '2방 · 소각로 배관', score: saved.room2 || 0 },
+      { id: 'room3', name: '3방 · 군자금 금고', score: saved.room3 || 0 },
+      { id: 'room4', name: '4방 · 염라대왕 법정', score: saved.room4 || 0 }
+    );
+
+    const totalScore = roomList.reduce((acc, r) => acc + r.score, 0) + getNum(KEYS.shards, 0);
+    const rankedRooms = roomList.slice().sort((a, b) => b.score - a.score);
+
+    // 종합 랭킹 등급 산출
+    let grade = 'D';
+    let gradeColor = '#94a3b8';
+    if (totalScore >= 1800) { grade = 'SSS (전설의 탈출자)'; gradeColor = '#fde047'; }
+    else if (totalScore >= 1450) { grade = 'S (특급 수사관)'; gradeColor = '#f472b6'; }
+    else if (totalScore >= 1100) { grade = 'A (정예 생존자)'; gradeColor = '#38bdf8'; }
+    else if (totalScore >= 750) { grade = 'B (생환자)'; gradeColor = '#4ade80'; }
+    else { grade = 'C (간신히 생환)'; gradeColor = '#fca5a5'; }
+
+    // 역대 로컬 Top 5 랭킹 저장
+    const hall = readJson('siren432_hall_of_fame', new Array());
+    if (endingTitleText && totalScore > 0) {
+      const nowStr = new Date().toTimeString().slice(0, 5);
+      hall.push({ score: totalScore, grade: grade.split(' ').at(0), end: endingTitleText, time: nowStr });
+      hall.sort((a, b) => b.score - a.score);
+      writeJson('siren432_hall_of_fame', hall.slice(0, 5));
+    }
+
     ov.replaceChildren();
     ov.style.cssText =
-      'position:fixed;inset:0;z-index:29800;display:flex;align-items:center;justify-content:center;padding:16px;' +
-      'background:rgba(4,1,2,0.95);pointer-events:auto;';
+      'position:fixed;inset:0;z-index:29900;display:flex;align-items:center;justify-content:center;padding:16px;' +
+      'background:radial-gradient(circle at 50% 35%, rgba(127,29,29,0.75), rgba(4,1,2,0.97));pointer-events:auto;';
+
     const card = document.createElement('div');
     card.className = 'dream-card';
-    card.style.cssText = 'max-width:460px;width:92%;border-color:#fde047;text-align:center;';
-    const title = document.createElement('strong');
-    title.style.color = '#fde047';
-    title.textContent = isTrueEnd ? '🌅 04:32 · 원고지 위의 잔상 (진엔딩 #48)' : '🔥 731호 나락의 기록';
-    const p = document.createElement('p');
-    p.style.cssText = 'font-size:13px;line-height:1.6;color:#fef2f2;';
-    p.textContent = isTrueEnd
-      ? '새벽 04:32 알람이 울리고, 2026년 원룸 책상 위 원고지에는 붉은 볼펜 자국만 선명히 남아 있었다.'
-      : '432Hz 파동이 멎지 않은 채 병실 문이 굳게 닫혔습니다. 통합 아카이브 도감에서 결말 기록을 확인하세요.';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn-primary';
-    btn.textContent = '닫기';
-    btn.onclick = () => {
+    card.style.cssText = 'max-width:480px;width:94%;border:2px solid #fde047;background:rgba(12,3,6,0.97);text-align:center;gap:10px;';
+
+    const topTitle = document.createElement('strong');
+    topTitle.style.cssText = 'font-size:18px;color:#fde047;';
+    topTitle.textContent = '🏆 731호 방탈출 최종 스코어 & 4방 랭킹';
+
+    if (endingTitleText) {
+      const endSub = document.createElement('div');
+      endSub.style.cssText = 'font-size:12.5px;color:#fbcfe8;';
+      endSub.textContent = '달성 결말: ' + endingTitleText;
+      card.appendChild(endSub);
+    }
+
+    const totalBox = document.createElement('div');
+    totalBox.style.cssText =
+      'padding:12px;border-radius:12px;border:1px solid ' + gradeColor + ';background:rgba(25,6,12,0.9);';
+    totalBox.innerHTML =
+      '<div style="font-size:12px;color:#fecaca;">최종 합산 스코어 (4방 점수 + 보유 혈석)</div>' +
+      '<div style="font-size:28px;font-weight:900;color:#fde047;margin:2px 0;">' + totalScore.toLocaleString() + ' 점</div>' +
+      '<div style="font-size:14px;font-weight:800;color:' + gradeColor + ';">종합 랭킹 등급: ' + grade + '</div>';
+
+    // 방 4개에 대한 개별 순위 리스트 (1위 ~ 4위)
+    const roomRankBox = document.createElement('div');
+    roomRankBox.style.cssText =
+      'padding:10px 12px;border-radius:10px;border:1px solid #7f1d1d;background:rgba(18,4,8,0.9);' +
+      'display:flex;flex-direction:column;gap:6px;text-align:left;';
+    const rrHead = document.createElement('strong');
+    rrHead.style.cssText = 'font-size:12.5px;color:#7dd3fc;';
+    rrHead.textContent = '📊 방 4개별 성적 랭킹 (고득점 순)';
+    roomRankBox.appendChild(rrHead);
+
+    const medals = new Array('🥇 1위', '🥈 2위', '🥉 3위', '4위');
+    rankedRooms.forEach((r, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText =
+        'display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:6px;' +
+        'background:rgba(255,255,255,0.04);font-size:12.5px;';
+      row.innerHTML =
+        '<span><strong style="color:#fde047;">' + medals.at(idx) + '</strong> · ' + r.name + '</span>' +
+        '<strong style="color:' + (r.score > 0 ? '#4ade80' : '#94a3b8') + ';">' + (r.score > 0 ? r.score + '점' : '미클리어 (0점)') + '</strong>';
+      roomRankBox.appendChild(row);
+    });
+
+    // 역대 Top 3 기록 표시
+    const topHall = readJson('siren432_hall_of_fame', new Array()).slice(0, 3);
+    if (topHall.length > 0) {
+      const hallBox = document.createElement('div');
+      hallBox.style.cssText = 'font-size:11.5px;color:#d6b8be;text-align:left;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,0.45);';
+      hallBox.innerHTML =
+        '<strong style="color:#fde047;">👑 내 기기 최고 기록 Top 3</strong><br>' +
+        topHall.map((h, i) => (i + 1) + '위: ' + h.score.toLocaleString() + '점 [' + h.grade + '] (' + h.time + ')').join('<br>');
+      card.appendChild(hallBox);
+    }
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'grid-2';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn-ghost';
+    copyBtn.style.cssText = 'border-color:#38bdf8;color:#7dd3fc;font-weight:800;';
+    copyBtn.textContent = '📋 랭킹 결과 복사 (공유용)';
+    copyBtn.onclick = () => {
+      const shareText =
+        '🏆 [432Hz · 731호 방탈출] 최종 스코어: ' + totalScore.toLocaleString() + '점 (' + grade + ')\n' +
+        rankedRooms.map((r, i) => medals.at(i) + ' ' + r.name + ': ' + r.score + '점').join('\n');
+      if (navigator.clipboard) navigator.clipboard.writeText(shareText).catch(() => {});
+      copyBtn.textContent = '✅ 복사 완료! 단톡방에 붙여넣으세요';
+    };
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn-primary';
+    closeBtn.textContent = '닫기';
+    closeBtn.onclick = () => {
       ov.style.cssText = '';
       ov.classList.add('hidden');
-      if (leaveToLobby) leaveToLobby();
     };
-    card.append(title, p, btn);
+
+    btnRow.append(copyBtn, closeBtn);
+    card.prepend(topTitle);
+    card.append(totalBox, roomRankBox, btnRow);
     ov.appendChild(card);
     ov.classList.remove('hidden');
   }
+
+  function showDreamOverlay(isTrueEnd) {
+    showFinalRankingOverlay(isTrueEnd ? '🌅 04:32 · 원고지 위의 잔상 (진엔딩 #48)' : '🔥 731호 나락의 결말');
+  }
+
 
   function playComedyPrankBgm(durationSec = 5) {
     if (!state.bgmEnabled) return;
@@ -5838,7 +5966,7 @@ renderMenuAndEvidence();
   };
      // [시네마틱 풀스크린 오프닝 컷신 - 메뉴 박스 제거 & 9.5초 2막 연출]
   function showOpeningSplash(forceShow = false) {
-    if (!forceShow && (storyOff || sessionStorage.getItem('siren432_intro_played') === '1')) return;
+    if (!forceShow && sessionStorage.getItem('siren432_intro_played') === '1') return;
     sessionStorage.setItem('siren432_intro_played', '1');
 
     const ov = document.getElementById('dream-ov');
