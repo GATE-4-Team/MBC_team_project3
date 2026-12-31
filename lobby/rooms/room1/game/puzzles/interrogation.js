@@ -31,46 +31,82 @@ window.ZDInterrogation = (() => {
     );
     const endingBadge =
       activeEndingKey === 'clear_defend'
-        ? { label: '역추적의 공범', tone: '#4ade80' }
+        ? { label: '역추적의 공범', tone: '#4ade80' }      
         : activeEndingKey === 'clear_accuse'
-          ? { label: '디지털 단두대', tone: '#fbbf24' }
+          ? { label: '디지털 단두대', tone: '#fbbf24' }    
           : activeEndingKey === 'clear_neutral'
-            ? { label: '봉인된 파일', tone: '#38bdf8' }
+            ? { label: '봉인된 파일', tone: '#38bdf8' }    
             : { label: '격리된 기록', tone: '#f87171' };
+            
+    const TITLE_SYMBOLS = {
+      '제로-데이 마스터': '♛',
+      '완벽한 기록자': '◈',
+      '무결점 유령': '◌',
+      '잔여 로그 수집가': '▤',
+      '초고속 침투관': '»',
+      '진실의 변호인': '◇',
+      '냉철한 고발자': '▲',
+      '사건 추적자': '◎',
+    };
 
-    const titleList = Array.isArray(r1.titles) && r1.titles.length
+    const titlePalette = [
+      '#c084fc', 
+      '#f472b6', 
+      '#2dd4bf', 
+      '#fb923c', 
+      '#38bdf8', 
+      '#a3e635', 
+      '#fbbf24', 
+      '#f87171', 
+      '#818cf8',
+    ];
+
+    const availableTones = titlePalette.filter((c) => c !== endingBadge.tone);
+
+const titleList = Array.isArray(r1.titles) && r1.titles.length
       ? r1.titles
       : (r1.title ? [r1.title] : []);
 
-    const earnedBadges = [
-      endingBadge,
-      ...titleList.map((t) => ({ label: `★ ${t}`, tone: '#38bdf8' })),
-      (state.alertLevel || 0) === 0 && paidHints === 0
-        ? { label: '무경계 침투', tone: '#fbbf24' }
-        : null,
-      (r1.subCount || 0) >= 5
-        ? { label: '아카이브 마스터', tone: '#4ade80' }
-        : null,
-      (state.policeMistakes || 0) === 0
-        ? { label: '조서 무결성', tone: '#c084fc' }
-        : null,
-    ].filter(Boolean);
-
     const badgesHtml = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #1e293b">
-        ${earnedBadges.map((b) => `
-          <span style="
-            padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;
-            background:rgba(15,23,42,0.95);border:1px solid ${b.tone};color:${b.tone};
-          ">✦ ${b.label}</span>
-        `).join('')}
+        ${titleList.map((t, idx) => {
+          const tone = availableTones[idx % availableTones.length];
+          const sym = TITLE_SYMBOLS[t] || '·';
+          return `
+            <span style="
+              padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;
+              background:rgba(15,23,42,0.95);border:1px solid ${tone};color:${tone};
+            ">${sym} ${t}</span>
+          `;
+        }).join('')}
       </div>
     `;
 
     return `
       <div style="background:#020617;border:1px solid #334155;border-radius:8px;padding:12px;margin-top:10px">
-        <div style="display:flex;justify-content:flex-end;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:8px">
-          <span class="mono" style="font-size:20px;font-weight:900;color:${rankColor}">RANK ${rank}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:10px;min-height:60px">
+          <div>
+            <span style="
+              display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;
+              font-size:12.5px;font-weight:800;letter-spacing:0.3px;
+              background:rgba(15,23,42,0.95);border:1.5px solid ${endingBadge.tone};color:${endingBadge.tone};
+            ">✦ ${endingBadge.label}</span>
+          </div>
+          <div style="
+            position:relative;
+            width:58px;height:58px;
+            display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+            border:3px double ${rankColor};
+            border-radius:50%;
+            color:${rankColor};
+            background:rgba(15,23,42,0.65);
+            box-shadow:0 0 12px ${rankColor}33, inset 0 0 8px ${rankColor}22;
+            transform:rotate(-10deg);
+            user-select:none;
+          ">
+            <span class="mono" style="font-size:8px;font-weight:800;letter-spacing:1.5px;line-height:1;opacity:0.9">RANK</span>
+            <span class="mono" style="font-size:22px;font-weight:900;line-height:1.05;text-shadow:0 0 8px ${rankColor}55">${rank}</span>
+          </div>
         </div>
         <div class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#e2e8f0">
           <div>⏱️ 총 소요 시간: <b>${mins}:${secs}</b></div>
@@ -222,9 +258,7 @@ window.ZDInterrogation = (() => {
         clearTimeout(fallbackTimer);
         fallbackTimer = null;
       }
-      playEpilogueCutscene(endingKey, lastReply, ZD, (k, r, z) => {
-        showEndingReportModal(k, r, z);
-      });
+      showEndingReportModal(endingKey, lastReply, ZD);
     };
 
     window.ZDAudio?.stopBgm?.(0);
@@ -271,21 +305,21 @@ window.ZDInterrogation = (() => {
     const isAccuse = endingKey === 'clear_accuse';
     const reportHtml = buildEndingReportHtml(ZD, endingKey);
 
-    let modalTitle = '⚖️ ENDING C — 회색지대의 진실 & 기밀 수사 전환';
+    let modalTitle = '⚖️ NORMAL ENDING — 회색지대의 진실 & 기밀 수사 전환';
     let borderCol = 'var(--cyan)';
     let headingCol = 'var(--cyan)';
-    let headingText = '🕵️ 엔딩 C: 풀리지 않은 이중생활과 참고인 석방';
+    let headingText = '🕵️ 풀리지 않은 이중생활';
     let summaryText = '당신은 5가지 핵심 물증을 모두 제출해 자신의 결백을 입증했지만, 엇갈린 정황 속에서 김재윤이 화이트 해커인지 진범인지 단정 짓지 못한 채 사건은 기밀 수사로 넘어갔습니다.';
 
     if (isDefend) {
-      modalTitle = '🛡️ ENDING A — 화이트 해커의 비밀 & 누명 벗기기 성공';
+      modalTitle = '🛡️ HAPPY! ENDING — 화이트 해커의 비밀';
       borderCol = 'var(--ok)'; headingCol = 'var(--ok)';
-      headingText = '🎉 엔딩 A: 비밀 수사 협조자 김재윤의 무죄 입증!';
+      headingText = '🎉 비밀 수사 협조자 김재윤의 무죄 입증!';
       summaryText = '알고 보니 김재윤은 해외 해킹 조직을 역추적하기 위해 사이버수사대와 비공식 공조 중이던 <b>화이트 해커</b>였습니다. 당신이 찾아낸 알리바이와 역침입 백업 필름 덕분에 재윤이는 누명을 벗었습니다!';
     } else if (isAccuse) {
-      modalTitle = '⚖️ ENDING B — 가면 뒤의 진범 검거 & 참고인 석방';
+      modalTitle = '⛓️‍💥 HAPPY? ENDING — 가면 뒤의 진범 검거';
       borderCol = 'var(--amber)'; headingCol = 'var(--amber)';
-      headingText = '🔍 엔딩 B: 해킹 주범 김재윤 검거 완료!';
+      headingText = '🔍 해킹 주범 김재윤 검거 완료!';
       summaryText = '김재윤은 지하 비밀 서버실을 구축해 기간망 코어 데이터를 유출하려던 <b>사건의 진범</b>이었습니다. 당신이 확보한 결정적 물증 덕분에 경찰은 즉시 체포 영장을 집행했고, 당신은 참고인으로 무혐의 석방되었습니다.';
     }
 
@@ -308,9 +342,9 @@ window.ZDInterrogation = (() => {
         if (btn) btn.disabled = true;
 
         window.__ZD_ENDING_BGM_HOLD__ = false;
-        sendClearToLobby(endingKey);
         window.stopRoom1CutBgm?.();
         try { window.ZDAudio?.stopBgm?.(0); } catch (e) {}
+        sendClearToLobby(endingKey);
         ZD.clearManualSave?.();
 
         if (window.parent === window) {

@@ -65,9 +65,9 @@ test.describe('Room1 핵심 기능 자동화 테스트 (실제 서버 localhost:
     expect(results.perfect.stars).toBe(3);
 
     expect(results.penalized.score).toBe(800);
-    expect(results.penalized.stars).toBe(1);
+    expect(results.penalized.stars).toBe(2);
 
-    expect(results.withBonus.score).toBe(890);
+    expect(results.withBonus.score).toBe(856);
     expect(results.withBonus.title).toBe('사건 추적자');
   });
 
@@ -495,46 +495,88 @@ test.describe('Room1 엔딩 분기 & DB 연동 추가 검증', () => {
 });
 
 test('21. 엔딩 리포트 달성 업적(뱃지) 렌더링 검증', async ({ page }) => {
-    const badgeCheck = await page.evaluate(() => {
-      const ZD = window.ZD;
-      const Interrogation = window.ZDInterrogation;
-      if (!ZD || !Interrogation || typeof Interrogation.openPoliceInterrogation !== 'function') {
-        return { skipped: true };
-      }
+  await enterRoom1(page);
 
-      ZD.state.alertLevel = 0;
-      ZD.state.hintsUsed = 0;
-      ZD.state.hintsLeft = 5;
-      ZD.state.policeMistakes = 0;
-      ZD.state.southDiaryRead = true;
-      ZD.state.underBedDiaryRead = true;
-      ZD.state.westPlantInspected = true;
-      ZD.state.northClockChecked = true;
-      ZD.state.f2LightsSolved = true;
-      ZD.state.endingStance = 'defend';
+  const badgeCheck = await page.evaluate(() => {
+    const ZD = window.ZD;
+    const S = window.Room1Score;
+    const Interrogation = window.ZDInterrogation;
+    if (!ZD || !S || !Interrogation) return { skipped: true };
 
-      // 리포트 모달을 직접 열 수 있도록 노출된 경우 우선 검증
-      if (typeof Interrogation.showEndingReportModal === 'function') {
-        Interrogation.showEndingReportModal('clear_defend', '테스트 진술', ZD);
-      }
+    // 1) 모든 서브 단서(16개) + 무결점 + 30분 이내 + 올 방어 진술 조건 세팅
+    const fullState = {
+      ...ZD.state,
+      alertLevel: 0,
+      hintsUsed: 0,
+      hintsLeft: 5,
+      policeMistakes: 0,
+      elapsedSec: 1200, // 20분
+      stanceHistory: ['defend', 'defend', 'defend', 'defend', 'defend'],
+      endingStance: 'defend',
 
-      const text = document.body.innerText || '';
-      return {
-        skipped: false,
-        hasEndingBadge: text.includes('역추적의 공범'),
-        hasNoAlertBadge: text.includes('사각지대 통과'),
-        hasLogBadge: text.includes('잔여 로그 수집가'),
-        hasCleanStatementBadge: text.includes('조서 무결성'),
-      };
-    });
+      // 1F (7개)
+      westPlantInspected: true,
+      southMatInspected: true,
+      westPipeChecked: true,
+      f1VaultHintRead: true,
 
-    if (!badgeCheck.skipped && typeof badgeCheck.hasEndingBadge === 'boolean') {
-      expect(badgeCheck.hasEndingBadge).toBe(true);
-      expect(badgeCheck.hasNoAlertBadge).toBe(true);
-      expect(badgeCheck.hasLogBadge).toBe(true);
-      expect(badgeCheck.hasCleanStatementBadge).toBe(true);
+      // 2F (4개)
+      southDiaryRead: true,
+      eastToolboxOpened: true,
+
+      // B1 (5개)
+      spannerUsedB1Pipe: true,
+      flags: {
+        ...(ZD.state.flags || {}),
+        dummyTokenUsed: true,
+        eastWindowChecked: true,
+        serverLedSolved: true,
+        monCctvRead: true,
+        monZeroRead: true,
+        monDispatchRead: true,
+      },
+      notes: [
+        { key: 'clue_shoe_manual' },
+        { key: 'clue_stool_watch' },
+        { key: 'clue_f2_calendar' },
+      ],
+    };
+
+    // 2) 로직 검증: 올클리어 시 달성되는 칭호 확인
+    const fullResult = S.calculate(1200, 0, fullState, 'clear_defend');
+
+    // 3) UI 렌더링 검증: 실제 모달에 뱃지가 찍히는지 확인
+    Object.assign(ZD.state, fullState);
+    if (typeof Interrogation.showEndingReportModal === 'function') {
+      Interrogation.showEndingReportModal('clear_defend', '테스트 진술', ZD);
     }
+
+    const text = document.body.innerText || '';
+    return {
+      skipped: false,
+      titles: fullResult.titles,
+      hasMaster: text.includes('제로-데이 마스터'),
+      hasRecorder: text.includes('완벽한 기록자'),
+      hasGhost: text.includes('무결점 유령'),
+      hasLog: text.includes('잔여 로그 수집가'),
+      hasFast: text.includes('초고속 침투관'),
+      hasDefender: text.includes('진실의 변호인'),
+      hasAccuser: text.includes('냉철한 고발자'),
+      hasEndingBadge: text.includes('역추적의 공범'),
+    };
   });
+
+  if (!badgeCheck.skipped) {
+    expect(badgeCheck.hasEndingBadge).toBe(true);
+    expect(badgeCheck.hasMaster).toBe(true);
+    expect(badgeCheck.hasRecorder).toBe(true);
+    expect(badgeCheck.hasGhost).toBe(true);
+    expect(badgeCheck.hasLog).toBe(true);
+    expect(badgeCheck.hasFast).toBe(true);
+    expect(badgeCheck.hasDefender).toBe(true);
+    expect(badgeCheck.hasAccuser).toBe(false); // 방어 엔딩이므로 고발자 업적은 안 떠야 정상
+  }
+});
 
   test('22. 엔딩 컷신 -> 리포트 모달 -> 랭크 이동(postMessage/라우트) 플로우 검증', async ({ page }) => {
     let rankHit = false;

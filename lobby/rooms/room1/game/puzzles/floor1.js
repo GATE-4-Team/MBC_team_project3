@@ -2304,6 +2304,9 @@ window.ZDFloor1 = (() => {
   function openEastWindow() {
     const { state } = window.ZD;
     const { openModal, say } = window.ZDUI;
+    if (!state.flags) state.flags = {};
+    state.flags.eastWindowChecked = true;
+    window.ZD.saveProgress();
     if (state.pursuitActive) {
       openModal('동쪽 창문 (긴급 상황)', `
         <p style="color:#fca5a5"><b>창밖 골목에 붉은 경광등이 깜빡이고 있다!</b></p>

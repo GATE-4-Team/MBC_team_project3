@@ -58,6 +58,10 @@ window.ZDAudio = (() => {
     });
 
     // 엔딩 BGM을 별도 전역 객체로 들고 있는 경우 대비
+    if (typeof window.stopRoom1CutBgm === 'function') {
+      try { window.stopRoom1CutBgm(); } catch (e) {}
+    }
+
     [window.__ZD_ENDING_AUDIO__, window.room1EndingBgm, window.stopRoom1CutBgm].forEach((ref) => {
       try {
         if (ref && typeof ref.pause === 'function') {
