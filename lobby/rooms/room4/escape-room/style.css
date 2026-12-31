@@ -14,6 +14,15 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
 }
 
 html {
@@ -157,6 +166,7 @@ body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  scroll-behavior: smooth;
   width: 100%;
   max-width: 960px;
   margin: 12px auto 0;
@@ -272,6 +282,21 @@ button {
   cursor: pointer;
 }
 
+button,
+.room-tab,
+.evidence-chip,
+.fpv-hotspot,
+.fpv-door {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.14s ease,
+              border-color 0.14s ease,
+              box-shadow 0.14s ease !important;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
 .btn-primary,
 .btn-choice,
 .btn-danger,
@@ -317,7 +342,7 @@ button {
 .fpv-room {
   position: relative;
   width: 100%;
-  height: 290px; /* 기존 360px -> 290px로 조정 */
+  height: 290px;
   border-radius: 12px;
   border: 1px solid #7f1d1d;
   overflow: hidden;
@@ -329,10 +354,12 @@ button {
   perspective: 900px;
   transform-style: preserve-3d;
 }
+
 .fpv-flashlight {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  will-change: background;
   background: radial-gradient(
     circle 155px at var(--fx, 50%) var(--fy, 50%),
     rgba(255, 244, 214, 0.08) 0%,
@@ -351,8 +378,9 @@ button {
     radial-gradient(1.5px 1.5px at 64% 22%, rgba(254, 202, 202, 0.4), transparent),
     radial-gradient(2px 2px at 42% 72%, rgba(255, 255, 255, 0.3), transparent),
     radial-gradient(1.5px 1.5px at 82% 64%, rgba(253, 224, 71, 0.38), transparent);
-  animation: dustDrift 7s ease-in-out infinite alternate, lampFlicker 5.5s infinite;
+  animation: dustDrift 7s ease-in-out infinite alternate;
 }
+
 
 @keyframes dustDrift {
   from { transform: translate3d(-10px, 6px, 0) scale(1.03); }
@@ -419,7 +447,6 @@ button {
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 0 14px rgba(253, 224, 71, 0.4);
-  transition: transform 0.15s ease, background 0.15s ease;
 }
 
 .fpv-hotspot:hover {
@@ -498,34 +525,31 @@ button {
   justify-content: center;
   gap: 10px;
 }
-
 .dial-wheel {
-  width: 58px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+width: 58px;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 4px;
 }
-
 .dial-wheel button {
-  width: 100%;
-  padding: 4px 0;
-  border-radius: 6px;
-  border: 1px solid #7f1d1d;
-  background: #220a0f;
-  color: var(--gold);
-  font-weight: 700;
+width: 100%;
+padding: 4px 0;
+border-radius: 6px;
+border: 1px solid #7f1d1d;
+background: #220a0f;
+color: var(--gold);
+font-weight: 700;
 }
-
 .dial-digit {
-  width: 100%;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  border: 1px solid var(--gold);
-  background: #050102;
+width: 100%;
+height: 46px;
+display: flex;
+align-items: center;
+justify-content: center;
+border-radius: 8px;
+border: 1px solid var(--gold);
+background: #050102;
 color: #fef08a;
 font-size: 24px;
 font-weight: 900;
@@ -585,36 +609,96 @@ font-size: 12px;
 .dex-card.unlocked {
 border-color: var(--green);
 }
-/* ================= 하단 대화창 도크 ================= */
+/* ================= 하단 대화창 도크 & 채팅 ================= */
 .dialogue-dock {
-  position: relative;
-  z-index: 30;
-  flex-shrink: 0;
-  width: 100%;
-  max-width: 960px;
-  max-height: none; /* 기존 175px 제한 해제 -> 내부 스크롤바 제거 */
-  overflow: visible;
-  margin: 0 auto;
-  padding: 8px 14px 12px;
-  background: rgba(12, 4, 6, 0.97);
-  backdrop-filter: blur(6px);
-  border-top: 2px solid #991b1b;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+position: relative;
+z-index: 30;
+flex-shrink: 0;
+width: 100%;
+max-width: 960px;
+max-height: none;
+overflow: visible;
+margin: 0 auto;
+padding: 10px 14px 14px;
+background: rgba(12, 4, 6, 0.97);
+backdrop-filter: blur(6px);
+border-top: 2px solid #991b1b;
+display: flex;
+flex-direction: column;
+gap: 8px;
 }
-
+.vn-box {
+padding: 10px 14px;
+font-size: 13.5px;
+line-height: 1.55;
+}
+.chat-row {
+display: flex;
+align-items: stretch;
+gap: 8px;
+height: 44px;
+}
+.chat-row input {
+flex: 1;
+padding: 0 14px;
+font-size: 14px;
+border-radius: 10px;
+border: 1.5px solid #7f1d1d;
+background: #0a0304;
+color: var(--text);
+}
+.chat-row input:focus {
+outline: none;
+border-color: var(--gold);
+box-shadow: 0 0 10px rgba(253, 224, 71, 0.25);
+}
+.chat-row button {
+padding: 0 18px;
+font-size: 14px;
+font-weight: 800;
+border-radius: 10px;
+white-space: nowrap;
+}
+#drip-quick-bar {
+display: flex !important;
+flex-wrap: nowrap !important;
+align-items: center;
+gap: 6px;
+overflow-x: auto;
+padding-bottom: 4px;
+}
+#drip-quick-bar span {
+flex-shrink: 0;
+font-size: 12px !important;
+padding: 4px 8px;
+border-radius: 6px;
+background: rgba(244, 114, 182, 0.15);
+}
+#drip-quick-bar button {
+flex-shrink: 0;
+padding: 6px 12px !important;
+font-size: 12px !important;
+border-radius: 999px;
+border: 1px solid #5c1d28;
+background: #1c090e;
+color: #fecaca;
+}
+#drip-quick-bar button:hover {
+border-color: var(--gold);
+color: var(--gold);
+transform: translateY(-1px);
+}
 .event-log {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 54px; /* 로그 영역만 슬림하게 스크롤 */
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 11.5px;
-  color: var(--muted);
+list-style: none;
+margin: 0;
+padding: 0;
+max-height: 54px;
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+gap: 2px;
+font-size: 11.5px;
+color: var(--muted);
 }
 /* ================= 오버레이 & 3D 연출 ================= */
 .overlay {
@@ -634,8 +718,8 @@ background: rgba(4, 1, 2, 0.95);
 .overlay.hidden,
 #transition-ov.hidden,
 #dream-ov.hidden {
-display: none;
-pointer-events: none;
+display: none !important;
+pointer-events: none !important;
 }
 .dream-sil {
 position: absolute;
@@ -821,128 +905,301 @@ text-align: center;
 box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
 transform: translateZ(40px);
 }
-/* ================= 하단 채팅창 및 드립 바 UI 개선 ================= */
-.dialogue-dock {
-  gap: 8px;
-  padding: 10px 14px 14px;
+/* [1인칭 탐색 화면 최적화] 가로 초상화 제거 후 넓고 시원한 탐색 뷰 유지 */
+.fpv-room {
+  position: relative !important;
+  height: 410px !important;
+  min-height: 410px !important;
+  border-radius: 14px !important;
+  border: 2px solid #991b1b !important;
+  overflow: hidden !important;
 }
-
-.vn-box {
-  padding: 10px 14px;
-  font-size: 13.5px;
-  line-height: 1.55;
-}
-
-.chat-row {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  height: 44px; /* 입력창 높이를 44px로 넉넉하게 확대 */
-}
-
-.chat-row input {
-  flex: 1;
-  padding: 0 14px;
-  font-size: 14px;
-  border-radius: 10px;
-  border: 1.5px solid #7f1d1d;
-  background: #0a0304;
-  color: var(--text);
-}
-
-.chat-row input:focus {
-  outline: none;
-  border-color: var(--gold);
-  box-shadow: 0 0 10px rgba(253, 224, 71, 0.25);
-}
-
-.chat-row button {
-  padding: 0 18px;
-  font-size: 14px;
-  font-weight: 800;
-  border-radius: 10px;
-  white-space: nowrap;
-}
-
-/* 병맛 드립 추천: 1줄 가로 스크롤 칩 디자인 */
-#drip-quick-bar {
+.fpv-hud {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12 !important;
   display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: thin;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 10px 14px !important;
+  background: linear-gradient(to bottom, rgba(5, 1, 2, 0.92), rgba(5, 1, 2, 0.4)) !important;
+  pointer-events: none !important;
+}
+.fpv-door-hotspot {
+  position: absolute !important;
+  top: 52% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 10 !important;
+  min-width: 185px !important;
+  padding: 12px 18px !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+}
+.clue-spot {
+  z-index: 11 !important;
+  min-width: 116px !important;
+  padding: 8px 13px !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  border: 2px solid #fde047 !important;
+  background: rgba(15, 4, 8, 0.95) !important;
+  color: #fef08a !important;
+}
+.fpv-hint {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12 !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  background: rgba(8, 2, 4, 0.92) !important;
+  text-align: center !important;
+}
+.dial-box, .dial-digit, .dial-btn, .dial-wheel {
+  transform: none !important;
+  animation: none !important;
 }
 
-#drip-quick-bar span {
-  flex-shrink: 0;
-  font-size: 12px !important;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: rgba(244, 114, 182, 0.15);
+  /* 초상화 컨테이너는 그리드 칸을 그대로 쓰도록 풀기 */
+  #room-stage.scene-active .cast-strip {
+    display: contents !important;
+  }
+
+ 
+
+/* 2. 1인칭 방 탐색 캔버스: 세로 높이를 400px로 확장해 가려짐 완벽 해소 */
+.fpv-room {
+  position: relative !important;
+  height: 400px !important;
+  min-height: 400px !important;
+  margin-top: 0 !important;
+  border-radius: 14px !important;
+  border: 2px solid #991b1b !important;
+  overflow: hidden !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85) !important;
 }
 
-#drip-quick-bar button {
-  flex-shrink: 0;
-  padding: 6px 12px !important;
-  font-size: 12px !important;
-  border-radius: 999px;
-  border: 1px solid #5c1d28;
-  background: #1c090e;
-  color: #fecaca;
-  transition: all 0.15s ease;
+/* 3. 탐색 상단 HUD 바: 방 제목과 단서 카운트를 별도 상단 줄에 고정 (버튼 겹침 차단) */
+.fpv-hud {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12 !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 10px 14px !important;
+  background: linear-gradient(to bottom, rgba(5, 1, 2, 0.92), rgba(5, 1, 2, 0.45)) !important;
+  border-bottom: 1px solid rgba(220, 38, 38, 0.35) !important;
+  pointer-events: none !important;
 }
 
-#drip-quick-bar button:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-  transform: translateY(-1px);
+/* 4. 중앙 731호 철문 버튼: 글자 잘림 없이 정중앙 배치 */
+.fpv-door-hotspot {
+  position: absolute !important;
+  top: 52% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 10 !important;
+  min-width: 185px !important;
+  padding: 12px 18px !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  border-radius: 12px !important;
+  background: rgba(18, 4, 8, 0.92) !important;
+  border: 2px solid #f43f5e !important;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.9) !important;
 }
-/* ================= 마우스 반응 및 애니메이션 부드럽게 최적화 ================= */
-button,
-.room-tab,
-.evidence-chip,
-.fpv-hotspot,
+
+/* 5. 숨겨진 단서 버튼: 상·하단 바를 침범하지 않는 안전 구역 내 선명하게 표시 */
+.clue-spot {
+  z-index: 11 !important;
+  min-width: 116px !important;
+  padding: 8px 13px !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  border-radius: 10px !important;
+  border: 2px solid #fde047 !important;
+  background: rgba(15, 4, 8, 0.95) !important;
+  color: #fef08a !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.9) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+.clue-spot:hover {
+  transform: scale(1.07) !important;
+  box-shadow: 0 0 20px rgba(253, 224, 71, 0.85) !important;
+}
+
+/* 6. 하단 안내 가이드 바: 바닥에 깔끔하게 고정되어 단서 버튼과 분리 */
+.fpv-hint {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12 !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-top: 1px solid rgba(253, 224, 71, 0.35) !important;
+  background: rgba(8, 2, 4, 0.92) !important;
+  font-size: 12.5px !important;
+  text-align: center !important;
+}
+
+/* 7. 모바일 화면 대응 */
+@media (max-width: 720px) {
+  .cast-card img {
+    height: 115px !important;
+  }
+  .fpv-room {
+    height: 350px !important;
+    min-height: 350px !important;
+  }
+}
+
+/* 8. 자물쇠 다이얼 클릭 시 흔들림 원천 차단 */
+.dial-box, .dial-digit, .dial-btn, .dial-wheel {
+  transform: none !important;
+  animation: none !important;
+}
+/* ==========================================================================
+   [모바일 스마트폰 완벽 최적화] 터치 영역 · 스크롤 · 가로 탭 · 반응형 배치
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* 1. 상단 HUD 바: 모바일에서 2줄로 깔끔하게 정리 */
+  .top-hud {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  .hud-stats {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    justify-content: flex-start !important;
+  }
+  .hud-stats .pill,
+  .hud-stats button {
+    font-size: 11px !important;
+    padding: 5px 8px !important;
+    min-height: 30px !important;
+  }
+
+  /* 2. 방 이동 메뉴: 모바일에서 좌우 스와이프 가로 스크롤 지원 */
+  .room-menu {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  .room-menu .room-tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    padding: 7px 11px !important;
+  }
+
+  /* 3. 1인칭 방 탐색 화면 & 단서 버튼: 모바일 터치 최적화 */
+  .fpv-room {
+    height: 330px !important;
+    min-height: 330px !important;
+    touch-action: none !important;
+  }
+  .fpv-door,
+  .fpv-door-hotspot {
+    min-width: 155px !important;
+    padding: 10px 14px !important;
+    font-size: 12.5px !important;
+  }
+  .fpv-hotspot,
+  .clue-spot {
+    min-width: 96px !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* 4. 좌·우 스탠딩 인물 카드: 모바일에서는 중앙 버튼을 가리지 않도록 컴팩트하게 표시 */
+  #contextual-side-cast {
+    width: 112px !important;
+    bottom: 138px !important;
+    padding: 6px !important;
+  }
+  #contextual-side-cast img {
+    height: 135px !important;
+  }
+
+  /* 5. 아케이드 & 그리드 카드 1열 자동 정렬 */
+  .grid-3,
+  .grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  /* 6. 색깔 감별기 9칸 보석 타일: 모바일 화면 폭에 딱 맞게 축소 */
+  #room-stage .card div[style*="repeat(3, 96px)"] {
+    grid-template-columns: repeat(3, 76px) !important;
+    gap: 8px !important;
+    padding: 10px !important;
+  }
+  #room-stage .card div[style*="repeat(3, 96px)"] button,
+  #room-stage .card div[style*="repeat(3, 96px)"] div {
+    width: 76px !important;
+    height: 76px !important;
+    min-width: 76px !important;
+  }
+}
+/* [4번방 최종 대질석 및 모든 방 문 버튼 클릭 가로막힘 완벽 해결] */
+.fpv-dust,
+.fpv-flashlight,
+.fpv-ghost-flash {
+  pointer-events: none !important;
+}
+
 .fpv-door {
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-              background-color 0.14s ease,
-              border-color 0.14s ease,
-              box-shadow 0.14s ease !important;
+  position: absolute !important;
+  top: 52% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 25 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  min-width: 190px !important;
+  padding: 12px 18px !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  border-radius: 12px !important;
+  background: rgba(18, 4, 8, 0.94) !important;
+  border: 2px solid #f43f5e !important;
+  color: #fef2f2 !important;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.9) !important;
 }
 
-button:active {
-  transform: scale(0.96);
+.fpv-door.ready {
+  border-color: #fde047 !important;
+  color: #fde047 !important;
+  box-shadow: 0 0 28px rgba(253, 224, 71, 0.7) !important;
 }
-
-.fpv-flashlight {
-  will-change: background;
+/* [1·2·3번방 몰입감 극대화] 중앙 네모난 문 버튼 틀 제거 (공포 배경 & 단서만 노출) */
+#room-stage:not([data-step="4"]) .fpv-door {
+  display: none !important;
 }
-
-.room-stage {
-  scroll-behavior: smooth;
-}
-/* ================= 게임 화면 전체 스크롤바 시각적 완전 숨김 (스크롤 기능은 유지) ================= */
-html,
-body,
-.room-stage,
-.dialogue-dock,
-.event-log,
-#drip-quick-bar,
-* {
-  scrollbar-width: none !important;      /* Firefox */
-  -ms-overflow-style: none !important;   /* IE, Edge */
-}
-
-html::-webkit-scrollbar,
-body::-webkit-scrollbar,
-.room-stage::-webkit-scrollbar,
-.dialogue-dock::-webkit-scrollbar,
-.event-log::-webkit-scrollbar,
-#drip-quick-bar::-webkit-scrollbar,
-*::-webkit-scrollbar {
-  display: none !important;              /* Chrome, Safari, Edge */
-  width: 0 !important;
-  height: 0 !important;
-  background: transparent !important;
+/* [1·2·3번방 시야 방해 박스 완전 제거] 하단 안내 문구 틀(.fpv-note) 및 상단 바 숨김 */
+#room-stage:not([data-step="4"]) .fpv-note,
+#room-stage:not([data-step="4"]) .fpv-hud {
+  display: none !important;
 }
